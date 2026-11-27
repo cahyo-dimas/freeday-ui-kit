@@ -59,7 +59,7 @@ when 3.31 arranges cells into lanes.
         </span>
       </li>
     </ul>
-    <div class="fdy-board__add"></div>                       <!-- kit-owned: render it EMPTY -->
+    <div class="fdy-board__add" data-column="dikerjakan"></div>  <!-- kit-owned: render it EMPTY -->
   </div>
 </div>
 ```
@@ -75,7 +75,10 @@ when 3.31 arranges cells into lanes.
 - **Kit-owned regions:** `.fdy-board__count` and `.fdy-board__add` are rendered empty by the app
   and filled by the kit. A framework never puts children in them, so a re-render cannot erase what
   the kit wrote. The menu and its popover live in `<body>`, never inside the app's DOM.
-- The add region sits **outside** the `<ul>`: every child of a cell is a card.
+- The add region sits **outside** the `<ul>`: every child of a cell is a card. It carries the
+  `data-column` (and from 3.31 `data-lane`) it adds to.
+- **Dependencies:** `freeday-sortable.js` and `freeday-popover.js` (both in `freeday.js`). The board
+  looks them up when it needs them, not at load: in the bundle, `freeday-board.js` runs first.
 
 ## 4. Behaviour
 
@@ -134,7 +137,8 @@ to `fdy-sort-change`; `fdy-board-move` is the one the docs teach.
   item, ↑ on the last; ↑/↓/Home/End move; Esc and Tab close; focus returns to the trigger.
 - The card's own column is marked current (`aria-current="true"`, text `menuCurrent`), not offered.
 - A column that would refuse is listed with **`aria-disabled="true"`** (still focusable, so its
-  reason is heard) and the reason as its description; activating it re-announces the reason.
+  reason is heard). The reason is shown under the item (`.fdy-board__menu-reason`) and is its
+  `aria-describedby`; activating it re-announces the reason.
   The answer comes from the new `FreedaySortable.refusal()` (§5), so the menu and a drag refuse
   for the same reasons. Opening the menu asks `fdy-sort-check` once per column.
 - Choosing a column calls `FreedaySortable.move(card, cell, end)`: same event, announcement and
@@ -241,8 +245,12 @@ token for `off()`. Render cards with `@key`.
 9. Vue: a consumer that cancels `fdy-board-move` and moves state; focus follows the card.
 10. Blazor: `boardOn` with a stub reference cancels the move and forwards all three events.
 
-`webkit/board.spec.mjs` (iPhone 7, touch): press-and-hold then drag moves a card to another column;
-a quick swipe over the cards scrolls the board and moves nothing.
+Touch is tested in Chrome through CDP touch input (`Input.dispatchTouchEvent` with touch emulation,
+which runs the engine's real touch-action and scrolling): press-and-hold then drag moves a card;
+a quick swipe scrolls the board and moves nothing. Playwright's WebKit has no real touch-drag
+input (its synthetic touch events produce neither pointer events nor scrolling), so
+`webkit/board.spec.mjs` (iPhone 7) covers a mouse whole-card drag and a tap that opens a card, and
+the release checklist adds a manual press-and-hold drag on a real iPhone.
 
 The docs demo in `#sec-sortable` moves to a new `#sec-board` section built on these classes.
 
