@@ -130,7 +130,8 @@ to `fdy-sort-change`; `fdy-board-move` is the one the docs teach.
 
 - `.fdy-board__menu` gets `aria-haspopup="menu"`, `aria-expanded`, and (unless the app gave one) the
   label `Move {label} to…`.
-- Activating it opens **one shared menu** the board keeps in `<body>`: `.fdy-menu` with one
+- Activating it opens **one shared menu** the board keeps in `<body>` (or in the open `<dialog>` that
+  contains the trigger: a modal makes everything outside it inert): `.fdy-menu` with one
   `.fdy-menu__item` `role="menuitem"` per column, in header order, positioned by
   `FreedayPopover.place` against the trigger.
 - Keyboard follows the kit's menu enhancer (APG menu button): ↓/Enter/Space open on the first
