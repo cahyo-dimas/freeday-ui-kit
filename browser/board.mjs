@@ -34,22 +34,47 @@ test('whole card: a mouse drag from the card surface moves it; a press without t
     const to = await at(p, '#selesai', 0.5, 0.5);
     await p.dragFromTo(from.x, from.y, to.x, to.y);
     assert.equal(await p.evalJS('window.lanes()'), 'antre:bc dikerjakan:d qc:q selesai:a', 'dragged by its body, not its grip');
+    await p.evalJS(`window.hit = null; document.getElementById('board').addEventListener('click', e => { const li = e.target.closest('li'); window.hit = li ? li.dataset.key : null; })`);
     await p.clickCenter('#mB');
-    assert.equal(await p.evalJS('window.lanes()'), 'antre:bc dikerjakan:d qc:q selesai:a', 'a click on the card surface is not a move');
+    assert.equal(await p.evalJS('window.hit'), 'b', 'the click reaches the app');
+    assert.equal(await p.evalJS('window.lanes()'), 'antre:bc dikerjakan:d qc:q selesai:a', 'and it is not a move');
   });
 });
 
 test('whole card: a drag can start on the title button, and the click that ends it is swallowed', { skip }, async () => {
   await withPage(fixture('vanilla-board.html'), async (p) => {
     await board(p);
-    await p.evalJS(`window.clicks = 0; document.getElementById('board').addEventListener('click', e => { if (e.target.closest('.fdy-board__open')) window.clicks++; })`);
+    await p.evalJS(`window.clicks = 0; document.getElementById('board').addEventListener('click', e => { if (e.target.closest('li[data-key="a"]')) window.clicks++; })`);
     const from = await p.centerXY('#oA');
-    const to = await at(p, '#antre > li[data-key="c"]', 0.5, 0.8);
+    const to = await json(p, `(() => { const r = document.getElementById('board').getBoundingClientRect(); return { x: Math.round(r.x + r.width / 2), y: Math.round(r.bottom + 40) }; })()`);
     await p.dragFromTo(from.x, from.y, to.x, to.y);
-    assert.equal(await p.evalJS('window.lanes()'), 'antre:bca dikerjakan:d qc:q selesai:');
-    assert.equal(await p.evalJS('window.clicks'), 0, 'the click after a drag never reaches the title');
+    assert.equal(await p.evalJS('window.lanes()'), START, 'released outside every list: nothing commits');
+    assert.equal(await p.evalJS('window.clicks'), 0, 'the click that ends a drag never reaches the app');
     await p.clickCenter('#oB');
-    assert.equal(await p.evalJS('window.clicks'), 1, 'a plain click on the title still goes through');
+    assert.equal(await p.evalJS('document.querySelectorAll(".is-dragging").length'), 0);
+  });
+});
+
+test('whole card: a press that leaves the list unreleased never becomes a drag later', { skip }, async () => {
+  await withPage(fixture('vanilla-board.html'), async (p) => {
+    await board(p);
+    const from = await at(p, '#antre > li[data-key="a"]', 0.5, 0.05);
+    await p.dragFromTo(from.x, from.y, from.x, from.y - 60);
+    await p.hoverCenter('#mC');
+    assert.equal(await p.evalJS('document.querySelectorAll(".is-dragging").length'), 0, 'a hover with no button held starts nothing');
+    assert.equal(await p.evalJS('document.getElementById("antre").classList.contains("is-sorting")'), false);
+    await p.clickCenter('#mC');
+    assert.equal(await p.evalJS('window.lanes()'), START);
+  });
+});
+
+test('whole card: an image inside a card does not start the browser image drag', { skip }, async () => {
+  await withPage(fixture('vanilla-board.html'), async (p) => {
+    await board(p);
+    const from = await p.centerXY('#iA');
+    const to = await at(p, '#selesai', 0.5, 0.5);
+    await p.dragFromTo(from.x, from.y, to.x, to.y);
+    assert.equal(await p.evalJS('window.lanes()'), 'antre:bc dikerjakan:d qc:q selesai:a');
   });
 });
 

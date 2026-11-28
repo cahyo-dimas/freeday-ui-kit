@@ -736,6 +736,12 @@
        the pointer is, including over another list of the group. */
     root.addEventListener('pointermove', function (e) {
       if (press !== null && e.pointerId === press.id) {
+        /* The release happened where this list never heard it: no button is held, so no press. Touch
+           reports buttons 1 while the finger is down. */
+        if ((e.buttons & 1) === 0) {
+          press = null;
+          return;
+        }
         if (Math.abs(e.clientX - press.x) <= SLOP_PX && Math.abs(e.clientY - press.y) <= SLOP_PX) return;
         beginWholeDrag(e.clientX, e.clientY);
         autoScroll();
@@ -753,6 +759,12 @@
       drag.y = e.clientY;
       track();
       autoScroll();
+    });
+
+    /* The browser's own image or link drag would cancel the pointer stream: inside a whole-item list
+       the item's drag is the only one. */
+    root.addEventListener('dragstart', function (e) {
+      if (root.hasAttribute(WHOLE) && itemOf(root, e.target) !== null) e.preventDefault();
     });
 
     root.addEventListener('pointerup', function () { press = null; end(true); });
