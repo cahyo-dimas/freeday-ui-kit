@@ -4587,12 +4587,6 @@
      can begin a whole-item drag when they are the thing pressed. */
   var OWN_PRESS = 'a[href],input,select,textarea,[contenteditable]:not([contenteditable="false"]),button,[role="button"]';
 
-  /* Once a held touch has become a drag, every touchmove of that gesture is cancelled, so the engine
-     never starts a pan and never sends pointercancel. Non-passive by necessity. */
-  function blockScroll(e) {
-    if (e.cancelable) e.preventDefault();
-  }
-
   var live = null;
   function announce(message) {
     if (live === null) {
@@ -5159,11 +5153,23 @@
     /* A press on an item of a whole-item list, not yet a drag: it becomes one past SLOP_PX of travel. */
     var press = null;
 
+    /* Once a held touch has become a drag, every touchmove of that gesture is cancelled, so the engine
+       never starts a pan and never sends pointercancel. Non-passive by necessity, and registered at
+       touch press, not at the lift: the engine decides at touchstart whether moves may be cancelled. */
+    function blockScroll(e) {
+      if (drag !== null && drag.whole && e.cancelable) e.preventDefault();
+    }
+    function dropPress() {
+      if (press !== null) clearTimeout(press.timer);
+      press = null;
+      document.removeEventListener('touchmove', blockScroll, { passive: false });
+    }
+
     function beginWholeDrag(x, y) {
       var p = press;
       press = null;
       p.item.setPointerCapture(p.id);
-      drag = { g: gestureFor(p.item), started: true, list: null, slot: null, x: x, y: y, raf: 0, told: [], whole: true };
+      drag = { id: p.id, g: gestureFor(p.item), started: true, list: null, slot: null, x: x, y: y, raf: 0, told: [], whole: true };
       p.item.classList.add('is-dragging');
       root.classList.add('is-sorting');
       document.addEventListener('keydown', onEscape, true);
@@ -5172,9 +5178,16 @@
     /* A drag that travelled ends with a click on whatever it was released over, often the card's own
        title: drop that one click, before it reaches the app. */
     function swallowNextClick() {
-      var drop = function (e) { e.stopPropagation(); e.preventDefault(); root.removeEventListener('click', drop, true); };
+      var stop = function () {
+        clearTimeout(timer);
+        root.removeEventListener('click', drop, true);
+        document.removeEventListener('pointerdown', stop, true);
+      };
+      var drop = function (e) { e.stopPropagation(); e.preventDefault(); stop(); };
+      /* A touch tap's click comes after touchend, so the window stays open until the next press or 1s. */
+      var timer = setTimeout(stop, 1000);
       root.addEventListener('click', drop, true);
-      setTimeout(function () { root.removeEventListener('click', drop, true); }, 0);
+      document.addEventListener('pointerdown', stop, true);
     }
 
     function track() {
@@ -5231,7 +5244,7 @@
     }
 
     root.addEventListener('pointerdown', function (e) {
-      if (e.button !== 0 || disabled(root)) return;
+      if (e.button !== 0 || !e.isPrimary || drag !== null || press !== null || disabled(root)) return;
       var handle = e.target.closest ? e.target.closest(HANDLE) : null;
       if (handle && root.contains(handle)) {
         var item = itemOf(root, handle);
@@ -5240,7 +5253,7 @@
         e.preventDefault();
         handle.focus();
         handle.setPointerCapture(e.pointerId);
-        drag = { g: gestureFor(item), started: false, list: null, slot: null, x: e.clientX, y: e.clientY, raf: 0, told: [], whole: false };
+        drag = { id: e.pointerId, g: gestureFor(item), started: false, list: null, slot: null, x: e.clientX, y: e.clientY, raf: 0, told: [], whole: false };
         document.addEventListener('keydown', onEscape, true);
         return;
       }
@@ -5254,11 +5267,11 @@
          the engine would give it. */
       press = { item: card, id: e.pointerId, x: e.clientX, y: e.clientY, touch: e.pointerType === 'touch', timer: 0 };
       if (press.touch) {
+        document.addEventListener('touchmove', blockScroll, { passive: false });
         var held = press;
         held.timer = setTimeout(function () {
           if (press !== held) return;
           beginWholeDrag(held.x, held.y);
-          document.addEventListener('touchmove', blockScroll, { passive: false });
           if (navigator.vibrate) navigator.vibrate(10);
         }, HOLD_MS);
       }
@@ -5269,9 +5282,10 @@
     root.addEventListener('pointermove', function (e) {
       if (press !== null && e.pointerId === press.id) {
         if (press.touch) {
-          /* Travel before the hold completes is a scroll: let the engine have it. */
-          clearTimeout(press.timer);
-          press = null;
+          /* Travel past the slop before the hold completes is a scroll: let the engine have it. */
+          if (Math.abs(e.clientX - press.x) > SLOP_PX || Math.abs(e.clientY - press.y) > SLOP_PX) {
+            dropPress();
+          }
           return;
         }
         /* The release happened where this list never heard it: no button is held, so no press. Touch
@@ -5285,7 +5299,7 @@
         autoScroll();
         return;
       }
-      if (drag === null) return;
+      if (drag === null || e.pointerId !== drag.id) return;
       /* No travel threshold for the handle: a press that never leaves its own row resolves to
          to === from, which allowed() refuses, so a click on the handle cannot reorder anything. */
       if (!drag.started) {
@@ -5305,13 +5319,13 @@
       if (root.hasAttribute(WHOLE) && itemOf(root, e.target) !== null) e.preventDefault();
     });
 
-    root.addEventListener('pointerup', function () {
-      if (press !== null) { clearTimeout(press.timer); press = null; }
-      end(true);
+    root.addEventListener('pointerup', function (e) {
+      if (press !== null && e.pointerId === press.id) dropPress();
+      if (drag !== null && e.pointerId === drag.id) end(true);
     });
-    root.addEventListener('pointercancel', function () {
-      if (press !== null) { clearTimeout(press.timer); press = null; }
-      end(false);
+    root.addEventListener('pointercancel', function (e) {
+      if (press !== null && e.pointerId === press.id) dropPress();
+      if (drag !== null && e.pointerId === drag.id) end(false);
     });
     /* A long press opens the browser's menu on a touch screen: not while one is a drag in the making. */
     root.addEventListener('contextmenu', function (e) {

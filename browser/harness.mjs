@@ -247,6 +247,7 @@ export async function withPage(fileUrl, fn) {
       }
       await cmd('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
       await sleep(80);
+      await cmd('Emulation.setTouchEmulationEnabled', { enabled: false });
     };
 
     /* A click is aimed at coordinates, so the target must have stopped moving before they are
@@ -505,7 +506,7 @@ export async function withPage(fileUrl, fn) {
        page is handed over once the fixture itself has loaded. */
     await cmd('Page.navigate', { url: fileUrl });
     await waitFor(`location.href !== 'about:blank' && document.readyState === 'complete'`, { timeout: 10000 });
-    return await fn({ evalJS, waitFor, clickCenter, hoverCenter, clickAt, dragFromTo, touchDrag, pressKey, pressEnter, insertText, axName, axDescription, axSubtree, pixelAt, centerXY, setViewport, setColorScheme, setReducedMotion });
+    return await fn({ evalJS, waitFor, clickCenter, hoverCenter, clickAt, dragFromTo, touchDrag, cmd, pressKey, pressEnter, insertText, axName, axDescription, axSubtree, pixelAt, centerXY, setViewport, setColorScheme, setReducedMotion });
   } finally {
     if (ws !== null) {
       try {

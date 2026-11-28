@@ -115,25 +115,96 @@ test('refusal() answers for a refusing attribute, a check listener, and an unrea
   });
 });
 
+/* A phone-width board: board.css does not exist yet, so the board is made a sideways scroller by hand. */
+const phoneBoard = async (p) => {
+  await p.setViewport(390, 800);
+  await p.waitFor('document.readyState === "complete" && document.querySelector("#antre[data-fdy-sortable-ready]")');
+  await p.evalJS(`(() => { const b = document.getElementById('board'); b.style.cssText = 'display:flex;overflow-x:auto;width:390px';
+    b.querySelectorAll(':scope > .fdy-board__col').forEach(c => { c.style.flex = '0 0 300px'; }); })()`);
+  await p.cmd('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 2 });
+};
+const finger = (p, type, points) => p.cmd('Input.dispatchTouchEvent', { type, touchPoints: points });
+const dragging = (p) => p.evalJS(`document.querySelectorAll('.is-dragging').length`);
+
 test('touch: press-and-hold then drag moves a card; a quick swipe moves nothing', { skip }, async () => {
   await withPage(fixture('vanilla-board.html'), async (p) => {
-    await p.setViewport(390, 800);
-    await p.waitFor('document.readyState === "complete" && document.querySelector("#antre[data-fdy-sortable-ready]")');
-    /* board.css does not exist yet: make the board a phone-width sideways scroller by hand. */
-    await p.evalJS(`(() => { const b = document.getElementById('board'); b.style.cssText = 'display:flex;overflow-x:auto;width:390px';
-      b.querySelectorAll(':scope > .fdy-board__col').forEach(c => { c.style.flex = '0 0 300px'; }); })()`);
+    await phoneBoard(p);
+    await p.evalJS(`window.lifted = 0; new MutationObserver(() => { if (document.querySelector('.is-dragging')) window.lifted++; })
+      .observe(document.getElementById('board'), { subtree: true, attributes: true, attributeFilter: ['class'] })`);
     const from = await at(p, '#mA', 0.5, 0.5);
     const swipeTo = { x: from.x - 200, y: from.y + 4 };
     const before = await p.evalJS(`document.getElementById('board').scrollLeft`);
     await p.touchDrag(from.x, from.y, swipeTo.x, swipeTo.y, 0);
     assert.equal(await p.evalJS('window.lanes()'), START, 'a swipe is a scroll, never a drag');
+    assert.equal(await p.evalJS('window.lifted'), 0, 'no card was ever lifted by the swipe');
     const after = await p.evalJS(`document.getElementById('board').scrollLeft`);
     assert.ok(after > before, `the board scrolled under the swipe (scrollLeft ${before} -> ${after})`);
 
-    await p.evalJS(`document.getElementById('board').scrollLeft = 0`);
+    await p.evalJS(`document.getElementById('board').scrollLeft = 0; window.vib = []; navigator.vibrate = (n) => { window.vib.push(n); return true; };
+      window.ctx = null; document.addEventListener('contextmenu', (e) => { setTimeout(() => { window.ctx = e.defaultPrevented; }, 0); });`);
     const a = await at(p, '#mA', 0.5, 0.5);
     const below = await at(p, '#antre > li[data-key="c"]', 0.5, 0.85);
+    await finger(p, 'touchStart', [{ x: a.x, y: a.y }]);
+    await sleep(400);
+    assert.deepEqual(await p.evalJS('window.vib'), [10], 'one haptic tick on lift');
+    await p.evalJS(`document.querySelector('#mA').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))`);
+    assert.equal(await p.evalJS('window.ctx'), true, 'the long-press menu is suppressed during the hold');
+    await finger(p, 'touchEnd', []);
+    await sleep(80);
     await p.touchDrag(a.x, a.y, below.x, below.y, 400);
     assert.equal(await p.evalJS('window.lanes()'), 'antre:bca dikerjakan:d qc:q selesai:', 'held, then dragged: the card moved');
+  });
+});
+
+test('touch: a wobble under the slop keeps the hold armed', { skip }, async () => {
+  await withPage(fixture('vanilla-board.html'), async (p) => {
+    await phoneBoard(p);
+    const a = await at(p, '#mA', 0.5, 0.5);
+    const below = await at(p, '#antre > li[data-key="c"]', 0.5, 0.85);
+    await finger(p, 'touchStart', [{ x: a.x, y: a.y }]);
+    await sleep(50);
+    await finger(p, 'touchMove', [{ x: a.x + 2, y: a.y }]);
+    await sleep(350);
+    assert.equal(await dragging(p), 1, 'a 2px wobble did not cancel the hold');
+    for (let i = 1; i <= 8; i++) { await finger(p, 'touchMove', [{ x: a.x, y: Math.round(a.y + ((below.y - a.y) * i) / 8) }]); await sleep(16); }
+    await finger(p, 'touchEnd', []);
+    await sleep(80);
+    assert.equal(await p.evalJS('window.lanes()'), 'antre:bca dikerjakan:d qc:q selesai:');
+  });
+});
+
+test('touch: a second finger never strands a drag', { skip }, async () => {
+  await withPage(fixture('vanilla-board.html'), async (p) => {
+    await phoneBoard(p);
+    const a = await at(p, '#mA', 0.5, 0.5);
+    const b = await at(p, '#mB', 0.5, 0.5);
+    await finger(p, 'touchStart', [{ x: a.x, y: a.y, id: 1 }]);
+    await sleep(350);
+    await finger(p, 'touchStart', [{ x: a.x, y: a.y, id: 1 }, { x: b.x, y: b.y, id: 2 }]);
+    await sleep(350);
+    assert.equal(await p.evalJS(`document.querySelectorAll('li[data-key="b"].is-dragging').length`), 0, 'only the first finger could lift');
+    await finger(p, 'touchEnd', []);
+    await sleep(120);
+    assert.equal(await dragging(p), 0, 'nothing is left stuck dragging');
+    assert.equal(await p.evalJS('window.lanes()'), START);
+  });
+});
+
+test('touch: a held tap released in place never opens, and the next tap does', { skip }, async () => {
+  await withPage(fixture('vanilla-board.html'), async (p) => {
+    await phoneBoard(p);
+    await p.evalJS(`window.hits = []; document.getElementById('board').addEventListener('click', e => { const li = e.target.closest('li'); if (li) window.hits.push(li.dataset.key); })`);
+    const a = await at(p, '#mA', 0.5, 0.5);
+    const b = await at(p, '#mB', 0.5, 0.5);
+    await finger(p, 'touchStart', [{ x: a.x, y: a.y }]);
+    await sleep(320);
+    await finger(p, 'touchEnd', []);
+    await sleep(150);
+    assert.deepEqual(await json(p, 'window.hits'), [], 'the lifted card did not open');
+    await finger(p, 'touchStart', [{ x: b.x, y: b.y }]);
+    await sleep(40);
+    await finger(p, 'touchEnd', []);
+    await sleep(150);
+    assert.deepEqual(await json(p, 'window.hits'), ['b'], 'the next real tap still reaches the app');
   });
 });
