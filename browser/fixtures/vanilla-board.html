@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Freeday — kanban board, raw path</title>
+<link rel="stylesheet" href="../../dist/freeday.bundle.css">
+<style>body { padding: 24px; }</style>
+<script src="../../dist/freeday.js" defer></script>
+</head>
+<body>
+<div class="fdy-board" id="board" data-fdy-board="servis">
+  <div class="fdy-board__col">
+    <header class="fdy-board__head" data-column="antre" data-label="Antre"><span class="fdy-board__title">Antre</span><span class="fdy-board__count"></span></header>
+    <ul class="fdy-board__cell fdy-sortable" id="antre" data-fdy-sortable="servis" data-fdy-sort-whole data-key="antre" data-column="antre" data-label="Antre">
+      <li class="fdy-board__card" data-key="a" data-label="Alpha"><button class="fdy-board__open" type="button" id="oA" data-fdy-sort-grab>Alpha</button><span class="fdy-board__meta" id="mA">B 1111 AA</span><span class="fdy-board__actions"><button class="fdy-sortable__handle" type="button" id="hA">≡</button><button class="fdy-board__menu" type="button" id="uA">⋮</button></span></li>
+      <li class="fdy-board__card" data-key="b" data-label="Bravo"><button class="fdy-board__open" type="button" id="oB" data-fdy-sort-grab>Bravo</button><span class="fdy-board__meta" id="mB">D 2222 BB</span><label class="fdy-board__meta"><input type="checkbox" id="xB"> urgent</label><span class="fdy-board__actions"><button class="fdy-sortable__handle" type="button" id="hB">≡</button><button class="fdy-board__menu" type="button" id="uB">⋮</button></span></li>
+      <li class="fdy-board__card" data-key="c" data-label="Charlie"><button class="fdy-board__open" type="button" id="oC" data-fdy-sort-grab>Charlie</button><span class="fdy-board__meta" id="mC">F 3333 CC</span><a class="fdy-board__meta" id="lC" href="#c">invoice</a><span class="fdy-board__actions"><button class="fdy-sortable__handle" type="button" id="hC">≡</button><button class="fdy-board__menu" type="button" id="uC">⋮</button></span></li>
+    </ul>
+    <div class="fdy-board__add" id="addAntre" data-column="antre"></div>
+  </div>
+  <div class="fdy-board__col">
+    <header class="fdy-board__head" data-column="dikerjakan" data-label="Dikerjakan" data-limit="2" data-limit-strict><span class="fdy-board__title">Dikerjakan</span><span class="fdy-board__count"></span></header>
+    <ul class="fdy-board__cell fdy-sortable" id="dikerjakan" data-fdy-sortable="servis" data-fdy-sort-whole data-key="dikerjakan" data-column="dikerjakan" data-label="Dikerjakan">
+      <li class="fdy-board__card" data-key="d" data-label="Delta"><button class="fdy-board__open" type="button" id="oD" data-fdy-sort-grab>Delta</button><span class="fdy-board__actions"><button class="fdy-sortable__handle" type="button" id="hD">≡</button><button class="fdy-board__menu" type="button" id="uD">⋮</button></span></li>
+    </ul>
+    <div class="fdy-board__add" data-column="dikerjakan"></div>
+  </div>
+  <div class="fdy-board__col">
+    <header class="fdy-board__head" data-column="qc" data-label="QC" data-limit="1"><span class="fdy-board__title">QC</span><span class="fdy-board__count"></span></header>
+    <ul class="fdy-board__cell fdy-sortable" id="qc" data-fdy-sortable="servis" data-fdy-sort-whole data-key="qc" data-column="qc" data-label="QC">
+      <li class="fdy-board__card" data-key="q" data-label="Quebec"><button class="fdy-board__open" type="button" id="oQ" data-fdy-sort-grab>Quebec</button><span class="fdy-board__actions"><button class="fdy-sortable__handle" type="button" id="hQ">≡</button><button class="fdy-board__menu" type="button" id="uQ">⋮</button></span></li>
+    </ul>
+    <div class="fdy-board__add" data-column="qc"></div>
+  </div>
+  <div class="fdy-board__col">
+    <header class="fdy-board__head" data-column="selesai" data-label="Selesai"><span class="fdy-board__title">Selesai</span><span class="fdy-board__count"></span></header>
+    <ul class="fdy-board__cell fdy-sortable" id="selesai" data-fdy-sortable="servis" data-fdy-sort-whole data-key="selesai" data-column="selesai" data-label="Selesai"></ul>
+    <div class="fdy-board__add" data-column="selesai"></div>
+  </div>
+</div>
+<script>
+  var LANES = ['antre', 'dikerjakan', 'qc', 'selesai'];
+  window.lanes = function () {
+    return LANES.map(function (id) { return id + ':' + Array.from(document.getElementById(id).children).map(function (li) { return li.dataset.key; }).join(''); }).join(' ');
+  };
+  window.counts = function () {
+    return Array.from(document.querySelectorAll('#board .fdy-board__head')).map(function (h) { return h.dataset.column + '=' + h.querySelector('.fdy-board__count').textContent; }).join(' ');
+  };
+  window.live = function () {
+    return Array.from(document.querySelectorAll('body > .fdy-visually-hidden[aria-live]')).map(function (r) { return r.textContent.trim(); }).filter(Boolean).join(' | ');
+  };
+  window.events = [];
+  ['fdy-board-move', 'fdy-board-open', 'fdy-board-add', 'fdy-sort-change'].forEach(function (type) {
+    document.addEventListener(type, function (e) { window.events.push({ type: type, detail: JSON.parse(JSON.stringify(e.detail)) }); });
+  });
+</script>
+</body>
+</html>

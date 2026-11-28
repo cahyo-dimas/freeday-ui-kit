@@ -4547,7 +4547,7 @@
  *
  * The drag shows where the item will land (is-drop-before / is-drop-after on an item, is-drop-into
  * on an empty list) and moves nothing until the pointer is released; Escape cancels it.
- * Exposes window.FreedaySortable { init, initAll, move(item, toList, index) }.
+ * Exposes window.FreedaySortable { init, initAll, move(item, toList, index), refusal(item, toList) }.
  */
 (function () {
   'use strict';
@@ -4579,6 +4579,12 @@
   var LIST = '[data-fdy-sortable]';
   var MARKS = ['is-drop-before', 'is-drop-after', 'is-drop-into', 'is-drop-refused'];
   var FOCUS_WAIT_MS = 2000;
+  var WHOLE = 'data-fdy-sort-whole';
+  var GRAB = 'data-fdy-sort-grab';
+  var SLOP_PX = 6;
+  /* Controls inside an item keep their own press: only these, or a button marked data-fdy-sort-grab,
+     can begin a whole-item drag when they are the thing pressed. */
+  var OWN_PRESS = 'a[href],input,select,textarea,[contenteditable]:not([contenteditable="false"]),button,[role="button"]';
 
   var live = null;
   function announce(message) {
@@ -4853,15 +4859,35 @@
     });
   }
 
+  /* The guard move() and refusal() share: both take an item of a sortable list and a sortable list. */
+  function sortableArgs(item, toList, who) {
+    var source = item && item.parentElement;
+    if (!source || !source.matches || !source.matches(LIST)) throw new TypeError('FreedaySortable.' + who + ': the item is not a child of a [data-fdy-sortable] list.');
+    if (!toList || !toList.matches || !toList.matches(LIST)) throw new TypeError('FreedaySortable.' + who + ': toList is not a [data-fdy-sortable] list.');
+  }
+
+  /* Why `toList` would refuse `item`, or null when it would take it: its refuse attribute, the app's
+     fdy-sort-check, or the kit's `refused` string for a list that cannot take the item at all. A
+     fresh gesture each call; nothing moves. A "Move to…" menu asks this to say, before anything is
+     chosen, why a column is closed. */
+  function refusal(item, toList) {
+    sortableArgs(item, toList, 'refusal');
+    var g = gestureFor(item);
+    if (toList === g.source) return null;
+    if (!reachable(g, toList)) return refusedText(g, toList);
+    var range = arrivalRange(toList);
+    if (range.lo > range.hi) return refusedText(g, toList);
+    return verdict(g, toList);
+  }
+
   /* The drag-free path (WCAG 2.5.7): an app's "Move to…" menu or "Move up" button. Same refusal,
      legality, event, announcement and focus as a drop. `index` is the item's final position in
      `toList`. Returns true when a change was dispatched (even if the app then cancels it), false
      when the move is not allowed or is refused (a refusal's reason is announced). Throws TypeError
      for an item outside a sortable list, a `toList` that is not one, or a non-integer index. */
   function move(item, toList, index) {
-    var source = item && item.parentElement;
-    if (!source || !source.matches || !source.matches(LIST)) throw new TypeError('FreedaySortable.move: the item is not a child of a [data-fdy-sortable] list.');
-    if (!toList || !toList.matches || !toList.matches(LIST)) throw new TypeError('FreedaySortable.move: toList is not a [data-fdy-sortable] list.');
+    sortableArgs(item, toList, 'move');
+    var source = item.parentElement;
     if (typeof index !== 'number' || Math.floor(index) !== index) throw new TypeError('FreedaySortable.move: index must be an integer, got ' + String(index) + '.');
     var g = gestureFor(item);
     var from = fromOf(g);
@@ -5123,6 +5149,26 @@
     });
 
     var drag = null;
+    /* A press on an item of a whole-item list, not yet a drag: it becomes one past SLOP_PX of travel. */
+    var press = null;
+
+    function beginWholeDrag(x, y) {
+      var p = press;
+      press = null;
+      p.item.setPointerCapture(p.id);
+      drag = { g: gestureFor(p.item), started: true, list: null, slot: null, x: x, y: y, raf: 0, told: [], whole: true };
+      p.item.classList.add('is-dragging');
+      root.classList.add('is-sorting');
+      document.addEventListener('keydown', onEscape, true);
+      track();
+    }
+    /* A drag that travelled ends with a click on whatever it was released over, often the card's own
+       title: drop that one click, before it reaches the app. */
+    function swallowNextClick() {
+      var drop = function (e) { e.stopPropagation(); e.preventDefault(); root.removeEventListener('click', drop, true); };
+      root.addEventListener('click', drop, true);
+      setTimeout(function () { root.removeEventListener('click', drop, true); }, 0);
+    }
 
     function track() {
       var d = drag;
@@ -5155,6 +5201,7 @@
       clearMarks(d.g);
       d.g.item.classList.remove('is-dragging');
       root.classList.remove('is-sorting');
+      if (d.whole) swallowNextClick();
       if (apply && d.started && d.list !== null && verdict(d.g, d.list) === null && legal(d.g, d.list, d.slot)) commit(d.g, d.list, d.slot, false);
     }
     /* Keeps scrolling while the pointer is held still in a band, which sends no pointermove; the
@@ -5176,24 +5223,42 @@
     }
 
     root.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0 || disabled(root)) return;
       var handle = e.target.closest ? e.target.closest(HANDLE) : null;
-      if (!handle || !root.contains(handle) || disabled(root) || e.button !== 0) return;
-      var item = itemOf(root, handle);
-      if (!item) return;
+      if (handle && root.contains(handle)) {
+        var item = itemOf(root, handle);
+        if (!item) return;
+        if (lift !== null) cancelLift();
+        e.preventDefault();
+        handle.focus();
+        handle.setPointerCapture(e.pointerId);
+        drag = { g: gestureFor(item), started: false, list: null, slot: null, x: e.clientX, y: e.clientY, raf: 0, told: [], whole: false };
+        document.addEventListener('keydown', onEscape, true);
+        return;
+      }
+      if (!root.hasAttribute(WHOLE)) return;
+      var card = itemOf(root, e.target);
+      if (card === null || card.hasAttribute('data-fdy-sort-fixed')) return;
+      var control = e.target.closest(OWN_PRESS);
+      if (control !== null && card.contains(control) && !control.hasAttribute(GRAB)) return;
       if (lift !== null) cancelLift();
-      e.preventDefault();
-      handle.focus();
-      handle.setPointerCapture(e.pointerId);
-      drag = { g: gestureFor(item), started: false, list: null, slot: null, x: e.clientX, y: e.clientY, raf: 0, told: [] };
-      document.addEventListener('keydown', onEscape, true);
+      /* No preventDefault: a press that never travels is a click, and it keeps the click and focus
+         the engine would give it. */
+      press = { item: card, id: e.pointerId, x: e.clientX, y: e.clientY };
     });
 
-    /* The handle holds pointer capture, so every move reaches this list's listener wherever the
-       pointer is, including over another list of the group. */
+    /* The pressed element holds pointer capture, so every move reaches this list's listener wherever
+       the pointer is, including over another list of the group. */
     root.addEventListener('pointermove', function (e) {
+      if (press !== null && e.pointerId === press.id) {
+        if (Math.abs(e.clientX - press.x) <= SLOP_PX && Math.abs(e.clientY - press.y) <= SLOP_PX) return;
+        beginWholeDrag(e.clientX, e.clientY);
+        autoScroll();
+        return;
+      }
       if (drag === null) return;
-      /* No travel threshold: a press that never leaves its own row resolves to to === from, which
-         allowed() refuses, so a click on the handle cannot reorder anything. */
+      /* No travel threshold for the handle: a press that never leaves its own row resolves to
+         to === from, which allowed() refuses, so a click on the handle cannot reorder anything. */
       if (!drag.started) {
         drag.started = true;
         drag.g.item.classList.add('is-dragging');
@@ -5205,8 +5270,8 @@
       autoScroll();
     });
 
-    root.addEventListener('pointerup', function () { end(true); });
-    root.addEventListener('pointercancel', function () { end(false); });
+    root.addEventListener('pointerup', function () { press = null; end(true); });
+    root.addEventListener('pointercancel', function () { press = null; end(false); });
   }
 
   /* An uncaught error that does not unwind the caller: useFreeday and FreedayBlazor.initAll run every
@@ -5232,7 +5297,7 @@
     initAll();
   }
 
-  window.FreedaySortable = { init: initSortable, initAll: initAll, move: move };
+  window.FreedaySortable = { init: initSortable, initAll: initAll, move: move, refusal: refusal };
 })();
 
 /* Freeday, stepper/wizard enhancer (optional, zero-dependency).
