@@ -124,7 +124,7 @@ const phoneBoard = async (p) => {
 const finger = (p, type, points) => p.cmd('Input.dispatchTouchEvent', { type, touchPoints: points });
 const dragging = (p) => p.evalJS(`document.querySelectorAll('.is-dragging').length`);
 
-test('touch: press-and-hold then drag moves a card; a quick swipe moves nothing', { skip }, async () => {
+test('touch: a quick swipe scrolls the board and lifts nothing', { skip }, async () => {
   await withPage(fixture('vanilla-board.html'), async (p) => {
     await phoneBoard(p);
     await p.evalJS(`window.lifted = 0; new MutationObserver(() => { if (document.querySelector('.is-dragging')) window.lifted++; })
@@ -137,11 +137,14 @@ test('touch: press-and-hold then drag moves a card; a quick swipe moves nothing'
     assert.equal(await p.evalJS('window.lifted'), 0, 'no card was ever lifted by the swipe');
     const after = await p.evalJS(`document.getElementById('board').scrollLeft`);
     assert.ok(after > before, `the board scrolled under the swipe (scrollLeft ${before} -> ${after})`);
+  });
+});
 
-    await p.evalJS(`document.getElementById('board').scrollLeft = 0; window.vib = []; navigator.vibrate = (n) => { window.vib.push(n); return true; };
+test('touch: press-and-hold then drag moves a card', { skip }, async () => {
+  await withPage(fixture('vanilla-board.html'), async (p) => {
+    await phoneBoard(p);
+    await p.evalJS(`window.vib = []; navigator.vibrate = (n) => { window.vib.push(n); return true; };
       window.ctx = null; document.addEventListener('contextmenu', (e) => { setTimeout(() => { window.ctx = e.defaultPrevented; }, 0); });`);
-    await sleep(300); // the swipe's fling may still be scrolling the board (scroll-snap); measure once it is at rest
-    await p.waitFor(`document.getElementById('board').scrollLeft === 0`);
     const a = await at(p, '#mA', 0.5, 0.5);
     const below = await at(p, '#antre > li[data-key="c"]', 0.5, 0.85);
     await finger(p, 'touchStart', [{ x: a.x, y: a.y }]);
@@ -153,6 +156,81 @@ test('touch: press-and-hold then drag moves a card; a quick swipe moves nothing'
     await sleep(80);
     await p.touchDrag(a.x, a.y, below.x, below.y, 400);
     assert.equal(await p.evalJS('window.lanes()'), 'antre:bca dikerjakan:d qc:q selesai:', 'held, then dragged: the card moved');
+  });
+});
+
+/* A point inside the board's right-hand auto-scroll band, at the height of `sel`. */
+const rightBand = (p, sel) => json(p, `(() => { const b = document.getElementById('board').getBoundingClientRect(), r = document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect();
+  return { x: Math.round(b.right - 20), y: Math.round(r.y + r.height / 2) }; })()`);
+const reached = async (p) => ({ left: await p.evalJS(`document.getElementById('board').scrollLeft`), lanes: await p.evalJS('window.lanes()'),
+  snap: await p.evalJS(`document.getElementById('board').style.scrollSnapType`) });
+const landed = (lanes) => /(qc|selesai):[^ ]*a/.test(lanes);
+
+test('autoscroll: a mouse drag held in the right band scrolls a snapping board to the far columns', { skip }, async () => {
+  await withPage(fixture('vanilla-board.html'), async (p) => {
+    await phoneBoard(p);
+    const from = await at(p, '#mA', 0.5, 0.5);
+    const to = await rightBand(p, '#mA');
+    await p.dragFromTo(from.x, from.y, to.x, to.y, async () => {
+      await sleep(1200);
+      assert.equal(await p.evalJS(`document.getElementById('board').style.scrollSnapType`), 'none', 'snapping is off while the drag scrolls');
+    });
+    const r = await reached(p);
+    assert.ok(r.left > 304, `the board scrolled past one column (scrollLeft ${r.left})`);
+    assert.ok(landed(r.lanes), `A reached a far column (${r.lanes})`);
+    assert.equal(r.snap, '', 'the board’s inline snap type is restored at the drop');
+  });
+});
+
+test('autoscroll: the same by touch, hold then slide into the right band', { skip }, async () => {
+  await withPage(fixture('vanilla-board.html'), async (p) => {
+    await phoneBoard(p);
+    const from = await at(p, '#mA', 0.5, 0.5);
+    const to = await rightBand(p, '#mA');
+    await finger(p, 'touchStart', [{ x: from.x, y: from.y }]);
+    await sleep(400);
+    for (let i = 1; i <= 10; i++) {
+      await finger(p, 'touchMove', [{ x: Math.round(from.x + ((to.x - from.x) * i) / 10), y: from.y }]);
+      await sleep(16);
+    }
+    await sleep(1200);
+    await finger(p, 'touchEnd', []);
+    await sleep(80);
+    const r = await reached(p);
+    assert.ok(r.left > 304, `the board scrolled past one column (scrollLeft ${r.left})`);
+    assert.ok(landed(r.lanes), `A reached a far column (${r.lanes})`);
+    assert.equal(r.snap, '');
+  });
+});
+
+test('board: no fdy-board-move for a move the app already cancelled', { skip }, async () => {
+  await withPage(fixture('vanilla-board.html'), async (p) => {
+    await board(p);
+    await p.waitFor('document.querySelector("#board[data-fdy-board-ready]")');
+    await p.evalJS(`document.getElementById('selesai').addEventListener('fdy-sort-change', e => e.preventDefault())`);
+    const from = await at(p, '#mA', 0.5, 0.5);
+    const to = await at(p, '#selesai', 0.5, 0.5);
+    await p.dragFromTo(from.x, from.y, to.x, to.y);
+    assert.equal((await ofType(p, 'fdy-board-move')).length, 0);
+    assert.equal(await p.evalJS('window.lanes()'), START);
+  });
+});
+
+test('board: a keyboard lift meets the strict limit too', { skip }, async () => {
+  await withPage(fixture('vanilla-board.html'), async (p) => {
+    await board(p);
+    await p.waitFor('document.querySelector("#board[data-fdy-board-ready]")');
+    const a = await at(p, '#mA', 0.5, 0.5);
+    const dk = await at(p, '#dikerjakan', 0.5, 0.5);
+    await p.dragFromTo(a.x, a.y, dk.x, dk.y);
+    assert.equal(await p.evalJS('window.lanes()'), 'antre:bc dikerjakan:da qc:q selesai:');
+    await p.evalJS(`document.getElementById('hC').focus()`);
+    await p.pressEnter();
+    await p.pressKey('ArrowRight');
+    assert.match(await p.evalJS('window.live()'), /Dikerjakan is full \(2 of 2\)\./);
+    await p.pressEnter();
+    assert.equal(await p.evalJS('window.lanes()'), 'antre:bc dikerjakan:da qc:q selesai:', 'the drop is refused');
+    await p.pressKey('Escape');
   });
 });
 
@@ -278,6 +356,7 @@ test('board: one fdy-board-move in columns; cancelling it leaves the DOM as it w
     const b = await at(p, '#mB', 0.5, 0.5);
     await p.dragFromTo(b.x, b.y, to.x, to.y);
     assert.equal(await p.evalJS('window.lanes()'), 'antre:bc dikerjakan:d qc:q selesai:a', 'cancelled: the kit moved nothing');
+    assert.equal((await ofType(p, 'fdy-board-move')).length, 2, 'the cancelled move was still announced');
   });
 });
 
@@ -294,6 +373,7 @@ test('board: a click on the title opens the card; a drag that ends on it does no
     const to = await at(p, '#antre > li[data-key="c"]', 0.5, 0.8);
     await p.dragFromTo(from.x, from.y, to.x, to.y);
     assert.equal((await ofType(p, 'fdy-board-open')).length, 2, 'a drag released on a title opens nothing');
+    assert.equal(await p.evalJS('window.lanes()'), 'antre:bca dikerjakan:d qc:q selesai:', 'and the drag did move the card');
   });
 });
 

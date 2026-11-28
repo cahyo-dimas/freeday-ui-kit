@@ -557,9 +557,23 @@
     var lo = rtl ? -max : 0, hi = rtl ? 0 : max;
     return v < 0 ? el.scrollLeft > lo + 0.5 : el.scrollLeft < hi - 0.5;
   }
+  /* A scroll-snap container snaps each programmatic step back, so a drag could never scroll it.
+     The first time a drag scrolls an element its inline snap type is saved and set to none;
+     releaseSnap() puts it back at the end of the drag, and the browser re-snaps to the nearest point. */
+  var unsnapped = [];
+  function unsnap(el) {
+    for (var i = 0; i < unsnapped.length; i++) if (unsnapped[i].el === el) return;
+    unsnapped.push({ el: el, prev: el.style.scrollSnapType });
+    el.style.scrollSnapType = 'none';
+  }
+  function releaseSnap() {
+    unsnapped.forEach(function (u) { u.el.style.scrollSnapType = u.prev; });
+    unsnapped = [];
+  }
   /* Scrolls `el` by `v` on `axis` at once. behavior:'instant' is not accepted by every engine the kit
      supports, and CSS smooth would turn each per-frame step into an animation that restarts. */
   function scrollNow(el, axis, v) {
+    unsnap(el);
     var previous = el.style.scrollBehavior;
     el.style.scrollBehavior = 'auto';
     if (axis === 'y') el.scrollTop += v;
@@ -705,6 +719,7 @@
       var d = drag;
       drag = null;
       document.removeEventListener('touchmove', blockScroll, { passive: false });
+      releaseSnap();
       if (d.raf !== 0) cancelAnimationFrame(d.raf);
       document.removeEventListener('keydown', onEscape, true);
       clearMarks(d.g);

@@ -139,6 +139,7 @@
     /* One event in columns. Dispatched from inside sortable's, so cancelling it cancels the move in
        the same turn. */
     board.addEventListener('fdy-sort-change', function (e) {
+      if (e.defaultPrevented) return;
       var to = e.target;
       if (!to.matches || !to.matches(CELL) || to.closest(BOARD) !== board) return;
       var d = e.detail;
