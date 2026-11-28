@@ -208,3 +208,36 @@ test('touch: a held tap released in place never opens, and the next tap does', {
     assert.deepEqual(await json(p, 'window.hits'), ['b'], 'the next real tap still reaches the app');
   });
 });
+
+test('touch: a swipe on a busy page stays a swipe', { skip }, async () => {
+  await withPage(fixture('vanilla-board.html'), async (p) => {
+    await phoneBoard(p);
+    /* The app's own pointerdown work holds the main thread for 300ms, past the hold timer. */
+    await p.evalJS(`document.getElementById('board').scrollLeft = 200;
+      document.addEventListener('pointerdown', () => setTimeout(() => { const t = performance.now(); while (performance.now() - t < 300); }, 0))`);
+    await sleep(200);
+    const pt = await p.centerXY('#oD');
+    await finger(p, 'touchStart', [{ x: pt.x, y: pt.y }]);
+    await sleep(30);
+    for (let i = 1; i <= 8; i++) { await finger(p, 'touchMove', [{ x: pt.x - 14 * i, y: pt.y + 6 * i }]); await sleep(16); }
+    await finger(p, 'touchEnd', []);
+    await sleep(700);
+    assert.equal(await p.evalJS('window.lanes()'), START, 'the swipe moved nothing');
+    assert.equal(await dragging(p), 0, 'no card is left lifted');
+    assert.ok((await p.evalJS(`document.getElementById('board').scrollLeft`)) > 200, 'the board scrolled under the swipe');
+  });
+});
+
+test('touch: a click from the keyboard right after a touch drag still reaches the app', { skip }, async () => {
+  await withPage(fixture('vanilla-board.html'), async (p) => {
+    await phoneBoard(p);
+    await p.evalJS(`window.hits = []; document.getElementById('board').addEventListener('click', e => { const li = e.target.closest('li'); if (li) window.hits.push(li.dataset.key); })`);
+    const a = await at(p, '#mA', 0.5, 0.5);
+    const below = await at(p, '#antre > li[data-key="c"]', 0.5, 0.85);
+    await p.touchDrag(a.x, a.y, below.x, below.y, 400);
+    await p.evalJS(`document.getElementById('oB').focus()`);
+    await p.pressEnter();
+    await sleep(100);
+    assert.deepEqual(await json(p, 'window.hits'), ['b'], 'Enter on a title opens it');
+  });
+});

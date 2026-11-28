@@ -668,7 +668,10 @@
         root.removeEventListener('click', drop, true);
         document.removeEventListener('pointerdown', stop, true);
       };
-      var drop = function (e) { e.stopPropagation(); e.preventDefault(); stop(); };
+      var drop = function (e) {
+        /* A keyboard or assistive-tech activation is not the tap's click: let it through. */
+        if (e.detail === 0) { stop(); return; }
+        e.stopPropagation(); e.preventDefault(); stop(); };
       /* A touch tap's click comes after touchend, so the window stays open until the next press or 1s. */
       var timer = setTimeout(stop, 1000);
       root.addEventListener('click', drop, true);
@@ -750,13 +753,16 @@
       if (lift !== null) cancelLift();
       /* No preventDefault: a press that never travels is a click, and it keeps the click and focus
          the engine would give it. */
-      press = { item: card, id: e.pointerId, x: e.clientX, y: e.clientY, touch: e.pointerType === 'touch', timer: 0 };
+      press = { item: card, id: e.pointerId, x: e.clientX, y: e.clientY, touch: e.pointerType === 'touch', timer: 0, at: e.timeStamp };
       if (press.touch) {
         document.addEventListener('touchmove', blockScroll, { passive: false });
         var held = press;
         held.timer = setTimeout(function () {
           if (press !== held) return;
           beginWholeDrag(held.x, held.y);
+          drag.deadline = held.at + HOLD_MS;
+          drag.ox = held.x;
+          drag.oy = held.y;
           if (navigator.vibrate) navigator.vibrate(10);
         }, HOLD_MS);
       }
@@ -785,6 +791,16 @@
         return;
       }
       if (drag === null || e.pointerId !== drag.id) return;
+      if (drag.deadline !== undefined) {
+        /* The timer fires by the clock, but a busy page delivers the finger's travel late: a move that
+           happened before the hold completed is a swipe, so the lift is undone and the pan proceeds. */
+        if (e.timeStamp >= drag.deadline) drag.deadline = undefined;
+        else if (Math.abs(e.clientX - drag.ox) > SLOP_PX || Math.abs(e.clientY - drag.oy) > SLOP_PX) {
+          drag.whole = false;
+          end(false);
+          return;
+        }
+      }
       /* No travel threshold for the handle: a press that never leaves its own row resolves to
          to === from, which allowed() refuses, so a click on the handle cannot reorder anything. */
       if (!drag.started) {
