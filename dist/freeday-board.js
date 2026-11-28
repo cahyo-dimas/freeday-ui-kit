@@ -1,0 +1,204 @@
+/* Freeday, kanban board enhancer (optional, zero-dependency beyond the kit).
+ * A board of columns whose cells are sortable lists in one group (freeday-sortable.js): dragging,
+ * lift-and-carry, refusal, move(), auto-scroll and focus all come from sortable. The board adds
+ * counts and WIP limits, one fdy-board-move event in columns, fdy-board-open, a "Move to…" menu and
+ * an add-card region. It never creates a card and never writes inside app DOM except the two
+ * kit-owned regions (.fdy-board__count, .fdy-board__add), which the app renders empty.
+ *
+ * Markup contract (spec docs/superpowers/specs/2026-11-27-kanban-board-design.md §3):
+ *  <div class="fdy-board" data-fdy-board="servis">
+ *    <header class="fdy-board__head" data-column="dikerjakan" data-label="Dikerjakan" data-limit="3" data-limit-strict>
+ *      <span class="fdy-board__title">Dikerjakan</span><span class="fdy-board__count"></span></header>
+ *    <ul class="fdy-board__cell fdy-sortable" data-fdy-sortable="servis" data-fdy-sort-whole
+ *        data-key="dikerjakan" data-column="dikerjakan" data-label="Dikerjakan">
+ *      <li class="fdy-board__card" data-key="rem" data-label="Servis rem">
+ *        <button class="fdy-board__open" type="button">Servis rem</button> …
+ *        <button class="fdy-sortable__handle" type="button">…</button>
+ *        <button class="fdy-board__menu" type="button">…</button></li></ul>
+ *    <div class="fdy-board__add" data-column="dikerjakan"></div></div>
+ *
+ * Events: fdy-board-move (cancelable; cancelling it cancels the sort change), fdy-board-open,
+ * fdy-board-add. Needs freeday-sortable.js and freeday-popover.js, looked up when used: in the
+ * bundle this file runs before both. Exposes window.FreedayBoard { init, initAll }.
+ */
+(function () {
+  'use strict';
+
+  var TEXT = {
+    count: '{count}',
+    countLimit: '{count} / {limit}',
+    overLimit: '{count} / {limit}, over the limit',
+    full: '{column} is full ({count} of {limit}).',
+    moveTo: 'Move {label} to…',
+    menuCurrent: '{column} (current)',
+    add: 'Add card',
+    addMore: 'More…',
+    addPlaceholder: 'Card title'
+  };
+  /* Kebab-cased for the lookup, see the note in freeday-upload.js. */
+  function textAttr(root, key) {
+    if (!root || !root.getAttribute) return null;
+    var kebab = root.getAttribute('data-fdy-text-' + key.replace(/[A-Z]/g, function (c) { return '-' + c.toLowerCase(); }));
+    return kebab != null && kebab !== '' ? kebab : root.getAttribute('data-fdy-text-' + key);
+  }
+  function textOf(root, key, vars) {
+    var custom = textAttr(root, key);
+    var s = custom != null && custom !== '' ? custom : TEXT[key];
+    for (var k in vars) if (Object.prototype.hasOwnProperty.call(vars, k)) s = s.split('{' + k + '}').join(vars[k]);
+    return s;
+  }
+
+  var BOARD = '[data-fdy-board]';
+  var HEAD = '.fdy-board__head[data-column]';
+  var CELL = '.fdy-board__cell[data-column]';
+  var OPEN = '.fdy-board__open';
+  var MENU_BUTTON = '.fdy-board__menu';
+
+  var live = null;
+  function announce(message) {
+    if (live === null) {
+      live = document.createElement('div');
+      live.className = 'fdy-visually-hidden';
+      live.setAttribute('aria-live', 'polite');
+      document.body.appendChild(live);
+    }
+    /* The same sentence twice in a row is no change, and a live region announces changes. */
+    live.textContent = live.textContent === message ? message + ' ' : message;
+  }
+
+  /* A kit module this one needs, looked up when used. */
+  function need(name) {
+    var api = window[name];
+    if (!api) throw new TypeError('FreedayBoard needs ' + name + ': load freeday.js, or freeday-sortable.js and freeday-popover.js.');
+    return api;
+  }
+
+  function slice(list) { return Array.prototype.slice.call(list); }
+  function own(board) { return function (el) { return el.closest(BOARD) === board; }; }
+  function heads(board) { return slice(board.querySelectorAll(HEAD)).filter(own(board)); }
+  function cells(board) { return slice(board.querySelectorAll(CELL)).filter(own(board)); }
+  function cellsOf(board, column) { return cells(board).filter(function (c) { return c.getAttribute('data-column') === column; }); }
+  function headOf(board, column) { return heads(board).filter(function (h) { return h.getAttribute('data-column') === column; })[0] || null; }
+  function cellByKey(board, key) { return cells(board).filter(function (c) { return c.getAttribute('data-key') === key; })[0] || null; }
+  function countOf(board, column) { return cellsOf(board, column).reduce(function (n, c) { return n + c.children.length; }, 0); }
+  function limitOf(head) {
+    var n = parseInt(head.getAttribute('data-limit'), 10);
+    return n >= 1 ? n : null;
+  }
+  function laneOf(el) { return el.getAttribute('data-lane'); }
+  function columnLabel(head) { return head.getAttribute('data-label') || head.getAttribute('data-column'); }
+  function cardLabel(card) {
+    var label = card.getAttribute('data-label');
+    return label !== null ? label : (card.textContent || '').replace(/\s+/g, ' ').trim();
+  }
+  /* The card `node` is in, when that card sits in one of this board's cells. */
+  function cardOf(board, node) {
+    for (var n = node; n && n !== board; n = n.parentElement) {
+      var parent = n.parentElement;
+      if (parent && parent.matches(CELL) && parent.closest(BOARD) === board) return n;
+    }
+    return null;
+  }
+
+  /* Counts, limits, and the attributes the kit puts on app elements. Writes only what differs, so
+     its own writes settle the observer that called it. */
+  function sync(board) {
+    heads(board).forEach(function (head) {
+      var column = head.getAttribute('data-column');
+      var count = countOf(board, column);
+      var limit = limitOf(head);
+      var over = limit !== null && count > limit;
+      var text = limit === null
+        ? textOf(board, 'count', { count: String(count) })
+        : textOf(board, over ? 'overLimit' : 'countLimit', { count: String(count), limit: String(limit) });
+      var slot = head.querySelector('.fdy-board__count');
+      if (slot !== null && slot.textContent !== text) slot.textContent = text;
+      if (head.classList.contains('is-over-limit') !== over) head.classList.toggle('is-over-limit', over);
+    });
+    cells(board).forEach(function (cell) {
+      slice(cell.children).forEach(function (card) {
+        var open = card.querySelector(OPEN);
+        if (open !== null && !open.hasAttribute('data-fdy-sort-grab')) open.setAttribute('data-fdy-sort-grab', '');
+        var menu = card.querySelector(MENU_BUTTON);
+        if (menu !== null) {
+          if (menu.getAttribute('aria-haspopup') !== 'menu') menu.setAttribute('aria-haspopup', 'menu');
+          if (!menu.hasAttribute('aria-expanded')) menu.setAttribute('aria-expanded', 'false');
+          if (!menu.hasAttribute('aria-label')) menu.setAttribute('aria-label', textOf(board, 'moveTo', { label: cardLabel(card) }));
+        }
+      });
+    });
+  }
+
+  function initBoard(board) {
+    if (board.dataset.fdyBoardReady === '1') return;
+    if (board.closest('[data-fdy-ignore]')) return;
+    board.dataset.fdyBoardReady = '1';
+    sync(board);
+    new MutationObserver(function () { sync(board); }).observe(board, { childList: true, subtree: true });
+
+    /* One event in columns. Dispatched from inside sortable's, so cancelling it cancels the move in
+       the same turn. */
+    board.addEventListener('fdy-sort-change', function (e) {
+      var to = e.target;
+      if (!to.matches || !to.matches(CELL) || to.closest(BOARD) !== board) return;
+      var d = e.detail;
+      var from = cellByKey(board, d.fromList);
+      if (from === null) return;
+      var ev = new CustomEvent('fdy-board-move', {
+        bubbles: true,
+        cancelable: true,
+        detail: {
+          key: d.key,
+          from: { column: from.getAttribute('data-column'), lane: laneOf(from), index: d.from },
+          to: { column: to.getAttribute('data-column'), lane: laneOf(to), index: d.to },
+          order: d.order,
+          fromOrder: d.fromOrder
+        }
+      });
+      to.dispatchEvent(ev);
+      if (ev.defaultPrevented) e.preventDefault();
+    });
+
+    /* A strict limit, through sortable's own question, so pointer, keyboard, move() and the menu all
+       meet it, and it never touches data-fdy-sort-refuse, which stays the app's. */
+    board.addEventListener('fdy-sort-check', function (e) {
+      var to = e.target;
+      if (!to.matches || !to.matches(CELL) || to.closest(BOARD) !== board) return;
+      var column = to.getAttribute('data-column');
+      var from = cellByKey(board, e.detail.fromList);
+      if (from !== null && from.getAttribute('data-column') === column) return;
+      var head = headOf(board, column);
+      if (head === null || !head.hasAttribute('data-limit-strict')) return;
+      var limit = limitOf(head);
+      if (limit === null) return;
+      var count = countOf(board, column);
+      if (count >= limit) e.detail.refuse(textOf(board, 'full', { column: columnLabel(head), count: String(count), limit: String(limit) }));
+    });
+
+    board.addEventListener('click', function (e) {
+      var open = e.target.closest ? e.target.closest(OPEN) : null;
+      var card = open !== null ? cardOf(board, open) : null;
+      if (card === null) return;
+      var cell = card.parentElement;
+      card.dispatchEvent(new CustomEvent('fdy-board-open', {
+        bubbles: true,
+        detail: { key: card.getAttribute('data-key'), column: cell.getAttribute('data-column'), lane: laneOf(cell) }
+      }));
+    });
+  }
+
+  function initAll(context) {
+    var root = context || document;
+    /* root included: querySelectorAll never matches its own root, and a framework ref often sits ON the widget. */
+    if (root.matches && root.matches(BOARD)) initBoard(root);
+    Array.prototype.forEach.call(root.querySelectorAll(BOARD), initBoard);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { initAll(); });
+  } else {
+    initAll();
+  }
+
+  window.FreedayBoard = { init: initBoard, initAll: initAll };
+})();

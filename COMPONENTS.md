@@ -122,6 +122,7 @@ element is fine. Events are bubbling
 | `data-fdy-rating` | `freeday-rating.js` | `FreedayRating` | — (native `change`) |
 | `data-fdy-slider` | `freeday-slider.js` | `FreedaySlider` | — (native `input`) |
 | `data-fdy-sortable` | `freeday-sortable.js` | `FreedaySortable` | `fdy-sort-change`, `fdy-sort-check` |
+| `data-fdy-board` | `freeday-board.js` | `FreedayBoard` | `fdy-board-move`, `fdy-board-open`, `fdy-board-add` |
 | `data-fdy-number` | `freeday-number.js` | `FreedayNumber` | — (native `input`, `change`) |
 | `data-fdy-search` | `freeday-search.js` | `FreedaySearch` | `fdy-search` (+ native `input` on clear) |
 | `data-fdy-copy="value"` (delegated, no hydration) | `freeday-copy.js` | `FreedayCopy` | `fdy-copy` |

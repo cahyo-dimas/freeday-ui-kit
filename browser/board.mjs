@@ -115,12 +115,10 @@ test('refusal() answers for a refusing attribute, a check listener, and an unrea
   });
 });
 
-/* A phone-width board: board.css does not exist yet, so the board is made a sideways scroller by hand. */
+/* A phone-width board: board.css makes it a sideways scroller on its own. */
 const phoneBoard = async (p) => {
   await p.setViewport(390, 800);
   await p.waitFor('document.readyState === "complete" && document.querySelector("#antre[data-fdy-sortable-ready]")');
-  await p.evalJS(`(() => { const b = document.getElementById('board'); b.style.cssText = 'display:flex;overflow-x:auto;width:390px';
-    b.querySelectorAll(':scope > .fdy-board__col').forEach(c => { c.style.flex = '0 0 300px'; }); })()`);
   await p.cmd('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 2 });
 };
 const finger = (p, type, points) => p.cmd('Input.dispatchTouchEvent', { type, touchPoints: points });
@@ -142,6 +140,8 @@ test('touch: press-and-hold then drag moves a card; a quick swipe moves nothing'
 
     await p.evalJS(`document.getElementById('board').scrollLeft = 0; window.vib = []; navigator.vibrate = (n) => { window.vib.push(n); return true; };
       window.ctx = null; document.addEventListener('contextmenu', (e) => { setTimeout(() => { window.ctx = e.defaultPrevented; }, 0); });`);
+    await sleep(300); // the swipe's fling may still be scrolling the board (scroll-snap); measure once it is at rest
+    await p.waitFor(`document.getElementById('board').scrollLeft === 0`);
     const a = await at(p, '#mA', 0.5, 0.5);
     const below = await at(p, '#antre > li[data-key="c"]', 0.5, 0.85);
     await finger(p, 'touchStart', [{ x: a.x, y: a.y }]);
@@ -260,5 +260,83 @@ test('touch: a swipe still moving when the hold deadline passes stays a swipe', 
     assert.equal(await p.evalJS('window.lanes()'), START, 'the swipe moved nothing');
     assert.equal(await dragging(p), 0, 'no card is left lifted');
     assert.ok((await p.evalJS(`document.getElementById('board').scrollLeft`)) > 200, 'the board scrolled under the swipe');
+  });
+});
+
+test('board: one fdy-board-move in columns; cancelling it leaves the DOM as it was', { skip }, async () => {
+  await withPage(fixture('vanilla-board.html'), async (p) => {
+    await board(p);
+    await p.waitFor('document.querySelector("#board[data-fdy-board-ready]")');
+    const from = await at(p, '#mA', 0.5, 0.5);
+    const to = await at(p, '#selesai', 0.5, 0.5);
+    await p.dragFromTo(from.x, from.y, to.x, to.y);
+    assert.deepEqual(await ofType(p, 'fdy-board-move'), [{
+      key: 'a', from: { column: 'antre', lane: null, index: 0 }, to: { column: 'selesai', lane: null, index: 0 },
+      order: ['a'], fromOrder: ['b', 'c'],
+    }]);
+    await p.evalJS(`document.getElementById('board').addEventListener('fdy-board-move', e => e.preventDefault())`);
+    const b = await at(p, '#mB', 0.5, 0.5);
+    await p.dragFromTo(b.x, b.y, to.x, to.y);
+    assert.equal(await p.evalJS('window.lanes()'), 'antre:bc dikerjakan:d qc:q selesai:a', 'cancelled: the kit moved nothing');
+  });
+});
+
+test('board: a click on the title opens the card; a drag that ends on it does not', { skip }, async () => {
+  await withPage(fixture('vanilla-board.html'), async (p) => {
+    await board(p);
+    await p.waitFor('document.querySelector("#board[data-fdy-board-ready]")');
+    await p.clickCenter('#oB');
+    assert.deepEqual(await ofType(p, 'fdy-board-open'), [{ key: 'b', column: 'antre', lane: null }]);
+    await p.evalJS(`document.getElementById('oC').focus()`);
+    await p.pressEnter();
+    assert.equal((await ofType(p, 'fdy-board-open')).length, 2, 'Enter on the title opens too');
+    const from = await p.centerXY('#oA');
+    const to = await at(p, '#antre > li[data-key="c"]', 0.5, 0.8);
+    await p.dragFromTo(from.x, from.y, to.x, to.y);
+    assert.equal((await ofType(p, 'fdy-board-open')).length, 2, 'a drag released on a title opens nothing');
+  });
+});
+
+test('board: counts, a soft limit in text, and a strict limit that refuses with its reason', { skip }, async () => {
+  await withPage(fixture('vanilla-board.html'), async (p) => {
+    await board(p);
+    await p.waitFor('document.querySelector("#board[data-fdy-board-ready]")');
+    assert.equal(await p.evalJS('window.counts()'), 'antre=3 dikerjakan=1 / 2 qc=1 / 1 selesai=0');
+
+    const b = await at(p, '#mB', 0.5, 0.5);
+    const qc = await at(p, '#qc', 0.5, 0.5);
+    await p.dragFromTo(b.x, b.y, qc.x, qc.y);
+    assert.equal(await p.evalJS('window.counts()'), 'antre=2 dikerjakan=1 / 2 qc=2 / 1, over the limit selesai=0', 'a soft limit lets it in and says so');
+    assert.equal(await p.evalJS(`document.querySelector('.fdy-board__head[data-column="qc"]').classList.contains('is-over-limit')`), true);
+
+    const a = await at(p, '#mA', 0.5, 0.5);
+    const dk = await at(p, '#dikerjakan', 0.5, 0.5);
+    await p.dragFromTo(a.x, a.y, dk.x, dk.y);
+    assert.equal(await p.evalJS('window.counts()'), 'antre=1 dikerjakan=2 / 2 qc=2 / 1, over the limit selesai=0');
+    const c = await at(p, '#mC', 0.5, 0.5);
+    let pill = '';
+    await p.dragFromTo(c.x, c.y, dk.x, dk.y, async () => { pill = await p.evalJS(`(document.querySelector('body > .fdy-sortable__refusal:not([hidden])') || {}).textContent || ''`); });
+    assert.equal(pill, 'Dikerjakan is full (2 of 2).', 'a strict limit refuses while the card is held');
+    assert.equal(await p.evalJS('window.lanes()'), 'antre:c dikerjakan:da qc:qb selesai:');
+
+    const moved = await p.evalJS(`FreedaySortable.move(document.querySelector('#antre > li[data-key="c"]'), document.getElementById('dikerjakan'), 0)`);
+    assert.equal(moved, false, 'move() meets the same limit');
+  });
+});
+
+test('board: counts stay right after the app replaces cells and headers', { skip }, async () => {
+  await withPage(fixture('vanilla-board.html'), async (p) => {
+    await board(p);
+    await p.waitFor('document.querySelector("#board[data-fdy-board-ready]")');
+    await p.evalJS(`(() => {
+      const head = document.querySelector('.fdy-board__head[data-column="selesai"]');
+      head.replaceWith(head.cloneNode(false));
+      const fresh = document.querySelector('.fdy-board__head[data-column="selesai"]');
+      fresh.innerHTML = '<span class="fdy-board__title">Selesai</span><span class="fdy-board__count"></span>';
+      const cell = document.getElementById('selesai');
+      cell.innerHTML = document.getElementById('antre').innerHTML;
+      document.getElementById('antre').innerHTML = '';
+    })()`);
+    await p.waitFor(`window.counts() === 'antre=0 dikerjakan=1 / 2 qc=1 / 1 selesai=3'`);
   });
 });

@@ -547,6 +547,17 @@ test('the enhancers ship exactly these strings (#006)', () => {
   }
 
   assert.deepEqual(tables, {
+    'freeday-board.js': {
+      count: '{count}',
+      countLimit: '{count} / {limit}',
+      overLimit: '{count} / {limit}, over the limit',
+      full: '{column} is full ({count} of {limit}).',
+      moveTo: 'Move {label} to…',
+      menuCurrent: '{column} (current)',
+      add: 'Add card',
+      addMore: 'More…',
+      addPlaceholder: 'Card title',
+    },
     'freeday-busy.js': {
       caption: 'Working…',
     },

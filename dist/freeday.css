@@ -486,6 +486,25 @@ a { color: var(--color-primary-strong); }
 .fdy-badge-ov--bottom-right{top:auto;bottom:0;transform:translate(50%,50%);}
 .fdy-badge-ov--bottom-left{top:auto;bottom:0;right:auto;left:0;transform:translate(-50%,50%);}
 
+/* Freeday. Kanban board (freeday-board.js, on freeday-sortable.js). Columns in a row that scrolls
+ * sideways and snaps; a phone shows one column and a sliver of the next. The board owns the
+ * layout of its own parts; the card body is the app's. */
+.fdy-board{position:relative;display:flex;align-items:stretch;gap:var(--space-4);overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:var(--space-2);}
+.fdy-board__col{display:flex;flex:none;flex-direction:column;gap:var(--space-2);width:min(18rem,85vw);scroll-snap-align:start;padding:var(--space-3);border-radius:var(--radius-lg);background:var(--color-surface-2);}
+.fdy-board__head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--space-2);margin:0;padding:0 var(--space-1);font-size:var(--text-sm);font-weight:var(--weight-semibold);color:var(--color-text);}
+.fdy-board__title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.fdy-board__count{flex:none;font-weight:var(--weight-medium);color:var(--color-text-muted);font-variant-numeric:tabular-nums;}
+/* Over a soft limit: the count says so in words (overLimit); the colour only repeats it. */
+.fdy-board__head.is-over-limit .fdy-board__count{color:var(--color-warning-strong);}
+.fdy-board__cell{display:flex;flex:1;flex-direction:column;gap:var(--space-2);min-height:calc(var(--control-h) * 2);margin:0;padding:0;list-style:none;border-radius:var(--radius-md);}
+.fdy-board__card{display:flex;flex-direction:column;gap:var(--space-1);padding:var(--space-3);border:var(--bw) solid var(--color-border);border-radius:var(--radius-md);background:var(--color-surface);box-shadow:var(--shadow-1);}
+.fdy-board__card.is-dragging,.fdy-board__card.is-lifted{box-shadow:var(--shadow-3);}
+.fdy-board__open{display:block;width:100%;margin:0;padding:0;border:0;background:transparent;font:inherit;font-weight:var(--weight-semibold);text-align:left;color:var(--color-text);cursor:inherit;border-radius:var(--radius-sm);}
+.fdy-board__open:focus-visible{outline:var(--focus-ring-width) solid var(--focus-ring);outline-offset:var(--space-1);}
+.fdy-board__meta{font-size:var(--text-sm);color:var(--color-text-muted);}
+.fdy-board__actions{display:flex;justify-content:flex-end;gap:var(--space-1);}
+.fdy-board__add{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2);}
+
 /* Freeday. Bottom navigation
  *
  * The bar a phone application puts its three-to-five most-used destinations on. The kit
