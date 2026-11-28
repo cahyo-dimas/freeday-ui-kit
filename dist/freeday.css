@@ -504,6 +504,11 @@ a { color: var(--color-primary-strong); }
 .fdy-board__meta{font-size:var(--text-sm);color:var(--color-text-muted);}
 .fdy-board__actions{display:flex;justify-content:flex-end;gap:var(--space-1);}
 .fdy-board__add{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2);}
+/* "Move to…": the kit's .fdy-menu, placed by freeday-popover.js. A column that would refuse keeps
+ * its item focusable (aria-disabled) and shows the reason under it. */
+.fdy-board__move-menu{min-width:12rem;}
+.fdy-board__move-menu [aria-disabled="true"]{color:var(--color-text-muted);cursor:not-allowed;}
+.fdy-board__menu-reason{display:block;padding:0 var(--space-3) var(--space-2);font-size:var(--text-xs);color:var(--color-text-muted);}
 
 /* Freeday. Bottom navigation
  *

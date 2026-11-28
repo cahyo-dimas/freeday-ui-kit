@@ -420,3 +420,56 @@ test('board: counts stay right after the app replaces cells and headers', { skip
     await p.waitFor(`window.counts() === 'antre=0 dikerjakan=1 / 2 qc=1 / 1 selesai=3'`);
   });
 });
+
+test('menu: Move to… by keyboard, the current column marked, a full column disabled with its reason', { skip }, async () => {
+  await withPage(fixture('vanilla-board.html'), async (p) => {
+    await board(p);
+    await p.waitFor('document.querySelector("#board[data-fdy-board-ready]")');
+    /* Fill Dikerjakan to its strict limit of 2 first. */
+    await p.evalJS(`FreedaySortable.move(document.querySelector('#antre > li[data-key="b"]'), document.getElementById('dikerjakan'), 1)`);
+    assert.equal(await p.axName('#uA'), 'Move Alpha to…');
+    await p.evalJS(`document.getElementById('uA').focus()`);
+    await p.pressEnter();
+    const menu = await json(p, `(() => { const m = document.querySelector('body > .fdy-board__move-menu');
+      return m && !m.hidden ? Array.from(m.querySelectorAll('[role="menuitem"]')).map(i => [i.textContent, i.getAttribute('aria-disabled'), i.getAttribute('aria-current'),
+        i.getAttribute('aria-describedby') ? document.getElementById(i.getAttribute('aria-describedby')).textContent : null]) : null; })()`);
+    assert.deepEqual(menu, [
+      ['Antre (current)', 'true', 'true', null],
+      ['Dikerjakan', 'true', null, 'Dikerjakan is full (2 of 2).'],
+      ['QC', null, null, null],
+      ['Selesai', null, null, null],
+    ]);
+    assert.equal(await p.evalJS(`document.activeElement.textContent`), 'Antre (current)', 'opens on the first item');
+    assert.equal(await p.evalJS(`document.getElementById('uA').getAttribute('aria-expanded')`), 'true');
+
+    await p.pressKey('ArrowDown');
+    await p.pressEnter();
+    assert.equal(await p.evalJS('window.live()').then((s) => s.includes('Dikerjakan is full (2 of 2).')), true, 'choosing a closed column re-announces why');
+    assert.equal(await p.evalJS('window.lanes()'), 'antre:ac dikerjakan:db qc:q selesai:', 'and moves nothing');
+
+    await p.pressKey('End');
+    await p.pressEnter();
+    assert.equal(await p.evalJS('window.lanes()'), 'antre:c dikerjakan:db qc:q selesai:a');
+    assert.equal(await p.evalJS(`document.querySelector('body > .fdy-board__move-menu')`), null, 'the menu is gone');
+    await p.waitFor(`document.activeElement === document.getElementById('hA')`);
+
+    await p.evalJS(`document.getElementById('uC').focus()`);
+    await p.pressEnter();
+    await p.pressKey('Escape');
+    assert.equal(await p.evalJS(`document.activeElement.id`), 'uC', 'Escape returns focus to the trigger');
+    assert.equal(await p.evalJS(`document.getElementById('uC').getAttribute('aria-expanded')`), 'false');
+  });
+});
+
+test('menu: a mouse click on the ellipsis opens it and a press elsewhere closes it', { skip }, async () => {
+  await withPage(fixture('vanilla-board.html'), async (p) => {
+    await board(p);
+    await p.waitFor('document.querySelector("#board[data-fdy-board-ready]")');
+    await p.clickCenter('#uQ');
+    assert.equal(await p.evalJS(`!!document.querySelector('body > .fdy-board__move-menu:not([hidden])')`), true);
+    assert.equal(await p.evalJS(`document.getElementById('uQ').getAttribute('aria-expanded')`), 'true');
+    await p.clickCenter('#oD');
+    assert.equal(await p.evalJS(`document.querySelector('body > .fdy-board__move-menu')`), null, 'the menu is gone');
+    assert.equal(await p.evalJS(`document.getElementById('uQ').getAttribute('aria-expanded')`), 'false');
+  });
+});

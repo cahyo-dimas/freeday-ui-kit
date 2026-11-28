@@ -129,6 +129,118 @@
     });
   }
 
+  /* ---- "Move to…": one menu at a time, kit-owned, in <body> ---- */
+
+  var openMenu = null;
+  var menuSeq = 0;
+
+  function menuItems(panel) {
+    return slice(panel.querySelectorAll('[role="menuitem"]'));
+  }
+  function closeMenu(refocus) {
+    var m = openMenu;
+    if (m === null) return;
+    openMenu = null;
+    document.removeEventListener('pointerdown', onOutside, true);
+    if (m.pop !== null) m.pop.hide();
+    m.panel.remove();
+    m.trigger.setAttribute('aria-expanded', 'false');
+    if (refocus) m.trigger.focus();
+  }
+  function onOutside(e) {
+    if (openMenu !== null && !openMenu.panel.contains(e.target) && !openMenu.trigger.contains(e.target)) closeMenu(false);
+  }
+
+  /* The menu lists every column in header order, in the card's own lane. The card's column is marked
+     current; a column that would refuse stays focusable with aria-disabled, so its reason is heard,
+     and the reason is shown under it. The answer is FreedaySortable.refusal(): the menu refuses for
+     exactly the reasons a drag would. */
+  function toggleMenu(board, card, trigger) {
+    if (openMenu !== null && openMenu.trigger === trigger) {
+      closeMenu(true);
+      return;
+    }
+    closeMenu(false);
+    var sortable = need('FreedaySortable');
+    var popover = need('FreedayPopover');
+    var source = card.parentElement;
+    var current = source.getAttribute('data-column');
+    var lane = laneOf(source);
+    var panel = document.createElement('ul');
+    panel.className = 'fdy-menu fdy-board__move-menu';
+    panel.setAttribute('role', 'menu');
+    panel.setAttribute('aria-label', trigger.getAttribute('aria-label') || textOf(board, 'moveTo', { label: cardLabel(card) }));
+    panel.hidden = true;
+    var targets = [];
+    heads(board).forEach(function (head) {
+      var column = head.getAttribute('data-column');
+      var cell = cellsOf(board, column).filter(function (c) { return laneOf(c) === lane; })[0];
+      if (!cell) return;
+      var li = document.createElement('li');
+      li.setAttribute('role', 'none');
+      var item = document.createElement('button');
+      item.type = 'button';
+      item.className = 'fdy-menu__item';
+      item.setAttribute('role', 'menuitem');
+      item.tabIndex = -1;
+      var reason = null;
+      if (column === current) {
+        item.textContent = textOf(board, 'menuCurrent', { column: columnLabel(head) });
+        item.setAttribute('aria-current', 'true');
+        item.setAttribute('aria-disabled', 'true');
+      } else {
+        item.textContent = columnLabel(head);
+        reason = sortable.refusal(card, cell);
+        if (reason !== null) item.setAttribute('aria-disabled', 'true');
+      }
+      li.appendChild(item);
+      if (reason !== null) {
+        var why = document.createElement('span');
+        why.className = 'fdy-board__menu-reason';
+        why.id = 'fdy-board-reason-' + (++menuSeq);
+        why.textContent = reason;
+        item.setAttribute('aria-describedby', why.id);
+        li.appendChild(why);
+      }
+      panel.appendChild(li);
+      targets.push({ item: item, cell: cell, reason: reason });
+    });
+    document.body.appendChild(panel);
+    var pop = popover.attach(panel, trigger, { matchWidth: false, align: 'end' });
+    pop.show();
+    trigger.setAttribute('aria-expanded', 'true');
+    openMenu = { panel: panel, pop: pop, board: board, card: card, trigger: trigger, targets: targets };
+    document.addEventListener('pointerdown', onOutside, true);
+
+    panel.addEventListener('keydown', function (e) {
+      var its = menuItems(panel);
+      var i = its.indexOf(document.activeElement);
+      var next = null;
+      if (e.key === 'ArrowDown') next = its[(i + 1) % its.length];
+      else if (e.key === 'ArrowUp') next = its[(i - 1 + its.length) % its.length];
+      else if (e.key === 'Home') next = its[0];
+      else if (e.key === 'End') next = its[its.length - 1];
+      else if (e.key === 'Escape') { e.preventDefault(); closeMenu(true); return; }
+      else if (e.key === 'Tab') { closeMenu(false); return; }
+      if (next) { e.preventDefault(); next.focus(); }
+    });
+    panel.addEventListener('click', function (e) {
+      var item = e.target.closest ? e.target.closest('[role="menuitem"]') : null;
+      var m = openMenu;
+      if (item === null || m === null) return;
+      var target = m.targets.filter(function (t) { return t.item === item; })[0];
+      if (item.getAttribute('aria-disabled') === 'true') {
+        if (target.reason !== null) announce(target.reason);
+        return;
+      }
+      closeMenu(false);
+      sortable.move(m.card, target.cell, target.cell.children.length);
+    });
+
+    var first = menuItems(panel)[0];
+    if (first) first.focus();
+  }
+
   function initBoard(board) {
     if (board.dataset.fdyBoardReady === '1') return;
     if (board.closest('[data-fdy-ignore]')) return;
@@ -177,6 +289,13 @@
     });
 
     board.addEventListener('click', function (e) {
+      var trigger = e.target.closest ? e.target.closest(MENU_BUTTON) : null;
+      var owner = trigger !== null ? cardOf(board, trigger) : null;
+      if (owner !== null) {
+        e.preventDefault();
+        toggleMenu(board, owner, trigger);
+        return;
+      }
       var open = e.target.closest ? e.target.closest(OPEN) : null;
       var card = open !== null ? cardOf(board, open) : null;
       if (card === null) return;
