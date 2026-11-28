@@ -645,10 +645,7 @@
       if (drag !== null && drag.whole && e.cancelable) e.preventDefault();
     }
     function dropPress() {
-      if (press !== null) {
-        clearTimeout(press.timer);
-        cancelAnimationFrame(press.raf);
-      }
+      if (press !== null) clearTimeout(press.timer);
       press = null;
       document.removeEventListener('touchmove', blockScroll, { passive: false });
     }
@@ -756,22 +753,17 @@
       if (lift !== null) cancelLift();
       /* No preventDefault: a press that never travels is a click, and it keeps the click and focus
          the engine would give it. */
-      press = { item: card, id: e.pointerId, x: e.clientX, y: e.clientY, touch: e.pointerType === 'touch', timer: 0, raf: 0, at: e.timeStamp };
+      press = { item: card, id: e.pointerId, x: e.clientX, y: e.clientY, touch: e.pointerType === 'touch', timer: 0, at: e.timeStamp };
       if (press.touch) {
         document.addEventListener('touchmove', blockScroll, { passive: false });
         var held = press;
         held.timer = setTimeout(function () {
           if (press !== held) return;
-          /* Lift a frame later: input queued behind a busy page is delivered before the frame, and
-             travel past the slop in it drops the press, so a swipe is never lifted. */
-          held.raf = requestAnimationFrame(function () {
-            if (press !== held) return;
-            beginWholeDrag(held.x, held.y);
-            drag.deadline = held.at + HOLD_MS;
-            drag.ox = held.x;
-            drag.oy = held.y;
-            if (navigator.vibrate) navigator.vibrate(10);
-          });
+          beginWholeDrag(held.x, held.y);
+          drag.deadline = held.at + HOLD_MS;
+          drag.ox = held.x;
+          drag.oy = held.y;
+          if (navigator.vibrate) navigator.vibrate(10);
         }, HOLD_MS);
       }
     });
