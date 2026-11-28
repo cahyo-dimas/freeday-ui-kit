@@ -3741,7 +3741,7 @@ fieldset.fdy-field>legend{padding:0;float:none;margin-bottom:var(--space-2);}
 
 /* Whole-item drag: pressing an item must not start a text selection or, on iOS, the long-press
  * callout. The item's own controls keep their behaviour. */
-.fdy-sortable[data-fdy-sort-whole] > *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none;}
+.fdy-sortable[data-fdy-sort-whole] > *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
 .fdy-sortable[data-fdy-sort-whole] > :not([data-fdy-sort-fixed]){cursor:grab;}
 .fdy-sortable[data-fdy-sort-whole].is-sorting > *{cursor:grabbing;}
 .fdy-sortable[data-fdy-sort-whole] [data-fdy-sort-grab]{cursor:inherit;}

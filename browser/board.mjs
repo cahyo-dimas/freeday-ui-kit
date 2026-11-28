@@ -59,7 +59,10 @@ test('whole card: a press that leaves the list unreleased never becomes a drag l
   await withPage(fixture('vanilla-board.html'), async (p) => {
     await board(p);
     const from = await at(p, '#antre > li[data-key="a"]', 0.5, 0.05);
-    await p.dragFromTo(from.x, from.y, from.x, from.y - 60);
+    const cellTop = await p.evalJS('Math.round(document.getElementById("antre").getBoundingClientRect().top)');
+    await p.evalJS(`window.firstMove = null; document.addEventListener('pointermove', e => { if (window.firstMove === null && e.buttons === 1) window.firstMove = e.target.closest('#antre') === null ? 'outside' : 'inside'; }, true)`);
+    await p.dragFromTo(from.x, from.y, from.x, cellTop - 120);
+    assert.equal(await p.evalJS('window.firstMove'), 'outside', 'premise: the first move after the press already left the list, so no drag began and the release was never heard');
     await p.hoverCenter('#mC');
     assert.equal(await p.evalJS('document.querySelectorAll(".is-dragging").length'), 0, 'a hover with no button held starts nothing');
     assert.equal(await p.evalJS('document.getElementById("antre").classList.contains("is-sorting")'), false);
