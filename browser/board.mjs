@@ -241,3 +241,24 @@ test('touch: a click from the keyboard right after a touch drag still reaches th
     assert.deepEqual(await json(p, 'window.hits'), ['b'], 'Enter on a title opens it');
   });
 });
+
+test('touch: a swipe still moving when the hold deadline passes stays a swipe', { skip }, async () => {
+  await withPage(fixture('vanilla-board.html'), async (p) => {
+    await phoneBoard(p);
+    await p.evalJS(`document.getElementById('board').scrollLeft = 200;
+      document.addEventListener('pointerdown', () => setTimeout(() => { const t = performance.now(); while (performance.now() - t < 300); }, 0))`);
+    await sleep(200);
+    const pt = await p.centerXY('#oD');
+    await finger(p, 'touchStart', [{ x: pt.x, y: pt.y }]);
+    await sleep(30);
+    /* Not awaited: a real finger keeps moving while the page is busy, so the moves queue behind it. */
+    const sent = [];
+    for (let i = 1; i <= 30; i++) { sent.push(finger(p, 'touchMove', [{ x: pt.x - 4 * i, y: pt.y + 2 * i }])); await sleep(16); }
+    await Promise.all(sent);
+    await finger(p, 'touchEnd', []);
+    await sleep(700);
+    assert.equal(await p.evalJS('window.lanes()'), START, 'the swipe moved nothing');
+    assert.equal(await dragging(p), 0, 'no card is left lifted');
+    assert.ok((await p.evalJS(`document.getElementById('board').scrollLeft`)) > 200, 'the board scrolled under the swipe');
+  });
+});

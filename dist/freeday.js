@@ -5160,7 +5160,10 @@
       if (drag !== null && drag.whole && e.cancelable) e.preventDefault();
     }
     function dropPress() {
-      if (press !== null) clearTimeout(press.timer);
+      if (press !== null) {
+        clearTimeout(press.timer);
+        cancelAnimationFrame(press.raf);
+      }
       press = null;
       document.removeEventListener('touchmove', blockScroll, { passive: false });
     }
@@ -5268,17 +5271,22 @@
       if (lift !== null) cancelLift();
       /* No preventDefault: a press that never travels is a click, and it keeps the click and focus
          the engine would give it. */
-      press = { item: card, id: e.pointerId, x: e.clientX, y: e.clientY, touch: e.pointerType === 'touch', timer: 0, at: e.timeStamp };
+      press = { item: card, id: e.pointerId, x: e.clientX, y: e.clientY, touch: e.pointerType === 'touch', timer: 0, raf: 0, at: e.timeStamp };
       if (press.touch) {
         document.addEventListener('touchmove', blockScroll, { passive: false });
         var held = press;
         held.timer = setTimeout(function () {
           if (press !== held) return;
-          beginWholeDrag(held.x, held.y);
-          drag.deadline = held.at + HOLD_MS;
-          drag.ox = held.x;
-          drag.oy = held.y;
-          if (navigator.vibrate) navigator.vibrate(10);
+          /* Lift a frame later: input queued behind a busy page is delivered before the frame, and
+             travel past the slop in it drops the press, so a swipe is never lifted. */
+          held.raf = requestAnimationFrame(function () {
+            if (press !== held) return;
+            beginWholeDrag(held.x, held.y);
+            drag.deadline = held.at + HOLD_MS;
+            drag.ox = held.x;
+            drag.oy = held.y;
+            if (navigator.vibrate) navigator.vibrate(10);
+          });
         }, HOLD_MS);
       }
     });
@@ -5307,13 +5315,21 @@
       }
       if (drag === null || e.pointerId !== drag.id) return;
       if (drag.deadline !== undefined) {
-        /* The timer fires by the clock, but a busy page delivers the finger's travel late: a move that
-           happened before the hold completed is a swipe, so the lift is undone and the pan proceeds. */
-        if (e.timeStamp >= drag.deadline) drag.deadline = undefined;
-        else if (Math.abs(e.clientX - drag.ox) > SLOP_PX || Math.abs(e.clientY - drag.oy) > SLOP_PX) {
-          drag.whole = false;
-          end(false);
-          return;
+        /* The timer fires by the clock, but a busy page delivers the finger's travel late, coalesced
+           into one move: each coalesced sample keeps its own stamp. A sample from before the hold
+           completed that travelled past the slop is a swipe, so the lift is undone and the pan proceeds. */
+        var samples = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+        if (samples.length === 0) samples = [e];
+        for (var i = 0; i < samples.length; i++) {
+          if (samples[i].timeStamp >= drag.deadline) {
+            drag.deadline = undefined;
+            break;
+          }
+          if (Math.abs(samples[i].clientX - drag.ox) > SLOP_PX || Math.abs(samples[i].clientY - drag.oy) > SLOP_PX) {
+            drag.whole = false;
+            end(false);
+            return;
+          }
         }
       }
       /* No travel threshold for the handle: a press that never leaves its own row resolves to
