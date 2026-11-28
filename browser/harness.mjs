@@ -232,6 +232,23 @@ export async function withPage(fileUrl, fn) {
       await sleep(60);
     };
 
+    /* A finger: press at (x1,y1), hold `holdMs`, slide to (x2,y2) in steps, lift. Real touch input
+       through CDP with touch emulation on, so the engine applies touch-action and scrolls the page
+       for a swipe exactly as it would for a finger, which synthetic TouchEvents never do. */
+    const touchDrag = async (x1, y1, x2, y2, holdMs) => {
+      await cmd('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
+      await cmd('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x1, y: y1 }] });
+      await sleep(holdMs);
+      const steps = 10;
+      for (let i = 1; i <= steps; i++) {
+        const x = Math.round(x1 + ((x2 - x1) * i) / steps), y = Math.round(y1 + ((y2 - y1) * i) / steps);
+        await cmd('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] });
+        await sleep(16);
+      }
+      await cmd('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await sleep(80);
+    };
+
     /* A click is aimed at coordinates, so the target must have stopped moving before they are
        measured. The combo listbox animates in from translateY(-4px), and a click measured mid-flight
        lands 4px off, usually still inside the option, occasionally in the padding between two of
@@ -488,7 +505,7 @@ export async function withPage(fileUrl, fn) {
        page is handed over once the fixture itself has loaded. */
     await cmd('Page.navigate', { url: fileUrl });
     await waitFor(`location.href !== 'about:blank' && document.readyState === 'complete'`, { timeout: 10000 });
-    return await fn({ evalJS, waitFor, clickCenter, hoverCenter, clickAt, dragFromTo, pressKey, pressEnter, insertText, axName, axDescription, axSubtree, pixelAt, centerXY, setViewport, setColorScheme, setReducedMotion });
+    return await fn({ evalJS, waitFor, clickCenter, hoverCenter, clickAt, dragFromTo, touchDrag, pressKey, pressEnter, insertText, axName, axDescription, axSubtree, pixelAt, centerXY, setViewport, setColorScheme, setReducedMotion });
   } finally {
     if (ws !== null) {
       try {

@@ -114,3 +114,26 @@ test('refusal() answers for a refusing attribute, a check listener, and an unrea
     assert.equal(bad, 'TypeError');
   });
 });
+
+test('touch: press-and-hold then drag moves a card; a quick swipe moves nothing', { skip }, async () => {
+  await withPage(fixture('vanilla-board.html'), async (p) => {
+    await p.setViewport(390, 800);
+    await p.waitFor('document.readyState === "complete" && document.querySelector("#antre[data-fdy-sortable-ready]")');
+    /* board.css does not exist yet: make the board a phone-width sideways scroller by hand. */
+    await p.evalJS(`(() => { const b = document.getElementById('board'); b.style.cssText = 'display:flex;overflow-x:auto;width:390px';
+      b.querySelectorAll(':scope > .fdy-board__col').forEach(c => { c.style.flex = '0 0 300px'; }); })()`);
+    const from = await at(p, '#mA', 0.5, 0.5);
+    const swipeTo = { x: from.x - 200, y: from.y + 4 };
+    const before = await p.evalJS(`document.getElementById('board').scrollLeft`);
+    await p.touchDrag(from.x, from.y, swipeTo.x, swipeTo.y, 0);
+    assert.equal(await p.evalJS('window.lanes()'), START, 'a swipe is a scroll, never a drag');
+    const after = await p.evalJS(`document.getElementById('board').scrollLeft`);
+    assert.ok(after > before, `the board scrolled under the swipe (scrollLeft ${before} -> ${after})`);
+
+    await p.evalJS(`document.getElementById('board').scrollLeft = 0`);
+    const a = await at(p, '#mA', 0.5, 0.5);
+    const below = await at(p, '#antre > li[data-key="c"]', 0.5, 0.85);
+    await p.touchDrag(a.x, a.y, below.x, below.y, 400);
+    assert.equal(await p.evalJS('window.lanes()'), 'antre:bca dikerjakan:d qc:q selesai:', 'held, then dragged: the card moved');
+  });
+});

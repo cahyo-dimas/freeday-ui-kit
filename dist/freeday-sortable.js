@@ -67,9 +67,16 @@
   var WHOLE = 'data-fdy-sort-whole';
   var GRAB = 'data-fdy-sort-grab';
   var SLOP_PX = 6;
+  var HOLD_MS = 250;
   /* Controls inside an item keep their own press: only these, or a button marked data-fdy-sort-grab,
      can begin a whole-item drag when they are the thing pressed. */
   var OWN_PRESS = 'a[href],input,select,textarea,[contenteditable]:not([contenteditable="false"]),button,[role="button"]';
+
+  /* Once a held touch has become a drag, every touchmove of that gesture is cancelled, so the engine
+     never starts a pan and never sends pointercancel. Non-passive by necessity. */
+  function blockScroll(e) {
+    if (e.cancelable) e.preventDefault();
+  }
 
   var live = null;
   function announce(message) {
@@ -681,6 +688,7 @@
       if (drag === null) return;
       var d = drag;
       drag = null;
+      document.removeEventListener('touchmove', blockScroll, { passive: false });
       if (d.raf !== 0) cancelAnimationFrame(d.raf);
       document.removeEventListener('keydown', onEscape, true);
       clearMarks(d.g);
@@ -729,13 +737,28 @@
       if (lift !== null) cancelLift();
       /* No preventDefault: a press that never travels is a click, and it keeps the click and focus
          the engine would give it. */
-      press = { item: card, id: e.pointerId, x: e.clientX, y: e.clientY };
+      press = { item: card, id: e.pointerId, x: e.clientX, y: e.clientY, touch: e.pointerType === 'touch', timer: 0 };
+      if (press.touch) {
+        var held = press;
+        held.timer = setTimeout(function () {
+          if (press !== held) return;
+          beginWholeDrag(held.x, held.y);
+          document.addEventListener('touchmove', blockScroll, { passive: false });
+          if (navigator.vibrate) navigator.vibrate(10);
+        }, HOLD_MS);
+      }
     });
 
     /* The pressed element holds pointer capture, so every move reaches this list's listener wherever
        the pointer is, including over another list of the group. */
     root.addEventListener('pointermove', function (e) {
       if (press !== null && e.pointerId === press.id) {
+        if (press.touch) {
+          /* Travel before the hold completes is a scroll: let the engine have it. */
+          clearTimeout(press.timer);
+          press = null;
+          return;
+        }
         /* The release happened where this list never heard it: no button is held, so no press. Touch
            reports buttons 1 while the finger is down. */
         if ((e.buttons & 1) === 0) {
@@ -767,8 +790,18 @@
       if (root.hasAttribute(WHOLE) && itemOf(root, e.target) !== null) e.preventDefault();
     });
 
-    root.addEventListener('pointerup', function () { press = null; end(true); });
-    root.addEventListener('pointercancel', function () { press = null; end(false); });
+    root.addEventListener('pointerup', function () {
+      if (press !== null) { clearTimeout(press.timer); press = null; }
+      end(true);
+    });
+    root.addEventListener('pointercancel', function () {
+      if (press !== null) { clearTimeout(press.timer); press = null; }
+      end(false);
+    });
+    /* A long press opens the browser's menu on a touch screen: not while one is a drag in the making. */
+    root.addEventListener('contextmenu', function (e) {
+      if (press !== null || (drag !== null && drag.whole)) e.preventDefault();
+    });
   }
 
   /* An uncaught error that does not unwind the caller: useFreeday and FreedayBlazor.initAll run every
