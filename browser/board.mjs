@@ -668,6 +668,179 @@ test('add: More… works with the input open and empty; a click elsewhere closes
   });
 });
 
+/* The app moves or re-renders the very card a drag holds. Its pointer capture goes with it, so the
+   release never reaches the source cell: the drag must end anyway, or the page stops scrolling, the
+   cell stays is-sorting and no card lifts again. */
+const stuck = (p) => p.evalJS(`document.querySelectorAll('.is-sorting, .is-dragging').length`);
+const MOVED_AWAY = {
+  'moved to another column': `document.getElementById('qc').appendChild(document.querySelector('#antre > li[data-key="a"]'))`,
+  /* A fresh element from the app's template: a keyed re-render does not carry the kit's classes over. */
+  'removed and re-created': `(() => { const li = document.querySelector('#antre > li[data-key="a"]'); const n = li.cloneNode(true); n.classList.remove('is-dragging'); li.replaceWith(n); })()`,
+};
+
+test('drag lost: a touch drag whose card the app moves or re-renders mid-gesture still ends', { skip }, async () => {
+  for (const [how, mutate] of Object.entries(MOVED_AWAY)) {
+    await withPage(fixture('vanilla-board.html'), async (p) => {
+      await phoneBoard(p);
+      const a = await at(p, '#mA', 0.5, 0.5);
+      const out = await p.centerXY('#addAntre');
+      await finger(p, 'touchStart', [{ x: a.x, y: a.y }]);
+      await sleep(400);
+      assert.equal(await dragging(p), 1, 'premise: the hold lifted the card');
+      for (let i = 1; i <= 3; i++) { await finger(p, 'touchMove', [{ x: a.x, y: a.y + 10 * i }]); await sleep(16); }
+      await p.evalJS(mutate);
+      for (let i = 1; i <= 6; i++) { await finger(p, 'touchMove', [{ x: out.x, y: Math.round(a.y + 30 + ((out.y - a.y - 30) * i) / 6) }]); await sleep(16); }
+      await finger(p, 'touchEnd', []);
+      await sleep(150);
+      assert.equal(await stuck(p), 0, `${how}: no cell is left is-sorting and no card is-dragging`);
+      const c = await at(p, '#mC', 0.5, 0.5);
+      await finger(p, 'touchStart', [{ x: c.x, y: c.y }]);
+      await sleep(400);
+      assert.equal(await p.evalJS(`document.querySelectorAll('li[data-key="c"].is-dragging').length`), 1, `${how}: a new hold lifts another card`);
+      await finger(p, 'touchEnd', []);
+      await sleep(150);
+      const from = await at(p, '#mB', 0.5, 0.5);
+      const before = await p.evalJS(`document.getElementById('board').scrollLeft`);
+      await p.touchDrag(from.x, from.y, from.x - 200, from.y + 4, 0);
+      const after = await p.evalJS(`document.getElementById('board').scrollLeft`);
+      assert.ok(after > before, `${how}: a quick swipe scrolls the board again (scrollLeft ${before} -> ${after})`);
+    });
+  }
+});
+
+test('drag lost: a mouse drag whose card the app moves away mid-gesture lets the next click through', { skip }, async () => {
+  await withPage(fixture('vanilla-board.html'), async (p) => {
+    await ready(p);
+    const from = await at(p, '#mA', 0.5, 0.5);
+    const to = await at(p, '#qc', 0.5, 0.5);
+    await p.dragFromTo(from.x, from.y, to.x, to.y, () => p.evalJS(MOVED_AWAY['moved to another column']));
+    assert.equal(await stuck(p), 0, 'the drag ended');
+    await p.evalJS('window.events.length = 0');
+    await p.clickCenter('#oB');
+    assert.deepEqual(await ofType(p, 'fdy-board-open'), [{ key: 'b', column: 'antre', lane: null }], 'the next click on a title reaches the app');
+  });
+});
+
+test('drag lost: an ungrouped list recovers from a row re-rendered mid-drag, as 3.28.0 did', { skip }, async () => {
+  await withPage(fixture('vanilla-board.html'), async (p) => {
+    await p.setViewport(1280, 800);
+    await p.waitFor('document.readyState === "complete" && window.FreedaySortable');
+    await p.evalJS(`(() => {
+      const ul = document.createElement('ul'); ul.id = 'solo'; ul.className = 'fdy-list fdy-sortable'; ul.setAttribute('data-fdy-sortable', '');
+      ul.style.maxWidth = '20rem';
+      ul.innerHTML = ['a', 'b', 'c', 'd'].map((k) => '<li class="fdy-list__row" data-key="' + k + '"><button class="fdy-sortable__handle" type="button" id="s' + k + '">≡</button> ' + k + '</li>').join('');
+      document.body.insertBefore(ul, document.body.firstChild);
+      FreedaySortable.initAll(ul);
+      window.solo = () => Array.from(document.querySelectorAll('#solo > li')).map((li) => li.dataset.key).join('');
+    })()`);
+    await p.cmd('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
+    const a = await p.centerXY('#sa');
+    const out = await p.centerXY('#board');
+    await finger(p, 'touchStart', [{ x: a.x, y: a.y }]);
+    for (let i = 1; i <= 4; i++) { await finger(p, 'touchMove', [{ x: a.x, y: a.y + 8 * i }]); await sleep(16); }
+    await p.evalJS(`(() => { const li = document.querySelector('#solo > li[data-key="a"]'); li.replaceWith(li.cloneNode(true)); })()`);
+    for (let i = 1; i <= 6; i++) { await finger(p, 'touchMove', [{ x: out.x, y: Math.round(a.y + 32 + ((out.y - a.y - 32) * i) / 6) }]); await sleep(16); }
+    await finger(p, 'touchEnd', []);
+    await sleep(100);
+    assert.equal(await p.evalJS('window.solo()'), 'abcd', 'released outside the list: nothing moved');
+    const b = await p.centerXY('#sb');
+    const d = await json(p, `(() => { const r = document.querySelector('#solo > li[data-key="d"]').getBoundingClientRect(); return { x: Math.round(r.x + r.width / 2), y: Math.round(r.bottom - 3) }; })()`);
+    await p.touchDrag(b.x, b.y, b.x, d.y, 0);
+    assert.equal(await p.evalJS('window.solo()'), 'acdb', 'the next ordinary handle drag works');
+  });
+});
+
+test('touch: a hold on a card the app removes, or one a keyboard lift overtakes, starts no drag', { skip }, async () => {
+  await withPage(fixture('vanilla-board.html'), async (p) => {
+    await phoneBoard(p);
+    await p.evalJS(`window.__errs = []; window.addEventListener('error', (e) => window.__errs.push(e.message))`);
+    const c = await at(p, '#mC', 0.5, 0.5);
+    await finger(p, 'touchStart', [{ x: c.x, y: c.y }]);
+    await sleep(60);
+    await p.evalJS(`document.querySelector('#antre > li[data-key="c"]').remove()`);
+    await sleep(350);
+    await finger(p, 'touchEnd', []);
+    await sleep(100);
+    assert.deepEqual(await json(p, 'window.__errs'), [], 'no InvalidStateError from setPointerCapture on a removed card');
+    assert.equal(await stuck(p), 0);
+    const a = await at(p, '#mA', 0.5, 0.5);
+    await finger(p, 'touchStart', [{ x: a.x, y: a.y }]);
+    await sleep(60);
+    await p.evalJS(`document.getElementById('hB').focus()`);
+    await p.pressEnter();
+    await sleep(350);
+    assert.equal(await p.evalJS(`document.querySelectorAll('li[data-key="b"].is-lifted').length`), 1, 'premise: the keyboard lift began');
+    assert.equal(await dragging(p), 0, 'the pending touch press did not become a drag as well');
+    await p.pressKey('Escape');
+    await finger(p, 'touchEnd', []);
+    await sleep(100);
+  });
+});
+
+test('whole card: a mouse press released just outside the list leaves no stale press behind', { skip }, async () => {
+  await withPage(fixture('vanilla-board.html'), async (p) => {
+    await ready(p);
+    const edge = await json(p, `(() => { const r = document.querySelector('#antre > li[data-key="a"]').getBoundingClientRect(), u = document.getElementById('antre').getBoundingClientRect();
+      return { x: Math.round(r.x + r.width / 2), y: Math.round(r.top + 2), out: Math.round(u.top - 3) }; })()`);
+    const mouse = (type, x, y, buttons) => p.cmd('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons, clickCount: 1 });
+    await p.cmd('Input.dispatchMouseEvent', { type: 'mouseMoved', x: edge.x, y: edge.y });
+    await mouse('mousePressed', edge.x, edge.y, 1);
+    await mouse('mouseMoved', edge.x, edge.out, 1);
+    await mouse('mouseReleased', edge.x, edge.out, 0);
+    assert.equal(await p.evalJS(`document.elementFromPoint(${edge.x}, ${edge.out}).closest('#antre')`), null, 'premise: released outside the list');
+    /* Straight to the next press, no hover in between: the move that would clear the press never comes. */
+    const from = await at(p, '#mB', 0.5, 0.5);
+    const to = await at(p, '#selesai', 0.5, 0.5);
+    await mouse('mousePressed', from.x, from.y, 1);
+    for (let i = 1; i <= 8; i++) { await mouse('mouseMoved', Math.round(from.x + ((to.x - from.x) * i) / 8), Math.round(from.y + ((to.y - from.y) * i) / 8), 1); await sleep(16); }
+    await mouse('mouseReleased', to.x, to.y, 0);
+    await sleep(80);
+    assert.equal(await p.evalJS('window.lanes()'), 'antre:ac dikerjakan:d qc:q selesai:b', 'the new press drags the card it pressed');
+  });
+});
+
+test('whole card: a label, an ARIA checkbox, switch, link or tab, and a summary keep their own press', { skip }, async () => {
+  await withPage(fixture('vanilla-board.html'), async (p) => {
+    await ready(p);
+    await p.evalJS(`(() => {
+      const meta = document.getElementById('mC');
+      meta.insertAdjacentHTML('afterend', '<span role="checkbox" aria-checked="false" tabindex="0" id="rcb">cb</span><span role="switch" aria-checked="false" tabindex="0" id="rsw">sw</span><span role="link" tabindex="0" id="rln">ln</span><span role="tab" tabindex="0" id="rtb">tb</span><details><summary id="rsm">more</summary></details>');
+    })()`);
+    const to = await at(p, '#selesai', 0.5, 0.5);
+    const label = await json(p, `(() => { const r = document.querySelector('label.fdy-board__meta').getBoundingClientRect(); return { x: Math.round(r.right - 4), y: Math.round(r.y + r.height / 2) }; })()`);
+    assert.equal(await p.evalJS(`document.elementFromPoint(${label.x}, ${label.y}).tagName`), 'LABEL', 'premise: the press is on the label, not its checkbox');
+    await p.dragFromTo(label.x, label.y, to.x, to.y);
+    for (const sel of ['#rcb', '#rsw', '#rln', '#rtb', '#rsm']) {
+      const from = await p.centerXY(sel);
+      await p.dragFromTo(from.x, from.y, to.x, to.y);
+    }
+    assert.equal(await p.evalJS('window.lanes()'), START);
+  });
+});
+
+test('modal dialog: the refusal pill sits on its list inside a backdrop-filtered dialog', { skip }, async () => {
+  await withPage(fixture('vanilla-board.html'), async (p) => {
+    await ready(p);
+    await p.evalJS(`(() => {
+      const col = (id, label, extra, cards) => '<div class="fdy-board__col"><header class="fdy-board__head" data-column="' + id + '" data-label="' + label + '"' + extra + '><span class="fdy-board__title">' + label + '</span><span class="fdy-board__count"></span></header><ul class="fdy-board__cell fdy-sortable" id="c' + id + '" data-fdy-sortable="z" data-fdy-sort-whole data-key="' + id + '" data-column="' + id + '" data-label="' + label + '">' + cards + '</ul></div>';
+      const card = (k, label) => '<li class="fdy-board__card" data-key="' + k + '" data-label="' + label + '"><button class="fdy-board__open" type="button">' + label + '</button><span class="fdy-board__meta" id="m' + k + '">meta ' + label + '</span></li>';
+      const d = document.createElement('dialog'); d.id = 'dlg'; d.className = 'fdy-modal'; d.style.width = '44rem'; d.style.backdropFilter = 'blur(1px)';
+      d.innerHTML = '<div class="fdy-modal__body"><div class="fdy-board" id="b2" data-fdy-board="z">' + col('x', 'X', '', card('k', 'Kilo')) + col('y', 'Y', ' data-limit="1" data-limit-strict', card('j', 'Juliet')) + '</div></div>';
+      document.body.appendChild(d);
+      FreedaySortable.initAll(d); FreedayBoard.initAll(d); d.showModal();
+    })()`);
+    await sleep(600);
+    const from = await at(p, '#mk', 0.5, 0.5);
+    const to = await at(p, '#cy', 0.5, 0.5);
+    let seen = null;
+    await p.dragFromTo(from.x, from.y, to.x, to.y, async () => {
+      seen = await json(p, `(() => { const b = document.querySelector('dialog > .fdy-sortable__refusal').getBoundingClientRect(), l = document.getElementById('cy').getBoundingClientRect();
+        return { dx: Math.round(b.left - Math.max(l.left, 0)), dy: Math.round(b.top - Math.max(l.top, 0)) }; })()`);
+    });
+    assert.ok(seen !== null && Math.abs(seen.dx) <= 1 && Math.abs(seen.dy) <= 1, 'the pill is at its list’s corner: ' + JSON.stringify(seen));
+  });
+});
+
 test('Vue: a cancelled fdy-board-move moves state by column; counts follow; the menu moves too', { skip }, async () => {
   await withPage(fixture('vue-board.html'), async (p) => {
     await p.setViewport(1280, 800);

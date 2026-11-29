@@ -4999,7 +4999,8 @@
   var HOLD_MS = 250;
   /* Controls inside an item keep their own press: only these, or a button marked data-fdy-sort-grab,
      can begin a whole-item drag when they are the thing pressed. */
-  var OWN_PRESS = 'a[href],input,select,textarea,[contenteditable]:not([contenteditable="false"]),button,[role="button"]';
+  var OWN_PRESS = 'a[href],input,select,textarea,[contenteditable]:not([contenteditable="false"]),button,[role="button"],'
+    + '[role="checkbox"],[role="switch"],[role="link"],[role="tab"],summary,label';
 
   /* Where a region or pill goes: inside the open modal <dialog> that holds `near`, since a modal makes
      everything outside it inert; <body> otherwise. One of each per host. */
@@ -5185,6 +5186,13 @@
     var top = Math.min(Math.max(rect.top, 0), Math.max(0, window.innerHeight - pill.offsetHeight));
     pill.style.left = left + 'px';
     pill.style.top = top + 'px';
+    /* An ancestor with a transform or a backdrop-filter (a glass dialog) is the containing block of a
+       fixed box, so those offsets land relative to it: shift the pill by however far it missed. */
+    var placed = pill.getBoundingClientRect();
+    if (Math.abs(placed.left - left) > 0.5 || Math.abs(placed.top - top) > 0.5) {
+      pill.style.left = (left + left - placed.left) + 'px';
+      pill.style.top = (top + top - placed.top) + 'px';
+    }
   }
   function hidePill() {
     Array.prototype.forEach.call(document.querySelectorAll('.fdy-sortable__refusal'), function (pill) { pill.hidden = true; });
@@ -5608,10 +5616,11 @@
       var p = press;
       press = null;
       p.item.setPointerCapture(p.id);
-      drag = { id: p.id, g: gestureFor(p.item), started: true, list: null, slot: null, x: x, y: y, raf: 0, told: [], whole: true };
+      drag = { id: p.id, g: gestureFor(p.item), started: true, list: null, slot: null, x: x, y: y, raf: 0, told: [], whole: true, cap: p.item };
       p.item.classList.add('is-dragging');
       root.classList.add('is-sorting');
       document.addEventListener('keydown', onEscape, true);
+      document.addEventListener('lostpointercapture', onLostCapture, true);
       track();
     }
     /* A drag that travelled ends with a click on whatever it was released over, often the card's own
@@ -5662,6 +5671,7 @@
       releaseSnap();
       if (d.raf !== 0) cancelAnimationFrame(d.raf);
       document.removeEventListener('keydown', onEscape, true);
+      document.removeEventListener('lostpointercapture', onLostCapture, true);
       clearMarks(d.g);
       d.g.item.classList.remove('is-dragging');
       root.classList.remove('is-sorting');
@@ -5685,9 +5695,26 @@
     function onEscape(e) {
       if (e.key === 'Escape') { e.preventDefault(); end(false); }
     }
+    /* The app may move or re-render the very item a drag holds. Its pointer capture goes with it, the
+       release reaches some other element, and the drag would never end: page scrolling blocked, the
+       list is-sorting, no new press heard. Losing the capture ends it. After an ordinary drop the
+       drag has already ended, and this is a no-op. The element pressed first loses the touch's
+       implicit capture when the drag takes it: that one is not ours, since ours still holds it. */
+    function onLostCapture(e) {
+      if (drag !== null && e.pointerId === drag.id && !drag.cap.hasPointerCapture(e.pointerId)) end(false);
+    }
 
     root.addEventListener('pointerdown', function (e) {
-      if (e.button !== 0 || !e.isPrimary || drag !== null || press !== null || disabled(root)) return;
+      if (e.button !== 0 || !e.isPrimary || disabled(root)) return;
+      /* A new primary press means the last gesture is over, whatever this list heard of its end: a
+         press released outside the list, or a drag whose item the app moved or re-rendered away.
+         That drag's own click is long gone, so it opens no swallow window for this press. */
+      if (press !== null) dropPress();
+      if (drag !== null && (!drag.g.item.isConnected || drag.g.item.parentElement !== drag.g.source)) {
+        drag.whole = false;
+        end(false);
+      }
+      if (drag !== null) return;
       var handle = e.target.closest ? e.target.closest(HANDLE) : null;
       if (handle && root.contains(handle)) {
         var item = itemOf(root, handle);
@@ -5696,8 +5723,9 @@
         e.preventDefault();
         handle.focus();
         handle.setPointerCapture(e.pointerId);
-        drag = { id: e.pointerId, g: gestureFor(item), started: false, list: null, slot: null, x: e.clientX, y: e.clientY, raf: 0, told: [], whole: false };
+        drag = { id: e.pointerId, g: gestureFor(item), started: false, list: null, slot: null, x: e.clientX, y: e.clientY, raf: 0, told: [], whole: false, cap: handle };
         document.addEventListener('keydown', onEscape, true);
+        document.addEventListener('lostpointercapture', onLostCapture, true);
         return;
       }
       if (!root.hasAttribute(WHOLE)) return;
@@ -5714,6 +5742,12 @@
         var held = press;
         held.timer = setTimeout(function () {
           if (press !== held) return;
+          /* The app removed or moved the card while the finger was down, or a keyboard lift began:
+             a capture on a removed card throws, and a lifted item must not get a drag as well. */
+          if (!held.item.isConnected || held.item.parentElement !== root || lift !== null) {
+            dropPress();
+            return;
+          }
           beginWholeDrag(held.x, held.y);
           drag.deadline = held.at + HOLD_MS;
           drag.ox = held.x;
@@ -5749,7 +5783,9 @@
       if (drag.deadline !== undefined) {
         /* The timer fires by the clock, but a busy page delivers the finger's travel late, coalesced
            into one move: each coalesced sample keeps its own stamp. A sample from before the hold
-           completed that travelled past the slop is a swipe, so the lift is undone and the pan proceeds. */
+           completed that travelled past the slop is a swipe, so the lift is undone and the pan proceeds.
+           Where getCoalescedEvents is absent (some WebKit) only the dispatched event is seen, so a slow
+           swipe through the deadline on a busy page is not caught here. */
         var samples = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
         if (samples.length === 0) samples = [e];
         for (var i = 0; i < samples.length; i++) {
