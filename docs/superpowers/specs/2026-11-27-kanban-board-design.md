@@ -1,6 +1,6 @@
 # Freeday: Kanban board (Design Spec)
 
-- **Status:** Draft 2026-11-27, awaiting owner review.
+- **Status:** Approved 2026-11-27.
 - **Date:** 2026-11-27
 - **Owner:** Cahyo D. Kurnianto (Inti Data Utama)
 - **Kit version at writing:** 3.28.0.

@@ -2702,6 +2702,14 @@ whatever look it already had (`.fdy-list`, a table body, plain rows).
   up to 2 seconds, and never takes focus from a user who has moved on).
 - While a pointer drag is held near the edge of a scroll container or the window, that container
   scrolls.
+- Nested lists are not supported: a sortable list or a board inside a sortable item.
+
+**Whole-item drag.** `data-fdy-sort-whole` on the container makes the item itself the drag surface,
+not only its handle: past 6 px of mouse or pen travel, or after a touch held for about 250 ms. A
+press without travel stays a click. Links, inputs, selects, textareas, editable elements, buttons,
+labels, `summary` and the ARIA roles `button`, `checkbox`, `switch`, `link` and `tab` keep their own
+press; mark a button `data-fdy-sort-grab` to make it a drag surface too. The click that ends a drag
+is dropped. The Kanban board below is built on it and describes it in full.
 
 **Groups.** Give lists the same value, `data-fdy-sortable="board"`, and items move between them. The
 group is page-wide; two boards on one page need two names.
@@ -2730,6 +2738,11 @@ group is page-wide; two boards on one page need two names.
   move is not allowed or is refused (a refusal's reason is announced), or when the kit has not
   initialised the list yet. It throws a `TypeError` for
   an item outside a sortable list, a `toList` that is not one, or an index that is not an integer.
+- `FreedaySortable.refusal(item, toList)` asks the same question a drag asks, and moves nothing: the
+  reason `toList` would refuse `item` (its `data-fdy-sort-refuse`, your `fdy-sort-check`, or the
+  kit's `refused` string for a list that cannot take it at all), or `null` when it would take it.
+  A "Move to…" menu uses it to say why a list is closed before anything is chosen. It throws the
+  same `TypeError`s as `move()`.
 
 Strings: `data-fdy-text-handle`, `-handle-group`, `-lifted`, `-over`, `-moved`, `-moved-to`,
 `-cancelled`, `-refused` on the container (read from the item's source list).
@@ -2814,9 +2827,10 @@ card.
   on the menu button (only if absent), `aria-haspopup` and `aria-expanded` on it,
   `data-fdy-sort-grab` on the open button, `is-over-limit` on a header, `data-fdy-board-ready` on
   the board and `data-fdy-board-add-ready` on an add region (plus Sortable's own marks and its
-  handle label). The "Move to…" menu, the announcements (a visually hidden live region) and the
-  refusal reason (the pill shown while dragging) live in `<body>`, or in the open modal `<dialog>`
-  that contains the board, since a modal makes everything outside it inert. Never inside your DOM.
+  handle label). The "Move to…" menu, the announcements (a visually hidden live region; Board and
+  Sortable each keep their own) and the refusal reason (the pill shown while dragging) go in
+  `<body>`, or in the open modal `<dialog>` around the board, since a modal makes everything outside
+  it inert. Never inside the board's own markup.
 - The board looks `FreedaySortable` and `FreedayPopover` up when it needs them, not at load, so the
   bundle's script order does not matter. It is **not virtualised**: keep a column to what one screen
   of scrolling shows. A column of hundreds of cards is not what it is built for.
@@ -2830,7 +2844,8 @@ travel, so a click keeps its focus and its `click`.
   (a short vibration where the device has one). Travel before the hold completes is a scroll: the
   press is abandoned and the board or page scrolls. Once lifted, the gesture is the drag's.
 - Controls inside a card keep their own press: a link, an input, a select, a textarea, an editable
-  element, a button or a `role="button"` does **not** start a drag, with two exceptions that do:
+  element, a button, a label, a `summary`, or an element with the role `button`, `checkbox`,
+  `switch`, `link` or `tab` does **not** start a drag, with two exceptions that do:
   the card's open button and the grip. Mark another button `data-fdy-sort-grab` to make it a drag
   surface too. Images in a card do not start the browser's own image drag.
 - The click that ends a drag is dropped, so dropping a card on its own title never opens it. Only

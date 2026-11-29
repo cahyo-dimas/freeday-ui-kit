@@ -134,6 +134,7 @@ Recent additions most likely to replace something an app hand-rolled (all detail
 
 | Reach for | Instead of |
 |---|---|
+| `.fdy-board` | kanban columns hand-built from sortable lists, with your own counts, WIP limits and "Move to…" menu |
 | `data-fdy-sortable` + `.fdy-sortable__handle` | SortableJS plus a hand-written arrow-key path, or a number box for an `order` column |
 | `data-fdy-ignore` | narrowing `useFreeday()` to dodge kit markup the app drives itself, which leaves every form outside the scope dead |
 | `.fdy-btn--stretch` | a hand-rolled overlay to make a card or list row clickable |
@@ -173,8 +174,8 @@ The order matters; skipping to components is what produces flat, identical-card 
 
 0. **Pick the screen shape first.** Which archetype is this: dashboard, master-detail, kanban,
    wizard, POS…? `USAGE.md` §7b maps 15 archetypes to the primitives that compose each one, and
-   says plainly which shapes the kit has **no** component for (kanban columns, calendar month grid,
-   chat bubbles, canvas), so you build the frame instead of inventing a class.
+   says plainly which shapes the kit has **no** component for (calendar month grid, chat bubbles,
+   canvas), so you build the frame instead of inventing a class. A kanban board is `.fdy-board`.
 1. **Shell:** is `.fdy-app` already in place (usually once, in the app layout)? If not, copy it
    from `docs/getting-started.md` §The app shell.
 2. **Theme:** `data-theme="light|dark"` + `data-density="comfortable|compact|touch"`, normally on
