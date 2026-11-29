@@ -639,18 +639,58 @@ test('Vue: a cancelled fdy-board-move moves state by column; counts follow; the 
   await withPage(fixture('vue-board.html'), async (p) => {
     await p.setViewport(1280, 800);
     await p.waitFor('typeof window.vueLanes === "function" && document.querySelector("#vboard[data-fdy-board-ready]") && document.querySelector("#vselesai[data-fdy-sortable-ready]")');
+    // DOM order of both columns, and every card key must appear exactly once in the document.
+    const domLanes = (p2) => json(p2, `(() => { const k = (s) => Array.from(document.querySelectorAll(s + ' > li')).map((l) => l.dataset.key).join('');
+      const all = Array.from(document.querySelectorAll('#vboard li[data-key]')).map((l) => l.dataset.key).sort().join('');
+      return 'antre:' + k('#vantre') + ' selesai:' + k('#vselesai') + ' all:' + all; })()`);
+    const expectLanes = async (state, all) => {
+      await p.waitFor(`window.vueLanes() === ${JSON.stringify(state)}`);
+      const dom = state.replace(/^antre:/, 'antre:') + ' all:' + all;
+      assert.equal(await domLanes(p), dom, 'the DOM matches state and holds each card exactly once');
+    };
+    // Bubble listener on document runs after the board's own: it sees the final defaultPrevented.
+    await p.evalJS(`window.sortEvents = []; document.addEventListener('fdy-sort-change', (e) => window.sortEvents.push(e.defaultPrevented))`);
+
+    // Drag into the empty column. The moved card must be a NEW element: Vue made it, the kit did not carry the old one.
+    await p.evalJS(`document.getElementById('voa').closest('li').__old = true`);
     const from = await p.centerXY('#voa');
     const to = await at(p, '#vselesai', 0.5, 0.5);
     await p.dragFromTo(from.x, from.y, to.x, to.y);
-    await p.waitFor(`window.vueLanes() === 'antre:b selesai:a'`);
+    await expectLanes('antre:b selesai:a', 'ab');
     await p.waitFor(`Array.from(document.querySelectorAll('#vboard .fdy-board__count')).map(c => c.textContent).join(',') === '1,1'`);
+    assert.equal(await p.evalJS(`document.getElementById('voa').closest('li').__old === true`), false, 'the destination card is a fresh Vue element');
     assert.deepEqual(await json(p, 'window.opened'), [], 'the drag opened nothing');
+    assert.deepEqual(await json(p, 'window.sortEvents'), [true], 'the sort change reached the document already cancelled');
 
-    await p.evalJS(`document.getElementById('vub').focus()`);
+    // A plain click still opens (the positive pair of the line above).
+    await p.clickCenter('#voa');
+    await p.waitFor(`window.opened.length === 1`);
+    assert.deepEqual(await json(p, 'window.opened'), ['a'], 'a click opens the card');
+
+    // Menu move to the end of the other column.
+    await p.evalJS(`window.oldGrip = document.getElementById('vhb'); document.getElementById('vub').focus()`);
     await p.pressEnter();
     await p.pressKey('End');
     await p.pressEnter();
-    await p.waitFor(`window.vueLanes() === 'antre: selesai:ab'`);
-    await p.waitFor(`document.activeElement === document.getElementById('vhb')`);
+    await expectLanes('antre: selesai:ab', 'ab');
+    await p.waitFor(`document.activeElement && document.activeElement.id === 'vhb'`);
+    assert.equal(await p.evalJS(`document.activeElement !== window.oldGrip && document.activeElement.isConnected`), true, 'focus follows to the new, connected grip');
+
+    // Same-column reorder by drag: b onto the upper fifth of a.
+    let f = await p.centerXY('#vob');
+    let t = await at(p, '#vselesai > li:first-child', 0.5, 0.2);
+    await p.dragFromTo(f.x, f.y, t.x, t.y);
+    await expectLanes('antre: selesai:ba', 'ab');
+
+    // Into the empty column again, then to the TOP of a non-empty column.
+    f = await p.centerXY('#voa');
+    t = await at(p, '#vantre', 0.5, 0.5);
+    await p.dragFromTo(f.x, f.y, t.x, t.y);
+    await expectLanes('antre:a selesai:b', 'ab');
+    f = await p.centerXY('#vob');
+    t = await at(p, '#vantre > li:first-child', 0.5, 0.2);
+    await p.dragFromTo(f.x, f.y, t.x, t.y);
+    await expectLanes('antre:ba selesai:', 'ab');
+    assert.deepEqual(await json(p, 'window.opened'), ['a'], 'no drag opened anything');
   });
 });
