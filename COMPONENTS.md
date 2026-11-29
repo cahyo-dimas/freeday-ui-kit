@@ -2802,7 +2802,7 @@ card.
   the cards, so the add region sits **outside** the list, as above.
 - Card: `data-key` and `data-label`, as for any sortable item. Three controls, each with its own
   name for a screen reader: the open button (the title), the grip (`.fdy-sortable__handle`, icon
-  inside, same label as in Sortable) and the menu button `fdy-board__menu` (an icon; with no
+  inside, same label as in Sortable) and the menu button `.fdy-board__menu` (an icon; with no
   `aria-label` of your own it gets *Move {label} to…*, and the kit sets `aria-haspopup="menu"` and
   `aria-expanded` on it). Everything else in the card is yours; `.fdy-board__meta` is the muted
   line and `.fdy-board__actions` right-aligns the grip and the menu button. **Put the grip and the
@@ -2810,10 +2810,13 @@ card.
   first.
 - **Kit-owned regions.** `.fdy-board__count` and `.fdy-board__add` are rendered **empty** by you and
   filled by the kit. Never put children in them, so a framework re-render cannot erase what the kit
-  wrote. The only other thing the kit writes on your elements is attributes (`aria-*`,
-  `data-fdy-sort-grab` on the open button). The "Move to…" menu and the live region live in
-  `<body>`, or in the open `<dialog>` that contains the board (a modal makes everything outside it
-  inert), never inside your DOM.
+  wrote. Everything else the kit writes on your elements is an attribute or a class: `aria-label`
+  on the menu button (only if absent), `aria-haspopup` and `aria-expanded` on it,
+  `data-fdy-sort-grab` on the open button, `is-over-limit` on a header, `data-fdy-board-ready` on
+  the board and `data-fdy-board-add-ready` on an add region (plus Sortable's own marks and its
+  handle label). The "Move to…" menu, the announcements (a visually hidden live region) and the
+  refusal reason (the pill shown while dragging) live in `<body>`, or in the open modal `<dialog>`
+  that contains the board, since a modal makes everything outside it inert. Never inside your DOM.
 - The board looks `FreedaySortable` and `FreedayPopover` up when it needs them, not at load, so the
   bundle's script order does not matter. It is **not virtualised**: keep a column to what one screen
   of scrolling shows. A column of hundreds of cards is not what it is built for.
@@ -2827,9 +2830,9 @@ travel, so a click keeps its focus and its `click`.
   (a short vibration where the device has one). Travel before the hold completes is a scroll: the
   press is abandoned and the board or page scrolls. Once lifted, the gesture is the drag's.
 - Controls inside a card keep their own press: a link, an input, a select, a textarea, an editable
-  element or a button does **not** start a drag, with two exceptions that do: the card's open button
-  and the grip. Mark another button `data-fdy-sort-grab` to make it a drag surface too. Images in a
-  card do not start the browser's own image drag.
+  element, a button or a `role="button"` does **not** start a drag, with two exceptions that do:
+  the card's open button and the grip. Mark another button `data-fdy-sort-grab` to make it a drag
+  surface too. Images in a card do not start the browser's own image drag.
 - The click that ends a drag is dropped, so dropping a card on its own title never opens it. Only
   one pointer drags at a time: a second finger is ignored.
 - While a drag auto-scrolls a container, the kit suspends that container's `scroll-snap-type` and
@@ -2843,7 +2846,7 @@ travel, so a click keeps its focus and its `click`.
 
 | Event | On | `detail` | Notes |
 |---|---|---|---|
-| `fdy-board-move` | the destination cell | `FdyBoardMoveDetail {key, from, to, order, fromOrder}`; `from` and `to` are `FdyBoardPlace {column, lane, index}` | **Cancelable.** Cancel it and move the card in your state. `lane` is `null` (a board without swimlanes). |
+| `fdy-board-move` | the destination cell | `FdyBoardMoveDetail {key, from, to, order, fromOrder}`; `from` and `to` are `FdyBoardPlace {column, lane, index}` | **Cancelable.** Cancel it and move the card in your state. `lane` is `null` until swimlanes exist. |
 | `fdy-board-open` | the card | `FdyBoardOpenDetail {key, column, lane}` | The open button was clicked or activated with Enter or Space. Never after a drag. |
 | `fdy-board-add` | the add region | `FdyBoardAddDetail {column, lane, title}` | `title` is the trimmed, non-empty quick-add text, or **`null`** for "More…": open your form. |
 
@@ -2869,7 +2872,7 @@ cards, cells or headers never leaves a stale count.
   the menu all meet it, and it works under Blazor. It never writes `data-fdy-sort-refuse`, which
   stays yours (that attribute and your own `fdy-sort-check` listener still refuse as in Sortable).
 
-**"Move to…" menu.** The menu button opens one shared `.fdy-menu` with one `.fdy-menu__item` per
+**"Move to…" menu.** The menu button opens one `.fdy-menu` (one menu at a time) with one `.fdy-menu__item` per
 column, in header order, placed against the button. It is the drag-free way to move a card
 (WCAG 2.5.7).
 - Keyboard: ↓, Enter or Space on the button opens it on the first item, ↑ on the last; ↑/↓/Home/End
