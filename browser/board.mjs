@@ -569,6 +569,39 @@ test('menu: inside a modal dialog it is reachable and moves the card', { skip },
   });
 });
 
+test('modal dialog: announcements and the refusal pill live inside the dialog, where they can be heard and seen', { skip }, async () => {
+  await withPage(fixture('vanilla-board.html'), async (p) => {
+    await ready(p);
+    await p.evalJS(`(() => {
+      const col = (id, label, extra, cards) => '<div class="fdy-board__col"><header class="fdy-board__head" data-column="' + id + '" data-label="' + label + '"' + extra + '><span class="fdy-board__title">' + label + '</span><span class="fdy-board__count"></span></header><ul class="fdy-board__cell fdy-sortable" id="c' + id + '" data-fdy-sortable="z" data-fdy-sort-whole data-key="' + id + '" data-column="' + id + '" data-label="' + label + '">' + cards + '</ul></div>';
+      const card = (k, label) => '<li class="fdy-board__card" data-key="' + k + '" data-label="' + label + '"><button class="fdy-board__open" type="button">' + label + '</button><span class="fdy-board__meta" id="m' + k + '">meta ' + label + '</span><span class="fdy-board__actions"><button class="fdy-sortable__handle" type="button" id="g' + k + '">≡</button></span></li>';
+      const d = document.createElement('dialog'); d.id = 'dlg';
+      d.innerHTML = '<div class="fdy-board" id="b2" data-fdy-board="z">' + col('x', 'X', '', card('k', 'Kilo')) + col('y', 'Y', ' data-limit="1" data-limit-strict', card('j', 'Juliet')) + col('w', 'W', '', '') + '</div>';
+      document.body.appendChild(d);
+      FreedaySortable.initAll(d); FreedayBoard.initAll(d); d.showModal();
+    })()`);
+    const inDialog = `Array.from(document.querySelectorAll('dialog .fdy-visually-hidden[aria-live]')).map(r => r.textContent.trim()).join(' | ')`;
+    const pill = `(() => { const el = document.querySelector('dialog > .fdy-sortable__refusal'); const r = el && el.getBoundingClientRect(); return el ? { hidden: el.hidden, w: r.width, h: r.height, text: el.textContent } : null; })()`;
+    /* Pointer drag over the strict-full column: the pill is a child of the dialog and has a box. */
+    const from = await at(p, '#mk', 0.5, 0.5);
+    const to = await at(p, '#cy', 0.5, 0.5);
+    let seen = null;
+    await p.dragFromTo(from.x, from.y, to.x, to.y, async () => { seen = await json(p, pill); });
+    assert.ok(seen !== null && seen.hidden === false && seen.w > 0 && seen.h > 0, 'the pill is shown inside the dialog: ' + JSON.stringify(seen));
+    assert.match(seen.text, /full/);
+    assert.match(await p.evalJS(inDialog), /full/, 'the refusal is announced inside the dialog');
+    /* Keyboard lift and move: the announcement is in the dialog's region. */
+    await p.evalJS(`document.getElementById('gk').focus()`);
+    await p.pressEnter();
+    assert.match(await p.evalJS(inDialog), /Kilo/, 'lift is announced inside the dialog');
+    await p.pressKey('ArrowRight');
+    await p.pressKey('ArrowRight');
+    await p.pressEnter();
+    await p.waitFor(`document.getElementById('cw').children.length === 1`);
+    assert.match(await p.evalJS(inDialog), /Kilo moved to W/, 'the move is announced inside the dialog');
+  });
+});
+
 test('menu: a second click on the ellipsis closes it and focus stays on it; the reason is a description, not read twice', { skip }, async () => {
   await withPage(fixture('vanilla-board.html'), async (p) => {
     await ready(p);

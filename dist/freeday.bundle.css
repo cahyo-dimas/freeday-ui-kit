@@ -2338,6 +2338,9 @@ a { color: var(--color-primary-strong); }
 .fdy-board__open{display:block;width:100%;margin:0;padding:0;border:0;background:transparent;font:inherit;font-weight:var(--weight-semibold);text-align:left;color:var(--color-text);cursor:inherit;border-radius:var(--radius-sm);}
 .fdy-board__open:focus-visible{outline:var(--focus-ring-width) solid var(--focus-ring);outline-offset:var(--space-1);}
 .fdy-board__meta{font-size:var(--text-sm);color:var(--color-text-muted);}
+.fdy-board__menu{display:inline-flex;flex:none;align-items:center;justify-content:center;width:var(--control-h);height:var(--control-h);padding:0;border:0;border-radius:var(--radius-md);background:transparent;color:var(--color-text-muted);cursor:pointer;}
+.fdy-board__menu:hover{background:var(--color-surface-2);color:var(--color-text);}
+.fdy-board__menu:focus-visible{outline:var(--focus-ring-width) solid var(--focus-ring);outline-offset:var(--space-1);}
 .fdy-board__actions{display:flex;justify-content:flex-end;gap:var(--space-1);}
 .fdy-board__add{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2);}
 /* "Move to…": the kit's .fdy-menu, placed by freeday-popover.js. A column that would refuse keeps

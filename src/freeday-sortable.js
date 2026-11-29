@@ -72,13 +72,20 @@
      can begin a whole-item drag when they are the thing pressed. */
   var OWN_PRESS = 'a[href],input,select,textarea,[contenteditable]:not([contenteditable="false"]),button,[role="button"]';
 
-  var live = null;
-  function announce(message) {
+  /* Where a region or pill goes: inside the open modal <dialog> that holds `near`, since a modal makes
+     everything outside it inert; <body> otherwise. One of each per host. */
+  function hostOf(near) {
+    return near.closest('dialog[open]') || document.body;
+  }
+  function announce(message, near) {
+    var host = hostOf(near);
+    var live = host.querySelector(':scope > .fdy-visually-hidden[aria-live][data-fdy-live="sortable"]');
     if (live === null) {
       live = document.createElement('div');
       live.className = 'fdy-visually-hidden';
       live.setAttribute('aria-live', 'polite');
-      document.body.appendChild(live);
+      live.setAttribute('data-fdy-live', 'sortable');
+      host.appendChild(live);
     }
     /* The same sentence twice in a row is no change, and a live region announces changes. */
     live.textContent = live.textContent === message ? message + '\u00a0' : message;
@@ -230,13 +237,17 @@
 
   /* The reason, where a pointer user is looking. Spoken through the live region, so hidden from the
      accessibility tree here; and pointer-events:none in CSS, or elementFromPoint would find it. */
-  var pill = null;
+  function pillOf(host) {
+    return host.querySelector(':scope > .fdy-sortable__refusal');
+  }
   function showPill(list, reason) {
+    var host = hostOf(list);
+    var pill = pillOf(host);
     if (pill === null) {
       pill = document.createElement('div');
       pill.className = 'fdy-sortable__refusal';
       pill.setAttribute('aria-hidden', 'true');
-      document.body.appendChild(pill);
+      host.appendChild(pill);
     }
     pill.textContent = reason;
     pill.hidden = false;
@@ -247,7 +258,7 @@
     pill.style.top = top + 'px';
   }
   function hidePill() {
-    if (pill !== null) pill.hidden = true;
+    Array.prototype.forEach.call(document.querySelectorAll('.fdy-sortable__refusal'), function (pill) { pill.hidden = true; });
   }
 
   /* Where a pointer at (x, y) would land the item: over an item, before or after it by its midpoint;
@@ -295,7 +306,7 @@
     }
     announce(same
       ? textOf(source, 'moved', { label: labelOf(item), position: String(to + 1), total: String(total) })
-      : textOf(source, 'movedTo', { label: labelOf(item), list: listLabel(dest), position: String(to + 1), total: String(total) }));
+      : textOf(source, 'movedTo', { label: labelOf(item), list: listLabel(dest), position: String(to + 1), total: String(total) }), source);
     if (refocus) focusMoved(dest, item, key);
   }
 
@@ -381,7 +392,7 @@
     if (!reachable(g, toList)) return false;
     var reason = verdict(g, toList);
     if (reason !== null) {
-      announce(reason);
+      announce(reason, g.source);
       return false;
     }
     if (!legal(g, toList, slot)) return false;
@@ -418,7 +429,7 @@
     handle.addEventListener('blur', liftBlur);
     item.classList.add('is-lifted');
     root.classList.add('is-sorting');
-    announce(textOf(root, 'lifted', { label: labelOf(item), list: listLabel(root), position: String(from + 1), total: String(items(root).length) }));
+    announce(textOf(root, 'lifted', { label: labelOf(item), list: listLabel(root), position: String(from + 1), total: String(items(root).length) }), root);
   }
   function endLift() {
     var l = lift;
@@ -432,7 +443,7 @@
   }
   function cancelLift() {
     var l = endLift();
-    announce(textOf(l.g.source, 'cancelled', { label: labelOf(l.g.item), list: listLabel(l.g.source), position: String(l.from + 1) }));
+    announce(textOf(l.g.source, 'cancelled', { label: labelOf(l.g.item), list: listLabel(l.g.source), position: String(l.from + 1) }), l.g.source);
   }
   function liftBlur() {
     if (lift !== null) cancelLift();
@@ -461,7 +472,7 @@
       list.scrollIntoView({ block: 'nearest', inline: 'nearest' });
       list.classList.add('is-drop-refused');
       showPill(list, reason);
-      announce(where + ' ' + reason);
+      announce(where + ' ' + reason, g.source);
       return;
     }
     if (!(list === g.source && lift.to === fromOf(g))) {
@@ -469,7 +480,7 @@
       mark.el.classList.add(mark.cls);
       mark.el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     }
-    announce(where);
+    announce(where, g.source);
   }
 
   function liftStepWithin(dy) {
@@ -501,7 +512,7 @@
     var g = lift.g, list = lift.list;
     var reason = liftRefusal(g, list);
     if (reason !== null) {
-      announce(reason);
+      announce(reason, g.source);
       return;
     }
     if (list === g.source && lift.to === fromOf(g)) {
@@ -510,7 +521,7 @@
     }
     var slot = liftSlot();
     if (!legal(g, list, slot)) {
-      announce(refusedText(g, list));
+      announce(refusedText(g, list), g.source);
       return;
     }
     endLift();
@@ -705,7 +716,7 @@
         showPill(at.list, reason);
         if (d.told.indexOf(at.list) === -1) {
           d.told.push(at.list);
-          announce(reason);
+          announce(reason, d.g.source);
         }
         return;
       }

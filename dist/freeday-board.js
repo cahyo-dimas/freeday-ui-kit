@@ -54,13 +54,16 @@
   var OPEN = '.fdy-board__open';
   var MENU_BUTTON = '.fdy-board__menu';
 
-  var live = null;
-  function announce(message) {
+  /* In the open modal <dialog> that holds `near` (everything outside it is inert), else in <body>. */
+  function announce(message, near) {
+    var host = near.closest('dialog[open]') || document.body;
+    var live = host.querySelector(':scope > .fdy-visually-hidden[aria-live][data-fdy-live="board"]');
     if (live === null) {
       live = document.createElement('div');
       live.className = 'fdy-visually-hidden';
       live.setAttribute('aria-live', 'polite');
-      document.body.appendChild(live);
+      live.setAttribute('data-fdy-live', 'board');
+      host.appendChild(live);
     }
     /* The same sentence twice in a row is no change, and a live region announces changes. */
     live.textContent = live.textContent === message ? message + ' ' : message;
@@ -243,7 +246,7 @@
       if (item === null || m === null || !m.card.isConnected) return;
       var target = m.targets.filter(function (t) { return t.item === item; })[0];
       if (item.getAttribute('aria-disabled') === 'true') {
-        if (target.reason !== null) announce(target.reason);
+        if (target.reason !== null) announce(target.reason, m.board);
         return;
       }
       closeMenu(true);
