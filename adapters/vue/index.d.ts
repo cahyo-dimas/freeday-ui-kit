@@ -158,5 +158,13 @@ export interface FdySortCheckDetail {
   toList: string;
   refuse(reason: string): void;
 }
+/** A card's place on a board: `lane` is null on a board without swimlanes. */
+export interface FdyBoardPlace { column: string; lane: string | null; index: number }
+/** `fdy-board-move`, cancelable, on the destination cell. Cancel it and move the card in your state. */
+export interface FdyBoardMoveDetail { key: string; from: FdyBoardPlace; to: FdyBoardPlace; order: string[]; fromOrder: string[] }
+/** `fdy-board-open`: the card's title was activated (never after a drag). */
+export interface FdyBoardOpenDetail { key: string; column: string; lane: string | null }
+/** `fdy-board-add`: `title` is the quick-add text, or null for "More…" (open your form). */
+export interface FdyBoardAddDetail { column: string; lane: string | null; title: string | null }
 export interface FdyCflSelectDetail { row?: unknown; rows?: unknown[] }
 export interface FdyTableChangeDetail { page: number; sort: string | null; query: string }

@@ -2756,6 +2756,228 @@ and hands `FdySortChangeDetail` to your `[JSInvokable]` method. `FreedayBlazor.o
 `data-key`), so Blazor moves the row's element instead of rewriting rows in place, and focus follows
 the moved row.
 
+## Kanban board — `.fdy-board`
+Columns of cards that move between columns by drag, by keyboard and by a "Move to…" menu, with a
+count and an optional work-in-progress limit per column and an add-card control. Built on Sortable
+groups: the board's cells are sortable lists in one group, so dragging, lift-and-carry, refusal,
+`FreedaySortable.move()`, auto-scroll and focus all come from `freeday-sortable.js`. Needs
+`freeday-board.js`, `freeday-sortable.js` and `freeday-popover.js` (all three are in `freeday.js`).
+The kit draws the layout and the states; **the card body is yours** and the kit never creates a
+card.
+
+```html
+<div class="fdy-board" data-fdy-board="servis">
+  <div class="fdy-board__col">
+    <header class="fdy-board__head" data-column="dikerjakan" data-label="Dikerjakan"
+            data-limit="3" data-limit-strict>
+      <span class="fdy-board__title">Dikerjakan</span>
+      <span class="fdy-board__count"></span>                 <!-- kit-owned: render it EMPTY -->
+    </header>
+    <ul class="fdy-board__cell fdy-sortable" data-fdy-sortable="servis" data-fdy-sort-whole
+        data-key="dikerjakan" data-column="dikerjakan" data-label="Dikerjakan">
+      <li class="fdy-board__card" data-key="rem" data-label="Servis rem">
+        <button class="fdy-board__open" type="button">Servis rem</button>
+        <span class="fdy-board__meta">D 5678 AB</span>          <!-- any app content -->
+        <span class="fdy-board__actions">
+          <button class="fdy-sortable__handle" type="button">…grip…</button>
+          <button class="fdy-board__menu" type="button">…⋮…</button>
+        </span>
+      </li>
+    </ul>
+    <div class="fdy-board__add" data-column="dikerjakan"></div>  <!-- kit-owned: render it EMPTY -->
+  </div>
+</div>
+```
+
+- Board: `data-fdy-board="name"`. The value is also the sortable group of its cells, and a group is
+  page-wide, so two boards on one page need two names. `.fdy-board__col` wraps one column and sets
+  its width (`min(18rem, 85vw)`: a phone shows one column and a sliver of the next); the board
+  scrolls sideways and snaps.
+- Header: one per column. `data-column` (unique in the board), `data-label` (read out, and listed
+  in the menu), optional `data-limit` (an integer of at least 1) and `data-limit-strict`.
+  `.fdy-board__title` and `.fdy-board__count` are its two parts.
+- Cell: a sortable list in the board's group with `data-fdy-sort-whole`, its own unique `data-key`
+  (sortable requires one; any string), `data-column` naming its header and `data-label`, the name
+  sortable announces ("Servis rem moved to Dikerjakan, position 2 of 3"). Its element children are
+  the cards, so the add region sits **outside** the list, as above.
+- Card: `data-key` and `data-label`, as for any sortable item. Three controls, each with its own
+  name for a screen reader: the open button (the title), the grip (`.fdy-sortable__handle`, icon
+  inside, same label as in Sortable) and the menu button `fdy-board__menu` (an icon; with no
+  `aria-label` of your own it gets *Move {label} to…*, and the kit sets `aria-haspopup="menu"` and
+  `aria-expanded` on it). Everything else in the card is yours; `.fdy-board__meta` is the muted
+  line and `.fdy-board__actions` right-aligns the grip and the menu button. **Put the grip and the
+  menu button last in the card, grip first**, so a screen reader and a keyboard meet the title
+  first.
+- **Kit-owned regions.** `.fdy-board__count` and `.fdy-board__add` are rendered **empty** by you and
+  filled by the kit. Never put children in them, so a framework re-render cannot erase what the kit
+  wrote. The only other thing the kit writes on your elements is attributes (`aria-*`,
+  `data-fdy-sort-grab` on the open button). The "Move to…" menu and the live region live in
+  `<body>`, or in the open `<dialog>` that contains the board (a modal makes everything outside it
+  inert), never inside your DOM.
+- The board looks `FreedaySortable` and `FreedayPopover` up when it needs them, not at load, so the
+  bundle's script order does not matter. It is **not virtualised**: keep a column to what one screen
+  of scrolling shows. A column of hundreds of cards is not what it is built for.
+
+**Whole-card drag.** `data-fdy-sort-whole` (a Sortable option, on the cell) makes the card itself
+the drag surface, not only the grip. The kit never calls `preventDefault()` on a press that does not
+travel, so a click keeps its focus and its `click`.
+- Mouse and pen: the drag starts once the pointer has travelled **more than 6 px**. Below that,
+  nothing happened, and the click goes through.
+- Touch: **press and hold for about 250 ms** without travelling past those 6 px, and the card lifts
+  (a short vibration where the device has one). Travel before the hold completes is a scroll: the
+  press is abandoned and the board or page scrolls. Once lifted, the gesture is the drag's.
+- Controls inside a card keep their own press: a link, an input, a select, a textarea, an editable
+  element or a button does **not** start a drag, with two exceptions that do: the card's open button
+  and the grip. Mark another button `data-fdy-sort-grab` to make it a drag surface too. Images in a
+  card do not start the browser's own image drag.
+- The click that ends a drag is dropped, so dropping a card on its own title never opens it. Only
+  one pointer drags at a time: a second finger is ignored.
+- While a drag auto-scrolls a container, the kit suspends that container's `scroll-snap-type` and
+  puts the exact inline value back at the end, so a snapping board still scrolls to a column that is
+  off screen.
+- The grip keeps its Sortable behaviour: an immediate drag, lift-and-carry from the keyboard.
+  Keyboard and screen-reader users lift with the grip (Space or Enter, ←/→ between columns, ↑/↓
+  within one) or use the menu; neither needs a pointer.
+
+**Events**, all bubbling:
+
+| Event | On | `detail` | Notes |
+|---|---|---|---|
+| `fdy-board-move` | the destination cell | `FdyBoardMoveDetail {key, from, to, order, fromOrder}`; `from` and `to` are `FdyBoardPlace {column, lane, index}` | **Cancelable.** Cancel it and move the card in your state. `lane` is `null` (a board without swimlanes). |
+| `fdy-board-open` | the card | `FdyBoardOpenDetail {key, column, lane}` | The open button was clicked or activated with Enter or Space. Never after a drag. |
+| `fdy-board-add` | the add region | `FdyBoardAddDetail {column, lane, title}` | `title` is the trimmed, non-empty quick-add text, or **`null`** for "More…": open your form. |
+
+- `fdy-board-move` is dispatched from inside the board's own `fdy-sort-change` listener, so
+  cancelling it cancels the sort change in the same turn: the kit does not move the element, you
+  move your state. It is **not sent** for a sort change an app listener already cancelled. Left
+  alone it behaves as `fdy-sort-change` does, so a static page needs no handler at all.
+- `to.index` is the card's final position in the destination column; `order` and `fromOrder` are
+  the destination's and the source's keys after the move (the same array for a move within one
+  column). A move within a column has `from.column === to.column`.
+- The board ignores `fdy-sort-change` from lists that are not its cells. An app may still listen
+  to `fdy-sort-change`; `fdy-board-move` is the one to teach.
+
+**Counts and limits.** The board writes each header's count: `3`, or `2 / 3` with a limit, summed
+over the column's cells. It watches its whole subtree, so a framework that adds, removes or replaces
+cards, cells or headers never leaves a stale count.
+- `data-limit` (soft): above the limit the header gets `is-over-limit` and the count reads `4 / 3,
+  over the limit` in words, so the state is never colour alone. Cards still enter.
+- `data-limit-strict` (hard): a column that already holds `data-limit` cards refuses an arriving
+  card with *{column} is full ({count} of {limit}).*, shown in the refusal pill and announced.
+  A card that is only reordered inside its own column is never refused. It goes through the board's
+  own `fdy-sort-check` listener, so a pointer drag, a keyboard lift, `FreedaySortable.move()` and
+  the menu all meet it, and it works under Blazor. It never writes `data-fdy-sort-refuse`, which
+  stays yours (that attribute and your own `fdy-sort-check` listener still refuse as in Sortable).
+
+**"Move to…" menu.** The menu button opens one shared `.fdy-menu` with one `.fdy-menu__item` per
+column, in header order, placed against the button. It is the drag-free way to move a card
+(WCAG 2.5.7).
+- Keyboard: ↓, Enter or Space on the button opens it on the first item, ↑ on the last; ↑/↓/Home/End
+  move; Esc closes it and returns to the button; Tab or Shift+Tab closes it and carries on from
+  the button, in the page's own order.
+- The card's own column is marked current (`aria-current="true"`, *{column} (current)*) and is not
+  a choice. A column that would refuse (a full strict column, your `data-fdy-sort-refuse`, your
+  `fdy-sort-check`) stays in the list with `aria-disabled="true"` and **stays focusable**, so a
+  screen reader reads why; the reason is shown under the item and read as its description, and activating
+  the item says it again. The menu asks the same question a drag asks
+  (`FreedaySortable.refusal(item, toList)`: the reason a list would refuse an item, or `null`), so
+  the two never disagree.
+- Choosing a column is `FreedaySortable.move(card, cell, end)`: the same `fdy-board-move`, the same
+  announcement. After a move, focus goes to the moved card's grip, found once your render has put
+  the card in its new column. If the move does not happen (refused, or you cancelled and did
+  nothing), focus stays on the menu button. If your render replaces the card while the menu is open,
+  the menu closes by itself.
+
+**Add card.** The kit fills each `.fdy-board__add` once with a button *Add card*, an input and a
+button *More…*.
+- *Add card* swaps to the input (placeholder *Card title*). **Enter** emits `fdy-board-add` with the
+  trimmed title and keeps the input open for the next card; an empty Enter does nothing; an Enter
+  that confirms an IME candidate is not a submit. **Esc** closes the input and puts focus back on
+  the button. The input also closes by itself, but only when focus leaves the add region while the
+  input is empty.
+- *More…* emits `fdy-board-add` with `title: null`: open your full form.
+- The kit never makes a card. Add it to your state; your render puts it in the cell, and the count
+  follows.
+
+**Strings**, as `data-fdy-text-*` on the board (kebab-case; `{…}` is filled in):
+
+| Attribute | Default |
+|---|---|
+| `data-fdy-text-count` | `{count}` |
+| `data-fdy-text-count-limit` | `{count} / {limit}` |
+| `data-fdy-text-over-limit` | `{count} / {limit}, over the limit` |
+| `data-fdy-text-full` | `{column} is full ({count} of {limit}).` |
+| `data-fdy-text-move-to` | `Move {label} to…` |
+| `data-fdy-text-menu-current` | `{column} (current)` |
+| `data-fdy-text-add` | `Add card` |
+| `data-fdy-text-add-more` | `More…` |
+| `data-fdy-text-add-placeholder` | `Card title` |
+
+The messages of a drag (*lifted*, *moved to*, *refused*…) are Sortable's, set on the cell.
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue';
+import { useFreeday, type FdyBoardMoveDetail } from '@cahyo-dimas/freeday/vue';
+import '@cahyo-dimas/freeday';
+
+interface Card { id: string; title: string; column: string }
+const columns: { id: string; name: string }[] = [
+  { id: 'antre', name: 'Antre' }, { id: 'dikerjakan', name: 'Dikerjakan' },
+  { id: 'selesai', name: 'Selesai' },
+];
+const cards = ref<Card[]>([/* … */]);
+const root = ref<HTMLElement | null>(null);
+useFreeday(root);
+
+const inColumn = (id: string): Card[] => cards.value.filter((c) => c.column === id);
+
+/* The event is cancelled in the template (.prevent), so the kit does not move the element:
+   rebuild the card list from the detail, and Vue renders the move. */
+function onMove(d: FdyBoardMoveDetail): void {
+  const moved = cards.value.find((c) => c.id === d.key);
+  if (!moved) return;
+  const rest = cards.value.filter((c) => c.id !== d.key);
+  const target = rest.filter((c) => c.column === d.to.column);
+  const before = target[d.to.index];            // the card the moved one lands in front of
+  const at = before ? rest.indexOf(before) : rest.length;
+  cards.value = [...rest.slice(0, at), { ...moved, column: d.to.column }, ...rest.slice(at)];
+}
+</script>
+
+<template>
+  <div ref="root" class="fdy-board" data-fdy-board="servis"
+       @fdy-board-move.prevent="(e: CustomEvent<FdyBoardMoveDetail>) => onMove(e.detail)">
+    <div v-for="col in columns" :key="col.id" class="fdy-board__col">
+      <header class="fdy-board__head" :data-column="col.id" :data-label="col.name">
+        <span class="fdy-board__title">{{ col.name }}</span><span class="fdy-board__count"></span>
+      </header>
+      <ul class="fdy-board__cell fdy-sortable" data-fdy-sortable="servis" data-fdy-sort-whole
+          :data-key="col.id" :data-column="col.id" :data-label="col.name">
+        <li v-for="c in inColumn(col.id)" :key="c.id" class="fdy-board__card"
+            :data-key="c.id" :data-label="c.title">
+          <button class="fdy-board__open" type="button">{{ c.title }}</button>
+          <span class="fdy-board__actions">
+            <button class="fdy-sortable__handle" type="button"><!-- grip icon --></button>
+            <button class="fdy-board__menu" type="button"><!-- ⋮ icon --></button>
+          </span>
+        </li>
+      </ul>
+      <div class="fdy-board__add" :data-column="col.id"></div>
+    </div>
+  </div>
+</template>
+```
+
+Give every card a `:key` (its `data-key`): the card must be the same element after a move, or focus
+cannot follow it. Blazor: hydrate with `FreedayBlazor.initAll`, then
+`var b = await JS.InvokeAsync<int>("FreedayBlazor.boardOn", boardRef, dotNetRef, new { move =
+"OnMove", open = "OnOpen", add = "OnAdd" })`, and `FreedayBlazor.off(b)` on dispose. It cancels
+`fdy-board-move` in the same turn (the answer from .NET would come too late) and hands your three
+`[JSInvokable]` methods the records `FdyBoardMove`, `FdyBoardOpen` and `FdyBoardAdd` (with
+`FdyBoardPlace`). A name missing from the object throws a `TypeError` naming it (`methods.move`,
+`methods.open` or `methods.add`). Render cards with `@key`.
+
 ## Timeline — `.fdy-timeline`
 Vertical event feed, pure CSS. `<ol class="fdy-timeline">` of `.fdy-timeline__item` (`--muted`
 `--success` `--warning` `--danger`) with `__marker` `__time` `__title` `__text`. Status is carried

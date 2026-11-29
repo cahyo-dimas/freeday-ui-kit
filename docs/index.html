@@ -30,12 +30,6 @@
   .doc-type--body { font-family: var(--font-body); font-size: var(--text-base); }
   .doc-type--mono { font-family: var(--font-mono); font-size: var(--text-sm); color: var(--color-text-muted); }
   .doc-cardgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--space-4); width: 100%; }
-  .doc-board { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: var(--space-4); }
-  .doc-board__col { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
-  .doc-board__head { display: flex; align-items: center; justify-content: space-between; margin: 0; font-weight: var(--weight-semibold); }
-  .doc-board__col > .fdy-sortable { flex: 1; min-height: calc(var(--control-h) * 3); margin: 0; }
-  .doc-board__foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-4); margin-top: var(--space-4); }
-  .doc-board__log { font-size: var(--text-sm); color: var(--color-text-muted); }
   .doc-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: var(--space-8); width: 100%; }
   .doc-sublabel { margin: 0 0 var(--space-3); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: var(--tracking-wide); font-weight: var(--weight-semibold); color: var(--color-text-subtle); }
   .doc-scale { display: flex; flex-direction: column; gap: var(--space-2); width: 100%; }
@@ -289,6 +283,7 @@
           <a class="fdy-nav__item" href="#sec-chip">Chip</a>
           <a class="fdy-nav__item" href="#sec-list">List (baris rata)</a>
           <a class="fdy-nav__item" href="#sec-sortable">Daftar terurut</a>
+          <a class="fdy-nav__item" href="#sec-board">Papan kanban</a>
           <a class="fdy-nav__item" href="#sec-dl">Detail (key-value)</a>
           <a class="fdy-nav__item" href="#sec-progress">Progress · Spinner</a>
           <a class="fdy-nav__item" href="#sec-busy">Busy overlay</a>
@@ -1790,83 +1785,138 @@
           </li>
         </ul>
       </div>
+    </section>
 
-      <p class="doc-sublabel" style="margin-top:var(--space-8)">Grup: pindah antar-daftar</p>
-      <p class="doc-desc">Tiga daftar dengan <code>data-fdy-sortable="papan"</code>. Seret kartu ke kolom lain, atau fokus ke pegangannya lalu tekan <kbd class="fdy-kbd">Spasi</kbd> untuk mengangkat, panah untuk memindah tanda (<kbd class="fdy-kbd">←</kbd> <kbd class="fdy-kbd">→</kbd> antar-kolom), dan <kbd class="fdy-kbd">Spasi</kbd> lagi untuk menjatuhkan; <kbd class="fdy-kbd">Esc</kbd> membatalkan. Kolom Selesai menolak lewat <code>data-fdy-sort-refuse</code> begitu berisi 2 kartu. Ganti oli ditolak kolom Dikerjakan lewat <code>fdy-sort-check</code>.</p>
+    <section class="doc-section" id="sec-board">
+      <h2>Papan kanban</h2>
+      <p class="doc-desc">Kolom berisi kartu yang dapat dipindah dengan menyeret kartunya (tidak perlu pegangan: mouse setelah bergerak sedikit, layar sentuh dengan menahan sebentar), dengan pegangan lewat papan ketik (<kbd class="fdy-kbd">Spasi</kbd> mengangkat, <kbd class="fdy-kbd">←</kbd> <kbd class="fdy-kbd">→</kbd> antar-kolom, <kbd class="fdy-kbd">Spasi</kbd> menjatuhkan), atau lewat menu ⋮ <em>Pindahkan ke…</em>. Judul kartu membuka kartu. <code>data-limit</code> hanya memperingatkan (QC: batas 1), <code>data-limit-strict</code> menolak (Dikerjakan: batas 2), dan alasannya muncul di menu maupun saat diseret. Ganti oli ditolak kolom Dikerjakan lewat <code>fdy-sort-check</code>. Event <code>fdy-board-move</code> dapat dibatalkan; halaman statis ini membiarkannya sehingga kit memindah elemennya. Butuh <code>freeday-board.js</code>, <code>freeday-sortable.js</code>, dan <code>freeday-popover.js</code>.</p>
       <div class="doc-demo doc-demo--block">
-        <div class="doc-board" id="demo-board">
-          <div class="doc-board__col">
-            <p class="doc-board__head">Antre <span class="fdy-badge" data-count="antre"></span></p>
-            <ul class="fdy-list fdy-sortable" data-fdy-sortable="papan" data-key="antre" data-label="Antre">
-              <li class="fdy-list__row" data-key="oli" data-label="Ganti oli">
-                <button type="button" class="fdy-sortable__handle"><svg class="fdy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 9h14M5 15h14"></path></svg></button>
-                <span class="fdy-list__main"><span class="fdy-list__title">Ganti oli</span><span class="fdy-list__meta">B 1234 KJ · menunggu suku cadang</span></span>
+        <div class="fdy-board" id="demo-board" data-fdy-board="papan">
+          <div class="fdy-board__col">
+            <header class="fdy-board__head" data-column="antre" data-label="Antre">
+              <span class="fdy-board__title">Antre</span><span class="fdy-board__count"></span>
+            </header>
+            <ul class="fdy-board__cell fdy-sortable" data-fdy-sortable="papan" data-fdy-sort-whole data-key="antre" data-column="antre" data-label="Antre">
+              <li class="fdy-board__card" data-key="oli" data-label="Ganti oli">
+                <button type="button" class="fdy-board__open">Ganti oli</button>
+                <span class="fdy-board__meta">B 1234 KJ · menunggu suku cadang</span>
+                <span class="fdy-board__actions">
+                  <button type="button" class="fdy-sortable__handle"><svg class="fdy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 9h14M5 15h14"></path></svg></button>
+                  <button type="button" class="fdy-board__menu"><svg class="fdy-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.75"></circle><circle cx="12" cy="12" r="1.75"></circle><circle cx="12" cy="19" r="1.75"></circle></svg></button>
+                </span>
               </li>
-              <li class="fdy-list__row" data-key="rem" data-label="Servis rem">
-                <button type="button" class="fdy-sortable__handle"><svg class="fdy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 9h14M5 15h14"></path></svg></button>
-                <span class="fdy-list__main"><span class="fdy-list__title">Servis rem</span><span class="fdy-list__meta">D 5678 AB</span></span>
+              <li class="fdy-board__card" data-key="rem" data-label="Servis rem">
+                <button type="button" class="fdy-board__open">Servis rem</button>
+                <span class="fdy-board__meta">D 5678 AB</span>
+                <span class="fdy-board__actions">
+                  <button type="button" class="fdy-sortable__handle"><svg class="fdy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 9h14M5 15h14"></path></svg></button>
+                  <button type="button" class="fdy-board__menu"><svg class="fdy-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.75"></circle><circle cx="12" cy="12" r="1.75"></circle><circle cx="12" cy="19" r="1.75"></circle></svg></button>
+                </span>
               </li>
-              <li class="fdy-list__row" data-key="spooring" data-label="Spooring">
-                <button type="button" class="fdy-sortable__handle"><svg class="fdy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 9h14M5 15h14"></path></svg></button>
-                <span class="fdy-list__main"><span class="fdy-list__title">Spooring</span><span class="fdy-list__meta">B 9012 XY</span></span>
+              <li class="fdy-board__card" data-key="spooring" data-label="Spooring">
+                <button type="button" class="fdy-board__open">Spooring</button>
+                <span class="fdy-board__meta">B 9012 XY</span>
+                <span class="fdy-board__actions">
+                  <button type="button" class="fdy-sortable__handle"><svg class="fdy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 9h14M5 15h14"></path></svg></button>
+                  <button type="button" class="fdy-board__menu"><svg class="fdy-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.75"></circle><circle cx="12" cy="12" r="1.75"></circle><circle cx="12" cy="19" r="1.75"></circle></svg></button>
+                </span>
               </li>
             </ul>
+            <div class="fdy-board__add" data-column="antre"></div>
           </div>
-          <div class="doc-board__col">
-            <p class="doc-board__head">Dikerjakan <span class="fdy-badge" data-count="dikerjakan"></span></p>
-            <ul class="fdy-list fdy-sortable" data-fdy-sortable="papan" data-key="dikerjakan" data-label="Dikerjakan">
-              <li class="fdy-list__row" data-key="tuneup" data-label="Tune up">
-                <button type="button" class="fdy-sortable__handle"><svg class="fdy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 9h14M5 15h14"></path></svg></button>
-                <span class="fdy-list__main"><span class="fdy-list__title">Tune up</span><span class="fdy-list__meta">F 3456 CD</span></span>
+          <div class="fdy-board__col">
+            <header class="fdy-board__head" data-column="dikerjakan" data-label="Dikerjakan" data-limit="2" data-limit-strict>
+              <span class="fdy-board__title">Dikerjakan</span><span class="fdy-board__count"></span>
+            </header>
+            <ul class="fdy-board__cell fdy-sortable" data-fdy-sortable="papan" data-fdy-sort-whole data-key="dikerjakan" data-column="dikerjakan" data-label="Dikerjakan">
+              <li class="fdy-board__card" data-key="tuneup" data-label="Tune up">
+                <button type="button" class="fdy-board__open">Tune up</button>
+                <span class="fdy-board__meta">F 3456 CD</span>
+                <span class="fdy-board__actions">
+                  <button type="button" class="fdy-sortable__handle"><svg class="fdy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 9h14M5 15h14"></path></svg></button>
+                  <button type="button" class="fdy-board__menu"><svg class="fdy-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.75"></circle><circle cx="12" cy="12" r="1.75"></circle><circle cx="12" cy="19" r="1.75"></circle></svg></button>
+                </span>
               </li>
             </ul>
+            <div class="fdy-board__add" data-column="dikerjakan"></div>
           </div>
-          <div class="doc-board__col">
-            <p class="doc-board__head">Selesai <span class="fdy-badge" data-count="selesai"></span></p>
-            <ul class="fdy-list fdy-sortable" data-fdy-sortable="papan" data-key="selesai" data-label="Selesai">
-              <li class="fdy-list__row" data-key="cuci" data-label="Cuci mobil">
-                <button type="button" class="fdy-sortable__handle"><svg class="fdy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 9h14M5 15h14"></path></svg></button>
-                <span class="fdy-list__main"><span class="fdy-list__title">Cuci mobil</span><span class="fdy-list__meta">B 7788 ZZ</span></span>
+          <div class="fdy-board__col">
+            <header class="fdy-board__head" data-column="qc" data-label="QC" data-limit="1">
+              <span class="fdy-board__title">QC</span><span class="fdy-board__count"></span>
+            </header>
+            <ul class="fdy-board__cell fdy-sortable" data-fdy-sortable="papan" data-fdy-sort-whole data-key="qc" data-column="qc" data-label="QC">
+              <li class="fdy-board__card" data-key="balans" data-label="Balans roda">
+                <button type="button" class="fdy-board__open">Balans roda</button>
+                <span class="fdy-board__meta">L 2468 EF</span>
+                <span class="fdy-board__actions">
+                  <button type="button" class="fdy-sortable__handle"><svg class="fdy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 9h14M5 15h14"></path></svg></button>
+                  <button type="button" class="fdy-board__menu"><svg class="fdy-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.75"></circle><circle cx="12" cy="12" r="1.75"></circle><circle cx="12" cy="19" r="1.75"></circle></svg></button>
+                </span>
               </li>
             </ul>
+            <div class="fdy-board__add" data-column="qc"></div>
+          </div>
+          <div class="fdy-board__col">
+            <header class="fdy-board__head" data-column="selesai" data-label="Selesai">
+              <span class="fdy-board__title">Selesai</span><span class="fdy-board__count"></span>
+            </header>
+            <ul class="fdy-board__cell fdy-sortable" data-fdy-sortable="papan" data-fdy-sort-whole data-key="selesai" data-column="selesai" data-label="Selesai">
+              <li class="fdy-board__card" data-key="cuci" data-label="Cuci mobil">
+                <button type="button" class="fdy-board__open">Cuci mobil</button>
+                <span class="fdy-board__meta">B 7788 ZZ</span>
+                <span class="fdy-board__actions">
+                  <button type="button" class="fdy-sortable__handle"><svg class="fdy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 9h14M5 15h14"></path></svg></button>
+                  <button type="button" class="fdy-board__menu"><svg class="fdy-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.75"></circle><circle cx="12" cy="12" r="1.75"></circle><circle cx="12" cy="19" r="1.75"></circle></svg></button>
+                </span>
+              </li>
+            </ul>
+            <div class="fdy-board__add" data-column="selesai"></div>
           </div>
         </div>
-        <div class="doc-board__foot">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-3) var(--space-4);margin-top:var(--space-4)">
           <button type="button" class="fdy-btn fdy-btn--ghost fdy-btn--sm" id="demo-board-move">Kartu teratas Antre → Selesai, lewat <code>move()</code></button>
-          <span class="doc-board__log">Event terakhir: <code id="demo-board-log">belum ada</code></span>
+          <span class="doc-desc" style="margin:0">Event terakhir: <code id="demo-board-log">belum ada</code></span>
         </div>
       </div>
       <script>
         (function () {
           var board = document.getElementById('demo-board');
           var log = document.getElementById('demo-board-log');
-          var LIMIT = 2;
-          var list = function (key) { return board.querySelector('[data-fdy-sortable="papan"][data-key="' + key + '"]'); };
-          /* The column count, and the WIP limit as a declarative refusal the kit reads live. */
-          var sync = function () {
-            ['antre', 'dikerjakan', 'selesai'].forEach(function (key) {
-              board.querySelector('[data-count="' + key + '"]').textContent = String(list(key).children.length);
-            });
-            var done = list('selesai');
-            if (done.children.length >= LIMIT) done.setAttribute('data-fdy-sort-refuse', 'Selesai penuh (' + LIMIT + ' dari ' + LIMIT + '). Pindahkan satu keluar dulu.');
-            else done.removeAttribute('data-fdy-sort-refuse');
+          var GRIP = '<svg class="fdy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 9h14M5 15h14"></path></svg>';
+          var DOTS = '<svg class="fdy-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.75"></circle><circle cx="12" cy="12" r="1.75"></circle><circle cx="12" cy="19" r="1.75"></circle></svg>';
+          var cell = function (column) { return board.querySelector('.fdy-board__cell[data-column="' + column + '"]'); };
+          var seq = 0;
+          /* The kit never makes a card: this page is the app, so it builds one for a quick-add title. */
+          var makeCard = function (title) {
+            var li = document.createElement('li');
+            li.className = 'fdy-board__card';
+            li.setAttribute('data-key', 'baru-' + (++seq));
+            li.setAttribute('data-label', title);
+            li.innerHTML = '<button type="button" class="fdy-board__open"></button><span class="fdy-board__actions"><button type="button" class="fdy-sortable__handle">' + GRIP + '</button><button type="button" class="fdy-board__menu">' + DOTS + '</button></span>';
+            li.querySelector('.fdy-board__open').textContent = title;
+            return li;
           };
           board.addEventListener('fdy-sort-check', function (e) {
             if (e.detail.key === 'oli' && e.detail.toList === 'dikerjakan') e.detail.refuse('Ganti oli menunggu suku cadang, belum bisa dikerjakan.');
           });
-          /* Not cancelled: the kit moves the element after this listener, so count after it. */
-          board.addEventListener('fdy-sort-change', function (e) {
+          /* Not cancelled: the kit moves the element after this listener. */
+          board.addEventListener('fdy-board-move', function (e) {
             var d = e.detail;
-            log.textContent = d.key + ': ' + d.fromList + ' → ' + d.toList + ' (posisi ' + (d.to + 1) + ')';
-            setTimeout(sync, 0);
+            log.textContent = 'move ' + d.key + ': ' + d.from.column + ' → ' + d.to.column + ' (posisi ' + (d.to.index + 1) + ')';
+          });
+          board.addEventListener('fdy-board-open', function (e) { log.textContent = 'buka ' + e.detail.key; });
+          board.addEventListener('fdy-board-add', function (e) {
+            var d = e.detail;
+            if (d.title === null) { log.textContent = 'buka form (' + d.column + ')'; return; }
+            cell(d.column).appendChild(makeCard(d.title));
+            log.textContent = 'tambah "' + d.title + '" di ' + d.column;
           });
           document.getElementById('demo-board-move').addEventListener('click', function () {
-            var first = list('antre').firstElementChild;
+            var first = cell('antre').firstElementChild;
             if (first === null) { log.textContent = 'Antre sudah kosong'; return; }
-            var moved = window.FreedaySortable.move(first, list('selesai'), list('selesai').children.length);
-            if (!moved) log.textContent = 'move() → false (' + (list('selesai').getAttribute('data-fdy-sort-refuse') || 'tidak diizinkan') + ')';
+            var moved = window.FreedaySortable.move(first, cell('selesai'), cell('selesai').children.length);
+            if (!moved) log.textContent = 'move() → false';
           });
-          sync();
         })();
       </script>
     </section>
@@ -2357,6 +2407,7 @@
 <script src="../dist/freeday-chart.js"></script>
 <script src="../dist/freeday-stepper.js"></script>
 <script src="../dist/freeday-slider.js"></script>
+<script src="../dist/freeday-board.js"></script>
 <script src="../dist/freeday-sortable.js"></script>
 <script src="../dist/freeday-rating.js"></script>
 <script src="../dist/freeday-autocomplete.js"></script>
@@ -2458,6 +2509,7 @@
     'sec-chip': { h2: 'Chip', desc: 'Three roles: <strong>default / remove</strong> (a static tag or a removable active filter), <strong>choice</strong> (toggle-select), and <strong>filter</strong> (toggle with a check). The interactive ones are <code>&lt;button aria-pressed&gt;</code> managed by <code>freeday-chip.js</code>: wrap in <code>data-fdy-chips</code>, add <code>data-single</code> for single-select.' },
     'sec-list': { h2: 'List (flat rows)', desc: 'The FLAT row container: one bordered surface, hairline dividers, no shadow. This is what a .fdy-datatable should become below md, not a stack of .fdy-card, which carries --shadow-lift and turns ten rows into ten floating objects. A row can BE the control: render it as a &lt;button&gt; plus --button. Zero JS.' },
     'sec-sortable': { h2: 'Sortable list', desc: 'Reorder by dragging the handle, or focus the handle and press <kbd class="fdy-kbd">↑</kbd> / <kbd class="fdy-kbd">↓</kbd>. A line shows where the row will land, and nothing moves until the button is released; Escape cancels. <code>fdy-sort-change</code> is cancelable: a static page lets it through and the kit moves the element, a framework cancels it and reorders its own state. A <code>data-fdy-sort-fixed</code> row cannot be passed. Needs <code>freeday-sortable.js</code>.' },
+    'sec-board': { h2: 'Kanban board', desc: 'Columns of cards that move by dragging the card itself (a mouse after a few pixels, a touch screen after a short hold), by the grip from the keyboard (<kbd class="fdy-kbd">Space</kbd> lifts, <kbd class="fdy-kbd">←</kbd> <kbd class="fdy-kbd">→</kbd> change column, <kbd class="fdy-kbd">Space</kbd> drops), or by the ⋮ <em>Move to…</em> menu. The title opens the card. <code>data-limit</code> only warns (QC: limit 1), <code>data-limit-strict</code> refuses (Dikerjakan: limit 2), and the reason shows in the menu and while dragging. Ganti oli is refused by Dikerjakan through <code>fdy-sort-check</code>. <code>fdy-board-move</code> is cancelable; this static page lets it through and the kit moves the element. Needs <code>freeday-board.js</code>, <code>freeday-sortable.js</code> and <code>freeday-popover.js</code>.' },
     'sec-dl': { h2: 'Detail (key-value)', desc: 'A compact view for invoice / customer detail pages. A value the reader takes elsewhere (a document number, an event ID) gets a copy button: <code>data-fdy-copy="&lt;value&gt;"</code> copies it and says so with a toast, including when the clipboard is unavailable (http).' },
     'sec-progress': { h2: 'Progress &amp; Spinner' },
     'sec-skeleton': { h2: 'Skeleton', desc: '<code>--title</code>/<code>--text</code> for text, <code>--circle</code> for round shapes, and <strong><code>--avatar</code></strong> (+<code>--avatar-sm</code>/<code>--avatar-lg</code>) which are <strong>size-matched to <code>.fdy-avatar</code></strong>, so the placeholder reserves the exact same box and data landing causes no layout shift.' },
@@ -2473,7 +2525,7 @@
     'sec-breakpoint': { h2: 'Breakpoint', desc: 'Responsive display utilities + a JS provider. Scale (min-width): <code>sm</code> 600 · <code>md</code> 960 · <code>lg</code> 1280 · <code>xl</code> 1920. <code>.fdy-hide-below-*</code> / <code>.fdy-hide-above-*</code> hide per range. <code>freeday-breakpoint.js</code> stamps <code>&lt;html data-breakpoint&gt;</code> + emits <code>fdy-breakpoint-change</code>. Resize the window to see it.' },
     'sec-a11y': { h2: 'Accessibility', desc: 'A contract every component keeps, not an afterthought.' },
   };
-  const NAV = { '#sec-ikhtisar': 'Overview', '#sec-integrasi': 'Framework integration', '#sec-playground': 'Playground', '#sec-prinsip': 'Principles', '#sec-warna': 'Colour', '#sec-tipografi': 'Typography', '#sec-spasi': 'Spacing', '#sec-radius': 'Radius &amp; Elevation', '#sec-motion': 'Motion', '#sec-tombol': 'Button', '#sec-input': 'Input', '#sec-select': 'Select', '#sec-pilihan': 'Checkbox · Radio · Switch', '#sec-inputgroup': 'Input group', '#sec-cfl': 'Choose-from-list', '#sec-datepicker': 'Date picker', '#sec-timepicker': 'Time picker', '#sec-datetimepicker': 'Datetime picker', '#sec-upload': 'File upload', '#sec-menu': 'Menu &amp; split', '#sec-stepper': 'Stepper', '#sec-slider': 'Slider', '#sec-rating': 'Rating', '#sec-autocomplete': 'Autocomplete', '#sec-cascade': 'Cascade select', '#sec-mask': 'Password &amp; mask', '#sec-form': 'Form validation', '#sec-filterbar': 'Filter bar', '#sec-alert': 'Alert', '#sec-toast': 'Toast', '#sec-tooltip': 'Tooltip', '#sec-tabs': 'Tabs', '#sec-breadcrumb': 'Breadcrumb', '#sec-pagination': 'Pagination', '#sec-table': 'Table', '#sec-datatable': 'Data table', '#sec-states': 'States', '#sec-charts': 'Charts', '#sec-tree': 'Tree view', '#sec-card': 'Card', '#sec-badge': 'Badge', '#sec-avatar': 'Avatar', '#sec-chip': 'Chip', '#sec-list': 'List (flat rows)', '#sec-sortable': 'Sortable list', '#sec-dl': 'Detail (key-value)', '#sec-progress': 'Progress · Spinner', '#sec-skeleton': 'Skeleton', '#sec-carousel': 'Carousel', '#sec-timeline': 'Timeline', '#sec-appbar': 'App bar', '#sec-sidenav': 'Sidebar menu', '#sec-drawer': 'Drawer', '#sec-accordion': 'Accordion', '#sec-modal': 'Modal', '#sec-screen': 'Business screen', '#sec-util': 'Divider · Kbd', '#sec-breakpoint': 'Breakpoint', '#sec-a11y': 'Accessibility' };
+  const NAV = { '#sec-ikhtisar': 'Overview', '#sec-integrasi': 'Framework integration', '#sec-playground': 'Playground', '#sec-prinsip': 'Principles', '#sec-warna': 'Colour', '#sec-tipografi': 'Typography', '#sec-spasi': 'Spacing', '#sec-radius': 'Radius &amp; Elevation', '#sec-motion': 'Motion', '#sec-tombol': 'Button', '#sec-input': 'Input', '#sec-select': 'Select', '#sec-pilihan': 'Checkbox · Radio · Switch', '#sec-inputgroup': 'Input group', '#sec-cfl': 'Choose-from-list', '#sec-datepicker': 'Date picker', '#sec-timepicker': 'Time picker', '#sec-datetimepicker': 'Datetime picker', '#sec-upload': 'File upload', '#sec-menu': 'Menu &amp; split', '#sec-stepper': 'Stepper', '#sec-slider': 'Slider', '#sec-rating': 'Rating', '#sec-autocomplete': 'Autocomplete', '#sec-cascade': 'Cascade select', '#sec-mask': 'Password &amp; mask', '#sec-form': 'Form validation', '#sec-filterbar': 'Filter bar', '#sec-alert': 'Alert', '#sec-toast': 'Toast', '#sec-tooltip': 'Tooltip', '#sec-tabs': 'Tabs', '#sec-breadcrumb': 'Breadcrumb', '#sec-pagination': 'Pagination', '#sec-table': 'Table', '#sec-datatable': 'Data table', '#sec-states': 'States', '#sec-charts': 'Charts', '#sec-tree': 'Tree view', '#sec-card': 'Card', '#sec-badge': 'Badge', '#sec-avatar': 'Avatar', '#sec-chip': 'Chip', '#sec-list': 'List (flat rows)', '#sec-sortable': 'Sortable list', '#sec-board': 'Kanban board', '#sec-dl': 'Detail (key-value)', '#sec-progress': 'Progress · Spinner', '#sec-skeleton': 'Skeleton', '#sec-carousel': 'Carousel', '#sec-timeline': 'Timeline', '#sec-appbar': 'App bar', '#sec-sidenav': 'Sidebar menu', '#sec-drawer': 'Drawer', '#sec-accordion': 'Accordion', '#sec-modal': 'Modal', '#sec-screen': 'Business screen', '#sec-util': 'Divider · Kbd', '#sec-breakpoint': 'Breakpoint', '#sec-a11y': 'Accessibility' };
   const GROUPS = { 'Fondasi': 'Foundation', 'Aksi & Form': 'Action & Form', 'Feedback': 'Feedback', 'Navigasi': 'Navigation', 'Data': 'Data', 'Tampilan': 'Display', 'Layout': 'Layout', 'Utilitas': 'Utilities', 'Tentang': 'About' };
   const UI = { title: 'Components', density: 'Density' };
 
