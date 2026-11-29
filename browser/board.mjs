@@ -818,6 +818,71 @@ test('whole card: a label, an ARIA checkbox, switch, link or tab, and a summary 
   });
 });
 
+test('menu: placed against its button where the browser has no Popover API, and kept there on scroll', { skip }, async () => {
+  await withPage(fixture('vanilla-board.html') + '?nopopover', async (p) => {
+    await ready(p);
+    assert.equal(await p.evalJS('FreedayPopover.supported'), false, 'premise: the Popover API is gone');
+    await p.evalJS(`document.body.style.paddingBottom = '2000px'`);
+    const placed = `(() => { const m = document.querySelector('.fdy-board__move-menu').getBoundingClientRect(), t = document.getElementById('uA').getBoundingClientRect();
+      return { dTop: Math.round(m.top - t.bottom), dRight: Math.round(m.right - t.right), inside: m.left >= 0 && m.right <= innerWidth && m.top >= 0 && m.bottom <= innerHeight }; })()`;
+    await p.evalJS(`document.getElementById('uA').focus()`);
+    await p.pressEnter();
+    const r = await json(p, placed);
+    assert.ok(r.dTop >= 0 && r.dTop <= 8 && Math.abs(r.dRight) <= 2 && r.inside, 'the panel sits under its button, right edges aligned: ' + JSON.stringify(r));
+    await p.evalJS('scrollTo(0, 60)');
+    await sleep(100);
+    const s = await json(p, placed);
+    assert.ok(s.dTop >= 0 && s.dTop <= 8 && Math.abs(s.dRight) <= 2, 'and follows it when the page scrolls: ' + JSON.stringify(s));
+    await p.pressKey('Escape');
+  });
+});
+
+test('board: a limit or a label changed in place updates the count and the menu button name', { skip }, async () => {
+  await withPage(fixture('vanilla-board.html'), async (p) => {
+    await ready(p);
+    await p.evalJS(`document.querySelector('.fdy-board__head[data-column="antre"]').setAttribute('data-limit', '2')`);
+    await p.waitFor(`window.counts().startsWith('antre=3 / 2, over the limit ')`, { timeout: 1000 });
+    assert.equal(await p.evalJS(`document.querySelector('.fdy-board__head[data-column="antre"]').classList.contains('is-over-limit')`), true);
+    await p.evalJS(`document.querySelector('#antre > li[data-key="a"]').setAttribute('data-label', 'Alfa')`);
+    await p.waitFor(`document.getElementById('uA').getAttribute('aria-label') === 'Move Alfa to…'`, { timeout: 1000 });
+    await p.evalJS(`document.getElementById('uB').setAttribute('aria-label', 'Pindahkan Bravo');
+      document.querySelector('#antre > li[data-key="b"]').setAttribute('data-label', 'Bravissimo')`);
+    await sleep(100);
+    assert.equal(await p.evalJS(`document.getElementById('uB').getAttribute('aria-label')`), 'Pindahkan Bravo', 'a label the app wrote stays');
+  });
+});
+
+test('menu: closes when its board is removed, and refocuses the button of a card re-rendered under it', { skip }, async () => {
+  await withPage(fixture('vanilla-board.html'), async (p) => {
+    await ready(p);
+    await p.evalJS(`document.getElementById('uA').focus()`);
+    await p.pressEnter();
+    assert.equal(await menuOpen(p), true);
+    await p.evalJS(`window.__board = document.getElementById('board'); window.__board.remove()`);
+    await p.waitFor(`!document.querySelector('.fdy-board__move-menu')`, { timeout: 1000 });
+    await p.evalJS(`document.body.insertBefore(window.__board, document.body.firstChild)`);
+    await p.evalJS(`document.getElementById('uB').focus()`);
+    await p.pressEnter();
+    assert.equal(await menuOpen(p), true);
+    await p.evalJS(`(() => { const li = document.querySelector('#antre > li[data-key="b"]'); window.__old = li; li.replaceWith(li.cloneNode(true)); })()`);
+    await p.waitFor(`!document.querySelector('.fdy-board__move-menu')`, { timeout: 1000 });
+    assert.equal(await p.evalJS(`document.activeElement === document.getElementById('uB') && !window.__old.contains(document.activeElement)`), true, 'focus is on the re-rendered card’s menu button');
+  });
+});
+
+test('board: a repeated announcement differs by a no-break space, as Sortable’s does', { skip }, async () => {
+  await withPage(fixture('vanilla-board.html'), async (p) => {
+    await ready(p);
+    await p.evalJS(`FreedaySortable.move(document.querySelector('#antre > li[data-key="b"]'), document.getElementById('dikerjakan'), 1)`);
+    await p.evalJS(`document.getElementById('uA').focus()`);
+    await p.pressEnter();
+    await p.pressKey('ArrowDown');
+    await p.pressEnter();
+    await p.pressEnter();
+    assert.equal(await p.evalJS(`document.querySelector('[data-fdy-live="board"]').textContent`), 'Dikerjakan is full (2 of 2). ');
+  });
+});
+
 test('modal dialog: the refusal pill sits on its list inside a backdrop-filtered dialog', { skip }, async () => {
   await withPage(fixture('vanilla-board.html'), async (p) => {
     await ready(p);

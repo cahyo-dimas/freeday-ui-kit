@@ -501,7 +501,7 @@
       host.appendChild(live);
     }
     /* The same sentence twice in a row is no change, and a live region announces changes. */
-    live.textContent = live.textContent === message ? message + ' ' : message;
+    live.textContent = live.textContent === message ? message + '\u00a0' : message;
   }
 
   /* A kit module this one needs, looked up when used. */
@@ -538,6 +538,10 @@
     return null;
   }
 
+  /* The aria-label the kit wrote on each menu button. A card's data-label that changes rewrites only
+     that one; a label the app wrote, or rewrote, is the app's and stays. */
+  var kitLabels = new WeakMap();
+
   /* Counts, limits, and the attributes the kit puts on app elements. Writes only what differs, so
      its own writes settle the observer that called it. */
   function sync(board) {
@@ -561,7 +565,12 @@
         if (menu !== null) {
           if (menu.getAttribute('aria-haspopup') !== 'menu') menu.setAttribute('aria-haspopup', 'menu');
           if (!menu.hasAttribute('aria-expanded')) menu.setAttribute('aria-expanded', 'false');
-          if (!menu.hasAttribute('aria-label')) menu.setAttribute('aria-label', textOf(board, 'moveTo', { label: cardLabel(card) }));
+          var name = menu.getAttribute('aria-label');
+          if (name === null || name === kitLabels.get(menu)) {
+            var label = textOf(board, 'moveTo', { label: cardLabel(card) });
+            if (name !== label) menu.setAttribute('aria-label', label);
+            kitLabels.set(menu, label);
+          }
         }
       });
     });
@@ -585,6 +594,10 @@
     openMenu = null;
     document.removeEventListener('pointerdown', onOutside, true);
     if (menuWatch !== null) { menuWatch.disconnect(); menuWatch = null; }
+    if (m.place !== null) {
+      window.removeEventListener('scroll', m.place, true);
+      window.removeEventListener('resize', m.place);
+    }
     if (m.pop !== null) m.pop.hide();
     m.panel.remove();
     m.trigger.setAttribute('aria-expanded', 'false');
@@ -652,16 +665,39 @@
     });
     /* Inside an open modal <dialog> everything outside it is inert, so the menu goes in the dialog. */
     (trigger.closest('dialog[open]') || document.body).appendChild(panel);
-    var pop = popover.attach(panel, trigger, { matchWidth: false, align: 'end' });
+    var placement = { matchWidth: false, align: 'end' };
+    var pop = popover.attach(panel, trigger, placement);
     pop.show();
+    /* Without the Popover API (Safari before 17) show() only unhides the panel, which then sits at the
+       start of <body>: place it against the button, and keep it there while anything scrolls. */
+    var place = null;
+    if (!popover.supported) {
+      place = function () { popover.place(panel, trigger, placement); };
+      place();
+      window.addEventListener('scroll', place, true);
+      window.addEventListener('resize', place);
+    }
     trigger.setAttribute('aria-expanded', 'true');
-    openMenu = { panel: panel, pop: pop, board: board, card: card, trigger: trigger, targets: targets };
+    openMenu = { panel: panel, pop: pop, board: board, card: card, key: card.getAttribute('data-key'), trigger: trigger, targets: targets, place: place };
     document.addEventListener('pointerdown', onOutside, true);
-    /* The app may re-render the card while the menu is open; a menu on a gone card has nothing to move. */
+    /* The app may re-render the card while the menu is open: a menu on a gone card has nothing to
+       move, and focus, which was in the menu, goes to the re-rendered card's button when there is one.
+       A board removed without a press (a route change) takes its menu with it. Watched from <body>,
+       since a board's own subtree never sees the board leave. */
     menuWatch = new MutationObserver(function () {
-      if (openMenu !== null && (!openMenu.card.isConnected || !openMenu.trigger.isConnected)) closeMenu(false);
+      var m = openMenu;
+      if (m === null) return;
+      if (!m.board.isConnected) { closeMenu(false); return; }
+      if (m.card.isConnected && m.trigger.isConnected) return;
+      var focused = m.panel.contains(document.activeElement);
+      closeMenu(false);
+      var again = m.key === null ? null : cells(m.board).reduce(function (found, cell) {
+        return found || slice(cell.children).filter(function (c) { return c.getAttribute('data-key') === m.key; })[0] || null;
+      }, null);
+      var button = again !== null ? again.querySelector(MENU_BUTTON) : null;
+      if (focused && button !== null) button.focus();
     });
-    menuWatch.observe(board, { childList: true, subtree: true });
+    menuWatch.observe(document.body, { childList: true, subtree: true });
 
     panel.addEventListener('keydown', function (e) {
       var its = menuItems(panel);
@@ -761,7 +797,10 @@
     if (board.closest('[data-fdy-ignore]')) return;
     board.dataset.fdyBoardReady = '1';
     sync(board);
-    new MutationObserver(function () { sync(board); }).observe(board, { childList: true, subtree: true });
+    /* sync() writes none of the watched attributes, so its own writes never call it back. */
+    new MutationObserver(function () { sync(board); }).observe(board, {
+      childList: true, subtree: true, attributes: true, attributeFilter: ['data-limit', 'data-limit-strict', 'data-column', 'data-label']
+    });
 
     /* One event in columns. Dispatched from inside sortable's, so cancelling it cancels the move in
        the same turn. */

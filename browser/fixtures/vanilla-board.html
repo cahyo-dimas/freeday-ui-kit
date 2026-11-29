@@ -6,6 +6,8 @@
 <title>Freeday — kanban board, raw path</title>
 <link rel="stylesheet" href="../../dist/freeday.bundle.css">
 <style>body { padding: 24px; }</style>
+<!-- ?nopopover: a browser without the Popover API (Safari before 17), removed before the kit reads it. -->
+<script>if (location.search === '?nopopover') { delete HTMLElement.prototype.showPopover; delete HTMLElement.prototype.hidePopover; }</script>
 <script src="../../dist/freeday.js" defer></script>
 </head>
 <body>
