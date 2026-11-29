@@ -20,15 +20,16 @@ test('a mouse drag from a card body moves it to another column', async ({ page }
   const board = await page.locator('#board').boundingBox();
   await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
   await page.mouse.down();
-  /* At 375px Dikerjakan starts beyond the board's clipped right edge (body padding plus the
-   * 18rem column), so no part of it can be pointed at. Hold inside the board's right auto-scroll
-   * band instead and let sortable carry the board (it suspends scroll-snap for the drag). */
+  /* At 375px only about 11px of Dikerjakan's cell is visible (the board is clipped by the body
+   * padding), too thin to aim at reliably. Hold inside the board's right auto-scroll band and let
+   * sortable carry the board (it suspends scroll-snap for the drag). */
   await page.mouse.move(board.x + board.width - 4, from.y + from.height / 2, { steps: 10 });
   await expect.poll(async () => {
     const cell = await page.locator('#dikerjakan').boundingBox();
-    return cell.x + cell.width / 2 < board.x + board.width - 60;
-  }, { timeout: 5000 }).toBe(true);
-  /* The column is now on screen: drop near the bottom of its cell, below Delta, so the card lands after it. */
+    return cell.x > board.x && cell.x < board.x + board.width - 100;
+  }, { message: 'auto-scroll brought Dikerjakan on screen', timeout: 5000 }).toBe(true);
+  /* Leave the band first so scrolling stops, then read the column's final position and drop below Delta. */
+  await page.mouse.move(board.x + board.width / 2, from.y + from.height / 2);
   const to = await page.locator('#dikerjakan').boundingBox();
   await page.mouse.move(to.x + to.width / 2, to.y + to.height - 4, { steps: 6 });
   await page.mouse.up();
