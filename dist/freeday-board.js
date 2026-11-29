@@ -132,6 +132,7 @@
   /* ---- "Move to…": one menu at a time, kit-owned, in <body> ---- */
 
   var openMenu = null;
+  var menuWatch = null;
   var menuSeq = 0;
 
   function menuItems(panel) {
@@ -142,6 +143,7 @@
     if (m === null) return;
     openMenu = null;
     document.removeEventListener('pointerdown', onOutside, true);
+    if (menuWatch !== null) { menuWatch.disconnect(); menuWatch = null; }
     if (m.pop !== null) m.pop.hide();
     m.panel.remove();
     m.trigger.setAttribute('aria-expanded', 'false');
@@ -155,7 +157,8 @@
      current; a column that would refuse stays focusable with aria-disabled, so its reason is heard,
      and the reason is shown under it. The answer is FreedaySortable.refusal(): the menu refuses for
      exactly the reasons a drag would. */
-  function toggleMenu(board, card, trigger) {
+  /* focusIndex: the item that takes focus, 0 for the first, -1 for the last. */
+  function toggleMenu(board, card, trigger, focusIndex) {
     if (openMenu !== null && openMenu.trigger === trigger) {
       closeMenu(true);
       return;
@@ -197,6 +200,7 @@
       if (reason !== null) {
         var why = document.createElement('span');
         why.className = 'fdy-board__menu-reason';
+        why.setAttribute('aria-hidden', 'true');
         why.id = 'fdy-board-reason-' + (++menuSeq);
         why.textContent = reason;
         item.setAttribute('aria-describedby', why.id);
@@ -205,12 +209,18 @@
       panel.appendChild(li);
       targets.push({ item: item, cell: cell, reason: reason });
     });
-    document.body.appendChild(panel);
+    /* Inside an open modal <dialog> everything outside it is inert, so the menu goes in the dialog. */
+    (trigger.closest('dialog[open]') || document.body).appendChild(panel);
     var pop = popover.attach(panel, trigger, { matchWidth: false, align: 'end' });
     pop.show();
     trigger.setAttribute('aria-expanded', 'true');
     openMenu = { panel: panel, pop: pop, board: board, card: card, trigger: trigger, targets: targets };
     document.addEventListener('pointerdown', onOutside, true);
+    /* The app may re-render the card while the menu is open; a menu on a gone card has nothing to move. */
+    menuWatch = new MutationObserver(function () {
+      if (openMenu !== null && (!openMenu.card.isConnected || !openMenu.trigger.isConnected)) closeMenu(false);
+    });
+    menuWatch.observe(board, { childList: true, subtree: true });
 
     panel.addEventListener('keydown', function (e) {
       var its = menuItems(panel);
@@ -221,23 +231,24 @@
       else if (e.key === 'Home') next = its[0];
       else if (e.key === 'End') next = its[its.length - 1];
       else if (e.key === 'Escape') { e.preventDefault(); closeMenu(true); return; }
-      else if (e.key === 'Tab') { closeMenu(false); return; }
+      else if (e.key === 'Tab') { closeMenu(true); return; }
       if (next) { e.preventDefault(); next.focus(); }
     });
     panel.addEventListener('click', function (e) {
       var item = e.target.closest ? e.target.closest('[role="menuitem"]') : null;
       var m = openMenu;
-      if (item === null || m === null) return;
+      if (item === null || m === null || !m.card.isConnected) return;
       var target = m.targets.filter(function (t) { return t.item === item; })[0];
       if (item.getAttribute('aria-disabled') === 'true') {
         if (target.reason !== null) announce(target.reason);
         return;
       }
-      closeMenu(false);
+      closeMenu(true);
       sortable.move(m.card, target.cell, target.cell.children.length);
     });
 
-    var first = menuItems(panel)[0];
+    var all = menuItems(panel);
+    var first = focusIndex < 0 ? all[all.length + focusIndex] : all[focusIndex];
     if (first) first.focus();
   }
 
@@ -288,12 +299,21 @@
       if (count >= limit) e.detail.refuse(textOf(board, 'full', { column: columnLabel(head), count: String(count), limit: String(limit) }));
     });
 
+    board.addEventListener('keydown', function (e) {
+      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+      var trigger = e.target.closest ? e.target.closest(MENU_BUTTON) : null;
+      var owner = trigger !== null ? cardOf(board, trigger) : null;
+      if (owner === null || (openMenu !== null && openMenu.trigger === trigger)) return;
+      e.preventDefault();
+      toggleMenu(board, owner, trigger, e.key === 'ArrowDown' ? 0 : -1);
+    });
+
     board.addEventListener('click', function (e) {
       var trigger = e.target.closest ? e.target.closest(MENU_BUTTON) : null;
       var owner = trigger !== null ? cardOf(board, trigger) : null;
       if (owner !== null) {
         e.preventDefault();
-        toggleMenu(board, owner, trigger);
+        toggleMenu(board, owner, trigger, 0);
         return;
       }
       var open = e.target.closest ? e.target.closest(OPEN) : null;

@@ -473,3 +473,112 @@ test('menu: a mouse click on the ellipsis opens it and a press elsewhere closes 
     assert.equal(await p.evalJS(`document.getElementById('uQ').getAttribute('aria-expanded')`), 'false');
   });
 });
+
+const ready = async (p) => {
+  await board(p);
+  await p.waitFor('document.querySelector("#board[data-fdy-board-ready]")');
+};
+const menuOpen = (p) => p.evalJS(`!!document.querySelector('.fdy-board__move-menu:not([hidden])')`);
+const items = (p) => p.evalJS(`Array.from(document.querySelectorAll('.fdy-board__move-menu [role="menuitem"]')).indexOf(document.activeElement)`);
+
+test('menu: ArrowDown on the trigger opens on the first item, ArrowUp on the last (Enter only is tested for activation; the harness sends no Space)', { skip }, async () => {
+  await withPage(fixture('vanilla-board.html'), async (p) => {
+    await ready(p);
+    await p.evalJS(`document.getElementById('uA').focus()`);
+    await p.pressKey('ArrowDown');
+    assert.equal(await menuOpen(p), true);
+    assert.equal(await items(p), 0);
+    await p.pressKey('Escape');
+    assert.equal(await menuOpen(p), false);
+    await p.pressKey('ArrowUp');
+    assert.equal(await menuOpen(p), true);
+    assert.equal(await items(p), 3, 'ArrowUp lands on the last item');
+  });
+});
+
+test('menu: Tab and Shift+Tab leave from the trigger, not from the document edge', { skip }, async () => {
+  await withPage(fixture('vanilla-board.html'), async (p) => {
+    await ready(p);
+    await p.evalJS(`document.getElementById('uA').focus()`);
+    await p.pressEnter();
+    await p.pressKey('Tab');
+    assert.equal(await menuOpen(p), false);
+    assert.equal(await p.evalJS('document.activeElement.id'), 'oB');
+    await p.evalJS(`document.getElementById('uB').focus()`);
+    await p.pressEnter();
+    await p.pressKey('Tab', { shift: true });
+    assert.equal(await p.evalJS('document.activeElement.id'), 'hB');
+  });
+});
+
+test('menu: focus returns to the trigger when the move does not complete', { skip }, async () => {
+  await withPage(fixture('vanilla-board.html'), async (p) => {
+    await ready(p);
+    await p.evalJS(`document.addEventListener('fdy-board-move', (e) => e.preventDefault())`);
+    await p.evalJS(`document.getElementById('uA').focus()`);
+    await p.pressEnter();
+    await p.pressKey('End');
+    await p.pressEnter();
+    assert.equal(await p.evalJS('window.lanes()'), 'antre:abc dikerjakan:d qc:q selesai:', 'the app cancelled it');
+    assert.equal(await p.evalJS('document.activeElement.id'), 'uA');
+  });
+  await withPage(fixture('vanilla-board.html'), async (p) => {
+    await ready(p);
+    await p.evalJS(`document.getElementById('uA').focus()`);
+    await p.pressEnter();
+    await p.evalJS(`FreedaySortable.move(document.querySelector('#antre > li[data-key="b"]'), document.getElementById('dikerjakan'), 1)`);
+    await p.evalJS(`document.querySelectorAll('.fdy-board__move-menu [role="menuitem"]')[1].focus()`);
+    await p.pressEnter();
+    assert.equal(await p.evalJS('window.lanes()'), 'antre:ac dikerjakan:db qc:q selesai:');
+    assert.equal(await p.evalJS('document.activeElement.id'), 'uA');
+    assert.equal((await p.evalJS('window.live()')).includes('Dikerjakan is full (2 of 2).'), true, 'and says why');
+  });
+});
+
+test('menu: the app re-rendering the card closes the menu without an error', { skip }, async () => {
+  for (const how of ['remove', 'clone']) {
+    await withPage(fixture('vanilla-board.html'), async (p) => {
+      await ready(p);
+      await p.evalJS(`window.__errs = []; window.addEventListener('error', (e) => window.__errs.push(e.message)); window.addEventListener('unhandledrejection', (e) => window.__errs.push(String(e.reason)))`);
+      await p.evalJS(`document.getElementById('uA').focus()`);
+      await p.pressEnter();
+      assert.equal(await menuOpen(p), true);
+      await p.evalJS(`(() => { const li = document.querySelector('#antre > li[data-key="a"]'); ${how === 'remove' ? 'li.remove()' : 'li.replaceWith(li.cloneNode(true))'}; })()`);
+      await p.waitFor(`!document.querySelector('.fdy-board__move-menu')`);
+      assert.equal(await p.evalJS(`window.__errs.length`), 0, how);
+    });
+  }
+});
+
+test('menu: inside a modal dialog it is reachable and moves the card', { skip }, async () => {
+  await withPage(fixture('vanilla-board.html'), async (p) => {
+    await ready(p);
+    await p.evalJS(`(() => {
+      const d = document.createElement('dialog'); d.id = 'dlg';
+      d.innerHTML = '<div class="fdy-board" id="b2" data-fdy-board="z"><div class="fdy-board__col"><header class="fdy-board__head" data-column="x" data-label="X"><span class="fdy-board__title">X</span><span class="fdy-board__count"></span></header><ul class="fdy-board__cell fdy-sortable" id="cx" data-fdy-sortable="z" data-fdy-sort-whole data-key="x" data-column="x" data-label="X"><li class="fdy-board__card" data-key="k" data-label="Kilo"><button class="fdy-board__open" type="button">Kilo</button><span class="fdy-board__actions"><button class="fdy-sortable__handle" type="button">≡</button><button class="fdy-board__menu" type="button" id="uK">⋮</button></span></li></ul></div><div class="fdy-board__col"><header class="fdy-board__head" data-column="y" data-label="Y"><span class="fdy-board__title">Y</span><span class="fdy-board__count"></span></header><ul class="fdy-board__cell fdy-sortable" id="cy" data-fdy-sortable="z" data-fdy-sort-whole data-key="y" data-column="y" data-label="Y"></ul></div></div>';
+      document.body.appendChild(d);
+      FreedaySortable.initAll(d); FreedayBoard.initAll(d); d.showModal();
+    })()`);
+    await p.evalJS(`document.getElementById('uK').focus()`);
+    await p.pressEnter();
+    await p.waitFor(`document.activeElement && document.activeElement.getAttribute('role') === 'menuitem'`);
+    assert.equal(await p.evalJS(`!!document.querySelector('#dlg > .fdy-board__move-menu')`), true);
+    await p.pressKey('ArrowDown');
+    await p.pressEnter();
+    assert.equal(await p.evalJS(`document.getElementById('cy').children.length`), 1);
+  });
+});
+
+test('menu: a second click on the ellipsis closes it and focus stays on it; the reason is a description, not read twice', { skip }, async () => {
+  await withPage(fixture('vanilla-board.html'), async (p) => {
+    await ready(p);
+    await p.evalJS(`FreedaySortable.move(document.querySelector('#antre > li[data-key="b"]'), document.getElementById('dikerjakan'), 1)`);
+    await p.clickCenter('#uA');
+    assert.equal(await menuOpen(p), true);
+    assert.equal(await p.evalJS(`document.querySelector('.fdy-board__menu-reason').getAttribute('aria-hidden')`), 'true');
+    assert.equal(await p.axDescription('.fdy-board__move-menu [aria-describedby]'), 'Dikerjakan is full (2 of 2).');
+    await p.clickCenter('#uA');
+    assert.equal(await menuOpen(p), false);
+    assert.equal(await p.evalJS('document.activeElement.id'), 'uA');
+  });
+});

@@ -21,3 +21,4 @@
 .fdy-board__move-menu{min-width:12rem;}
 .fdy-board__move-menu [aria-disabled="true"]{color:var(--color-text-muted);cursor:not-allowed;}
 .fdy-board__menu-reason{display:block;padding:0 var(--space-3) var(--space-2);font-size:var(--text-xs);color:var(--color-text-muted);}
+.fdy-board__move-menu [aria-disabled="true"]:hover{background:transparent;}
