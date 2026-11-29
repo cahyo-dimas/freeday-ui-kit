@@ -27,4 +27,12 @@ public class FdyBoardTests
         Assert.Equal("b", open.Key);
         Assert.Null(add.Title);
     }
+
+    [Fact]
+    public void Binds_a_lane_and_a_typed_title()
+    {
+        var add = JsonSerializer.Deserialize<FdyBoardAdd>("""{"column":"antre","lane":"vip","title":"Oil change"}""", Web)!;
+        Assert.Equal("vip", add.Lane);
+        Assert.Equal("Oil change", add.Title);
+    }
 }

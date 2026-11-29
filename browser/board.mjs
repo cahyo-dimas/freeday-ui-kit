@@ -723,3 +723,15 @@ test('Blazor: off() removes all three board listeners', { skip }, async () => {
     assert.equal(await p.evalJS('window.lanes()'), 'antre:b selesai:a', 'the kit moves the card itself once nobody cancels');
   });
 });
+
+test('Blazor: boardOn names a missing method at once and attaches nothing', { skip }, async () => {
+  await withPage(fixture('blazor-board.html'), async (p) => {
+    await p.setViewport(1280, 800);
+    await p.waitFor('document.readyState === "complete" && typeof window.token === "number" && document.querySelector("#board [data-fdy-board-add-ready]")');
+    await p.evalJS('FreedayBlazor.off(window.token)');
+    const msg = await p.evalJS(`(function () { try { FreedayBlazor.boardOn(document.getElementById('board'), ref, { move: 'OnMove', open: 'OnOpen' }); return 'no throw'; } catch (e) { return e.name + ': ' + e.message; } })()`);
+    assert.match(msg, /^TypeError: .*methods\.add/);
+    await p.evalJS(`FreedaySortable.move(document.querySelector('#antre > li[data-key="a"]'), document.getElementById('selesai'), 0)`);
+    assert.equal(await p.evalJS('window.lanes()'), 'antre:b selesai:a', 'no listener was attached, so the move was not cancelled');
+  });
+});

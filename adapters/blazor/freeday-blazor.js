@@ -94,6 +94,11 @@
   // late to cancel it, and the DOM is Blazor's); open and add are forwarded as they are. `methods`
   // names the [JSInvokable] method for each: { move, open, add }. Returns one token for off().
   function boardOn(board, dotNetRef, methods) {
+    ['move', 'open', 'add'].forEach(function (k) {
+      if (!methods || typeof methods[k] !== 'string' || methods[k] === '') {
+        throw new TypeError('FreedayBlazor.boardOn: methods.' + k + ' must name a [JSInvokable] method');
+      }
+    });
     var forward = function (method) {
       return function (e) { dotNetRef.invokeMethodAsync(method, safeDetail(e.detail)); };
     };
