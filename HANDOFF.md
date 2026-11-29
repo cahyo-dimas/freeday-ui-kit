@@ -11,7 +11,12 @@ ada di [`docs/superpowers/specs/2026-07-21-freeday-ui-kit-design.md`](docs/super
 
 ## Di mana kita sekarang
 
-**`3.28.0`, disiapkan dan menunggu tag** (2026-11-27). Sortable bergrup, fitur 0 dari permintaan owner:
+**`3.29.0`, disiapkan dan menunggu tag** (2026-11-29). Papan kanban, fitur 1 dari permintaan owner:
+`freeday-board.js` di atas sortable bergrup. Kartu diseret utuh dengan mouse maupun tekan-tahan di layar
+sentuh, kolom punya hitungan dan batas WIP, ada menu "Move to…" dan isian cepat tambah kartu, plus
+`FreedayBlazor.boardOn`. Wrapper bertipe `FdyKanban` menyusul di 3.30, swimlane dan lipat kolom di 3.31.
+
+**`3.28.0`, terbit** (2026-11-27). Sortable bergrup, fitur 0 dari permintaan owner:
 butir pindah antar-daftar lewat seret, papan ketik (angkat-lalu-jatuhkan) dan `move()`, dengan veto
 sebelum dijatuhkan, gulir otomatis, dan `FreedayBlazor.sortOn` untuk Blazor. Berikutnya: kanban.
 

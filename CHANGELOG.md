@@ -9,6 +9,76 @@ benar. Perubahan seperti itu ditulis di bawah `### Changed: BREAKING (types)` �
 lama → tipe baru, dan cara menyempitkannya — bukan di bawah `### Added`, betapapun aditifnya dari
 sisi kit.
 
+## [3.29.0] - 2026-11-29
+
+**Papan kanban.** Fitur 1 dari permintaan owner (2026-11-20), dibangun di atas sortable bergrup 3.28.
+Spec: `docs/superpowers/specs/2026-11-27-kanban-board-design.md`. Rilis ini memuat lapisan papan.
+Wrapper bertipe `FdyKanban` menyusul di 3.30, swimlane dan kolom lipat di 3.31. Kontrak keduanya sudah
+dikunci di spec yang sama, jadi markup dan event 3.29 tidak perlu berubah nanti.
+
+### Added
+- **`.fdy-board` dan `freeday-board.js`.** Setiap sel papan adalah daftar sortable dalam satu grup, jadi
+  seret, angkat-lalu-jatuhkan, veto, `move()` dan gulir otomatis semuanya berasal dari sortable. Papan
+  menambahkan:
+  - hitungan per kolom;
+  - batas WIP: `data-limit` hanya memberi peringatan lewat teks, `data-limit-strict` menolak kartu
+    beserta alasannya;
+  - satu event dalam bahasa kolom, `fdy-board-move {key, from, to, order, fromOrder}`. Event ini bisa
+    dibatalkan dan membatalkan perpindahan sortable di giliran yang sama;
+  - `fdy-board-open` saat judul kartu diklik;
+  - menu "Move to…" yang menjelaskan kenapa sebuah kolom tertutup;
+  - isian cepat tambah kartu. Tombol "More…" mengirim `title: null` sebagai tanda bagi app untuk membuka
+    form lengkapnya.
+- **Kartu bisa diseret utuh** lewat `data-fdy-sort-whole`, opt-in di sortable:
+  - mouse mulai menyeret sesudah bergeser 6 px;
+  - di layar sentuh, seret mulai dengan tekan-tahan sekitar 250 ms, sedangkan gerakan sebelum itu
+    dihitung sebagai gulir. Pada halaman yang sedang sibuk, keputusan itu diambil dari stempel waktu
+    tiap sampel sentuhan, bukan dari jam;
+  - kontrol di dalam kartu tetap berperilaku sendiri;
+  - klik yang mengakhiri seretan dibuang;
+  - satu seretan hanya mengikuti satu jari.
+- **`FreedaySortable.refusal(item, toList)`**: alasan sebuah daftar akan menolak sebuah butir, tanpa
+  memindahkan apa pun. Menu "Move to…" memakainya, jadi menu dan seretan menolak dengan alasan yang sama.
+- **`FreedayBlazor.boardOn`**, dengan record `FdyBoardMove`, `FdyBoardPlace`, `FdyBoardOpen` dan
+  `FdyBoardAdd`. Nama method yang hilang langsung memunculkan `TypeError`.
+- Tipe `FdyBoardMoveDetail`, `FdyBoardOpenDetail`, `FdyBoardAddDetail` dan `FdyBoardPlace` di `.d.ts`
+  Vue dan React. Sembilan string baru.
+- Demo `#sec-board` di halaman docs.
+
+### Fixed
+- **Seretan yang butirnya pindah atau dirender ulang di tengah jalan tidak lagi macet.** Kalau butir
+  dipindah app lain atau dirender ulang framework, seretan dulu tidak pernah selesai:
+  - gulir halaman di layar sentuh mati;
+  - daftar tidak bisa diseret lagi.
+
+  Kini seretan berakhir begitu butir itu kehilangan pointer capture, dan `pointerdown` berikutnya
+  membereskan seretan yang tertinggal. Pada daftar tanpa grup, kasus yang dipakai ronda, perilakunya
+  kembali seperti 3.28. Masalah ini ketahuan dari review akhir sebelum rilis.
+- **Gulir otomatis kini menembus wadah ber-`scroll-snap`.** Selama seretan berlangsung, snap pada wadah
+  yang digulir ditangguhkan, lalu nilai inline-nya dikembalikan persis seperti semula.
+- **Pengumuman dan pil penolakan kini sampai di dalam `<dialog>` modal yang terbuka.** Sebelumnya
+  keduanya ditaruh di `<body>`, yang dibuat inert oleh modal, sehingga tidak terdengar dan tidak
+  terlihat. Perbaikan ini berlaku untuk sortable maupun papan.
+
+### Catatan
+- Untuk ronda tidak ada yang wajib diubah. Daftar tanpa `data-fdy-sort-whole` berjalan seperti 3.28, dan
+  uji 3.27/3.28 (`browser/sortable.mjs`, `browser/sortable-group.mjs`) tidak disunting.
+- Ada 49 uji di `browser/board.mjs`. Masing-masing dibuktikan merah lebih dulu, entah terhadap kode lama
+  atau lewat mutasi. Cakupannya:
+  - seret mouse;
+  - tekan-tahan, termasuk halaman sibuk dan jari kedua;
+  - batas WIP;
+  - menu, termasuk di dalam dialog modal dan tanpa Popover API;
+  - tambah kartu, termasuk IME;
+  - konsumen Vue;
+  - bridge Blazor;
+  - seretan yang butirnya hilang di tengah jalan.
+
+  Selain itu ada 3 uji .NET baru dan `webkit/board.spec.mjs`.
+- WebKit di Playwright tidak punya input geser sentuh yang asli, jadi tekan-tahan di WebKit hanya bisa
+  dicek manual. **Cek manual di iPhone sungguhan belum dilakukan** untuk rilis ini.
+- `USAGE.md` dan `docs/agent-onboarding.md` tidak lagi menyebut bahwa kit tidak punya kanban.
+
 ## [3.28.0] - 2026-11-27
 
 **Sortable bergrup: kontrak "pindah" bersama.** Fitur 0 dari empat permintaan owner (2026-11-20).
