@@ -562,6 +562,9 @@
         }
       });
     });
+    slice(board.querySelectorAll('.fdy-board__add[data-column]')).filter(own(board)).forEach(function (region) {
+      if (region.dataset.fdyBoardAddReady !== '1') renderAdd(board, region);
+    });
   }
 
   /* ---- "Move to…": one menu at a time, kit-owned, in <body> ---- */
@@ -685,6 +688,65 @@
     var all = menuItems(panel);
     var first = focusIndex < 0 ? all[all.length + focusIndex] : all[focusIndex];
     if (first) first.focus();
+  }
+
+  /* ---- Add card ----
+     The region is the app's element, rendered empty; the kit fills it once. A title the user types
+     goes out in fdy-board-add; "More…" sends title null, the app's cue to open its full form. The
+     kit never makes a card: the app adds one to its state and its render puts it in the cell. */
+  function renderAdd(board, region) {
+    region.dataset.fdyBoardAddReady = '1';
+    var openBtn = document.createElement('button');
+    openBtn.type = 'button';
+    openBtn.className = 'fdy-btn fdy-btn--text fdy-btn--sm fdy-board__add-open';
+    openBtn.textContent = textOf(board, 'add', {});
+    var input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'fdy-input fdy-board__add-input';
+    input.placeholder = textOf(board, 'addPlaceholder', {});
+    input.setAttribute('aria-label', textOf(board, 'add', {}));
+    input.hidden = true;
+    var more = document.createElement('button');
+    more.type = 'button';
+    more.className = 'fdy-btn fdy-btn--text fdy-btn--sm fdy-board__add-more';
+    more.textContent = textOf(board, 'addMore', {});
+    region.appendChild(openBtn);
+    region.appendChild(input);
+    region.appendChild(more);
+
+    function emit(title) {
+      region.dispatchEvent(new CustomEvent('fdy-board-add', {
+        bubbles: true,
+        detail: { column: region.getAttribute('data-column'), lane: laneOf(region), title: title }
+      }));
+    }
+    function close(refocus) {
+      input.value = '';
+      input.hidden = true;
+      openBtn.hidden = false;
+      if (refocus) openBtn.focus();
+    }
+    openBtn.addEventListener('click', function () {
+      openBtn.hidden = true;
+      input.hidden = false;
+      input.focus();
+    });
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        var title = input.value.trim();
+        if (title === '') return;
+        input.value = '';
+        emit(title);
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        close(true);
+      }
+    });
+    input.addEventListener('blur', function () {
+      if (input.value.trim() === '') close(false);
+    });
+    more.addEventListener('click', function () { emit(null); });
   }
 
   function initBoard(board) {

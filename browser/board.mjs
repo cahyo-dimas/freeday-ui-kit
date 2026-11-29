@@ -582,3 +582,28 @@ test('menu: a second click on the ellipsis closes it and focus stays on it; the 
     assert.equal(await p.evalJS('document.activeElement.id'), 'uA');
   });
 });
+
+test('add: quick-add emits trimmed titles and stays open, empty Enter emits nothing, Esc closes, More… asks for the form', { skip }, async () => {
+  await withPage(fixture('vanilla-board.html'), async (p) => {
+    await board(p);
+    await p.waitFor('document.querySelector("#addAntre[data-fdy-board-add-ready]")');
+    assert.deepEqual(await json(p, `Array.from(document.querySelectorAll('#addAntre button')).map(b => b.textContent)`), ['Add card', 'More…']);
+    await p.clickCenter('#addAntre .fdy-board__add-open');
+    assert.equal(await p.evalJS(`document.activeElement.matches('#addAntre input')`), true);
+    await p.insertText('  Spooring  ');
+    await p.pressEnter();
+    await p.pressEnter();
+    await p.insertText('Balancing');
+    await p.pressEnter();
+    assert.deepEqual(await ofType(p, 'fdy-board-add'), [
+      { column: 'antre', lane: null, title: 'Spooring' },
+      { column: 'antre', lane: null, title: 'Balancing' },
+    ]);
+    assert.equal(await p.evalJS(`document.activeElement.matches('#addAntre input')`), true, 'the input stays open for the next card');
+    await p.pressKey('Escape');
+    assert.equal(await p.evalJS(`document.activeElement.matches('#addAntre .fdy-board__add-open')`), true, 'Esc closes and returns focus');
+    await p.clickCenter('#addAntre .fdy-board__add-more');
+    assert.deepEqual((await ofType(p, 'fdy-board-add')).at(-1), { column: 'antre', lane: null, title: null });
+    assert.equal(await p.evalJS('window.lanes()'), START, 'the kit never makes a card');
+  });
+});

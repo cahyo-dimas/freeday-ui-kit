@@ -902,6 +902,7 @@ test('every hook flag an enhancer stamps is in the un-hydrated warning table (CA
     ['fdyCflReady', 'the CFL <dialog>, initialised only through a [data-fdy-cfl] / [data-fdy-cfl-open] trigger'],
     ['fdyKitBound', 'a [data-fdy-required] root inside a [data-fdy-validate] form, bound by the form'],
     ['fdyFieldBound', 'a native control inside a [data-fdy-validate] form, bound by the form'],
+    ['fdyBoardAddReady', 'a .fdy-board__add region inside a [data-fdy-board], filled by the board'],
   ]);
   const table = [...read('src/freeday-unhydrated.js').matchAll(/\['([^']+)', '(fdy\w+)', '(Freeday\w+)'\]/g)]
     .map(m => ({ selector: m[1], flag: m[2], ns: m[3] }));

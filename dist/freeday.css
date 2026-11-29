@@ -511,6 +511,9 @@ a { color: var(--color-primary-strong); }
 .fdy-board__menu-reason{display:block;padding:0 var(--space-3) var(--space-2);font-size:var(--text-xs);color:var(--color-text-muted);}
 .fdy-board__move-menu [aria-disabled="true"]:hover{background:transparent;}
 
+/* The quick-add input takes the row; its buttons wrap under it on a narrow column. */
+.fdy-board__add-input{flex:1 1 100%;min-width:0;}
+
 /* Freeday. Bottom navigation
  *
  * The bar a phone application puts its three-to-five most-used destinations on. The kit
