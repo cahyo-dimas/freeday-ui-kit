@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fixture: the Blazor bridge cancels fdy-board-move in the same turn</title>
+<link rel="stylesheet" href="../../dist/freeday.bundle.css">
+<style>body { padding: 24px; }</style>
+</head>
+<body>
+<div class="fdy-board" id="board" data-fdy-board="servis">
+  <div class="fdy-board__col">
+    <header class="fdy-board__head" data-column="antre" data-label="Antre"><span class="fdy-board__title">Antre</span><span class="fdy-board__count"></span></header>
+    <ul class="fdy-board__cell fdy-sortable" id="antre" data-fdy-sortable="servis" data-fdy-sort-whole data-key="antre" data-column="antre" data-label="Antre">
+      <li class="fdy-board__card" data-key="a" data-label="Alpha"><button class="fdy-board__open" type="button" id="oA">Alpha</button><span class="fdy-board__actions"><button class="fdy-sortable__handle" type="button" id="hA">≡</button><button class="fdy-board__menu" type="button" id="uA">⋮</button></span></li>
+      <li class="fdy-board__card" data-key="b" data-label="Bravo"><button class="fdy-board__open" type="button" id="oB">Bravo</button><span class="fdy-board__actions"><button class="fdy-sortable__handle" type="button" id="hB">≡</button><button class="fdy-board__menu" type="button" id="uB">⋮</button></span></li>
+    </ul>
+    <div class="fdy-board__add" id="addAntre" data-column="antre"></div>
+  </div>
+  <div class="fdy-board__col">
+    <header class="fdy-board__head" data-column="selesai" data-label="Selesai"><span class="fdy-board__title">Selesai</span><span class="fdy-board__count"></span></header>
+    <ul class="fdy-board__cell fdy-sortable" id="selesai" data-fdy-sortable="servis" data-fdy-sort-whole data-key="selesai" data-column="selesai" data-label="Selesai"></ul>
+    <div class="fdy-board__add" data-column="selesai"></div>
+  </div>
+</div>
+<script src="../../dist/freeday.js"></script>
+<script src="../../adapters/blazor/freeday-blazor.js"></script>
+<script>
+  window.calls = [];
+  /* A DotNetObjectReference stand-in: .NET would receive the same JSON. */
+  var ref = { invokeMethodAsync: function (method, detail) { window.calls.push({ method: method, detail: detail }); return Promise.resolve(); } };
+  window.token = FreedayBlazor.boardOn(document.getElementById('board'), ref, { move: 'OnMove', open: 'OnOpen', add: 'OnAdd' });
+  window.lanes = function () { return ['antre', 'selesai'].map(function (id) { return id + ':' + Array.from(document.getElementById(id).children).map(function (li) { return li.dataset.key; }).join(''); }).join(' '); };
+</script>
+</body>
+</html>

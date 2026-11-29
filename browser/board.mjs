@@ -694,3 +694,32 @@ test('Vue: a cancelled fdy-board-move moves state by column; counts follow; the 
     assert.deepEqual(await json(p, 'window.opened'), ['a'], 'no drag opened anything');
   });
 });
+
+test('Blazor: boardOn cancels the move in the same turn and forwards move, open and add', { skip }, async () => {
+  await withPage(fixture('blazor-board.html'), async (p) => {
+    await p.setViewport(1280, 800);
+    await p.waitFor('document.readyState === "complete" && typeof window.token === "number" && document.querySelector("#board [data-fdy-board-add-ready]")');
+    await p.evalJS(`FreedaySortable.move(document.querySelector('#antre > li[data-key="a"]'), document.getElementById('selesai'), 0)`);
+    assert.equal(await p.evalJS('window.lanes()'), 'antre:ab selesai:', 'the DOM is Blazor’s: the kit moved nothing');
+    await p.clickCenter('#oB');
+    await p.clickCenter('#board .fdy-board__add[data-column="selesai"] .fdy-board__add-more');
+    assert.deepEqual(await json(p, 'window.calls'), [
+      { method: 'OnMove', detail: { key: 'a', from: { column: 'antre', lane: null, index: 0 }, to: { column: 'selesai', lane: null, index: 0 }, order: ['a'], fromOrder: ['b'] } },
+      { method: 'OnOpen', detail: { key: 'b', column: 'antre', lane: null } },
+      { method: 'OnAdd', detail: { column: 'selesai', lane: null, title: null } },
+    ]);
+  });
+});
+
+test('Blazor: off() removes all three board listeners', { skip }, async () => {
+  await withPage(fixture('blazor-board.html'), async (p) => {
+    await p.setViewport(1280, 800);
+    await p.waitFor('document.readyState === "complete" && typeof window.token === "number" && document.querySelector("#board [data-fdy-board-add-ready]")');
+    await p.evalJS('FreedayBlazor.off(window.token)');
+    await p.evalJS(`FreedaySortable.move(document.querySelector('#antre > li[data-key="a"]'), document.getElementById('selesai'), 0)`);
+    await p.clickCenter('#oB');
+    await p.clickCenter('#board .fdy-board__add[data-column="selesai"] .fdy-board__add-more');
+    assert.deepEqual(await json(p, 'window.calls'), [], 'nothing is forwarded after off()');
+    assert.equal(await p.evalJS('window.lanes()'), 'antre:b selesai:a', 'the kit moves the card itself once nobody cancels');
+  });
+});

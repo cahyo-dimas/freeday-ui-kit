@@ -8,6 +8,8 @@
  *                 elementRef, "fdy-cascade-change", dotNetRef, "OnCascade"); // [JSInvokable]
  *   await JS.InvokeVoidAsync("FreedayBlazor.off", token);                  // on dispose
  *   var t = await JS.InvokeAsync<int>("FreedayBlazor.sortOn", listRef, dotNetRef, "OnSortChange");
+ *   var b = await JS.InvokeAsync<int>("FreedayBlazor.boardOn", boardRef, dotNetRef,
+ *                 new { move = "OnMove", open = "OnOpen", add = "OnAdd" });   // off(b) on dispose
  *
  * Requires dist/freeday.js loaded first (registers window.Freeday*). The
  * enhancers stay the source of truth; this only bridges hydrate + events to .NET.
@@ -88,6 +90,27 @@
     return token;
   }
 
+  // A board's three events to .NET. fdy-board-move is CANCELLED in the same turn (Blazor answers too
+  // late to cancel it, and the DOM is Blazor's); open and add are forwarded as they are. `methods`
+  // names the [JSInvokable] method for each: { move, open, add }. Returns one token for off().
+  function boardOn(board, dotNetRef, methods) {
+    var forward = function (method) {
+      return function (e) { dotNetRef.invokeMethodAsync(method, safeDetail(e.detail)); };
+    };
+    var onMove = function (e) {
+      e.preventDefault();
+      dotNetRef.invokeMethodAsync(methods.move, safeDetail(e.detail));
+    };
+    var onOpen = forward(methods.open);
+    var onAdd = forward(methods.add);
+    board.addEventListener('fdy-board-move', onMove);
+    board.addEventListener('fdy-board-open', onOpen);
+    board.addEventListener('fdy-board-add', onAdd);
+    var token = ++seq;
+    subs[token] = { el: board, type: 'fdy-board-move', fn: onMove, extra: [['fdy-board-open', onOpen], ['fdy-board-add', onAdd]] };
+    return token;
+  }
+
   // Fire a .NET callback when a pointerdown lands outside `element`, or Escape is pressed,
   // the light-dismiss primitive for Blazor-owned popovers (e.g. FdyTable's column filter, which
   // is position:fixed in the top layer and so escapes the table's overflow). Returns an off() token.
@@ -109,6 +132,7 @@
     if (s) {
       s.el.removeEventListener(s.type, s.fn, s.capture === true);
       if (s.key) s.el.removeEventListener('keydown', s.key, true);
+      if (s.extra) s.extra.forEach(function (pair) { s.el.removeEventListener(pair[0], pair[1]); });
       delete subs[token];
     }
   }
@@ -222,7 +246,7 @@
   window.FreedayBlazor = {
     initAll: initAll, on: on, off: off, onOutside: onOutside, toast: toast, toggleTheme: toggleTheme,
     setTheme: setTheme, getTheme: getTheme, getResolvedTheme: getResolvedTheme,
-    comboSetValue: comboSetValue, dateRangeOn: dateRangeOn, sortOn: sortOn, chartUpdate: chartUpdate,
+    comboSetValue: comboSetValue, dateRangeOn: dateRangeOn, sortOn: sortOn, boardOn: boardOn, chartUpdate: chartUpdate,
     setIndeterminate: setIndeterminate,
     dialogInit: dialogInit, dialogShow: dialogShow, dialogClose: dialogClose, dialogDispose: dialogDispose,
   };
