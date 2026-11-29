@@ -269,7 +269,7 @@
     input.type = 'text';
     input.className = 'fdy-input fdy-board__add-input';
     input.placeholder = textOf(board, 'addPlaceholder', {});
-    input.setAttribute('aria-label', textOf(board, 'add', {}));
+    input.setAttribute('aria-label', textOf(board, 'addPlaceholder', {}));
     input.hidden = true;
     var more = document.createElement('button');
     more.type = 'button';
@@ -298,6 +298,8 @@
     });
     input.addEventListener('keydown', function (e) {
       if (e.key === 'Enter') {
+        /* An Enter that confirms an IME candidate is not a submit. */
+        if (e.isComposing || e.keyCode === 229) return;
         e.preventDefault();
         var title = input.value.trim();
         if (title === '') return;
@@ -308,8 +310,10 @@
         close(true);
       }
     });
-    input.addEventListener('blur', function () {
-      if (input.value.trim() === '') close(false);
+    /* Only when focus leaves the region: a press on More… blurs the input first, and closing then
+       would move the button out from under the click. */
+    region.addEventListener('focusout', function (e) {
+      if (!region.contains(e.relatedTarget) && input.value.trim() === '') close(false);
     });
     more.addEventListener('click', function () { emit(null); });
   }

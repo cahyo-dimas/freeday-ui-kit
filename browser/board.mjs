@@ -607,3 +607,30 @@ test('add: quick-add emits trimmed titles and stays open, empty Enter emits noth
     assert.equal(await p.evalJS('window.lanes()'), START, 'the kit never makes a card');
   });
 });
+
+test('add: Enter during IME composition emits nothing, a real Enter emits the title', { skip }, async () => {
+  await withPage(fixture('vanilla-board.html'), async (p) => {
+    await board(p);
+    await p.waitFor('document.querySelector("#addAntre[data-fdy-board-add-ready]")');
+    await p.clickCenter('#addAntre .fdy-board__add-open');
+    await p.insertText('Spo');
+    await p.evalJS(`document.querySelector('#addAntre input').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true, cancelable: true }))`);
+    assert.deepEqual(await ofType(p, 'fdy-board-add'), []);
+    await p.pressEnter();
+    assert.deepEqual(await ofType(p, 'fdy-board-add'), [{ column: 'antre', lane: null, title: 'Spo' }]);
+  });
+});
+
+test('add: More… works with the input open and empty; a click elsewhere closes the empty input', { skip }, async () => {
+  await withPage(fixture('vanilla-board.html'), async (p) => {
+    await board(p);
+    await p.waitFor('document.querySelector("#addAntre[data-fdy-board-add-ready]")');
+    await p.clickCenter('#addAntre .fdy-board__add-open');
+    await p.clickCenter('#addAntre .fdy-board__add-more');
+    assert.deepEqual(await ofType(p, 'fdy-board-add'), [{ column: 'antre', lane: null, title: null }]);
+    assert.equal(await p.evalJS(`!document.querySelector('#addAntre input').hidden`), true);
+    await p.clickCenter('h1, body');
+    assert.equal(await p.evalJS(`document.querySelector('#addAntre input').hidden`), true);
+    assert.equal(await p.evalJS(`document.querySelector('#addAntre .fdy-board__add-open').hidden`), false);
+  });
+});
