@@ -634,3 +634,23 @@ test('add: More… works with the input open and empty; a click elsewhere closes
     assert.equal(await p.evalJS(`document.querySelector('#addAntre .fdy-board__add-open').hidden`), false);
   });
 });
+
+test('Vue: a cancelled fdy-board-move moves state by column; counts follow; the menu moves too', { skip }, async () => {
+  await withPage(fixture('vue-board.html'), async (p) => {
+    await p.setViewport(1280, 800);
+    await p.waitFor('typeof window.vueLanes === "function" && document.querySelector("#vboard[data-fdy-board-ready]") && document.querySelector("#vselesai[data-fdy-sortable-ready]")');
+    const from = await p.centerXY('#voa');
+    const to = await at(p, '#vselesai', 0.5, 0.5);
+    await p.dragFromTo(from.x, from.y, to.x, to.y);
+    await p.waitFor(`window.vueLanes() === 'antre:b selesai:a'`);
+    await p.waitFor(`Array.from(document.querySelectorAll('#vboard .fdy-board__count')).map(c => c.textContent).join(',') === '1,1'`);
+    assert.deepEqual(await json(p, 'window.opened'), [], 'the drag opened nothing');
+
+    await p.evalJS(`document.getElementById('vub').focus()`);
+    await p.pressEnter();
+    await p.pressKey('End');
+    await p.pressEnter();
+    await p.waitFor(`window.vueLanes() === 'antre: selesai:ab'`);
+    await p.waitFor(`document.activeElement === document.getElementById('vhb')`);
+  });
+});
