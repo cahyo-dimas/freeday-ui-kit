@@ -19,6 +19,12 @@
         <div class="fdy-page">
             <FdyCombo TValue="string" @bind-Value="_pick" Options="_options" Id="cb" Placeholder="Pick one" />
 
+            <div id="kb">
+                <FdyKanban TCard="BoardCard" Columns="_columns" Cards="_cards" CardKey="c => c.Id" ColumnOf="c => c.Column"
+                           Label="c => c.Title" AriaLabel="Harness board" Addable="true" OnMove="MoveCard" />
+            </div>
+            <button class="fdy-btn fdy-btn--ghost" type="button" id="add-column" @onclick="AddColumn">Add column</button>
+
             <button class="fdy-btn" type="button" id="open-modal" @onclick="() => _modalOpen = true">Open modal</button>
             <FdyModal @bind-Open="_modalOpen" Title="Confirm">
                 <ChildContent><p id="modal-body">Body</p></ChildContent>
@@ -36,6 +42,16 @@
         // Blazor replaced the prerendered DOM. Everything before this point is throwaway markup.
         if (firstRender) await JS.InvokeVoidAsync("__markInteractive");
     }
+
+    private sealed record BoardCard(string Id, string Column, string Title);
+
+    private List<FdyKanbanColumn> _columns = new() { new("antre", "Antre", null, false), new("kerja", "Kerja", 2, true) };
+    private List<BoardCard> _cards = new() { new("a", "antre", "Alpha"), new("b", "antre", "Bravo") };
+
+    private void MoveCard(FdyBoardMove move) => _cards = FdyBoard.ApplyMove<BoardCard>(_cards, move,
+        c => c.Id, c => c.Column, (c, column) => c with { Column = column }).ToList();
+
+    private void AddColumn() => _columns = _columns.Append(new FdyKanbanColumn("arsip", "Arsip", null, false)).ToList();
 
     private bool? _navOpen;
     private string? _pick;

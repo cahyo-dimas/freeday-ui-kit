@@ -31,11 +31,10 @@ let server = null;
 
 before(async () => {
   if (skip !== false) return;
-  if (!existsSync(DLL)) {
-    /* Built here rather than assumed: a harness that silently tests a stale binary is the same
-       failure as one that silently skips. */
-    spawnSync('dotnet', ['build', join(ROOT, 'test', 'blazor-server'), '-v', 'quiet', '--nologo'], { stdio: 'inherit' });
-  }
+  /* Built here, every time (incremental, a no-op when nothing changed): a harness that silently
+     tests a stale binary is the same failure as one that silently skips. */
+  const build = spawnSync('dotnet', ['build', join(ROOT, 'test', 'blazor-server'), '-v', 'quiet', '--nologo'], { stdio: 'inherit' });
+  if (build.status !== 0 || !existsSync(DLL)) throw new Error('the Blazor Server harness did not build');
   server = spawn('dotnet', [DLL, '--urls', `http://127.0.0.1:${PORT}`], { stdio: 'ignore' });
   // Wait for the port rather than a fixed pause: a cold JIT on a loaded machine is slower than any
   // sleep a developer would pick.
@@ -125,5 +124,35 @@ test('a <dialog> opened from .NET actually opens under Server (#2)', { skip }, a
     await p.pressKey('Escape');
     const shut = await p.waitFor(`document.querySelector('dialog.fdy-modal').open === false`);
     assert.ok(shut, 'Escape must close it, and the close must travel back to .NET');
+  });
+});
+
+/* FdyKanban is the one wrapper that is NOT render-once: its cards are Blazor's and re-render on every
+   move. Under Server that means the enhancers must be re-run over new DOM (initAll after each render),
+   the kit's own move must be cancelled in the same turn, and focus has to land on the NEW grip. */
+test('a kanban card moved through the menu re-renders with focus, counts and a hydrated new column (#kanban)', { skip }, async () => {
+  await withPage(URL, async (p) => {
+    await p.waitFor('window.__interactive === true');
+    await p.waitFor(`!!document.querySelector('#kb .fdy-board__cell[data-fdy-sortable-ready]')`);
+    await p.evalJS(`window.prevented = []; document.addEventListener('fdy-sort-change', (e) => window.prevented.push(e.defaultPrevented))`);
+
+    await p.evalJS(`window.oldGrip = document.querySelector('#kb li[data-key="b"] .fdy-sortable__handle'); document.querySelector('#kb li[data-key="b"] .fdy-board__menu').focus()`);
+    await p.pressEnter();
+    await p.pressKey('ArrowDown');
+    await p.pressEnter();
+
+    assert.ok(await p.waitFor(`!!document.querySelector('#kb .fdy-board__cell[data-column="kerja"] li[data-key="b"]')`),
+      'Bravo never reached the new column');
+    assert.equal(await p.evalJS(`JSON.stringify(window.prevented)`), '[true]', 'the wrapper cancelled the sort change');
+    assert.ok(await p.waitFor(`(() => { const a = document.activeElement; return a && a.matches('#kb li[data-key="b"] .fdy-sortable__handle') && a.isConnected && a !== window.oldGrip; })()`),
+      'focus did not follow the card to its new grip');
+    assert.ok(await p.waitFor(`Array.from(document.querySelectorAll('#kb .fdy-board__count')).every((c) => c.textContent.trim() !== '')`),
+      'a column count went empty after the re-render');
+    assert.ok(await p.waitFor(`document.querySelectorAll('#kb .fdy-board__add').length === 2 && Array.from(document.querySelectorAll('#kb .fdy-board__add')).every((a) => a.children.length > 0)`),
+      'an add region lost its content after the re-render');
+
+    await p.clickCenter('#add-column');
+    assert.ok(await p.waitFor(`!!document.querySelector('#kb .fdy-board__cell[data-column="arsip"][data-fdy-sortable-ready]')`),
+      'a column added after the first render was never hydrated');
   });
 });
