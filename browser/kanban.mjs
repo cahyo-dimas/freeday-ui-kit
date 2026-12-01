@@ -31,6 +31,10 @@ export function kanbanSuite(stack, file) {
     await withPage(fixture(file), async (p) => {
       await ready(p);
       assert.equal(await DOM(p), 'antre:ab kerja:c qc: selesai:', 'the duplicate key and the unknown column are not shown');
+      assert.equal(await p.evalJS(`document.querySelectorAll('#vk .fdy-board__cell[data-column="qc"]').length`), 1, 'a repeated column key renders once');
+      assert.equal(await p.evalJS(`document.querySelectorAll('#vk .fdy-board__cell').length`), 4, 'four columns, the first qc kept');
+      assert.equal(await p.evalJS(`document.querySelector('#vk .fdy-board__head[data-column="qc"]').getAttribute('data-label')`), 'QC', 'the first occurrence wins');
+      assert.equal(await p.evalJS(`document.querySelectorAll('#vk li[data-key="g"]').length`), 0, 'a key whose first record is in an unknown column shows neither record');
       assert.equal(await p.evalJS(`document.querySelector('#vk [data-test="body-b"]').textContent`), 'not estimated');
       assert.equal(await p.axName('#vk li[data-key="a"] .fdy-board__open'), 'Alpha');
       await p.waitFor(`document.querySelector('#vk .fdy-board__add[data-column="antre"] .fdy-board__add-open')`);
@@ -41,6 +45,10 @@ export function kanbanSuite(stack, file) {
       const reports = await json(p, 'window.reports');
       assert.equal(reports.filter((m) => /two cards share the key "c"/.test(m)).length, 1);
       assert.equal(reports.filter((m) => /"x" is in column "arsip"/.test(m)).length, 1);
+      assert.equal(reports.filter((m) => /two columns share the key "qc"/.test(m)).length, 1, 'the repeated column is reported once');
+      assert.equal(reports.filter((m) => /"g" is in column "arsip"/.test(m)).length, 1, 'the first g is reported for its column');
+      assert.equal(reports.filter((m) => /two cards share the key "g"/.test(m)).length, 1, 'and the second g as a duplicate');
+      assert.equal(reports.length, 5);
     });
   });
 
@@ -53,7 +61,7 @@ export function kanbanSuite(stack, file) {
       await p.dragFromTo(a.x, a.y, kerja.x, kerja.y);
       await p.waitFor(`window.kanban.lanes() === 'antre:b kerja:ca qc: selesai:'`);
       assert.equal(await DOM(p), 'antre:b kerja:ca qc: selesai:');
-      assert.equal((await json(p, 'window.reports')).length, 2, 'the re-render did not repeat a report');
+      assert.equal((await json(p, 'window.reports')).length, 5, 'the re-render did not repeat a report');
       assert.deepEqual(await json(p, 'window.prevented'), [true], 'the wrapper cancelled the sort change');
       await p.waitFor(`Array.from(document.querySelectorAll('#vk .fdy-board__count')).map(c => c.textContent).join(',') === '1,2,0 / 1,0'`);
 

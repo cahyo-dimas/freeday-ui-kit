@@ -48,17 +48,28 @@ function report(id: string, message: string): void {
 }
 
 const layout = computed(() => {
-  const byColumn = new Map<string, T[]>(props.columns.map((c) => [c.key, [] as T[]]));
+  /* A repeated column key is reported and only its first occurrence is rendered (Blazor throws). */
+  const byColumn = new Map<string, T[]>();
+  const columns: FdyKanbanColumn[] = [];
+  for (const col of props.columns) {
+    if (byColumn.has(col.key)) { report('column:' + col.key, `two columns share the key "${col.key}"; only the first is shown.`); continue; }
+    byColumn.set(col.key, []);
+    columns.push(col);
+  }
   const byKey = new Map<string, T>();
+  /* A key counts as seen before its column is checked, as in Blazor and applyBoardMove: the first
+     record wins even when its column is unknown (then neither record is shown). */
+  const seen = new Set<string>();
   for (const card of props.cards) {
     const key = props.cardKey(card);
-    if (byKey.has(key)) { report('dup:' + key, `two cards share the key "${key}"; only the first is shown.`); continue; }
+    if (seen.has(key)) { report('dup:' + key, `two cards share the key "${key}"; only the first is shown.`); continue; }
+    seen.add(key);
     const column = byColumn.get(props.columnOf(card));
     if (column === undefined) { report('col:' + key, `card "${key}" is in column "${props.columnOf(card)}", which is not in columns; it is not shown.`); continue; }
     byKey.set(key, card);
     column.push(card);
   }
-  return { byColumn, byKey };
+  return { columns, byColumn, byKey };
 });
 
 function onMove(e: Event): void {
@@ -82,7 +93,7 @@ function onCheck(e: Event): void {
 <template>
   <div ref="root" class="fdy-board" role="group" :data-fdy-board="group" :data-transitions="transitionsJson"
        @fdy-board-move="onMove" @fdy-board-open="onOpen" @fdy-board-add="onAdd" @fdy-sort-check="onCheck">
-    <div v-for="col in columns" :key="col.key" class="fdy-board__col">
+    <div v-for="col in layout.columns" :key="col.key" class="fdy-board__col">
       <header class="fdy-board__head" :data-column="col.key" :data-label="col.label"
               :data-limit="col.limit" :data-limit-strict="col.strict ? '' : undefined">
         <span class="fdy-board__title">{{ col.label }}</span>

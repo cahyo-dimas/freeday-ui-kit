@@ -5,23 +5,26 @@ import { createRoot } from 'react-dom/client';
 import { FdyKanban, applyBoardMove } from '../../adapters/react/index.js';
 import type { FdyBoardAddDetail } from '../../adapters/react/index';
 
-interface Job { id: string; title: string; status: string; estimated: boolean }
+interface Job { id: string; title: string; status: string; estimated: boolean; bad?: boolean }
 interface KanbanProbe { opened: string[]; added: FdyBoardAddDetail[]; canMoveCalls: number; lanes: () => string }
 declare global { interface Window { kanban: KanbanProbe } }
 
 const columns = [{ key: 'antre', label: 'Antre' }, { key: 'kerja', label: 'Dikerjakan' }, { key: 'qc', label: 'QC', limit: 1, strict: true }, { key: 'selesai', label: 'Selesai' }];
+const shown = [...columns, { key: 'qc', label: 'QC again' }];
 const initial: Job[] = [
   { id: 'a', title: 'Alpha', status: 'antre', estimated: true },
   { id: 'b', title: 'Bravo', status: 'antre', estimated: false },
   { id: 'c', title: 'Charlie', status: 'kerja', estimated: true },
   { id: 'x', title: 'Ghost', status: 'arsip', estimated: true },
-  { id: 'c', title: 'Charlie again', status: 'selesai', estimated: true },
+  { id: 'c', title: 'Charlie again', status: 'selesai', estimated: true, bad: true },
+  { id: 'g', title: 'Golf', status: 'arsip', estimated: true, bad: true },
+  { id: 'g', title: 'Golf again', status: 'antre', estimated: true, bad: true },
 ];
 const opts = { cardKey: (c: Job): string => c.id, columnOf: (c: Job): string => c.status, withColumn: (c: Job, status: string): Job => ({ ...c, status }) };
 let current: Job[] = initial;
 window.kanban = {
   opened: [], added: [], canMoveCalls: 0,
-  lanes: () => columns.map((c) => c.key + ':' + current.filter((x) => x.status === c.key && x.title !== 'Charlie again').map((x) => x.id).join('')).join(' '),
+  lanes: () => columns.map((c) => c.key + ':' + current.filter((x) => x.status === c.key && !x.bad).map((x) => x.id).join('')).join(' '),
 };
 
 function App() {
@@ -29,7 +32,7 @@ function App() {
   current = cards;
   return (
     <FdyKanban<Job>
-      aria-label="Servis" id="vk" data-fdy-text-add="Tambah kartu" data-fdy-text-handle-group="Pindahkan {label}." columns={columns} cards={cards}
+      aria-label="Servis" id="vk" data-fdy-text-add="Tambah kartu" data-fdy-text-handle-group="Pindahkan {label}." columns={shown} cards={cards}
       cardKey={opts.cardKey} columnOf={opts.columnOf} label={(c) => c.title}
       transitions={{ antre: ['kerja'], kerja: ['qc', 'antre'], qc: ['selesai', 'kerja'] }}
       canMove={(c, to) => { window.kanban.canMoveCalls++; return to === 'qc' && !c.estimated ? `${c.title} has not been estimated.` : null; }}

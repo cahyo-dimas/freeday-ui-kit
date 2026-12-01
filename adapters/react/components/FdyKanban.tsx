@@ -44,18 +44,29 @@ export function FdyKanban<T>(props: FdyKanbanProps<T>): JSX.Element {
   latest.current = props;
 
   const layout = useMemo(() => {
-    const byColumn = new Map<string, T[]>(props.columns.map((c) => [c.key, [] as T[]]));
+    const byColumn = new Map<string, T[]>();
     const byKey = new Map<string, T>();
     const bad: Array<{ id: string; message: string }> = [];
+    /* A repeated column key is reported and only its first occurrence is rendered (Blazor throws). */
+    const columns: FdyKanbanColumn[] = [];
+    for (const col of props.columns) {
+      if (byColumn.has(col.key)) { bad.push({ id: 'column:' + col.key, message: `two columns share the key "${col.key}"; only the first is shown.` }); continue; }
+      byColumn.set(col.key, []);
+      columns.push(col);
+    }
+    /* A key counts as seen before its column is checked, as in Blazor and applyBoardMove: the first
+       record wins even when its column is unknown (then neither record is shown). */
+    const seen = new Set<string>();
     for (const card of props.cards) {
       const key = props.cardKey(card);
-      if (byKey.has(key)) { bad.push({ id: 'dup:' + key, message: `two cards share the key "${key}"; only the first is shown.` }); continue; }
+      if (seen.has(key)) { bad.push({ id: 'dup:' + key, message: `two cards share the key "${key}"; only the first is shown.` }); continue; }
+      seen.add(key);
       const column = byColumn.get(props.columnOf(card));
       if (column === undefined) { bad.push({ id: 'col:' + key, message: `card "${key}" is in column "${props.columnOf(card)}", which is not in columns; it is not shown.` }); continue; }
       byKey.set(key, card);
       column.push(card);
     }
-    return { byColumn, byKey, bad };
+    return { columns, byColumn, byKey, bad };
   }, [props.columns, props.cards, props.cardKey, props.columnOf]);
   const byKey = useRef(layout.byKey);
   byKey.current = layout.byKey;
@@ -97,7 +108,7 @@ export function FdyKanban<T>(props: FdyKanbanProps<T>): JSX.Element {
   return (
     <div ref={root} {...texts} id={props.id} className="fdy-board" role="group" aria-label={props['aria-label']} data-fdy-board={group}
          data-transitions={props.transitions ? JSON.stringify(props.transitions) : undefined}>
-      {props.columns.map((col) => (
+      {layout.columns.map((col) => (
         <div key={col.key} className="fdy-board__col">
           <header className="fdy-board__head" data-column={col.key} data-label={col.label}
                   data-limit={col.limit} data-limit-strict={col.strict ? '' : undefined}>

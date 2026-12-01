@@ -3035,7 +3035,7 @@ the board renders the result. Your array is the only truth.
 
 | Prop | Type | What it does |
 |---|---|---|
-| `columns` | `ReadonlyArray<FdyKanbanColumn>` | The columns, left to right: `{ key, label, limit?, strict? }`. `limit` is the WIP limit (an integer of at least 1) and `strict` makes it hard. Keys must be unique: Vue and React do not check, and a repeated key collapses into one column. Blazor: `FdyKanbanColumn(Key, Label, Limit, Strict)`, no defaults, and a repeated key throws an `ArgumentException` naming it, instead. |
+| `columns` | `ReadonlyArray<FdyKanbanColumn>` | The columns, left to right: `{ key, label, limit?, strict? }`. `limit` is the WIP limit (an integer of at least 1) and `strict` makes it hard. Keys must be unique: Vue and React report a repeated key once (`reportError`, naming it) and show only its first occurrence. Blazor: `FdyKanbanColumn(Key, Label, Limit, Strict)`, no defaults, and a repeated key throws an `ArgumentException` naming it, instead. |
 | `cards` | `ReadonlyArray<T>` | Every card, in display order. Replace it to move a card. |
 | `cardKey` | `(card: T) => string` | The card's unique key. It is the `key` in every event and the anchor that focus follows. |
 | `columnOf` | `(card: T) => string` | The key of the column the card is in. |
@@ -3155,9 +3155,11 @@ same question, so none of them can disagree. One rule alone behaves exactly as b
 ### Bad records
 A card whose column is not in `columns`, or whose key repeats, is **not rendered** and is reported
 once per key per instance: Vue and React call `reportError`, Blazor logs an `ILogger` warning
-(under Blazor prerender the instance exists twice, so expect it twice per page load). Duplicate
-keys are invalid data: after a move a duplicate may take the moved card's place, so fix the data
-rather than rely on which one shows.
+(under Blazor prerender the instance exists twice, so expect it twice per page load). The first
+record with a key is the one that counts, as in `applyBoardMove`: when it is in an unknown column,
+neither it nor a later record with the same key is shown. Duplicate keys are invalid data: after a
+move a duplicate may take the moved card's place, so fix the data rather than rely on which one
+shows.
 
 ## Timeline — `.fdy-timeline`
 Vertical event feed, pure CSS. `<ol class="fdy-timeline">` of `.fdy-timeline__item` (`--muted`
