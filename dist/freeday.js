@@ -555,12 +555,15 @@
     var parsed = null;
     var why = null;
     try { parsed = JSON.parse(raw); } catch (err) { why = err.message; }
-    if (why === null && (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed))) why = 'expected an object like {"antre": ["dikerjakan"]}';
+    var shaped = parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed) && Object.keys(parsed).every(function (k) {
+      return Array.isArray(parsed[k]) && parsed[k].every(function (c) { return typeof c === 'string'; });
+    });
+    if (why === null && !shaped) why = 'expected an object like {"antre": ["dikerjakan"]}';
     if (why !== null) throw new TypeError('Freeday board "' + board.getAttribute('data-fdy-board') + '": data-transitions is not valid (' + why + '); every move between columns is refused until it is.');
     return parsed;
   }
   /* The board's status map, parsed when the attribute changes: null for none, BROKEN for invalid
-     JSON (reported once per value; the board then refuses every cross-column move: a broken
+     JSON (reported once per change of the attribute; the board then refuses every cross-column move: a broken
      workflow rule fails closed). */
   function transitionsOf(board) {
     var raw = board.getAttribute('data-transitions');
@@ -874,16 +877,18 @@
       if (!to.matches || !to.matches(CELL) || to.closest(BOARD) !== board) return;
       var column = to.getAttribute('data-column');
       var from = cellByKey(board, e.detail.fromList);
-      if (from === null || from.getAttribute('data-column') === column) return;
-      var fromColumn = from.getAttribute('data-column');
-      var allowedTo = transitionsOf(board);
+      if (from !== null && from.getAttribute('data-column') === column) return;
+      /* A source outside this board (a same-group list elsewhere on the page) has no column here,
+         so only the limit below applies to it. */
+      var fromColumn = from !== null ? from.getAttribute('data-column') : null;
+      var allowedTo = fromColumn !== null ? transitionsOf(board) : null;
       if (allowedTo === BROKEN || (allowedTo !== null && Object.prototype.hasOwnProperty.call(allowedTo, fromColumn) && allowedTo[fromColumn].indexOf(column) === -1)) {
         var fromHead = headOf(board, fromColumn), toHead = headOf(board, column);
         var card = cardByKey(board, e.detail.key);
         e.detail.refuse(textOf(board, 'transitionRefused', {
           label: card !== null ? cardLabel(card) : e.detail.key,
-          from: fromHead !== null ? columnLabel(fromHead) : fromColumn,
-          to: toHead !== null ? columnLabel(toHead) : column
+          from: fromHead !== null ? columnLabel(fromHead) : (from.getAttribute('data-label') || fromColumn),
+          to: toHead !== null ? columnLabel(toHead) : (to.getAttribute('data-label') || column)
         }));
         return;
       }

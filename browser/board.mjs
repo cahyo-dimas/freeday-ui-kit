@@ -1007,7 +1007,7 @@ test('Blazor: boardOn names a missing method at once and attaches nothing', { sk
   });
 });
 
-test('transitions: a column may send cards only where the board says, by pointer, keyboard, move() and the menu', { skip }, async () => {
+test('transitions: a column may send cards only where the board says, by pointer, keyboard lift, move() and the menu', { skip }, async () => {
   await withPage(fixture('vanilla-board.html'), async (p) => {
     await board(p);
     await p.waitFor('document.querySelector("#board[data-fdy-board-ready]")');
@@ -1022,6 +1022,15 @@ test('transitions: a column may send cards only where the board says, by pointer
     assert.equal(await p.evalJS(`FreedaySortable.move(document.querySelector('#antre > li[data-key="b"]'), document.getElementById('dikerjakan'), 0)`), true, 'the allowed target still works');
     const reorder = await p.evalJS(`FreedaySortable.move(document.querySelector('#antre > li[data-key="c"]'), document.getElementById('antre'), 0)`);
     assert.equal(reorder, true, 'a reorder within a restricted column is always allowed');
+    await p.evalJS(`document.getElementById('hA').focus()`);
+    await p.pressEnter();
+    await p.pressKey('ArrowRight');
+    await p.pressKey('ArrowRight');
+    await p.pressKey('ArrowRight');
+    assert.match(await p.evalJS('window.live()'), /Alpha cannot go from Antre to Selesai\./, 'the lift says why Selesai is closed');
+    await p.pressEnter();
+    assert.equal(await p.evalJS(`document.getElementById('selesai').children.length`), 0, 'the keyboard drop is refused');
+    await p.pressKey('Escape');
     await p.evalJS(`document.getElementById('uA').focus()`);
     await p.pressEnter();
     const items = await json(p, `Array.from(document.querySelectorAll('.fdy-board__move-menu [role="menuitem"]')).map(i => [i.textContent, i.getAttribute('aria-disabled')])`);
@@ -1068,3 +1077,46 @@ test('rule order: the first refusal wins, and later listeners see refused', { sk
     assert.deepEqual(r.seen, [true, false]);
   });
 });
+
+test('strict limit: a card from a same-group list outside the board still meets it', { skip }, async () => {
+  await withPage(fixture('vanilla-board.html'), async (p) => {
+    await board(p);
+    await p.waitFor('document.querySelector("#board[data-fdy-board-ready]")');
+    const r = await json(p, `(() => {
+      const ul = document.createElement('ul');
+      ul.setAttribute('data-fdy-sortable', 'servis'); ul.setAttribute('data-key', 'backlog'); ul.id = 'backlog';
+      ul.innerHTML = '<li data-key="x1">X1</li><li data-key="x2">X2</li>';
+      document.body.appendChild(ul);
+      FreedaySortable.initAll(document.body);
+      const dk = document.getElementById('dikerjakan');
+      const first = FreedaySortable.move(ul.children[0], dk, 0);
+      const second = FreedaySortable.move(ul.children[0], dk, 0);
+      const why = FreedaySortable.refusal(ul.children[0], dk);
+      return { first, second, why, n: dk.children.length };
+    })()`);
+    assert.deepEqual([r.first, r.second, r.n], [true, false, 2], 'the first fills it, the second is refused');
+    assert.equal(r.why, 'Dikerjakan is full (2 of 2).');
+  });
+});
+
+for (const [name, value] of [['null value', '{"antre": null}'], ['string value', '{"qc": "dikerjakan selesai"}']]) {
+  test(`transitions: a malformed map (${name}) is reported once and fails closed`, { skip }, async () => {
+    await withPage(fixture('vanilla-board.html'), async (p) => {
+      await board(p);
+      await p.waitFor('document.querySelector("#board[data-fdy-board-ready]")');
+      const r = await json(p, `(() => {
+        const seen = []; const orig = window.reportError; window.reportError = (e) => seen.push(e.name + ': ' + e.message);
+        document.getElementById('board').setAttribute('data-transitions', ${JSON.stringify(value)});
+        const moves = [['antre','a','dikerjakan'], ['antre','b','selesai'], ['qc','q','selesai'], ['qc','q','dikerjakan']].map(([from, key, to]) =>
+          FreedaySortable.move(document.querySelector('#' + from + ' > li[data-key="' + key + '"]'), document.getElementById(to), 0));
+        const reorder = FreedaySortable.move(document.querySelector('#antre > li[data-key="c"]'), document.getElementById('antre'), 0);
+        window.reportError = orig;
+        return { seen, moves, reorder };
+      })()`);
+      assert.deepEqual(r.moves, [false, false, false, false], 'every cross-column move refused');
+      assert.equal(r.seen.length, 1, 'reported once');
+      assert.match(r.seen[0], /^TypeError: .*data-transitions/);
+      assert.equal(r.reorder, true, 'a reorder inside a column still works');
+    });
+  });
+}
