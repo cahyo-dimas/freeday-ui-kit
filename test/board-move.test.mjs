@@ -41,3 +41,14 @@ test('calls withColumn only when the column changes, and never mutates its input
 test('an unknown key is a TypeError that names it', () => {
   assert.throws(() => applyBoardMove(cards, mv('zz', 'todo', 0, 'done', 0), opts), (e) => e instanceof TypeError && /"zz"/.test(e.message));
 });
+test('interleaved columns: the order within each column is kept, whatever the array order', () => {
+  // todo and done alternate in the array, so a column index is never an array index.
+  const mixed = [{ id: 'a', col: 'todo' }, { id: 'x', col: 'done' }, { id: 'b', col: 'todo' }, { id: 'y', col: 'done' }, { id: 'c', col: 'todo' }, { id: 'z', col: 'done' }];
+  assert.equal(lanes(applyBoardMove(mixed, mv('c', 'todo', 2, 'done', 1), opts)), 'todo:ab done:xcyz');
+  assert.equal(lanes(applyBoardMove(mixed, mv('a', 'todo', 0, 'todo', 1), opts)), 'todo:bac done:xyz');
+  assert.equal(lanes(applyBoardMove(mixed, mv('z', 'done', 2, 'todo', 0), opts)), 'todo:zabc done:xy');
+});
+test('raw-HTML apps reach it by the package name: @cahyo-dimas/freeday/board-move', async () => {
+  const pkg = await import('@cahyo-dimas/freeday/board-move');
+  assert.equal(pkg.applyBoardMove, applyBoardMove, 'the same module as the adapters re-export');
+});

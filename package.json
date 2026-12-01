@@ -67,6 +67,10 @@
       "types": "./adapters/core/table-model.d.ts",
       "default": "./adapters/core/table-model.js"
     },
+    "./board-move": {
+      "types": "./adapters/core/board-move.d.ts",
+      "default": "./adapters/core/board-move.js"
+    },
     "./enhancers/*": {
       "types": "./dist/asset.d.ts",
       "default": "./dist/freeday-*.js"

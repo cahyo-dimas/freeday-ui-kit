@@ -2879,6 +2879,9 @@ travel, so a click keeps its focus and its `click`.
 - `to.index` is the card's final position in the destination column; `order` and `fromOrder` are
   the destination's and the source's keys after the move (the same array for a move within one
   column). A move within a column has `from.column === to.column`.
+- Turning the detail into your next array: `import { applyBoardMove } from
+  '@cahyo-dimas/freeday/board-move'` in raw HTML, Svelte or any stack without a wrapper (Vue and
+  React re-export it). It is described under "Moving a card: `applyBoardMove`" below.
 - The board ignores `fdy-sort-change` from lists that are not its cells. An app may still listen
   to `fdy-sort-change`; `fdy-board-move` is the one to teach.
 
@@ -3068,7 +3071,7 @@ the board renders the result. Your array is the only truth.
 ### Moving a card: `applyBoardMove`
 `move` carries `to.index`, the card's final position **among the destination column's cards**,
 not in your array. `applyBoardMove(cards, move, { cardKey, columnOf, withColumn })`, from
-`@cahyo-dimas/freeday/vue` or `/react`, does the arithmetic. It returns a **new** array and leaves
+`@cahyo-dimas/freeday/vue` or `/react` (or `/board-move` without a wrapper), does the arithmetic. It returns a **new** array and leaves
 yours untouched. `withColumn(card, column)` is called only when the column changes and returns the
 card in its new column. The card lands before the card that is at `to.index` among the other cards
 of the column, or at the end of the array when the index is past the column's end. It throws a
