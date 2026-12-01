@@ -11,7 +11,11 @@ ada di [`docs/superpowers/specs/2026-07-21-freeday-ui-kit-design.md`](docs/super
 
 ## Di mana kita sekarang
 
-**`3.30.0`, disiapkan dan menunggu tag** (2026-12-01). `FdyKanban<T>` di Vue, React dan Blazor di atas
+**`3.30.1`, tambalan** (2026-12-01). `FdyKanban.vue` mengimpor `useFreeday.js` tanpa tipe, dan
+`vue-tsc` app yang ketat menolaknya (TS7016). Deklarasinya kini punya berkas sendiri, dan
+`test/wrapper-imports.test.mjs` menjaga agar setiap impor relatif wrapper bertipe.
+
+**`3.30.0`, terbit** (2026-12-01). `FdyKanban<T>` di Vue, React dan Blazor di atas
 papan 3.29, `applyBoardMove` (dan `FdyBoard.ApplyMove`) untuk hitungan posisi, aturan alur status
 `data-transitions`, dan `canMove` per kartu. Berikutnya: 3.31, swimlane dan lipat kolom.
 

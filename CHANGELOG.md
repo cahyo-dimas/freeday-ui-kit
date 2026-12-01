@@ -9,6 +9,22 @@ benar. Perubahan seperti itu ditulis di bawah `### Changed: BREAKING (types)` �
 lama → tipe baru, dan cara menyempitkannya — bukan di bawah `### Added`, betapapun aditifnya dari
 sisi kit.
 
+## [3.30.1] - 2026-12-01
+
+**Build app Vue yang ketat gagal sejak 3.30.0.** `FdyKanban.vue` mengimpor `../useFreeday.js`, dan berkas itu
+tidak punya deklarasi tipe. SFC kit dikirim sebagai sumber, jadi `vue-tsc` di app memeriksanya dengan tsconfig
+milik app. Dengan `strict` hasilnya TS7016 (`implicitly has an 'any' type`) dan build berhenti. App yang tidak
+memakai `FdyKanban` pun kena, karena `index.d.ts` mengekspor ulang semua komponen. Ketahuan saat app ronda naik ke
+3.30.0.
+
+### Fixed
+- **`adapters/vue/useFreeday.d.ts`** berisi deklarasi `useFreeday` dan `UseFreedayReturn`, yang dulu ada di
+  `index.d.ts`. `index.d.ts` sekarang mengekspor ulang dari berkas itu, jadi tipe publiknya tetap sama.
+- **Penjaga `test/wrapper-imports.test.mjs`:** setiap impor relatif di sumber wrapper Vue dan React wajib punya
+  tipe. Kit belum bisa menjalankan `vue-tsc` sendiri (repo ini memakai TypeScript 7, yang belum didukung
+  `vue-tsc`), jadi pemindai inilah yang menjaganya. `vue-tsc` dengan tsconfig seketat ronda gagal di 3.30.0 dan
+  bersih di 3.30.1.
+
 ## [3.30.0] - 2026-12-01
 
 **`FdyKanban`, papan kanban bertipe.** Lanjutan fitur 1 dari permintaan owner (2026-11-20). Spec:

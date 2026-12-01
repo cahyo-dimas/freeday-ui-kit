@@ -42,6 +42,7 @@ Jangan dikerjakan sebelum pemicunya datang. Nomor `#` merujuk ke §10.
 | Data grid virtualisasi (spec §7), `data-style` selain `soft`/`glass` (spec §6) | project nyata yang butuh |
 | `FdyKanban` di dalam `FdyDrawer` Vue/React tidak pernah terhidrasi: akar drawer membawa `data-fdy-ignore`, dan atribut itu menghentikan semua enhancer mentah di badannya | app pertama yang butuh |
 | `FdyChart` React belum bisa meneruskan `data-fdy-text-*` ke akarnya | app pertama yang butuh |
+| `vue-tsc` ketat atas semua SFC kit, di samping `typecheck:react` (kini hanya dijaga pemindai `test/wrapper-imports.test.mjs`) | `vue-tsc` mendukung TypeScript 7, yang dipakai repo ini |
 
 ## 3. Menunggu ukuran di perangkat
 
