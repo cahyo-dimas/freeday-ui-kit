@@ -103,3 +103,4 @@ export function kanbanSuite(stack, file) {
 }
 
 kanbanSuite('Vue', 'vue-kanban.html');
+kanbanSuite('React', 'react-kanban.html');

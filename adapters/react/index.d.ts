@@ -117,6 +117,7 @@ export { FdyCfl, type FdyCflProps, type FdyCflHandle, type CflColumn, type CflPa
 export { singleRow } from '../core/cfl-value';
 /** The cards after a kanban `move` event: a new array, the input untouched. */
 export { applyBoardMove } from '../core/board-move';
+export { FdyKanban, type FdyKanbanProps, type FdyKanbanColumn } from './components/FdyKanban';
 export { FdyChart, type FdyChartProps, type FdyChartSeries } from './components/FdyChart';
 export { FdyTable, type FdyTableProps, type FdyTableEmptyContext } from './components/FdyTable';
 /** The table's own footer, standalone, for a responsive list whose table is hidden at some

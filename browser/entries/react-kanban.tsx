@@ -1,0 +1,46 @@
+// A React app on FdyKanban: mirrors vue-kanban.js (same columns, cards, bad records, transitions,
+// canMove and window.kanban contract) so one suite asserts both stacks.
+import { useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { FdyKanban } from '../../adapters/react/components/FdyKanban';
+import { applyBoardMove } from '../../adapters/react/index.js';
+import type { FdyBoardAddDetail } from '../../adapters/react/index';
+
+interface Job { id: string; title: string; status: string; estimated: boolean }
+interface KanbanProbe { opened: string[]; added: FdyBoardAddDetail[]; canMoveCalls: number; lanes: () => string }
+declare global { interface Window { kanban: KanbanProbe } }
+
+const columns = [{ key: 'antre', label: 'Antre' }, { key: 'kerja', label: 'Dikerjakan' }, { key: 'qc', label: 'QC', limit: 1, strict: true }, { key: 'selesai', label: 'Selesai' }];
+const initial: Job[] = [
+  { id: 'a', title: 'Alpha', status: 'antre', estimated: true },
+  { id: 'b', title: 'Bravo', status: 'antre', estimated: false },
+  { id: 'c', title: 'Charlie', status: 'kerja', estimated: true },
+  { id: 'x', title: 'Ghost', status: 'arsip', estimated: true },
+  { id: 'c', title: 'Charlie again', status: 'selesai', estimated: true },
+];
+const opts = { cardKey: (c: Job): string => c.id, columnOf: (c: Job): string => c.status, withColumn: (c: Job, status: string): Job => ({ ...c, status }) };
+let current: Job[] = initial;
+window.kanban = {
+  opened: [], added: [], canMoveCalls: 0,
+  lanes: () => columns.map((c) => c.key + ':' + current.filter((x) => x.status === c.key && x.title !== 'Charlie again').map((x) => x.id).join('')).join(' '),
+};
+
+function App() {
+  const [cards, setCards] = useState<Job[]>(initial);
+  current = cards;
+  return (
+    <FdyKanban<Job>
+      aria-label="Servis" id="vk" columns={columns} cards={cards}
+      cardKey={opts.cardKey} columnOf={opts.columnOf} label={(c) => c.title}
+      transitions={{ antre: ['kerja'], kerja: ['qc', 'antre'], qc: ['selesai', 'kerja'] }}
+      canMove={(c, to) => { window.kanban.canMoveCalls++; return to === 'qc' && !c.estimated ? `${c.title} has not been estimated.` : null; }}
+      addable
+      onMove={(m) => setCards((prev) => applyBoardMove(prev, m, opts))}
+      onOpen={(d) => window.kanban.opened.push(d.key)}
+      onAdd={(d) => window.kanban.added.push(d)}
+      renderCard={(c) => <span className="fdy-board__meta" data-test={'body-' + c.id}>{c.estimated ? 'estimated' : 'not estimated'}</span>}
+    />
+  );
+}
+
+createRoot(document.getElementById('app')!).render(<App />);
