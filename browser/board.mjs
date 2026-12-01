@@ -130,6 +130,41 @@ test('sortable strings: a grip inside a board reads data-fdy-text-* from the boa
   });
 });
 
+/* Ronda's plain ungrouped lists carry grips the app may name itself: the kit rewrites only a name it
+   wrote, never one the app wrote or rewrote. */
+test('sortable grip names: a kit-written name follows a rename (data-label or text); an app-written one is never touched', { skip }, async () => {
+  await withPage(fixture('vanilla-board.html'), async (p) => {
+    await board(p);
+    await p.evalJS(`(() => { const host = document.createElement('div'); host.id = 'plain';
+      host.innerHTML = '<ul data-fdy-sortable>'
+        + '<li id="r1" data-label="One"><button class="fdy-sortable__handle" type="button"></button></li>'
+        + '<li id="r2" data-label="Two"><button class="fdy-sortable__handle" type="button" aria-label="App grip"></button></li>'
+        + '<li id="r3"><span>Three</span><button class="fdy-sortable__handle" type="button"></button></li>'
+        + '<li id="r4" data-label="Four"><button class="fdy-sortable__handle" type="button"></button></li></ul>';
+      document.body.appendChild(host); FreedaySortable.initAll(host); })()`);
+    const name = (id) => p.evalJS(`document.querySelector('#${id} .fdy-sortable__handle').getAttribute('aria-label')`);
+    await p.waitFor(`document.querySelector('#plain ul[data-fdy-sortable-ready]')`);
+    assert.match(await name('r1'), /^Move One\. /);
+    assert.equal(await name('r2'), 'App grip');
+    assert.match(await name('r3'), /^Move Three\. /, 'no data-label: the item text names it');
+    await p.evalJS(`document.querySelector('#r4 .fdy-sortable__handle').setAttribute('aria-label', 'App rewrote it')`);
+
+    await p.evalJS(`for (const [id, v] of [['r1', 'Uno'], ['r2', 'Dos'], ['r4', 'Cuatro']]) document.getElementById(id).setAttribute('data-label', v)`);
+    await p.waitFor(`/^Move Uno\\. /.test(document.querySelector('#r1 .fdy-sortable__handle').getAttribute('aria-label'))`);
+    /* A text change alone, in its own turn: no attribute change rides along to trigger the sync. */
+    await p.evalJS(`document.querySelector('#r3 span').firstChild.data = 'Tres'`);
+    await p.waitFor(`/^Move Tres\\. /.test(document.querySelector('#r3 .fdy-sortable__handle').getAttribute('aria-label'))`);
+    assert.equal(await name('r2'), 'App grip', 'an app-written name survives a data-label change');
+    assert.equal(await name('r4'), 'App rewrote it', 'so does a kit name the app rewrote');
+
+    /* A row the framework adds later still gets its name, and keeps following its label. */
+    await p.evalJS(`(() => { const li = document.createElement('li'); li.id = 'r5'; li.setAttribute('data-label', 'Five'); li.innerHTML = '<button class="fdy-sortable__handle" type="button"></button>'; document.querySelector('#plain ul').appendChild(li); })()`);
+    await p.waitFor(`/^Move Five\\. /.test(document.querySelector('#r5 .fdy-sortable__handle').getAttribute('aria-label') || '')`);
+    await p.evalJS(`document.getElementById('r5').setAttribute('data-label', 'Cinco')`);
+    await p.waitFor(`/^Move Cinco\\. /.test(document.querySelector('#r5 .fdy-sortable__handle').getAttribute('aria-label'))`);
+  });
+});
+
 /* A phone-width board: board.css makes it a sideways scroller on its own. */
 const phoneBoard = async (p) => {
   await p.setViewport(390, 800);

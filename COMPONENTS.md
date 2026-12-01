@@ -2687,7 +2687,9 @@ whatever look it already had (`.fdy-list`, a table body, plain rows).
   that never moves and that nothing can pass, such as a system row pinned to one end.
 - Handle: `<button class="fdy-sortable__handle" type="button">` inside the item, icon inside. With no
   `aria-label` of your own it gets *Move {label}. Drag, or press the up and down arrow keys.* (in a
-  group: *Move {label}. Drag, or press Space to lift it.*)
+  group: *Move {label}. Drag, or press Space to lift it.*). That name follows a rename (a changed
+  `data-label`, or the item's text): the kit rewrites only a name it wrote itself, so an `aria-label`
+  you set, or later change, is never touched.
 - `data-disabled` on the container switches it off, and the handles follow through `aria-disabled`.
   Set it while the list is searched or filtered, where a row's visible position is not its stored one.
 - States, set by the enhancer: `is-sorting` on the container, `is-dragging` / `is-lifted` on the

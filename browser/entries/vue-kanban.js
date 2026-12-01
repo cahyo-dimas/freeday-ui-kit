@@ -18,7 +18,9 @@ const cards = ref([
   { id: 'g', title: 'Golf again', status: 'antre', estimated: true, bad: true },
 ]);
 const opts = { cardKey: (c) => c.id, columnOf: (c) => c.status, withColumn: (c, status) => ({ ...c, status }) };
-window.kanban = { opened: [], added: [], canMoveCalls: 0, lanes: () => columns.map((c) => c.key + ':' + cards.value.filter((x) => x.status === c.key && !x.bad).map((x) => x.id).join('')).join(' ') };
+window.kanban = { opened: [], added: [], canMoveCalls: 0,
+  rename: (id, title) => { cards.value = cards.value.map((x) => (x.id === id && !x.bad ? { ...x, title } : x)); },
+  lanes: () => columns.map((c) => c.key + ':' + cards.value.filter((x) => x.status === c.key && !x.bad).map((x) => x.id).join('')).join(' ') };
 
 createApp({
   setup() {

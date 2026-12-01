@@ -11,7 +11,8 @@
  *    <li data-key="sistem" data-fdy-sort-fixed>…</li>     (never moves, and nothing passes it)
  *  </ul>
  * The items are the container's element children. `data-key` names each in the event; `data-label`
- * is what the handle's default aria-label and the announcements call it (the item text otherwise).
+ * is what the handle's default aria-label and the announcements call it (the item text otherwise);
+ * that default follows a rename, and an aria-label the app wrote is never touched.
  * `data-disabled` on the container switches it off, and the handles follow through aria-disabled.
  *
  * GROUPS. A value, `data-fdy-sortable="board"`, joins every list on the page with the same value:
@@ -365,6 +366,10 @@
     focusWatch = w;
   }
 
+  /* The aria-label the kit wrote on each handle. A renamed item (its data-label, or its text) rewrites
+     only that one; a label the app wrote, or rewrote, is the app's and is never touched. */
+  var kitLabels = new WeakMap();
+
   function syncHandles(root) {
     var off = disabled(root) ? 'true' : 'false';
     var textKey = groupOf(root) === '' ? 'handle' : 'handleGroup';
@@ -372,7 +377,12 @@
       var handle = item.querySelector(HANDLE);
       if (!handle) return;
       if (handle.getAttribute('aria-disabled') !== off) handle.setAttribute('aria-disabled', off);
-      if (!handle.hasAttribute('aria-label')) handle.setAttribute('aria-label', textOf(root, textKey, { label: labelOf(item) }));
+      var name = handle.getAttribute('aria-label');
+      if (name === null || name === kitLabels.get(handle)) {
+        var label = textOf(root, textKey, { label: labelOf(item) });
+        if (name !== label) handle.setAttribute('aria-label', label);
+        kitLabels.set(handle, label);
+      }
     });
   }
 
@@ -648,9 +658,12 @@
     }
     root.dataset.fdySortableReady = '1';
     syncHandles(root);
-    /* Rows a framework adds later get their aria-label, and data-disabled reaches every handle. */
-    new MutationObserver(function () { syncHandles(root); })
-      .observe(root, { childList: true, attributes: true, attributeFilter: ['data-disabled'] });
+    /* Rows a framework adds later get their aria-label, a renamed row (data-label, or its text) gets
+       the new one, and data-disabled reaches every handle. syncHandles writes none of the watched
+       attributes, so its own writes never call it back. */
+    new MutationObserver(function () { syncHandles(root); }).observe(root, {
+      childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['data-disabled', 'data-label']
+    });
 
     root.addEventListener('keydown', function (e) {
       var handle = e.target.closest ? e.target.closest(HANDLE) : null;

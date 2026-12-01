@@ -101,6 +101,17 @@ export function kanbanSuite(stack, file) {
     });
   });
 
+  test(`${stack}: a renamed card's grip name follows its new title`, { skip }, async () => {
+    await withPage(fixture(file), async (p) => {
+      await ready(p);
+      assert.equal(await p.axName('#vk li[data-key="a"] .fdy-sortable__handle'), 'Pindahkan Alpha.');
+      await p.evalJS(`window.kanban.rename('a', 'Alpha baru')`);
+      await p.waitFor(`document.querySelector('#vk li[data-key="a"]').getAttribute('data-label') === 'Alpha baru' && document.querySelector('#vk li[data-key="a"] .fdy-board__menu').getAttribute('aria-label') === 'Move Alpha baru to…'`);
+      assert.equal(await p.axName('#vk li[data-key="a"] .fdy-sortable__handle'), 'Pindahkan Alpha baru.', 'the kit-written grip name is rewritten, like the menu name');
+      assert.equal(await p.axName('#vk li[data-key="b"] .fdy-sortable__handle'), 'Pindahkan Bravo.', 'other cards keep theirs');
+    });
+  });
+
   test(`${stack}: open and add are re-emitted with their details`, { skip }, async () => {
     await withPage(fixture(file), async (p) => {
       await ready(p);
