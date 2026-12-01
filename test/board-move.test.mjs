@@ -52,3 +52,48 @@ test('raw-HTML apps reach it by the package name: @cahyo-dimas/freeday/board-mov
   const pkg = await import('@cahyo-dimas/freeday/board-move');
   assert.equal(pkg.applyBoardMove, applyBoardMove, 'the same module as the adapters re-export');
 });
+
+// ---- swimlanes (3.31.0) ----
+const L = (key, column, lane) => ({ key, column, lane });
+const laneOpts = {
+  cardKey: (c) => c.key, columnOf: (c) => c.column,
+  withColumn: (c, column) => ({ ...c, column }), laneOf: (c) => c.lane, withLane: (c, lane) => ({ ...c, lane }),
+};
+const ids = (list) => list.map((c) => `${c.key}:${c.column}/${c.lane ?? '-'}`).join(' ');
+
+test('lanes: to.index is relative to the destination cell (column and lane)', () => {
+  const list = [L('a', 'antre', 'budi'), L('b', 'antre', 'sari'), L('c', 'antre', 'budi'), L('d', 'kerja', 'budi')];
+  const out = applyBoardMove(list, { key: 'd', from: { lane: 'budi' }, to: { column: 'antre', lane: 'budi', index: 1 } }, laneOpts);
+  assert.equal(ids(out), 'a:antre/budi b:antre/sari d:antre/budi c:antre/budi');
+});
+test('lanes: a lane change within one column calls withLane only', () => {
+  let cols = 0;
+  const o = { ...laneOpts, withColumn: (c, column) => { cols++; return { ...c, column }; } };
+  const out = applyBoardMove([L('a', 'antre', 'budi'), L('b', 'antre', 'sari')],
+    { key: 'a', from: { lane: 'budi' }, to: { column: 'antre', lane: 'sari', index: 1 } }, o);
+  assert.equal(ids(out), 'b:antre/sari a:antre/sari');
+  assert.equal(cols, 0);
+});
+test('lanes: unassigned is null both ways', () => {
+  const out = applyBoardMove([L('a', 'antre', null), L('b', 'antre', 'budi')],
+    { key: 'b', from: { lane: 'budi' }, to: { column: 'antre', lane: null, index: 0 } }, laneOpts);
+  assert.equal(ids(out), 'b:antre/- a:antre/-');
+});
+test('lanes: a lane change without withLane throws TypeError naming the key; nothing is mutated', () => {
+  const list = [L('a', 'antre', 'budi')];
+  const { withLane, ...noWith } = laneOpts;
+  assert.throws(() => applyBoardMove(list, { key: 'a', from: { lane: 'budi' }, to: { column: 'antre', lane: 'sari', index: 0 } }, noWith),
+    (e) => e instanceof TypeError && /"a"/.test(e.message));
+  const { laneOf, withLane: w, ...plain } = laneOpts;
+  assert.throws(() => applyBoardMove(list, { key: 'a', from: { lane: 'budi' }, to: { column: 'kerja', lane: 'sari', index: 0 } }, plain), TypeError,
+    'without laneOf the event lanes decide');
+  assert.throws(() => applyBoardMove(list, { key: 'a', to: { column: 'kerja', index: 0 } }, { ...plain, withLane: w }), TypeError,
+    'withLane without laneOf');
+  assert.equal(ids(list), 'a:antre/budi');
+});
+test('lanes: a 3.30 call (no lanes anywhere) is unchanged', () => {
+  const { laneOf, withLane, ...plain } = laneOpts;
+  const out = applyBoardMove([L('a', 'antre'), L('b', 'kerja')],
+    { key: 'a', from: { column: 'antre', lane: null, index: 0 }, to: { column: 'kerja', lane: null, index: 1 } }, plain);
+  assert.equal(ids(out), 'b:kerja/- a:kerja/-');
+});

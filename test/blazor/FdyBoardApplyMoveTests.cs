@@ -79,4 +79,55 @@ public class FdyBoardApplyMoveTests
     [Fact]
     public void A_negative_index_appends_like_the_JS_adapters()
         => Assert.Equal("todo:bd done:ca", Lanes(Apply(Cards, Mv("a", "todo", 0, "done", -1))));
+
+    // ---- swimlanes (3.31.0) ----
+    private sealed record LCard(string Key, string Column, string? Lane);
+
+    private static string Ids(IEnumerable<LCard> list) => string.Join(" ", list.Select(c => $"{c.Key}:{c.Column}/{c.Lane ?? "-"}"));
+
+    private static FdyBoardMove LMv(string key, string? fromLane, string toColumn, string? toLane, int toIdx)
+        => new(key, new FdyBoardPlace("", fromLane, 0), new FdyBoardPlace(toColumn, toLane, toIdx), Array.Empty<string>(), Array.Empty<string>());
+
+    private static IReadOnlyList<LCard> ApplyLanes(IReadOnlyList<LCard> cards, FdyBoardMove move,
+        Func<LCard, string, LCard>? withColumn = null)
+        => FdyBoard.ApplyMove(cards, move, c => c.Key, c => c.Column, withColumn ?? ((c, col) => c with { Column = col }),
+            c => c.Lane, (c, lane) => c with { Lane = lane });
+
+    [Fact]
+    public void Lanes_index_is_relative_to_the_destination_cell()
+    {
+        var list = new List<LCard> { new("a", "antre", "budi"), new("b", "antre", "sari"), new("c", "antre", "budi"), new("d", "kerja", "budi") };
+        Assert.Equal("a:antre/budi b:antre/sari d:antre/budi c:antre/budi", Ids(ApplyLanes(list, LMv("d", "budi", "antre", "budi", 1))));
+    }
+
+    [Fact]
+    public void Lanes_a_lane_change_within_one_column_calls_withLane_only()
+    {
+        int cols = 0;
+        var list = new List<LCard> { new("a", "antre", "budi"), new("b", "antre", "sari") };
+        IReadOnlyList<LCard> r = ApplyLanes(list, LMv("a", "budi", "antre", "sari", 1), (c, col) => { cols++; return c with { Column = col }; });
+        Assert.Equal("b:antre/sari a:antre/sari", Ids(r));
+        Assert.Equal(0, cols);
+    }
+
+    [Fact]
+    public void Lanes_unassigned_is_null_both_ways()
+    {
+        var list = new List<LCard> { new("a", "antre", null), new("b", "antre", "budi") };
+        Assert.Equal("b:antre/- a:antre/-", Ids(ApplyLanes(list, LMv("b", "budi", "antre", null, 0))));
+    }
+
+    [Fact]
+    public void Lanes_the_old_overload_throws_on_a_lane_change_and_works_without_one()
+    {
+        ArgumentException e = Assert.Throws<ArgumentException>(() =>
+            FdyBoard.ApplyMove(Cards, new FdyBoardMove("a", new FdyBoardPlace("todo", "budi", 0), new FdyBoardPlace("done", "sari", 0),
+                Array.Empty<string>(), Array.Empty<string>()), c => c.Id, c => c.Col, (c, col) => c with { Col = col }));
+        Assert.Contains("\"a\"", e.Message);
+        Assert.Equal("todo:abd done:c", Lanes(Cards));
+    }
+
+    [Fact]
+    public void Lanes_a_3_30_call_without_lanes_is_unchanged()
+        => Assert.Equal("todo:bd done:ca", Lanes(Apply(Cards, Mv("a", "todo", 0, "done", 1))));
 }
