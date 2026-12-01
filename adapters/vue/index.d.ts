@@ -160,6 +160,8 @@ export interface FdySortCheckDetail {
   key: string;
   fromList: string;
   toList: string;
+  /** True once a rule has refused; the first refusal stands. */
+  readonly refused: boolean;
   refuse(reason: string): void;
 }
 /** A card's place on a board: `lane` is null on a board without swimlanes. */

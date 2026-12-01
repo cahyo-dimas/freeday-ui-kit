@@ -41,7 +41,7 @@ live docs.
 7. **On Vue, React or Blazor, these components have a typed wrapper. Use it.** `FdyCombo` ·
    `FdyDatepicker` · `FdyMonthpicker` · `FdyDateRange` · `FdyTimepicker` · `FdyAutocomplete` ·
    `FdyCascade` · `FdyCfl` ·
-   `FdyChart` · `FdyTable` · `FdyModal` · `FdyDrawer` · `FdyAppShell`, from `@cahyo-dimas/freeday/vue`, `/react`, or the
+   `FdyChart` · `FdyKanban` · `FdyTable` · `FdyModal` · `FdyDrawer` · `FdyAppShell`, from `@cahyo-dimas/freeday/vue`, `/react`, or the
    `Freeday.Blazor` RCL. Each is flagged at its own section below. Hand-writing their raw markup in
    those stacks *looks* right at first, because the enhancer initialises once and the first render is
     correct. Then
@@ -1917,7 +1917,7 @@ watch(month, load);
   [month, load])` is enough.
 
 ## Charts — `data-fdy-chart`
-> **Typed wrapper: `<FdyChart>`**. data props in all three (`type` + `values` / `series`); it repaints on data change, so `FreedayChart.update(el)` is only for the raw path below. It paints through the enhancer: on Vue and React it needs `import '@cahyo-dimas/freeday'` once at app entry, the one typed wrapper that does. Without it the slot content stays and no chart is drawn.
+> **Typed wrapper: `<FdyChart>`**. data props in all three (`type` + `values` / `series`); it repaints on data change, so `FreedayChart.update(el)` is only for the raw path below. It paints through the enhancer: on Vue and React it needs `import '@cahyo-dimas/freeday'` once at app entry, which only `FdyKanban` shares with it. Without it the slot content stays and no chart is drawn.
 
 ### Props — `<FdyChart>`
 
@@ -2728,7 +2728,10 @@ group is page-wide; two boards on one page need two names.
   `data-fdy-sort-refuse=""`, refuses too, in the kit's `refused` words. For per-item rules, listen
   for `fdy-sort-check` (`FdySortCheckDetail {key, fromList, toList, refuse(reason)}`), dispatched
   once per list per gesture, and call `refuse()`; it must answer synchronously, so it is not
-  available to Blazor. A refused list shows the reason in a `.fdy-sortable__refusal` pill and
+  available to Blazor. The **first refusal wins**: `refuse()` called after a reason is set keeps
+  the first one, and `detail.refused` (a read-only boolean) tells a later listener whether one
+  already stands, so it can skip its own work. A list's own `data-fdy-sort-refuse` always speaks
+  first, then the listeners in the order they ran. A refused list shows the reason in a `.fdy-sortable__refusal` pill and
   announces it. A list with no slot an arriving item could take (it holds only fixed items) counts
   as refused during a keyboard lift, and a keyboard drop that becomes illegal mid-lift (list
   disabled) is announced with the same `refused` string instead of failing silently.
@@ -2745,7 +2748,9 @@ group is page-wide; two boards on one page need two names.
   same `TypeError`s as `move()`.
 
 Strings: `data-fdy-text-handle`, `-handle-group`, `-lifted`, `-over`, `-moved`, `-moved-to`,
-`-cancelled`, `-refused` on the container (read from the item's source list).
+`-cancelled`, `-refused` on the container (read from the item's source list). A list inside a
+`.fdy-board` that has none of its own reads the board root's, so a board is translated in one
+place; the list's own attribute still wins.
 
 ```vue
 <div ref="root" @fdy-sort-change.prevent="(e) => moveCard(e.detail)">
@@ -2887,6 +2892,24 @@ cards, cells or headers never leaves a stale count.
   the menu all meet it, and it works under Blazor. It never writes `data-fdy-sort-refuse`, which
   stays yours (that attribute and your own `fdy-sort-check` listener still refuse as in Sortable).
 
+**Allowed moves.** `data-transitions` on `.fdy-board` is a JSON object from a column key to the
+column keys a card may go to: `data-transitions='{"antre":["dikerjakan"],"dikerjakan":["selesai","antre"],"selesai":[]}'`.
+- A column **absent** from the object is unrestricted; `"selesai": []` is a column nothing leaves.
+  Reordering inside a column is always allowed, and a key that names no column of the board is
+  ignored.
+- The rule goes through the board's own `fdy-sort-check` listener, so a pointer drag, a keyboard
+  lift, `FreedaySortable.move()` and the menu all meet it. The menu keeps a refused column in the
+  list, disabled, with the reason as its description.
+- **Invalid JSON, or a value that is not an object of string arrays, fails closed**: it is reported
+  once per change of the attribute (`reportError`, a `TypeError` naming the board), and every move
+  between columns is refused until the attribute is valid again. A broken workflow rule never
+  quietly allows everything.
+- Refusal text: `data-fdy-text-transition-refused`, default `{label} cannot go from {from} to
+  {to}.`
+- **Order.** The board's rules run before any listener an app adds, whatever order the listeners
+  were added in: your `data-fdy-sort-refuse`, then transitions, then the strict limit, then your
+  own `fdy-sort-check` listeners. The first reason is the one shown.
+
 **"Move to…" menu.** The menu button opens one `.fdy-menu` (one menu at a time) with one `.fdy-menu__item` per
 column, in header order, placed against the button. It is the drag-free way to move a card
 (WCAG 2.5.7).
@@ -2930,8 +2953,9 @@ button *More…*.
 | `data-fdy-text-add` | `Add card` |
 | `data-fdy-text-add-more` | `More…` |
 | `data-fdy-text-add-placeholder` | `Card title` |
+| `data-fdy-text-transition-refused` | `{label} cannot go from {from} to {to}.` |
 
-The messages of a drag (*lifted*, *moved to*, *refused*…) are Sortable's, set on the cell.
+The messages of a drag (*lifted*, *moved to*, *refused*…) are Sortable's, set on the cell or, for the whole board at once, on the board root.
 
 ```vue
 <script setup lang="ts">
@@ -2995,6 +3019,144 @@ cannot follow it. Blazor: hydrate with `FreedayBlazor.initAll`, then
 `[JSInvokable]` methods the records `FdyBoardMove`, `FdyBoardOpen` and `FdyBoardAdd` (with
 `FdyBoardPlace`). A name missing from the object throws a `TypeError` naming it (`methods.move`,
 `methods.open` or `methods.add`). Render cards with `@key`.
+
+## Kanban (typed) — `FdyKanban`
+The board above, rendered from props: hand it `columns` and `cards` and it draws the columns, the
+cards, the counts, the limits, the "Move to…" menu and the quick-add, with every gesture from the
+enhancers. It never changes your cards. A move is cancelled and reported; you replace `cards`, and
+the board renders the result. Your array is the only truth.
+
+> **Typed wrapper: `<FdyKanban>`**. Like `FdyChart`, it runs on the enhancers: on Vue and React it
+> needs `import '@cahyo-dimas/freeday'` once at app entry, and on Blazor the enhancer scripts
+> (`FreedayBlazor`). Without them the markup renders and nothing moves. In those stacks never
+> hand-write the raw board above to get the same thing.
+
+### Props — `<FdyKanban>`
+
+| Prop | Type | What it does |
+|---|---|---|
+| `columns` | `ReadonlyArray<FdyKanbanColumn>` | The columns, left to right: `{ key, label, limit?, strict? }`. `limit` is the WIP limit (an integer of at least 1) and `strict` makes it hard. Keys are unique. Blazor: `FdyKanbanColumn(Key, Label, Limit, Strict)`, no defaults, and a repeated key throws an `ArgumentException` naming it. |
+| `cards` | `ReadonlyArray<T>` | Every card, in display order. Replace it to move a card. |
+| `cardKey` | `(card: T) => string` | The card's unique key. It is the `key` in every event and the anchor that focus follows. |
+| `columnOf` | `(card: T) => string` | The key of the column the card is in. |
+| `label` | `(card: T) => string` | The card's title: the text of its open button, and the name read out when it moves. |
+| `transitions?` | `Readonly<Record<string, ReadonlyArray<string>>>` | Allowed moves between columns, written as `data-transitions` on the board. Shape and rules are under "Allowed moves" in the board section above. |
+| `canMove?` | `(card: T, toColumn: string) => string \| null` | A per-card rule: return the reason to refuse, or `null` to allow. Vue and React only; it must answer synchronously, so Blazor has none. |
+| `addable?` | `boolean` | Draw the quick-add under each column. |
+| `renderCard?` | `(card: T) => ReactNode` | React only: extra content in each card, after the title. Vue uses the `card` slot, Blazor `CardTemplate`. |
+| `onMove?` | `(detail: FdyBoardMoveDetail) => void` | React only: a move was asked for. Vue emits `move`, Blazor has `OnMove` (`FdyBoardMove`). |
+| `onOpen?` | `(detail: FdyBoardOpenDetail) => void` | React only: a title was activated. Vue emits `open`, Blazor has `OnOpen`. |
+| `onAdd?` | `(detail: FdyBoardAddDetail) => void` | React only: the quick-add was submitted; `title` is `null` for "More…". Vue emits `add`, Blazor has `OnAdd`. |
+| `aria-label` | `string` | The board's accessible name; required. Vue takes it as an attribute that falls through to the root. Blazor: `AriaLabel`. |
+| `id?` | `string` | React only: the board root's `id`. |
+
+- **Strings.** Any `data-fdy-text-*` attribute on `FdyKanban` reaches the board root: Vue passes
+  it through, React types it (`data-fdy-text-${string}`), Blazor takes it as an unmatched
+  attribute. One place translates everything, the board's own strings and Sortable's (the grip
+  name, the lift and move announcements): a list inside a board that has no such attribute of its
+  own reads the board's, and so does a plain sortable list nested in a card. The list's own
+  attribute still wins. Other attributes: `class` merges with `fdy-board` on Blazor, and the
+  component's `role`, `aria-label` and `data-fdy-board` win over yours.
+- **Card content.** The open button shows `label`; add more with the Vue `#card="{ card }"` slot,
+  React `renderCard` or Blazor `CardTemplate`. The grip, the menu button and every kit-owned region
+  are drawn for you, in the order the board section requires.
+- **Blazor is not render-once.** The cards are Blazor's, each rendered with `@key`, and the
+  enhancers only observe the DOM. Re-render freely.
+
+### Moving a card: `applyBoardMove`
+`move` carries `to.index`, the card's final position **among the destination column's cards**,
+not in your array. `applyBoardMove(cards, move, { cardKey, columnOf, withColumn })`, from
+`@cahyo-dimas/freeday/vue` or `/react`, does the arithmetic. It returns a **new** array and leaves
+yours untouched. `withColumn(card, column)` is called only when the column changes and returns the
+card in its new column. The card lands before the card that is at `to.index` among the other cards
+of the column, or at the end of the array when the index is past the column's end. It throws a
+`TypeError` when no card has `move.key`.
+
+Move now (the card moves as soon as it is dropped):
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue';
+import { FdyKanban, applyBoardMove, type FdyBoardMoveDetail } from '@cahyo-dimas/freeday/vue';
+import '@cahyo-dimas/freeday';
+
+interface Job { id: string; title: string; status: string }
+const columns = [
+  { key: 'antre', label: 'Antre' },
+  { key: 'dikerjakan', label: 'Dikerjakan', limit: 3, strict: true },
+  { key: 'selesai', label: 'Selesai' },
+];
+const jobs = ref<Job[]>([/* … */]);
+
+function onMove(move: FdyBoardMoveDetail): void {
+  jobs.value = applyBoardMove(jobs.value, move, {
+    cardKey: (j) => j.id,
+    columnOf: (j) => j.status,
+    withColumn: (j, status) => ({ ...j, status }),
+  });
+}
+</script>
+
+<template>
+  <FdyKanban :columns="columns" :cards="jobs" :card-key="(j) => j.id" :column-of="(j) => j.status"
+             :label="(j) => j.title" aria-label="Service jobs" addable
+             :transitions="{ selesai: [] }" @move="onMove" @open="(d) => openJob(d.key)">
+    <template #card="{ card }"><span class="fdy-board__meta">{{ card.plate }}</span></template>
+  </FdyKanban>
+</template>
+```
+
+Save first, then apply (the server decides; the card stays where it was until it agrees):
+
+```ts
+async function onMove(move: FdyBoardMoveDetail): Promise<void> {
+  await api.moveJob(move.key, move.to.column, move.to.index); // throws: the card does not move
+  jobs.value = applyBoardMove(jobs.value, move, { /* as above */ });
+}
+```
+
+While the save runs the card stays put. When your render finally moves it, focus returns to its
+grip: the board waits up to 2 seconds for that render, and never takes focus from a user who has
+moved on.
+
+Blazor: `FdyBoard.ApplyMove(cards, move, cardKey, columnOf, withColumn)` is the same function, and
+an unknown key throws an `ArgumentException`.
+
+```razor
+<FdyKanban TCard="Job" Columns="_columns" Cards="_jobs" CardKey="j => j.Id" ColumnOf="j => j.Status"
+           Label="j => j.Title" AriaLabel="Service jobs" Addable="true" OnMove="Move" />
+
+@code {
+    private static readonly IReadOnlyList<FdyKanbanColumn> _columns = new[]
+    {
+        new FdyKanbanColumn("antre", "Antre", null, false),
+        new FdyKanbanColumn("dikerjakan", "Dikerjakan", 3, true),
+        new FdyKanbanColumn("selesai", "Selesai", null, false),
+    };
+    private IReadOnlyList<Job> _jobs = Array.Empty<Job>();
+
+    private void Move(FdyBoardMove move) =>
+        _jobs = FdyBoard.ApplyMove(_jobs, move, j => j.Id, j => j.Status, (j, status) => j with { Status = status });
+}
+```
+
+### Which rule refuses first
+A move can meet four rules. They are asked in this order, and the first reason wins:
+
+1. your `data-fdy-sort-refuse` on a cell (raw markup only);
+2. `transitions`;
+3. a strict WIP limit;
+4. `canMove` (Vue and React).
+
+The pointer drag, the keyboard lift, `FreedaySortable.move()` and the "Move to…" menu all ask the
+same question, so none of them can disagree. One rule alone behaves exactly as before.
+
+### Bad records
+A card whose column is not in `columns`, or whose key repeats, is **not rendered** and is reported
+once per key per instance: Vue and React call `reportError`, Blazor logs an `ILogger` warning
+(under Blazor prerender the instance exists twice, so expect it twice per page load). Duplicate
+keys are invalid data: after a move a duplicate may take the moved card's place, so fix the data
+rather than rely on which one shows.
 
 ## Timeline — `.fdy-timeline`
 Vertical event feed, pure CSS. `<ol class="fdy-timeline">` of `.fdy-timeline__item` (`--muted`
