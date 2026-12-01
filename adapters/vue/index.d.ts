@@ -98,6 +98,8 @@ export { default as FdyCfl } from './components/FdyCfl.vue';
 /** Narrow `FdyCfl`'s `Row | Row[] | null` to the `Row | null` a single-select can produce; throws
  *  on the array only a `multiple` field emits. */
 export { singleRow } from '../core/cfl-value';
+/** The cards after a kanban `move` event: a new array, the input untouched. */
+export { applyBoardMove } from '../core/board-move';
 export { default as FdyChart } from './components/FdyChart.vue';
 export { default as FdyTable } from './components/FdyTable.vue';
 /** The table's own footer, standalone, for a responsive list whose table is hidden at some
