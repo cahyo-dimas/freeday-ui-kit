@@ -79,17 +79,37 @@ test('lanes: unassigned is null both ways', () => {
     { key: 'b', from: { lane: 'budi' }, to: { column: 'antre', lane: null, index: 0 } }, laneOpts);
   assert.equal(ids(out), 'b:antre/- a:antre/-');
 });
-test('lanes: a lane change without withLane throws TypeError naming the key; nothing is mutated', () => {
+test('lanes: a lane change without withLane throws TypeError naming the key and both lanes; nothing is mutated', () => {
   const list = [L('a', 'antre', 'budi')];
   const { withLane, ...noWith } = laneOpts;
   assert.throws(() => applyBoardMove(list, { key: 'a', from: { lane: 'budi' }, to: { column: 'antre', lane: 'sari', index: 0 } }, noWith),
-    (e) => e instanceof TypeError && /"a"/.test(e.message));
-  const { laneOf, withLane: w, ...plain } = laneOpts;
-  assert.throws(() => applyBoardMove(list, { key: 'a', from: { lane: 'budi' }, to: { column: 'kerja', lane: 'sari', index: 0 } }, plain), TypeError,
-    'without laneOf the event lanes decide');
-  assert.throws(() => applyBoardMove(list, { key: 'a', to: { column: 'kerja', index: 0 } }, { ...plain, withLane: w }), TypeError,
-    'withLane without laneOf');
+    (e) => e instanceof TypeError && /"a"/.test(e.message) && /"budi"/.test(e.message) && /"sari"/.test(e.message));
   assert.equal(ids(list), 'a:antre/budi');
+});
+test('lanes: without laneOf the event lanes decide whether the lane changes', () => {
+  const { laneOf, withLane, ...plain } = laneOpts;
+  const list = [L('a', 'antre', 'budi')];
+  assert.throws(() => applyBoardMove(list, { key: 'a', from: { lane: 'budi' }, to: { column: 'kerja', lane: 'sari', index: 0 } }, plain), TypeError);
+  assert.equal(applyBoardMove(list, { key: 'a', from: { lane: 'budi' }, to: { column: 'kerja', lane: 'budi', index: 0 } }, plain).length, 1);
+});
+test('lanes: withLane without laneOf throws TypeError', () => {
+  const { laneOf, ...noLaneOf } = laneOpts;
+  assert.throws(() => applyBoardMove([L('a', 'antre', 'budi')], { key: 'a', to: { column: 'kerja', index: 0 } }, noLaneOf), TypeError);
+});
+test('lanes: withLane runs only on a lane change (spy)', () => {
+  let calls = 0;
+  const o = { ...laneOpts, withLane: (c, lane) => { calls++; return { ...c, lane }; } };
+  const list = [L('a', 'antre', 'budi'), L('b', 'kerja', 'budi')];
+  applyBoardMove(list, { key: 'a', from: { lane: 'budi' }, to: { column: 'kerja', lane: 'budi', index: 0 } }, o);
+  assert.equal(calls, 0, 'column-only move');
+  applyBoardMove(list, { key: 'a', from: { lane: 'budi' }, to: { column: 'antre', lane: 'sari', index: 0 } }, o);
+  assert.equal(calls, 1, 'lane-only move');
+});
+test('lanes: a laneOf returning undefined means unassigned', () => {
+  const o = { ...laneOpts, laneOf: (c) => c.lane };
+  const list = [{ key: 'a', column: 'antre' }, L('b', 'antre', 'budi')];
+  const out = applyBoardMove(list, { key: 'b', from: { lane: 'budi' }, to: { column: 'antre', lane: null, index: 0 } }, o);
+  assert.equal(out.map((c) => c.key + ':' + (c.lane ?? '-')).join(' '), 'b:- a:-');
 });
 test('lanes: a 3.30 call (no lanes anywhere) is unchanged', () => {
   const { laneOf, withLane, ...plain } = laneOpts;

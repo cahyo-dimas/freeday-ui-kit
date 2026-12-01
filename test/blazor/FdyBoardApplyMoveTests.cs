@@ -118,13 +118,24 @@ public class FdyBoardApplyMoveTests
     }
 
     [Fact]
-    public void Lanes_the_old_overload_throws_on_a_lane_change_and_works_without_one()
+    public void Lanes_the_old_overload_throws_on_a_lane_change()
     {
         ArgumentException e = Assert.Throws<ArgumentException>(() =>
             FdyBoard.ApplyMove(Cards, new FdyBoardMove("a", new FdyBoardPlace("todo", "budi", 0), new FdyBoardPlace("done", "sari", 0),
                 Array.Empty<string>(), Array.Empty<string>()), c => c.Id, c => c.Col, (c, col) => c with { Col = col }));
         Assert.Contains("\"a\"", e.Message);
-        Assert.Equal("todo:abd done:c", Lanes(Cards));
+    }
+
+    [Fact]
+    public void Lanes_withLane_runs_only_on_a_lane_change()
+    {
+        int calls = 0;
+        Func<LCard, string?, LCard> spy = (c, lane) => { calls++; return c with { Lane = lane }; };
+        var list = new List<LCard> { new("a", "antre", "budi"), new("b", "kerja", "budi") };
+        FdyBoard.ApplyMove(list, LMv("a", "budi", "kerja", "budi", 0), c => c.Key, c => c.Column, (c, col) => c with { Column = col }, c => c.Lane, spy);
+        Assert.Equal(0, calls);
+        FdyBoard.ApplyMove(list, LMv("a", "budi", "antre", "sari", 0), c => c.Key, c => c.Column, (c, col) => c with { Column = col }, c => c.Lane, spy);
+        Assert.Equal(1, calls);
     }
 
     [Fact]

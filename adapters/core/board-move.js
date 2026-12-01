@@ -27,7 +27,7 @@ export function applyBoardMove(cards, move, opts) {
   if (at === -1) throw new TypeError(`applyBoardMove: no card has the key "${move.key}".`);
   const card = cards[at];
   const toLane = move.to.lane ?? null;
-  const fromLane = opts.laneOf ? opts.laneOf(card) : (move.from?.lane ?? null);
+  const fromLane = opts.laneOf ? (opts.laneOf(card) ?? null) : (move.from?.lane ?? null);
   const laneChanges = fromLane !== toLane;
   if (laneChanges && !opts.withLane) {
     throw new TypeError(`applyBoardMove: card "${move.key}" moves from lane ${JSON.stringify(fromLane)} to ${JSON.stringify(toLane)}; pass laneOf and withLane.`);
@@ -35,7 +35,7 @@ export function applyBoardMove(cards, move, opts) {
   const columned = opts.columnOf(card) === move.to.column ? card : opts.withColumn(card, move.to.column);
   const moved = laneChanges ? opts.withLane(columned, toLane) : columned;
   const rest = cards.filter((_, i) => i !== at);
-  const inCell = rest.filter((c) => opts.columnOf(c) === move.to.column && (!opts.laneOf || opts.laneOf(c) === toLane));
+  const inCell = rest.filter((c) => opts.columnOf(c) === move.to.column && (!opts.laneOf || (opts.laneOf(c) ?? null) === toLane));
   // An index past the cell's end (or negative) finds no card, so the card is appended at the end.
   const before = inCell[move.to.index];
   const insertAt = before === undefined ? rest.length : rest.indexOf(before);
