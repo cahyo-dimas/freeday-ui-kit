@@ -9,6 +9,57 @@ benar. Perubahan seperti itu ditulis di bawah `### Changed: BREAKING (types)` �
 lama → tipe baru, dan cara menyempitkannya — bukan di bawah `### Added`, betapapun aditifnya dari
 sisi kit.
 
+## [3.30.0] - 2026-12-01
+
+**`FdyKanban`, papan kanban bertipe.** Lanjutan fitur 1 dari permintaan owner (2026-11-20). Spec:
+`docs/superpowers/specs/2026-12-01-fdykanban-design.md`. Wrapper ini merender markup papan 3.29 dari props, dan
+semua gestur tetap dikerjakan enhancer. Seperti `FdyChart`, ia butuh `import '@cahyo-dimas/freeday'`.
+
+### Added
+- **`FdyKanban<T>` di Vue, React dan Blazor.** Props-nya `columns`, `cards`, `cardKey`, `columnOf`, `label`,
+  `transitions`, `addable`, dan `canMove` (Vue/React). Badan kartu diisi lewat slot `card`, `renderCard`, atau
+  `CardTemplate`. Event-nya `move`, `open` dan `add`. Setiap perpindahan dibatalkan di DOM, jadi papan baru berubah
+  setelah app mengganti `cards`.
+- **`applyBoardMove(cards, move, { cardKey, columnOf, withColumn })`**, fungsi murni yang mengembalikan array baru.
+  Bisa diimpor dari `/vue`, `/react` dan `/board-move` (untuk HTML mentah atau Svelte). Pasangannya di C# adalah
+  `FdyBoard.ApplyMove`, dengan kasus yang sama.
+- **`data-transitions` di `.fdy-board`** untuk alur status: kolom yang tercantum hanya boleh mengirim kartu ke
+  kolom-kolom di daftarnya. Alasan penolakannya `transitionRefused`. Nilai yang rusak dilaporkan dan papan
+  memperlakukannya *tertutup*: semua perpindahan antar-kolom ditolak.
+- **`canMove(card, toColumn)`** untuk aturan per kartu di Vue/React. Kalau fungsi ini melempar galat, perpindahannya
+  ditolak dan galatnya dilaporkan.
+- Detail `fdy-sort-check` mendapat field `refused` (hanya-baca). Menurut kebijakan tipe ini aditif: handler yang
+  hanya membaca detail tetap jalan.
+- Record Blazor `FdyKanbanColumn(Key, Label, Limit, Strict)`. Uji Blazor Server sekarang selalu membangun ulang
+  harness-nya, karena sebelumnya ia diam-diam menguji DLL lama.
+
+### Changed
+- **`refuse()` sekarang yang-pertama-menang, dan aturan papan berjalan lebih dulu (fase capture).** Urutannya:
+  `data-fdy-sort-refuse` milik app, lalu transisi, lalu batas WIP keras, lalu listener lain. Kalau papan dan
+  listener app sama-sama menolak, alasan yang tampil kini alasan papan, padahal di 3.29 yang tampil alasan app.
+  Apakah perpindahan diizinkan tidak berubah.
+- **String sortable di dalam papan bisa ditaruh di root papan.** Daftar di dalam `[data-fdy-board]` yang tidak punya
+  `data-fdy-text-*` sendiri kini membacanya dari root papan, sehingga satu tempat menerjemahkan semuanya. Papan
+  mentah yang root-nya sudah memasang kunci sortable (misalnya `data-fdy-text-handle`) kini benar-benar memakainya.
+- **Nama aksesibel pegangan mengikuti perubahan nama butir.** Dulu nama itu tertahan pada label pertama. Label yang
+  ditulis app sendiri tetap tidak disentuh. Butir tanpa `data-label` mengambil nama dari teksnya, jadi beri
+  `data-label` pada butir yang teksnya terus berubah, misalnya pengatur waktu.
+
+### Catatan
+- **Blok onboarding berubah.** `FdyKanban` sekarang masuk daftar wrapper bertipe dan menjadi pengecualian impor di
+  samping `FdyChart`. App yang menyalin blok itu ke CLAUDE.md-nya perlu menggantinya.
+- Untuk ronda tidak ada perubahan kode yang wajib. Daftarnya tanpa grup, dan perubahan string serta nama pegangan
+  tidak mengubah label yang ditulis app.
+- **Uji baru, masing-masing dibuktikan merah lebih dulu** (terhadap kode lama atau lewat mutasi):
+  - unit `applyBoardMove`;
+  - transisi dan urutan aturan di `browser/board.mjs`;
+  - `browser/kanban.mjs` dengan satu suite yang dijalankan untuk Vue dan React;
+  - bUnit dan `ApplyMove` di Blazor;
+  - satu uji Blazor Server untuk `FdyKanban`.
+- Celah yang sudah ada sebelum rilis ini dan tidak diperbaiki di sini (tercatat di NEXT-UP):
+  - `FdyKanban` di dalam `FdyDrawer` Vue/React tidak terhidrasi;
+  - `FdyChart` versi React belum meneruskan `data-fdy-text-*`.
+
 ## [3.29.0] - 2026-11-29
 
 **Papan kanban.** Fitur 1 dari permintaan owner (2026-11-20), dibangun di atas sortable bergrup 3.28.

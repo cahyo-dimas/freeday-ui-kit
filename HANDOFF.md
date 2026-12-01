@@ -11,7 +11,11 @@ ada di [`docs/superpowers/specs/2026-07-21-freeday-ui-kit-design.md`](docs/super
 
 ## Di mana kita sekarang
 
-**`3.29.0`, disiapkan dan menunggu tag** (2026-11-29). Papan kanban, fitur 1 dari permintaan owner:
+**`3.30.0`, disiapkan dan menunggu tag** (2026-12-01). `FdyKanban<T>` di Vue, React dan Blazor di atas
+papan 3.29, `applyBoardMove` (dan `FdyBoard.ApplyMove`) untuk hitungan posisi, aturan alur status
+`data-transitions`, dan `canMove` per kartu. Berikutnya: 3.31, swimlane dan lipat kolom.
+
+**`3.29.0`, terbit** (2026-11-29). Papan kanban, fitur 1 dari permintaan owner:
 `freeday-board.js` di atas sortable bergrup. Kartu diseret utuh dengan mouse maupun tekan-tahan di layar
 sentuh, kolom punya hitungan dan batas WIP, ada menu "Move to…" dan isian cepat tambah kartu, plus
 `FreedayBlazor.boardOn`. Wrapper bertipe `FdyKanban` menyusul di 3.30, swimlane dan lipat kolom di 3.31.
