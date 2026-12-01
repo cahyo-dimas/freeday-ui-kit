@@ -100,8 +100,10 @@ public partial class FdyKanban<TCard>
     {
         int token = await JS.InvokeAsync<int>("FreedayBlazor.boardOn", Root, Self,
             new { move = nameof(HandleMove), open = nameof(HandleOpen), add = nameof(HandleAdd) });
-        if (_disposed) await JS.InvokeVoidAsync("FreedayBlazor.off", token); // disposed while subscribing
-        else _token = token;
+        if (!_disposed) { _token = token; return; }
+        // Disposed while subscribing: release it, unless the circuit/runtime is already gone (as in the base class).
+        try { await JS.InvokeVoidAsync("FreedayBlazor.off", token); }
+        catch (JSDisconnectedException) { /* circuit/runtime already gone */ }
     }
 
     /// <summary>New columns are new sortable cells: re-run the (idempotent) hydration after every

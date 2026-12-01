@@ -184,4 +184,24 @@ public class FdyKanbanDisposeTests : BunitContext
         await Task.Delay(50);
         Assert.Contains(JSInterop.Invocations["FreedayBlazor.off"], i => Equals(i.Arguments[0], 9));
     }
+
+    /// <summary>The late release runs after dispose, when the circuit may already be gone: like the
+    /// base class's own teardown, a JSDisconnectedException there is not an error.</summary>
+    [Fact]
+    public async Task A_late_release_that_finds_the_runtime_gone_throws_nothing()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        var pending = JSInterop.Setup<int>("FreedayBlazor.boardOn", _ => true);
+        JSInterop.SetupVoid("FreedayBlazor.off", _ => true).SetException(new Microsoft.JSInterop.JSDisconnectedException("circuit gone"));
+        var cut = Render<FdyKanban<Card>>(p => p
+            .Add(c => c.Columns, new List<FdyKanbanColumn> { new("a", "A", null, false) })
+            .Add(c => c.Cards, new List<Card> { new("1", "a") })
+            .Add(c => c.CardKey, c => c.Id).Add(c => c.ColumnOf, c => c.Col).Add(c => c.Label, c => c.Id)
+            .Add(c => c.AriaLabel, "x"));
+        await cut.Instance.DisposeAsync();
+        await cut.InvokeAsync(() => pending.SetResult(9));
+        await Task.Delay(50);
+        Assert.Contains(JSInterop.Invocations["FreedayBlazor.off"], i => Equals(i.Arguments[0], 9));
+        Assert.False(Renderer.UnhandledException.IsCompleted, Renderer.UnhandledException.IsCompleted ? Renderer.UnhandledException.Result.ToString() : "");
+    }
 }
