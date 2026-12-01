@@ -552,6 +552,7 @@ test('the enhancers ship exactly these strings (#006)', () => {
       countLimit: '{count} / {limit}',
       overLimit: '{count} / {limit}, over the limit',
       full: '{column} is full ({count} of {limit}).',
+      transitionRefused: '{label} cannot go from {from} to {to}.',
       moveTo: 'Move {label} to…',
       menuCurrent: '{column} (current)',
       add: 'Add card',

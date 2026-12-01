@@ -1006,3 +1006,65 @@ test('Blazor: boardOn names a missing method at once and attaches nothing', { sk
     assert.equal(await p.evalJS('window.lanes()'), 'antre:b selesai:a', 'no listener was attached, so the move was not cancelled');
   });
 });
+
+test('transitions: a column may send cards only where the board says, by pointer, keyboard, move() and the menu', { skip }, async () => {
+  await withPage(fixture('vanilla-board.html'), async (p) => {
+    await board(p);
+    await p.waitFor('document.querySelector("#board[data-fdy-board-ready]")');
+    await p.evalJS(`document.getElementById('board').setAttribute('data-transitions', JSON.stringify({ antre: ['dikerjakan'] }))`);
+    const a = await at(p, '#mA', 0.5, 0.5);
+    const selesai = await at(p, '#selesai', 0.5, 0.5);
+    let pill = '';
+    await p.dragFromTo(a.x, a.y, selesai.x, selesai.y, async () => { pill = await p.evalJS(`(document.querySelector('.fdy-sortable__refusal:not([hidden])') || {}).textContent || ''`); });
+    assert.equal(pill, 'Alpha cannot go from Antre to Selesai.');
+    assert.equal(await p.evalJS('window.lanes()'), START);
+    assert.equal(await p.evalJS(`FreedaySortable.move(document.querySelector('#antre > li[data-key="b"]'), document.getElementById('qc'), 0)`), false);
+    assert.equal(await p.evalJS(`FreedaySortable.move(document.querySelector('#antre > li[data-key="b"]'), document.getElementById('dikerjakan'), 0)`), true, 'the allowed target still works');
+    const reorder = await p.evalJS(`FreedaySortable.move(document.querySelector('#antre > li[data-key="c"]'), document.getElementById('antre'), 0)`);
+    assert.equal(reorder, true, 'a reorder within a restricted column is always allowed');
+    await p.evalJS(`document.getElementById('uA').focus()`);
+    await p.pressEnter();
+    const items = await json(p, `Array.from(document.querySelectorAll('.fdy-board__move-menu [role="menuitem"]')).map(i => [i.textContent, i.getAttribute('aria-disabled')])`);
+    assert.deepEqual(items.find(([t]) => t === 'Selesai'), ['Selesai', 'true'], 'the menu lists Selesai as closed');
+    await p.pressKey('Escape');
+  });
+});
+
+test('transitions: invalid JSON is reported once and the board fails closed', { skip }, async () => {
+  await withPage(fixture('vanilla-board.html'), async (p) => {
+    await board(p);
+    await p.waitFor('document.querySelector("#board[data-fdy-board-ready]")');
+    const r = await json(p, `(() => {
+      const seen = []; const orig = window.reportError; window.reportError = (e) => seen.push(e.name + ': ' + e.message);
+      document.getElementById('board').setAttribute('data-transitions', '{antre: [');
+      const first = FreedaySortable.move(document.querySelector('#antre > li[data-key="a"]'), document.getElementById('selesai'), 0);
+      const second = FreedaySortable.move(document.querySelector('#antre > li[data-key="b"]'), document.getElementById('dikerjakan'), 0);
+      window.reportError = orig;
+      return { seen, first, second };
+    })()`);
+    assert.deepEqual([r.first, r.second], [false, false], 'every cross-column move refused');
+    assert.equal(r.seen.length, 1, 'reported once');
+    assert.match(r.seen[0], /^TypeError: .*data-transitions/);
+  });
+});
+
+test('rule order: the first refusal wins, and later listeners see refused', { skip }, async () => {
+  await withPage(fixture('vanilla-board.html'), async (p) => {
+    await board(p);
+    await p.waitFor('document.querySelector("#board[data-fdy-board-ready]")');
+    const r = await json(p, `(() => {
+      const b = document.getElementById('board');
+      const seen = [];
+      /* On the target cells, not the board: a listener there runs before the board's own bubble-phase
+         listeners whatever the registration order, so only the board's capture-phase rule runs ahead of it. */
+      ['selesai', 'dikerjakan'].forEach((id) => document.getElementById(id).addEventListener('fdy-sort-check', (e) => { seen.push(e.detail.refused); e.detail.refuse('Late rule.'); }));
+      b.setAttribute('data-transitions', JSON.stringify({ antre: ['dikerjakan'] }));
+      const reason = FreedaySortable.refusal(document.querySelector('#antre > li[data-key="a"]'), document.getElementById('selesai'));
+      const free = FreedaySortable.refusal(document.querySelector('#antre > li[data-key="a"]'), document.getElementById('dikerjakan'));
+      return { reason, free, seen };
+    })()`);
+    assert.equal(r.reason, 'Alpha cannot go from Antre to Selesai.', 'transitions beat a later listener');
+    assert.equal(r.free, 'Late rule.', 'where the board allows it, the later rule speaks');
+    assert.deepEqual(r.seen, [true, false]);
+  });
+});

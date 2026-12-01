@@ -222,16 +222,19 @@
     if (attr !== null) return attr !== '' ? attr : refusedText(g, dest);
     for (var i = 0; i < g.verdicts.length; i++) if (g.verdicts[i].list === dest) return g.verdicts[i].reason;
     var reason = null;
-    dest.dispatchEvent(new CustomEvent('fdy-sort-check', {
-      bubbles: true,
-      cancelable: false,
-      detail: {
-        key: keyOf(g.item, fromOf(g)),
-        fromList: listKey(g.source),
-        toList: listKey(dest),
-        refuse: function (why) { reason = typeof why === 'string' && why !== '' ? why : refusedText(g, dest); }
+    var detail = {
+      key: keyOf(g.item, fromOf(g)),
+      fromList: listKey(g.source),
+      toList: listKey(dest),
+      /* The first refusal stands: rules run in a fixed order (the board's in the capture phase), and
+         the reason shown is the first rule's. */
+      refuse: function (why) {
+        if (reason !== null) return;
+        reason = typeof why === 'string' && why !== '' ? why : refusedText(g, dest);
       }
-    }));
+    };
+    Object.defineProperty(detail, 'refused', { enumerable: true, get: function () { return reason !== null; } });
+    dest.dispatchEvent(new CustomEvent('fdy-sort-check', { bubbles: true, cancelable: false, detail: detail }));
     g.verdicts.push({ list: dest, reason: reason });
     return reason;
   }

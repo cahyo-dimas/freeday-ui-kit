@@ -464,6 +464,7 @@
     countLimit: '{count} / {limit}',
     overLimit: '{count} / {limit}, over the limit',
     full: '{column} is full ({count} of {limit}).',
+    transitionRefused: '{label} cannot go from {from} to {to}.',
     moveTo: 'Move {label} to…',
     menuCurrent: '{column} (current)',
     add: 'Add card',
@@ -517,6 +518,11 @@
   function cells(board) { return slice(board.querySelectorAll(CELL)).filter(own(board)); }
   function cellsOf(board, column) { return cells(board).filter(function (c) { return c.getAttribute('data-column') === column; }); }
   function headOf(board, column) { return heads(board).filter(function (h) { return h.getAttribute('data-column') === column; })[0] || null; }
+  function cardByKey(board, key) {
+    return cells(board).reduce(function (found, cell) {
+      return found || slice(cell.children).filter(function (c) { return c.getAttribute('data-key') === key; })[0] || null;
+    }, null);
+  }
   function cellByKey(board, key) { return cells(board).filter(function (c) { return c.getAttribute('data-key') === key; })[0] || null; }
   function countOf(board, column) { return cellsOf(board, column).reduce(function (n, c) { return n + c.children.length; }, 0); }
   function limitOf(head) {
@@ -536,6 +542,38 @@
       if (parent && parent.matches(CELL) && parent.closest(BOARD) === board) return n;
     }
     return null;
+  }
+
+  function report(err) {
+    if (typeof window.reportError === 'function') window.reportError(err);
+    else setTimeout(function () { throw err; }, 0);
+  }
+
+  var BROKEN = {};
+  /* The status map in `raw`, or a TypeError saying why it is not one. */
+  function parseTransitions(board, raw) {
+    var parsed = null;
+    var why = null;
+    try { parsed = JSON.parse(raw); } catch (err) { why = err.message; }
+    if (why === null && (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed))) why = 'expected an object like {"antre": ["dikerjakan"]}';
+    if (why !== null) throw new TypeError('Freeday board "' + board.getAttribute('data-fdy-board') + '": data-transitions is not valid (' + why + '); every move between columns is refused until it is.');
+    return parsed;
+  }
+  /* The board's status map, parsed when the attribute changes: null for none, BROKEN for invalid
+     JSON (reported once per value; the board then refuses every cross-column move: a broken
+     workflow rule fails closed). */
+  function transitionsOf(board) {
+    var raw = board.getAttribute('data-transitions');
+    if (raw === null || raw === '') return null;
+    if (board._fdyTransitionsRaw === raw) return board._fdyTransitions;
+    board._fdyTransitionsRaw = raw;
+    try {
+      board._fdyTransitions = parseTransitions(board, raw);
+    } catch (err) {
+      board._fdyTransitions = BROKEN;
+      report(err);
+    }
+    return board._fdyTransitions;
   }
 
   /* The aria-label the kit wrote on each menu button. A card's data-label that changes rewrites only
@@ -826,21 +864,36 @@
       if (ev.defaultPrevented) e.preventDefault();
     });
 
-    /* A strict limit, through sortable's own question, so pointer, keyboard, move() and the menu all
-       meet it, and it never touches data-fdy-sort-refuse, which stays the app's. */
+    /* Board rules, in the capture phase so they run before any listener an app or wrapper adds on
+       or above the board, whatever order they were added in: transitions first, then the strict
+       WIP limit. refuse() keeps the first reason. Through sortable's own question, so pointer,
+       keyboard, move() and the menu all meet them, and it never touches data-fdy-sort-refuse,
+       which stays the app's. */
     board.addEventListener('fdy-sort-check', function (e) {
       var to = e.target;
       if (!to.matches || !to.matches(CELL) || to.closest(BOARD) !== board) return;
       var column = to.getAttribute('data-column');
       var from = cellByKey(board, e.detail.fromList);
-      if (from !== null && from.getAttribute('data-column') === column) return;
+      if (from === null || from.getAttribute('data-column') === column) return;
+      var fromColumn = from.getAttribute('data-column');
+      var allowedTo = transitionsOf(board);
+      if (allowedTo === BROKEN || (allowedTo !== null && Object.prototype.hasOwnProperty.call(allowedTo, fromColumn) && allowedTo[fromColumn].indexOf(column) === -1)) {
+        var fromHead = headOf(board, fromColumn), toHead = headOf(board, column);
+        var card = cardByKey(board, e.detail.key);
+        e.detail.refuse(textOf(board, 'transitionRefused', {
+          label: card !== null ? cardLabel(card) : e.detail.key,
+          from: fromHead !== null ? columnLabel(fromHead) : fromColumn,
+          to: toHead !== null ? columnLabel(toHead) : column
+        }));
+        return;
+      }
       var head = headOf(board, column);
       if (head === null || !head.hasAttribute('data-limit-strict')) return;
       var limit = limitOf(head);
       if (limit === null) return;
       var count = countOf(board, column);
       if (count >= limit) e.detail.refuse(textOf(board, 'full', { column: columnLabel(head), count: String(count), limit: String(limit) }));
-    });
+    }, true);
 
     board.addEventListener('keydown', function (e) {
       if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
@@ -5190,16 +5243,19 @@
     if (attr !== null) return attr !== '' ? attr : refusedText(g, dest);
     for (var i = 0; i < g.verdicts.length; i++) if (g.verdicts[i].list === dest) return g.verdicts[i].reason;
     var reason = null;
-    dest.dispatchEvent(new CustomEvent('fdy-sort-check', {
-      bubbles: true,
-      cancelable: false,
-      detail: {
-        key: keyOf(g.item, fromOf(g)),
-        fromList: listKey(g.source),
-        toList: listKey(dest),
-        refuse: function (why) { reason = typeof why === 'string' && why !== '' ? why : refusedText(g, dest); }
+    var detail = {
+      key: keyOf(g.item, fromOf(g)),
+      fromList: listKey(g.source),
+      toList: listKey(dest),
+      /* The first refusal stands: rules run in a fixed order (the board's in the capture phase), and
+         the reason shown is the first rule's. */
+      refuse: function (why) {
+        if (reason !== null) return;
+        reason = typeof why === 'string' && why !== '' ? why : refusedText(g, dest);
       }
-    }));
+    };
+    Object.defineProperty(detail, 'refused', { enumerable: true, get: function () { return reason !== null; } });
+    dest.dispatchEvent(new CustomEvent('fdy-sort-check', { bubbles: true, cancelable: false, detail: detail }));
     g.verdicts.push({ list: dest, reason: reason });
     return reason;
   }
