@@ -22,6 +22,7 @@ export function applyBoardMove(cards, move, opts) {
   const moved = opts.columnOf(card) === move.to.column ? card : opts.withColumn(card, move.to.column);
   const rest = cards.filter((_, i) => i !== at);
   const inColumn = rest.filter((c) => opts.columnOf(c) === move.to.column);
+  // An index past the column's end (or negative) finds no card, so the card is appended at the end.
   const before = inColumn[move.to.index];
   const insertAt = before === undefined ? rest.length : rest.indexOf(before);
   return [...rest.slice(0, insertAt), moved, ...rest.slice(insertAt)];
