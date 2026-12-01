@@ -2726,7 +2726,7 @@ group is page-wide; two boards on one page need two names.
 - Refusing a destination, before the drop: `data-fdy-sort-refuse="Done is full (5 of 5)."` on a list
   refuses every arriving item (any stack; bind it to your state). An empty value,
   `data-fdy-sort-refuse=""`, refuses too, in the kit's `refused` words. For per-item rules, listen
-  for `fdy-sort-check` (`FdySortCheckDetail {key, fromList, toList, refuse(reason)}`), dispatched
+  for `fdy-sort-check` (`FdySortCheckDetail {key, fromList, toList, refused, refuse(reason)}`), dispatched
   once per list per gesture, and call `refuse()`; it must answer synchronously, so it is not
   available to Blazor. The **first refusal wins**: `refuse()` called after a reason is set keeps
   the first one, and `detail.refused` (a read-only boolean) tells a later listener whether one
@@ -3035,7 +3035,7 @@ the board renders the result. Your array is the only truth.
 
 | Prop | Type | What it does |
 |---|---|---|
-| `columns` | `ReadonlyArray<FdyKanbanColumn>` | The columns, left to right: `{ key, label, limit?, strict? }`. `limit` is the WIP limit (an integer of at least 1) and `strict` makes it hard. Keys are unique. Blazor: `FdyKanbanColumn(Key, Label, Limit, Strict)`, no defaults, and a repeated key throws an `ArgumentException` naming it. |
+| `columns` | `ReadonlyArray<FdyKanbanColumn>` | The columns, left to right: `{ key, label, limit?, strict? }`. `limit` is the WIP limit (an integer of at least 1) and `strict` makes it hard. Keys must be unique: Vue and React do not check, and a repeated key collapses into one column. Blazor: `FdyKanbanColumn(Key, Label, Limit, Strict)`, no defaults, and a repeated key throws an `ArgumentException` naming it, instead. |
 | `cards` | `ReadonlyArray<T>` | Every card, in display order. Replace it to move a card. |
 | `cardKey` | `(card: T) => string` | The card's unique key. It is the `key` in every event and the anchor that focus follows. |
 | `columnOf` | `(card: T) => string` | The key of the column the card is in. |
@@ -3080,13 +3080,14 @@ import { ref } from 'vue';
 import { FdyKanban, applyBoardMove, type FdyBoardMoveDetail } from '@cahyo-dimas/freeday/vue';
 import '@cahyo-dimas/freeday';
 
-interface Job { id: string; title: string; status: string }
+interface Job { id: string; title: string; status: string; plate: string }
 const columns = [
   { key: 'antre', label: 'Antre' },
   { key: 'dikerjakan', label: 'Dikerjakan', limit: 3, strict: true },
   { key: 'selesai', label: 'Selesai' },
 ];
 const jobs = ref<Job[]>([/* … */]);
+function openJob(key: string): void { /* show the job's form */ }
 
 function onMove(move: FdyBoardMoveDetail): void {
   jobs.value = applyBoardMove(jobs.value, move, {
