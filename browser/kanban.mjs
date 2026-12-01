@@ -101,6 +101,19 @@ export function kanbanSuite(stack, file) {
     });
   });
 
+  test(`${stack}: a canMove that throws refuses with the kit's text and is reported once`, { skip }, async () => {
+    await withPage(fixture(file), async (p) => {
+      await ready(p);
+      const refusal = (key, to) => `FreedaySortable.refusal(document.querySelector('#vk li[data-key="${key}"]'), document.querySelector('#vk .fdy-board__cell[data-column="${to}"]'))`;
+      assert.equal(await p.evalJS(refusal('c', 'qc')), null, 'the same rule still allows another target');
+      assert.equal(await p.evalJS(refusal('c', 'antre')), 'Antre does not take Charlie.', 'a rule that throws refuses');
+      assert.equal(await p.evalJS(refusal('c', 'antre')), 'Antre does not take Charlie.', 'every time');
+      assert.equal((await json(p, 'window.reports')).filter((m) => m === 'rule broke for Charlie').length, 1, 'reported once per instance');
+      await p.evalJS(`FreedaySortable.move(document.querySelector('#vk li[data-key="c"]'), document.querySelector('#vk .fdy-board__cell[data-column="antre"]'), 0)`);
+      assert.equal(await p.evalJS('window.kanban.lanes()'), 'antre:ab kerja:c qc: selesai:', 'and nothing moved');
+    });
+  });
+
   test(`${stack}: a renamed card's grip name follows its new title`, { skip }, async () => {
     await withPage(fixture(file), async (p) => {
       await ready(p);

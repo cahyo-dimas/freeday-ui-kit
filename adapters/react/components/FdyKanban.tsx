@@ -27,10 +27,9 @@ export interface FdyKanbanProps<T> {
   [text: `data-fdy-text-${string}`]: string | undefined;
 }
 
-function reportOnce(seen: Set<string>, id: string, message: string): void {
+function reportOnce(seen: Set<string>, id: string, err: unknown): void {
   if (seen.has(id)) return;
   seen.add(id);
-  const err = new TypeError('FdyKanban: ' + message);
   if (typeof window.reportError === 'function') window.reportError(err);
   else setTimeout(() => { throw err; }, 0);
 }
@@ -71,7 +70,7 @@ export function FdyKanban<T>(props: FdyKanbanProps<T>): JSX.Element {
   const byKey = useRef(layout.byKey);
   byKey.current = layout.byKey;
   /* Reported from an effect, once per key per instance, so the memo stays pure. */
-  useEffect(() => { for (const b of layout.bad) reportOnce(reported.current, b.id, b.message); }, [layout]);
+  useEffect(() => { for (const b of layout.bad) reportOnce(reported.current, b.id, new TypeError('FdyKanban: ' + b.message)); }, [layout]);
   const texts = Object.fromEntries(Object.entries(props).filter(([k]) => k.startsWith('data-fdy-text-')));
 
   /* Custom DOM events: React has no synthetic handlers for them, so they are native listeners that
@@ -90,7 +89,12 @@ export function FdyKanban<T>(props: FdyKanbanProps<T>): JSX.Element {
       const toColumn = (e.target as HTMLElement).getAttribute('data-column');
       const card = byKey.current.get(detail.key);
       if (toColumn === null || card === undefined) return;
-      const reason = canMove(card, toColumn);
+      /* A rule that throws fails closed: the move is refused with the kit's own `refused` text, and
+         the error is reported once per instance (a listener's exception would otherwise be
+         swallowed by dispatchEvent and the move allowed). */
+      let reason: string | null;
+      try { reason = canMove(card, toColumn); }
+      catch (err) { reportOnce(reported.current, 'canMove', err); detail.refuse(''); return; }
       if (reason !== null) detail.refuse(reason);
     };
     el.addEventListener('fdy-board-move', onMove);

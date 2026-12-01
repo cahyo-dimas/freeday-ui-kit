@@ -39,13 +39,13 @@ const transitionsJson = computed(() => (props.transitions ? JSON.stringify(props
 /* Reported once per key per instance: a computed re-runs on every change, and one bad record must
    not blank the board, so it is neither thrown nor repeated. */
 const reported = new Set<string>();
-function report(id: string, message: string): void {
+function reportOnce(id: string, err: unknown): void {
   if (reported.has(id)) return;
   reported.add(id);
-  const err = new TypeError('FdyKanban: ' + message);
   if (typeof window.reportError === 'function') window.reportError(err);
   else setTimeout(() => { throw err; }, 0);
 }
+function report(id: string, message: string): void { reportOnce(id, new TypeError('FdyKanban: ' + message)); }
 
 const layout = computed(() => {
   /* A repeated column key is reported and only its first occurrence is rendered (Blazor throws). */
@@ -85,7 +85,12 @@ function onCheck(e: Event): void {
   const toColumn = (e.target as HTMLElement).getAttribute('data-column');
   const card = layout.value.byKey.get(detail.key);
   if (toColumn === null || card === undefined) return;
-  const reason = props.canMove(card, toColumn);
+  /* A rule that throws fails closed: the move is refused with the kit's own `refused` text, and the
+     error is reported once per instance (a listener's exception would otherwise be swallowed by
+     dispatchEvent and the move allowed). */
+  let reason: string | null;
+  try { reason = props.canMove(card, toColumn); }
+  catch (err) { reportOnce('canMove', err); detail.refuse(''); return; }
   if (reason !== null) detail.refuse(reason);
 }
 </script>

@@ -3043,7 +3043,7 @@ the board renders the result. Your array is the only truth.
 | `columnOf` | `(card: T) => string` | The key of the column the card is in. |
 | `label` | `(card: T) => string` | The card's title: the text of its open button, and the name read out when it moves. |
 | `transitions?` | `Readonly<Record<string, ReadonlyArray<string>>>` | Allowed moves between columns, written as `data-transitions` on the board. Shape and rules are under "Allowed moves" in the board section above. |
-| `canMove?` | `(card: T, toColumn: string) => string \| null` | A per-card rule: return the reason to refuse, or `null` to allow. Vue and React only; it must answer synchronously, so Blazor has none. |
+| `canMove?` | `(card: T, toColumn: string) => string \| null` | A per-card rule: return the reason to refuse, or `null` to allow. A rule that throws fails closed: the move is refused with the kit's `refused` text and the error is reported once per instance (`reportError`). Vue and React only; it must answer synchronously, so Blazor has none. |
 | `addable?` | `boolean` | Draw the quick-add under each column. |
 | `renderCard?` | `(card: T) => ReactNode` | React only: extra content in each card, after the title. Vue uses the `card` slot, Blazor `CardTemplate`. |
 | `onMove?` | `(detail: FdyBoardMoveDetail) => void` | React only: a move was asked for. Vue emits `move`, Blazor has `OnMove` (`FdyBoardMove`). |

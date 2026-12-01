@@ -27,7 +27,11 @@ createApp({
     return () => h(FdyKanban, {
       'aria-label': 'Servis', id: 'vk', 'data-fdy-text-add': 'Tambah kartu', 'data-fdy-text-handle-group': 'Pindahkan {label}.', columns: shown, cards: cards.value, cardKey: opts.cardKey, columnOf: opts.columnOf, label: (c) => c.title,
       transitions: { antre: ['kerja'], kerja: ['qc', 'antre'], qc: ['selesai', 'kerja'] },
-      canMove: (c, to) => (window.kanban.canMoveCalls++, to === 'qc' && !c.estimated ? `${c.title} has not been estimated.` : null),
+      canMove: (c, to) => {
+        window.kanban.canMoveCalls++;
+        if (c.id === 'c' && to === 'antre') throw new Error(`rule broke for ${c.title}`); // a broken rule must fail closed
+        return to === 'qc' && !c.estimated ? `${c.title} has not been estimated.` : null;
+      },
       addable: true,
       onMove: (m) => { cards.value = applyBoardMove(cards.value, m, opts); },
       onOpen: (d) => window.kanban.opened.push(d.key),
