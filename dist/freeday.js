@@ -5074,10 +5074,19 @@
     refused: '{list} does not take {label}.'
   };
   /* Kebab-cased for the lookup, see the note in freeday-upload.js. */
+  function ownTextAttr(root, key) {
+    var kebab = root.getAttribute('data-fdy-text-' + key.replace(/[A-Z]/g, function (c) { return '-' + c.toLowerCase(); }));
+    if (kebab != null && kebab !== '') return kebab;
+    return root.getAttribute('data-fdy-text-' + key);
+  }
+  /* A list inside a board reads its strings from the board root too: a framework wrapper renders the
+     lists itself, so the board root is the only element the app can put the attribute on. */
   function textAttr(root, key) {
     if (!root || !root.getAttribute) return null;
-    var kebab = root.getAttribute('data-fdy-text-' + key.replace(/[A-Z]/g, function (c) { return '-' + c.toLowerCase(); }));
-    return kebab != null && kebab !== '' ? kebab : root.getAttribute('data-fdy-text-' + key);
+    var own = ownTextAttr(root, key);
+    if (own != null && own !== '') return own;
+    var board = root.closest ? root.closest('[data-fdy-board]') : null;
+    return board && board !== root ? ownTextAttr(board, key) : own;
   }
   function textOf(root, key, vars) {
     var custom = textAttr(root, key);

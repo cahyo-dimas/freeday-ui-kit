@@ -115,6 +115,21 @@ test('refusal() answers for a refusing attribute, a check listener, and an unrea
   });
 });
 
+test('sortable strings: a grip inside a board reads data-fdy-text-* from the board root; a list outside any board is unchanged', { skip }, async () => {
+  await withPage(fixture('vanilla-board.html'), async (p) => {
+    await board(p);
+    const mk = (id, boardAttrs) => `(() => { const host = document.createElement('div'); host.id = '${id}'; ${boardAttrs ? "host.className = 'fdy-board'; host.setAttribute('data-fdy-board', '" + id + "'); host.setAttribute('data-fdy-text-handle-group', 'Pindahkan {label}.');" : ''}
+      host.innerHTML = '<ul data-fdy-sortable="${id}" data-key="${id}"><li data-key="s" data-label="Solo"><button class="fdy-sortable__handle" type="button">x</button></li></ul>';
+      document.body.appendChild(host); FreedaySortable.initAll(host.firstChild); })()`;
+    await p.evalJS(mk('inboard', true));
+    await p.evalJS(mk('outside', false));
+    await p.waitFor(`document.querySelector('#inboard .fdy-sortable__handle').getAttribute('aria-label') && document.querySelector('#outside .fdy-sortable__handle').getAttribute('aria-label')`);
+    assert.equal(await p.axName('#inboard .fdy-sortable__handle'), 'Pindahkan Solo.');
+    assert.match(await p.axName('#outside .fdy-sortable__handle'), /^Move Solo\. /, 'outside a board the kit string stays');
+    assert.match(await p.axName('#antre > li[data-key="a"] .fdy-sortable__handle'), /^Move Alpha\. /, 'the fixture board without the attribute is unchanged');
+  });
+});
+
 /* A phone-width board: board.css makes it a sideways scroller on its own. */
 const phoneBoard = async (p) => {
   await p.setViewport(390, 800);
