@@ -9,6 +9,7 @@ import type { FdyBoardMoveDetail, FdyBoardOpenDetail, FdyBoardAddDetail } from '
 // app replaces `cards` (applyBoardMove does the arithmetic). Needs `import '@cahyo-dimas/freeday'`
 // once at app entry. Give it an aria-label (it falls through to the root).
 
+/** One board column. `limit` caps the cards; `strict` refuses a drop that would pass it. */
 export interface FdyKanbanColumn { key: string; label: string; limit?: number; strict?: boolean }
 
 const props = defineProps<{

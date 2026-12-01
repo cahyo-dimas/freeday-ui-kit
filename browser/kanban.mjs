@@ -51,6 +51,7 @@ export function kanbanSuite(stack, file) {
       await p.dragFromTo(a.x, a.y, kerja.x, kerja.y);
       await p.waitFor(`window.kanban.lanes() === 'antre:b kerja:ca qc: selesai:'`);
       assert.equal(await DOM(p), 'antre:b kerja:ca qc: selesai:');
+      assert.equal((await json(p, 'window.reports')).length, 2, 'the re-render did not repeat a report');
       assert.deepEqual(await json(p, 'window.prevented'), [true], 'the wrapper cancelled the sort change');
       await p.waitFor(`Array.from(document.querySelectorAll('#vk .fdy-board__count')).map(c => c.textContent).join(',') === '1,2,0 / 1,0'`);
 
@@ -77,6 +78,10 @@ export function kanbanSuite(stack, file) {
         };
       })()`);
       assert.equal(r.bToSelesai, 'Bravo cannot go from Antre to Selesai.', 'transitions speak before canMove');
+      const calls = async (expr) => { const before = await p.evalJS('window.kanban.canMoveCalls'); await p.evalJS(expr); return (await p.evalJS('window.kanban.canMoveCalls')) - before; };
+      const refusal = (to) => `FreedaySortable.refusal(document.querySelector('#vk li[data-key="b"]'), document.querySelector('#vk .fdy-board__cell[data-column="${to}"]'))`;
+      assert.equal(await calls(refusal('selesai')), 0, 'a transitions refusal never reaches canMove');
+      assert.equal(await calls(refusal('kerja')), 1, 'an allowed transition does ask canMove');
       assert.equal(r.bToKerja, null);
       assert.equal(r.cToQc, null, 'Charlie is estimated');
       await p.evalJS(`FreedaySortable.move(document.querySelector('#vk li[data-key="b"]'), document.querySelector('#vk .fdy-board__cell[data-column="kerja"]'), 0)`);

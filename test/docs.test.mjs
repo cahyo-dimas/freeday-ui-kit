@@ -972,18 +972,19 @@ test('a Vue/React wrapper that renders an enhancer hook ignores it or claims it'
   /* FdyKanban is the one wrapper that EXISTS to hand its markup to the enhancers (board on sortable,
    * hydrated by its own useFreeday), so there is no second owner to keep out: a page-wide
    * useFreeday() finds the ready flags already set. */
-  const delegating = new Set(['FdyKanban.vue', 'FdyKanban.tsx']);
+  const delegating = { 'FdyKanban.vue': ['[data-fdy-board]', '[data-fdy-sortable]'], 'FdyKanban.tsx': ['[data-fdy-board]', '[data-fdy-sortable]'] };
   const table = [...read('src/freeday-unhydrated.js').matchAll(/\['([^']+)', '(fdy\w+)', 'Freeday\w+'\]/g)]
     .map(m => ({ selector: m[1], flag: m[2] }));
   const offenders = [];
   for (const dir of ['adapters/vue/components', 'adapters/react/components']) {
-    for (const file of readdirSync(join(root, dir)).filter(f => !delegating.has(f))) {
+    for (const file of readdirSync(join(root, dir))) {
       const code = read(`${dir}/${file}`).split('\n').filter(l => !/^\s*(\/\/|\*|\/\*)/.test(l)).join('\n');
       for (const { selector, flag } of table) {
         const hit = selector.startsWith('[')
           ? new RegExp(`[\\s:]${selector.slice(1, -1)}[=\\s>{]`).test(code)
           : new RegExp(`['"\` ]${selector.slice(1)}['"\` ]`).test(code);
         if (!hit) continue;
+        if ((delegating[file] || []).includes(selector)) continue;
         if (/data-fdy-ignore/.test(code) || code.includes(`dataset.${flag} = '1'`)) continue;
         offenders.push(`${dir}/${file} renders ${selector} and neither marks it data-fdy-ignore nor claims ${flag}`);
       }

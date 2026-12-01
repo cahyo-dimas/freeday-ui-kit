@@ -12,14 +12,14 @@ const cards = ref([
   { id: 'c', title: 'Charlie again', status: 'selesai', estimated: true },
 ]);
 const opts = { cardKey: (c) => c.id, columnOf: (c) => c.status, withColumn: (c, status) => ({ ...c, status }) };
-window.kanban = { opened: [], added: [], lanes: () => columns.map((c) => c.key + ':' + cards.value.filter((x) => x.status === c.key && !(x.title === 'Charlie again')).map((x) => x.id).join('')).join(' ') };
+window.kanban = { opened: [], added: [], canMoveCalls: 0, lanes: () => columns.map((c) => c.key + ':' + cards.value.filter((x) => x.status === c.key && !(x.title === 'Charlie again')).map((x) => x.id).join('')).join(' ') };
 
 createApp({
   setup() {
     return () => h(FdyKanban, {
       'aria-label': 'Servis', id: 'vk', columns, cards: cards.value, cardKey: opts.cardKey, columnOf: opts.columnOf, label: (c) => c.title,
       transitions: { antre: ['kerja'], kerja: ['qc', 'antre'], qc: ['selesai', 'kerja'] },
-      canMove: (c, to) => (to === 'qc' && !c.estimated ? `${c.title} has not been estimated.` : null),
+      canMove: (c, to) => (window.kanban.canMoveCalls++, to === 'qc' && !c.estimated ? `${c.title} has not been estimated.` : null),
       addable: true,
       onMove: (m) => { cards.value = applyBoardMove(cards.value, m, opts); },
       onOpen: (d) => window.kanban.opened.push(d.key),
