@@ -1,0 +1,36 @@
+@namespace Freeday.Blazor
+@typeparam TCard
+@inherits FreedayComponentBase<FdyKanban<TCard>>
+
+@* The kit's board (freeday-board.js on freeday-sortable.js) does every gesture. Unlike the other
+   Blazor wrappers this one is NOT render-once: the cards are Blazor's, keyed, and the enhancers only
+   observe the DOM. Every move is cancelled in JS (FreedayBlazor.boardOn) and raised as OnMove; the
+   app replaces Cards (FdyBoard.ApplyMove). *@
+<div @ref="Root" class="fdy-board" role="group" aria-label="@AriaLabel" data-fdy-board="@_group"
+     data-transitions="@TransitionsJson" @attributes="AdditionalAttributes">
+    @foreach (FdyKanbanColumn col in Columns)
+    {
+        <div @key="col.Key" class="fdy-board__col">
+            <header class="fdy-board__head" data-column="@col.Key" data-label="@col.Label"
+                    data-limit="@col.Limit" data-limit-strict="@(col.Strict ? "" : null)">
+                <span class="fdy-board__title">@col.Label</span>
+                <span class="fdy-board__count"></span>
+            </header>
+            <ul class="fdy-board__cell fdy-sortable" data-fdy-sortable="@_group" data-fdy-sort-whole=""
+                data-key="@col.Key" data-column="@col.Key" data-label="@col.Label">
+                @foreach (TCard card in CardsIn(col.Key))
+                {
+                    <li @key="CardKey(card)" class="fdy-board__card" data-key="@CardKey(card)" data-label="@Label(card)">
+                        <button class="fdy-board__open" type="button">@Label(card)</button>
+                        @if (CardTemplate is not null) { @CardTemplate(card) }
+                        <span class="fdy-board__actions">
+                            <button class="fdy-sortable__handle" type="button"><svg class="fdy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 9h14M5 15h14" /></svg></button>
+                            <button class="fdy-board__menu" type="button"><svg class="fdy-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="12" cy="19" r="1.6" /></svg></button>
+                        </span>
+                    </li>
+                }
+            </ul>
+            @if (Addable) { <div class="fdy-board__add" data-column="@col.Key"></div> }
+        </div>
+    }
+</div>
