@@ -17,7 +17,7 @@ public static class FdyBoard
 {
     /// <summary>The cards after <paramref name="move"/>: a new list, the input untouched. The moved card
     /// gets <paramref name="withColumn"/> only when its column changes, and lands before the card currently at
-    /// <c>move.To.Index</c> among the destination column's other cards, or at the end of the list.
+    /// <c>move.To.Index</c> among the destination column's other cards, or at the end of the list (also for a negative index).
     /// Positions are tracked by original index, so value-equal cards never collide.</summary>
     /// <exception cref="ArgumentException">No card has <c>move.Key</c>.</exception>
     public static IReadOnlyList<T> ApplyMove<T>(IReadOnlyList<T> cards, FdyBoardMove move,
@@ -34,7 +34,7 @@ public static class FdyBoard
         T moved = columnOf(card) == move.To.Column ? card : withColumn(card, move.To.Column);
         List<int> rest = Enumerable.Range(0, cards.Count).Where(i => i != at).ToList();
         List<int> inColumn = rest.Where(i => columnOf(cards[i]) == move.To.Column).ToList();
-        int insertAt = move.To.Index < inColumn.Count ? rest.IndexOf(inColumn[move.To.Index]) : rest.Count;
+        int insertAt = move.To.Index >= 0 && move.To.Index < inColumn.Count ? rest.IndexOf(inColumn[move.To.Index]) : rest.Count;
 
         List<T> result = rest.Select(i => cards[i]).ToList();
         result.Insert(insertAt, moved);

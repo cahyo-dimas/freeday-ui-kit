@@ -138,4 +138,50 @@ public class FdyKanbanTests : BunitContext
         await cut.Instance.DisposeAsync();
         Assert.Contains(JSInterop.Invocations["FreedayBlazor.off"], i => Equals(i.Arguments[0], 7));
     }
+
+    [Fact]
+    public void A_caller_class_is_merged_and_never_replaces_the_component_attributes()
+    {
+        var cut = Board(Three, null, p => p
+            .AddUnmatched("class", "wide").AddUnmatched("aria-label", "Dari luar")
+            .AddUnmatched("role", "region").AddUnmatched("data-fdy-board", "x").AddUnmatched("data-fdy-text-add", "Tambah"));
+        var root = cut.Find(".fdy-board");
+        Assert.Contains("wide", root.ClassList);
+        Assert.Equal("Perawatan", root.GetAttribute("aria-label"));
+        Assert.Equal("group", root.GetAttribute("role"));
+        Assert.StartsWith("fdy-kanban-", root.GetAttribute("data-fdy-board"));
+        Assert.Equal("Tambah", root.GetAttribute("data-fdy-text-add"));
+    }
+
+    [Fact]
+    public void Duplicate_column_keys_throw_naming_the_key()
+    {
+        var cols = new List<FdyKanbanColumn> { new("antre", "Antre", null, false), new("antre", "Lagi", null, false) };
+        var ex = Assert.ThrowsAny<ArgumentException>(() => Board(Three, cols));
+        Assert.Contains("\"antre\"", ex.Message);
+        Assert.Contains("FdyKanban", ex.Message);
+    }
+}
+
+/// <summary>A boardOn that resolves AFTER the component was disposed must not leak its subscription.</summary>
+public class FdyKanbanDisposeTests : BunitContext
+{
+    private sealed record Card(string Id, string Col);
+
+    [Fact]
+    public async Task A_token_that_arrives_after_dispose_is_released()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        var pending = JSInterop.Setup<int>("FreedayBlazor.boardOn", _ => true);
+        var cut = Render<FdyKanban<Card>>(p => p
+            .Add(c => c.Columns, new List<FdyKanbanColumn> { new("a", "A", null, false) })
+            .Add(c => c.Cards, new List<Card> { new("1", "a") })
+            .Add(c => c.CardKey, c => c.Id).Add(c => c.ColumnOf, c => c.Col).Add(c => c.Label, c => c.Id)
+            .Add(c => c.AriaLabel, "x"));
+        await cut.Instance.DisposeAsync();
+        Assert.Empty(JSInterop.Invocations["FreedayBlazor.off"]);
+        await cut.InvokeAsync(() => pending.SetResult(9));
+        await Task.Delay(50);
+        Assert.Contains(JSInterop.Invocations["FreedayBlazor.off"], i => Equals(i.Arguments[0], 9));
+    }
 }

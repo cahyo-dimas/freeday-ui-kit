@@ -75,4 +75,8 @@ public class FdyBoardApplyMoveTests
         IReadOnlyList<Card> r = Apply(list, Mv("x", "todo", 0, "done", 1));
         Assert.Equal(new[] { "y", "x", "y", "y" }, r.Select(c => c.Id));
     }
+
+    [Fact]
+    public void A_negative_index_appends_like_the_JS_adapters()
+        => Assert.Equal("todo:bd done:ca", Lanes(Apply(Cards, Mv("a", "todo", 0, "done", -1))));
 }

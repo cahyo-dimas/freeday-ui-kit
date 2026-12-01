@@ -6,8 +6,9 @@
    Blazor wrappers this one is NOT render-once: the cards are Blazor's, keyed, and the enhancers only
    observe the DOM. Every move is cancelled in JS (FreedayBlazor.boardOn) and raised as OnMove; the
    app replaces Cards (FdyBoard.ApplyMove). *@
-<div @ref="Root" class="fdy-board" role="group" aria-label="@AriaLabel" data-fdy-board="@_group"
-     data-transitions="@TransitionsJson" @attributes="AdditionalAttributes">
+@* @attributes comes FIRST so the attributes the component sets itself win; class is merged by hand. *@
+<div @attributes="AdditionalAttributes" @ref="Root" class="@RootClass" role="group" aria-label="@AriaLabel"
+     data-fdy-board="@_group" data-transitions="@TransitionsJson">
     @foreach (FdyKanbanColumn col in Columns)
     {
         <div @key="col.Key" class="fdy-board__col">
