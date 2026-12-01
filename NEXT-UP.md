@@ -40,6 +40,8 @@ Jangan dikerjakan sebelum pemicunya datang. Nomor `#` merujuk ke §10.
 | `[data-fdy-number]` sebagai bawaan untuk `input[type=number]` | app berikutnya juga memakai nol, padahal punya isian angka (ronda: 10 isian, 0 opt-in) |
 | Uji otomatis untuk label `[data-token]` di `docs/index.html` | ada label yang hanyut lagi |
 | Data grid virtualisasi (spec §7), `data-style` selain `soft`/`glass` (spec §6) | project nyata yang butuh |
+| `FdyKanban` di dalam `FdyDrawer` Vue/React tidak pernah terhidrasi: akar drawer membawa `data-fdy-ignore`, dan atribut itu menghentikan semua enhancer mentah di badannya | app pertama yang butuh |
+| `FdyChart` React belum bisa meneruskan `data-fdy-text-*` ke akarnya | app pertama yang butuh |
 
 ## 3. Menunggu ukuran di perangkat
 

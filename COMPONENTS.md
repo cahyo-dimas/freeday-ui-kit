@@ -2911,8 +2911,9 @@ column keys a card may go to: `data-transitions='{"antre":["dikerjakan"],"dikerj
   quietly allows everything.
 - Refusal text: `data-fdy-text-transition-refused`, default `{label} cannot go from {from} to
   {to}.`
-- **Order.** The board's rules run before any listener an app adds, whatever order the listeners
-  were added in: your `data-fdy-sort-refuse`, then transitions, then the strict limit, then your
+- **Order.** The board's rules run before any listener an app adds on the board or inside it,
+  whatever order the listeners were added in (a capture listener on an ancestor of the board still
+  runs first): your `data-fdy-sort-refuse`, then transitions, then the strict limit, then your
   own `fdy-sort-check` listeners. The first reason is the one shown.
 
 **"Move to…" menu.** The menu button opens one `.fdy-menu` (one menu at a time) with one `.fdy-menu__item` per
@@ -3067,6 +3068,10 @@ the board renders the result. Your array is the only truth.
   are drawn for you, in the order the board section requires.
 - **Blazor is not render-once.** The cards are Blazor's, each rendered with `@key`, and the
   enhancers only observe the DOM. Re-render freely.
+- **Two apps on one page.** Vue and React name each board's sortable group from `useId()`, which
+  counts per app. Two Vue apps, or two React roots, that each render an `FdyKanban` on the same page
+  need distinct prefixes (`app.config.idPrefix` in Vue, `createRoot(el, { identifierPrefix })` in
+  React), or their boards share one group and cards cross between them.
 
 ### Moving a card: `applyBoardMove`
 `move` carries `to.index`, the card's final position **among the destination column's cards**,
@@ -3123,7 +3128,9 @@ async function onMove(move: FdyBoardMoveDetail): Promise<void> {
 
 While the save runs the card stays put. When your render finally moves it, focus returns to its
 grip: the board waits up to 2 seconds for that render, and never takes focus from a user who has
-moved on.
+moved on. The kit announces *{label} moved to {list}…* when the move is dispatched, that is before
+your save finishes; when the save fails, say so yourself (an alert, a toast), because the move has
+already been announced.
 
 Blazor: `FdyBoard.ApplyMove(cards, move, cardKey, columnOf, withColumn)` is the same function, and
 an unknown key throws an `ArgumentException`.
