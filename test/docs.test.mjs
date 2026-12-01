@@ -969,11 +969,15 @@ test('every hook init skips a data-fdy-ignore subtree before it stamps', () => {
  * wrapper must either mark the element data-fdy-ignore or claim the ready flag itself, as FdyChart
  * always has. Blazor is exempt on purpose: its wrappers ARE thin wrappers over the enhancers. */
 test('a Vue/React wrapper that renders an enhancer hook ignores it or claims it', () => {
+  /* FdyKanban is the one wrapper that EXISTS to hand its markup to the enhancers (board on sortable,
+   * hydrated by its own useFreeday), so there is no second owner to keep out: a page-wide
+   * useFreeday() finds the ready flags already set. */
+  const delegating = new Set(['FdyKanban.vue', 'FdyKanban.tsx']);
   const table = [...read('src/freeday-unhydrated.js').matchAll(/\['([^']+)', '(fdy\w+)', 'Freeday\w+'\]/g)]
     .map(m => ({ selector: m[1], flag: m[2] }));
   const offenders = [];
   for (const dir of ['adapters/vue/components', 'adapters/react/components']) {
-    for (const file of readdirSync(join(root, dir))) {
+    for (const file of readdirSync(join(root, dir)).filter(f => !delegating.has(f))) {
       const code = read(`${dir}/${file}`).split('\n').filter(l => !/^\s*(\/\/|\*|\/\*)/.test(l)).join('\n');
       for (const { selector, flag } of table) {
         const hit = selector.startsWith('[')
