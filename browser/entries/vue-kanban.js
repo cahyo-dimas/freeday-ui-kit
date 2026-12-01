@@ -17,7 +17,7 @@ window.kanban = { opened: [], added: [], canMoveCalls: 0, lanes: () => columns.m
 createApp({
   setup() {
     return () => h(FdyKanban, {
-      'aria-label': 'Servis', id: 'vk', columns, cards: cards.value, cardKey: opts.cardKey, columnOf: opts.columnOf, label: (c) => c.title,
+      'aria-label': 'Servis', id: 'vk', 'data-fdy-text-add': 'Tambah kartu', 'data-fdy-text-handle-group': 'Pindahkan {label}.', columns, cards: cards.value, cardKey: opts.cardKey, columnOf: opts.columnOf, label: (c) => c.title,
       transitions: { antre: ['kerja'], kerja: ['qc', 'antre'], qc: ['selesai', 'kerja'] },
       canMove: (c, to) => (window.kanban.canMoveCalls++, to === 'qc' && !c.estimated ? `${c.title} has not been estimated.` : null),
       addable: true,

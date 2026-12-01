@@ -34,6 +34,8 @@ export function kanbanSuite(stack, file) {
       assert.equal(await p.evalJS(`document.querySelector('#vk [data-test="body-b"]').textContent`), 'not estimated');
       assert.equal(await p.axName('#vk li[data-key="a"] .fdy-board__open'), 'Alpha');
       await p.waitFor(`document.querySelector('#vk .fdy-board__add[data-column="antre"] .fdy-board__add-open')`);
+      assert.equal(await p.evalJS(`document.querySelector('#vk .fdy-board__add-open').textContent.trim()`), 'Tambah kartu', 'data-fdy-text-add falls through to the board root');
+      assert.equal(await p.axName('#vk li[data-key="a"] .fdy-sortable__handle'), 'Pindahkan Alpha.', 'the sortable strings read the board root');
       assert.equal(await p.evalJS(`document.getElementById('vk').getAttribute('role')`), 'group');
       assert.equal(await p.evalJS(`document.getElementById('vk').getAttribute('aria-label')`), 'Servis');
       const reports = await json(p, 'window.reports');

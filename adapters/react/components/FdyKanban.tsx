@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, type JSX, type ReactNode } from 'react';
-import { useFreeday, type FdyBoardMoveDetail, type FdyBoardOpenDetail, type FdyBoardAddDetail } from '../index';
+import { useFreeday } from '../useFreeday.js';
+import type { FdyBoardMoveDetail, FdyBoardOpenDetail, FdyBoardAddDetail } from '../index';
 
 // A React wrapper over the kit's board (freeday-board.js on freeday-sortable.js), like FdyChart
 // over its renderer. Every move is cancelled: the DOM changes only when the app replaces `cards`
@@ -22,6 +23,8 @@ export interface FdyKanbanProps<T> {
   onAdd?: (detail: FdyBoardAddDetail) => void;
   'aria-label': string;
   id?: string;
+  /** Text overrides for the board and its lists (e.g. `data-fdy-text-add`, `data-fdy-text-handle-group`); they land on the board root. */
+  [text: `data-fdy-text-${string}`]: string | undefined;
 }
 
 function reportOnce(seen: Set<string>, id: string, message: string): void {
@@ -43,18 +46,22 @@ export function FdyKanban<T>(props: FdyKanbanProps<T>): JSX.Element {
   const layout = useMemo(() => {
     const byColumn = new Map<string, T[]>(props.columns.map((c) => [c.key, [] as T[]]));
     const byKey = new Map<string, T>();
+    const bad: Array<{ id: string; message: string }> = [];
     for (const card of props.cards) {
       const key = props.cardKey(card);
-      if (byKey.has(key)) { reportOnce(reported.current, 'dup:' + key, `two cards share the key "${key}"; only the first is shown.`); continue; }
+      if (byKey.has(key)) { bad.push({ id: 'dup:' + key, message: `two cards share the key "${key}"; only the first is shown.` }); continue; }
       const column = byColumn.get(props.columnOf(card));
-      if (column === undefined) { reportOnce(reported.current, 'col:' + key, `card "${key}" is in column "${props.columnOf(card)}", which is not in columns; it is not shown.`); continue; }
+      if (column === undefined) { bad.push({ id: 'col:' + key, message: `card "${key}" is in column "${props.columnOf(card)}", which is not in columns; it is not shown.` }); continue; }
       byKey.set(key, card);
       column.push(card);
     }
-    return { byColumn, byKey };
+    return { byColumn, byKey, bad };
   }, [props.columns, props.cards, props.cardKey, props.columnOf]);
   const byKey = useRef(layout.byKey);
   byKey.current = layout.byKey;
+  /* Reported from an effect, once per key per instance, so the memo stays pure. */
+  useEffect(() => { for (const b of layout.bad) reportOnce(reported.current, b.id, b.message); }, [layout]);
+  const texts = Object.fromEntries(Object.entries(props).filter(([k]) => k.startsWith('data-fdy-text-')));
 
   /* Custom DOM events: React has no synthetic handlers for them, so they are native listeners that
      read the latest props through a ref. */
@@ -88,7 +95,7 @@ export function FdyKanban<T>(props: FdyKanbanProps<T>): JSX.Element {
   }, []);
 
   return (
-    <div ref={root} id={props.id} className="fdy-board" role="group" aria-label={props['aria-label']} data-fdy-board={group}
+    <div ref={root} {...texts} id={props.id} className="fdy-board" role="group" aria-label={props['aria-label']} data-fdy-board={group}
          data-transitions={props.transitions ? JSON.stringify(props.transitions) : undefined}>
       {props.columns.map((col) => (
         <div key={col.key} className="fdy-board__col">

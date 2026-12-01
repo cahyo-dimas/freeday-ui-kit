@@ -2,8 +2,7 @@
 // canMove and window.kanban contract) so one suite asserts both stacks.
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { FdyKanban } from '../../adapters/react/components/FdyKanban';
-import { applyBoardMove } from '../../adapters/react/index.js';
+import { FdyKanban, applyBoardMove } from '../../adapters/react/index.js';
 import type { FdyBoardAddDetail } from '../../adapters/react/index';
 
 interface Job { id: string; title: string; status: string; estimated: boolean }
@@ -30,7 +29,7 @@ function App() {
   current = cards;
   return (
     <FdyKanban<Job>
-      aria-label="Servis" id="vk" columns={columns} cards={cards}
+      aria-label="Servis" id="vk" data-fdy-text-add="Tambah kartu" data-fdy-text-handle-group="Pindahkan {label}." columns={columns} cards={cards}
       cardKey={opts.cardKey} columnOf={opts.columnOf} label={(c) => c.title}
       transitions={{ antre: ['kerja'], kerja: ['qc', 'antre'], qc: ['selesai', 'kerja'] }}
       canMove={(c, to) => { window.kanban.canMoveCalls++; return to === 'qc' && !c.estimated ? `${c.title} has not been estimated.` : null; }}
