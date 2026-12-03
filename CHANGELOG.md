@@ -9,6 +9,37 @@ benar. Perubahan seperti itu ditulis di bawah `### Changed: BREAKING (types)` �
 lama → tipe baru, dan cara menyempitkannya — bukan di bawah `### Added`, betapapun aditifnya dari
 sisi kit.
 
+## [3.31.0] - 2026-12-03
+
+**Tiga catatan dari app MACCA INSIGHT** (Vue 3, diverifikasi di 3.29.0). Nomor sementaranya #100–#102
+sudah terpakai, jadi di sini menjadi `#124`–`#126`.
+
+### Added
+- **`.fdy-nav--fit`** (`#125`): nav yang hanya berisi daftar tautan. Tingginya mengikuti isi dan ia tidak
+  pernah menggulir. `.fdy-nav` merangkap dua peran, daftar tautan dan area gulir sidebar (`flex:1`,
+  `overflow-y`). Akibatnya, pada sidebar riwayat chat (Saved di atas daftar percakapan) nav pendeknya ikut
+  memakan separuh sisa tinggi. Padding kirinya dibiarkan supaya itemnya sejajar dengan nav di bawahnya.
+  Ada contohnya di COMPONENTS.md bagian Nav.
+
+### Fixed
+- **`usePopover` Vue pada panel yang disembunyikan dengan `v-show`** (`#124`). Hook-nya memasang posisi
+  dari watcher `flush: 'post'`, padahal `v-show` baru membuang `display:none` di hook-nya sendiri, lebih
+  belakang dalam flush yang sama. Panelnya jadi terukur selebar 0, dan dengan `align: 'end'` ia terbuka di
+  kanan tombolnya, 127px di luar layar 1440px. Sekarang panel yang belum tampil diukur ulang lewat
+  `nextTick`, yang jalan sebelum browser menggambar. React tidak kena: DOM sudah di-commit sebelum efeknya
+  jalan.
+- **Kotak ikon menengahkan isinya** (`#126`): `.fdy-nav__icon`, `.fdy-bottomnav__icon`, dan `.fdy-icon`
+  sebagai pembungkus. Ketiganya mengandalkan svg mengisi 100%. Komponen ikon app yang menetapkan ukurannya
+  sendiri dengan aturan yang lebih spesifik membuat svg duduk di pojok kiri atas kotak, 1,2px di atas
+  labelnya pada nav. `.fdy-alert__icon` dan `.fdy-state__icon` sudah menengahkan sejak awal. `.fdy-icon`
+  yang dipasang langsung pada `<svg>` tetap persegi 1em, tidak bergeser.
+
+### Untuk app
+- Workaround yang bisa dibuang: `align-items/justify-content:center` pada `.fdy-nav__icon`, kelas sendiri
+  untuk nav pendek (ganti dengan `.fdy-nav--fit`), dan `:hidden` sebagai pengganti `v-show` pada panel
+  `usePopover` (keduanya kini benar, jadi `:hidden` boleh tetap). Nav pendek yang dulu diberi `padding:0`
+  sekarang punya padding kiri-kanan yang sama dengan nav di bawahnya.
+
 ## [3.30.1] - 2026-12-01
 
 **Build app Vue yang ketat gagal sejak 3.30.0.** `FdyKanban.vue` mengimpor `../useFreeday.js`, dan berkas itu

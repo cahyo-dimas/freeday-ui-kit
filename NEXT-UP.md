@@ -20,7 +20,7 @@ didahulukan dari fitur.
 
 | # | Pekerjaan | Kenapa sekarang | Selesai bila |
 |---|---|---|---|
-| 1 | **Fitur yang diminta owner (2026-11-20).** Lihat §5. Fitur 0 terkirim di 3.28.0, papan di 3.29.0, wrapper `FdyKanban` di 3.30.0; berikutnya **3.31, swimlane dan lipat kolom**, kontraknya di spec kanban §10 dan catatan kesiapan di review akhir 3.30 | Diminta, dan urutannya sudah disepakati | Per fitur: brainstorm, spec, rencana, lalu rilis |
+| 1 | **Fitur yang diminta owner (2026-11-20).** Lihat §5. Fitur 0 terkirim di 3.28.0, papan di 3.29.0, wrapper `FdyKanban` di 3.30.0; berikutnya **3.32, swimlane dan lipat kolom** (cabang `feat/board-lanes`, spec dan rencana bertanggal 2026-12-01, Task 1 selesai; nomornya bergeser karena 3.31.0 dipakai catatan #124–#126) | Diminta, dan urutannya sudah disepakati | Per fitur: brainstorm, spec, rencana, lalu rilis |
 
 ---
 
@@ -75,7 +75,7 @@ memegang data dan aturan bisnis. Pembungkus Vue, React dan Blazor ikut di tiap f
 | # | Fitur | Isi |
 |---|---|---|
 | 0 | Kontrak "pindah" bersama | **Terkirim 3.28.0.** Grup `data-fdy-sortable="…"`, veto sebelum dijatuhkan, angkat-lalu-jatuhkan, `move()`, gulir otomatis, `FreedayBlazor.sortOn`. Kanban memakainya |
-| 1 | Papan kanban | **Papan 3.29.0, `FdyKanban` 3.30.0.** Sisanya 3.31: swimlane dan lipat kolom (spec `2026-11-27-kanban-board-design.md` §10). Untuk lajur, `applyBoardMove` perlu `laneOf`/`withLane` opsional dan `canMove` argumen ketiga `toLane`, keduanya aditif |
+| 1 | Papan kanban | **Papan 3.29.0, `FdyKanban` 3.30.0.** Sisanya 3.32: swimlane dan lipat kolom (spec `2026-11-27-kanban-board-design.md` §10). Untuk lajur, `applyBoardMove` perlu `laneOf`/`withLane` opsional dan `canMove` argumen ketiga `toLane`, keduanya aditif |
 | 2 | Kalender acara | Tampilan Bulan dan Agenda, acara seharian, "+N more", klik tanggal membuka hari, klik acara membuka detail |
 | 3 | Penjadwal sumber daya | Baris sumber daya berkelompok lawan kolom jam, baris kapasitas, lajur "Not assigned", strip 7 hari, klik sel kosong membuat entri (yang penuh, lampau, atau libur ditolak dengan alasan), seret untuk pindah atau ubah ukuran dengan veto app, jalur papan ketik. Ditambah mode Gantt |
 | 4 | Timeline aktivitas | `.fdy-timeline` dengan pengelompokan tanggal, butir yang dapat dibuka, saringan jenis event, dan muat lebih banyak |
