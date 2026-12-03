@@ -352,3 +352,9 @@ style outranks your rule. The kit's own funnel panel is the case that needs it, 
 off a 24px icon; `FdyTableFilter` passes `false` and the nine other typed dropdowns pass nothing.
 Both arguments are plain values rather than an options object, so the React port can list them among
 an effect's dependencies and you never have to memoise anything.
+
+Hide the panel the way your component already does. In Vue, `v-show`, `:hidden` and a class all
+work: `v-show` only shows the panel after the hook has placed it, so a panel that is still
+undisplayed at that moment is measured again once Vue finishes rendering, before the browser paints.
+Before 3.31.0 such a panel was measured at width 0, and with `'end'` it opened to the right of its
+trigger.

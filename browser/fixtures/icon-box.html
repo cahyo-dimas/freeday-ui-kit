@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fixture: icon boxes centre an icon that sizes itself (#126)</title>
+<link rel="stylesheet" href="../../dist/freeday.bundle.css">
+<!-- An app icon component that sizes its own svg, more specific (0,2,0) than the kit's
+     ".fdy-nav__icon svg" (0,1,1): the shape #126 was reported from. -->
+<style>body { padding: 24px; } .big { font-size: 24px; } .app-icon.app-icon { width: 16px; height: 16px; }</style>
+</head>
+<body>
+<nav class="fdy-nav" aria-label="Main"><a class="fdy-nav__item" href="#a"><span class="fdy-nav__icon" id="nav"><svg class="app-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 12h16"/></svg></span><span id="navLabel">Saved</span></a></nav>
+<nav class="fdy-bottomnav" aria-label="Phone"><a class="fdy-bottomnav__item" href="#b"><span class="fdy-bottomnav__icon" id="bottom"><svg class="app-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 12h16"/></svg></span>Home</a></nav>
+<p class="big">Text <span class="fdy-icon" id="icon"><svg class="app-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 12h16"/></svg></span> beside an icon box.</p>
+<p class="big" id="bareLine">Text <svg class="fdy-icon" id="bare" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16" stroke="currentColor"/></svg> on the svg itself.</p>
+<div class="fdy-alert fdy-alert--info"><span class="fdy-alert__icon" id="alert"><svg class="app-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 12h16"/></svg></span><div>Alert</div></div>
+<div class="fdy-state"><span class="fdy-state__icon" id="state"><svg class="app-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 12h16"/></svg></span><p>Empty</p></div>
+</body>
+</html>

@@ -447,7 +447,7 @@ One role per level of hierarchy. Never re-use a card title for a page title.
 | `.fdy-text-muted` · `.fdy-text-subtle` | any | Secondary / tertiary text colour. |
 | `.fdy-text-caption` | `<p>` | Small muted text: timestamps, help. |
 | `.fdy-text-success` · `.fdy-text-warning` · `.fdy-text-danger` | any | Inline text that carries **state** — a sentence, not a status. Use when a badge is wrong (it is prose) and an alert is wrong (it is one line inside a row): "Amount changed from X to Y", "No approver assigned". **Do not stack two colour roles** (`.fdy-help.fdy-text-warning`): both are single classes, so the one that happens to come later in the stylesheet wins — put the state class on its own element, and use `.fdy-help--error` for help text. |
-| `.fdy-icon` | `<svg>` or a wrapper | Icon box: `1em` square, `flex:none`, so the glyph tracks the text beside it at every scale. The kit ships no paths — bring your own, use the box. |
+| `.fdy-icon` | `<svg>` or a wrapper | Icon box: `1em` square, `flex:none`, so the glyph tracks the text beside it at every scale. As a wrapper it centres its svg, so an icon that sizes itself stays in the middle. The kit ships no paths — bring your own, use the box. |
 | `.fdy-mono` | any | Tabular/monospace data (codes, amounts, ids). |
 | `.fdy-link` · `.fdy-link--muted` | `<a>` (a router's link component renders one) | A text link, in a sentence or a table cell. A bare `<a>` already looks like `.fdy-link`; the class sets the underline the same way in every browser. `--muted` is for a column of names that each open their own record (accounts in a balance sheet, each linking to its ledger): text ink with a muted underline, primary on hover. Both keep the underline at rest, so a link is never told apart by colour alone. |
 
@@ -2257,7 +2257,8 @@ the primary action goes last, nearest the thumb.
 
 ## Nav (menu) — `.fdy-nav`
 Navigation links, **vertical by default** (the app shell sidebar), horizontal with `--horizontal`. Items are `<a class="fdy-nav__item">` with
-`__icon` / `__label` / `__badge`; the current one gets `aria-current="page"`.
+`__icon` / `__label` / `__badge`; the current one gets `aria-current="page"`. `__icon` is a box that
+centres what it holds, so an icon component that sizes its own svg sits level with the label.
 Nested groups are native `<details>`:
 
 - `.fdy-nav__tree` + `<summary class="fdy-nav__item">` + `.fdy-nav__caret` → children in
@@ -2269,6 +2270,20 @@ Nested groups are native `<details>`:
   outside any `<details>`. Reach for it instead of undoing those three rules per app — which is what
   two consoles did for four months, because this line used to claim `--flat` "drops the surface",
   and it never did: `.fdy-nav` paints no surface to drop.
+- **`--fit`** is a nav that is only a list of links: as tall as its links and never a scroller.
+  `.fdy-nav` is also the sidebar's scrolling region (`flex:1`, `overflow-y`), so in a sidebar with a
+  short nav above a long one, Saved over a chat history, the short one gets `--fit` and the long one
+  stays plain and scrolls. Their items line up.
+
+  ```html
+  <aside class="fdy-app__sidebar">
+    <div class="fdy-app__brand">…</div>
+    <nav class="fdy-nav fdy-nav--fit" aria-label="Library">
+      <a class="fdy-nav__item" href="/saved">Saved</a>
+    </nav>
+    <nav class="fdy-nav" aria-label="Chats"><!-- the long, scrolling list --></nav>
+  </aside>
+  ```
 - **`--horizontal`** lays the same links out as a row, for a **top-nav application** (primary
   navigation in `.fdy-appbar` or `.fdy-app__topbar`, no sidebar). Same item, same states, same
   `aria-current="page"`; the row scrolls if it runs out of width. On `.fdy-appbar--primary` the

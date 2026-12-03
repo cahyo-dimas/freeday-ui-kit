@@ -1,4 +1,4 @@
-import { watch, onBeforeUnmount, type Ref } from 'vue';
+import { nextTick, watch, onBeforeUnmount, type Ref } from 'vue';
 
 // Vue equivalent of the vanilla freeday-popover.js helper. Lifts a dropdown panel into the top
 // layer via the native Popover API so it escapes any ancestor overflow clip (a card, a scroll
@@ -76,6 +76,8 @@ function place(
 /**
  * Anchor a dropdown `panelRef` to `triggerRef` in the top layer while `open` is true.
  * The panel element must carry `popover="manual"` in the template (ignored where unsupported).
+ * Hide it however the component already does, `v-show`, `:hidden` or a class: a panel that is
+ * still undisplayed when `open` turns true is measured again once Vue has finished rendering.
  * `align` and `matchWidth` are captured once, at setup; omitting them means `'start'` and `true`,
  * which is what nine of the kit's ten typed dropdowns want. Both are plain values and not an
  * options object, so the React port can list them in an effect's dependencies without a caller
@@ -103,6 +105,11 @@ export function usePopover(
       if (isOpen) {
         if (!panel.matches(':popover-open')) panel.showPopover();
         place(panel, trigger, align, matchWidth);
+        /* A panel hidden with v-show is still display:none here: the directive shows it in its own hook,
+           later in this same flush, so it was just measured at width 0 and an end-aligned panel landed
+           with its LEFT edge on the trigger's right edge (#124). nextTick runs once the flush is done and
+           before the browser paints, so the first frame already has the panel in place. */
+        if (panel.offsetWidth === 0) void nextTick(reposition);
         window.addEventListener('scroll', reposition, true);
         window.addEventListener('resize', reposition);
       } else {
