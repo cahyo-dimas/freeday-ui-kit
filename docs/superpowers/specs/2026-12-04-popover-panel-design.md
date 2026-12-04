@@ -80,10 +80,15 @@ initiates (focus was inside), and outside click and Tab (focus already moved).
 `attach(panel, trigger, opts)` is unchanged; menu, combo, datepicker, timepicker, cascade and
 autocomplete keep using it. Added:
 
-- Auto-init of `[data-fdy-popover]` on DOMContentLoaded, and `FreedayPopover.init(root)`,
-  `FreedayPopover.initAll(ctx)` (root included, like every enhancer), honouring `[data-fdy-ignore]`.
+- Auto-init of `[data-fdy-popover]` on DOMContentLoaded, and `FreedayPopover.initAll(ctx)` (root
+  included, like every enhancer). `[data-fdy-ignore]` stops this automatic hydration only.
+- `FreedayPopover.init(root)` binds one root explicitly and returns whether it found a trigger and a
+  panel. It works inside an ignored subtree, so a typed `FdyPopover` inside the Vue/React `FdyDrawer`
+  (whose root carries `data-fdy-ignore`) still works; it stamps `data-fdy-popover-ready` only outside
+  an ignored subtree, so the unhydrated-markup warning stays quiet for every bound root it checks.
 - `FreedayPopover.open(root)` and `FreedayPopover.close(root)`: apply the state, dispatch nothing. They are
-  the app's decision. `open` moves focus into the panel as in §4.
+  the app's decision. `open` binds the root first (as `init`) and throws a `TypeError` naming the missing
+  part when there is no trigger or panel. `open` moves focus into the panel as in §4.
 - Events on the root, `bubbles: true, cancelable: true`, dispatched before anything changes:
   `fdy-popover-open` (`detail: { reason: 'trigger' }`) and `fdy-popover-close`
   (`detail: { reason: 'trigger' | 'close-button' | 'escape' | 'outside' | 'tab' | 'other-opened' }`).
