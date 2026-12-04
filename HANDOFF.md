@@ -11,13 +11,18 @@ ada di [`docs/superpowers/specs/2026-07-21-freeday-ui-kit-design.md`](docs/super
 
 ## Di mana kita sekarang
 
+**`3.33.0`, tiga catatan lagi dari approval-web** (2026-12-04), `#135`–`#137`. Token
+`--fdy-stat-value-size` untuk ukuran nilai stat, `.fdy-link` pada `<button>`, dan koreksi dokumentasi
+`--fdy-frame-max` (lebar konten tanpa gutter; saran 92rem di 3.32.0 seharusnya 89rem). Catatan status dot
+dan chip ikon level masih menunggu desain. Berikutnya: 3.34, swimlane dan lipat kolom di cabang
+`feat/board-lanes`.
+
 **`3.32.0`, catatan dari app approval-web** (2026-12-04). Tujuh catatan, `#127`–`#133`, dikirim app
 sebagai #103–#109. Ada panel popover baru (`.fdy-popover` dan `FdyPopover` di Vue, React, dan Blazor) yang
 tetap terbuka selama pilihan diubah, dan pasangan `.fdy-frame` / `.fdy-appbar--framed` yang menyejajarkan
 app bar dengan konten berlebar maksimum. Baris daftar yang sedang dibuka memakai `aria-current`. Hook
 MSBuild Blazor di getting-started kini menyajikan CSS kit sejak build bersih dan publish pertama. Soft gelap
-noir kini wash 16%, terpisah dari highlight `surface-3`. Berikutnya: 3.33, swimlane dan lipat kolom di
-cabang `feat/board-lanes`.
+noir kini wash 16%, terpisah dari highlight `surface-3`.
 
 **`3.31.0`, catatan dari app MACCA INSIGHT** (2026-12-03). Tiga catatan, `#124`–`#126`.
 `usePopover` Vue mengukur ulang panel yang disembunyikan dengan `v-show`. Ada `.fdy-nav--fit` untuk nav
