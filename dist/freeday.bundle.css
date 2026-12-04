@@ -1586,7 +1586,7 @@
   --primary-700-rgb: var(--neutral-200-rgb);
   --color-on-primary: var(--neutral-950);
   --color-on-primary-rgb: var(--neutral-950-rgb);
-  --color-primary-soft: var(--neutral-800);
+  --color-primary-soft: rgba(var(--neutral-50-rgb), .16);
   }
 }
 [data-theme="dark"][data-primary="noir"] {
@@ -1604,7 +1604,7 @@
   --primary-700-rgb: var(--neutral-200-rgb);
   --color-on-primary: var(--neutral-950);
   --color-on-primary-rgb: var(--neutral-950-rgb);
-  --color-primary-soft: var(--neutral-800);
+  --color-primary-soft: rgba(var(--neutral-50-rgb), .16);
 }
 [data-theme="light"][data-primary="noir"] {
   --primary-50: var(--neutral-100);

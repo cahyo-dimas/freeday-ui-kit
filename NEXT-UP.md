@@ -42,6 +42,7 @@ Jangan dikerjakan sebelum pemicunya datang. Nomor `#` merujuk ke §10.
 | Data grid virtualisasi (spec §7), `data-style` selain `soft`/`glass` (spec §6) | project nyata yang butuh |
 | `FdyKanban` di dalam `FdyDrawer` Vue/React tidak pernah terhidrasi: akar drawer membawa `data-fdy-ignore`, dan atribut itu menghentikan semua enhancer mentah di badannya | app pertama yang butuh |
 | `FdyChart` React belum bisa meneruskan `data-fdy-text-*` ke akarnya | app pertama yang butuh |
+| Noir terang: wash terpilih (`primary-50` = `neutral.100`) sama persis dengan `surface-3`, latar highlight opsi listbox, menu, dan chip, jadi opsi terpilih dan yang di-highlight hanya dibedakan tebal huruf. Sudah begitu sejak noir ada; noir gelap dibetulkan di `#128` | owner memutuskan; memperbaikinya mengubah warna noir terang di setiap komponen dan snapshot 3.20.0 |
 | `vue-tsc` ketat atas semua SFC kit, di samping `typecheck:react` (kini hanya dijaga pemindai `test/wrapper-imports.test.mjs`) | `vue-tsc` mendukung TypeScript 7, yang dipakai repo ini |
 
 ## 3. Menunggu ukuran di perangkat

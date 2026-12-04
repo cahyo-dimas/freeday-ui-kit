@@ -44,8 +44,10 @@ preferensi dari avatar masih terbuka dan tidak dicatat di sini.
 - **Soft gelap palet noir** (`#128`). Di tema gelap `--color-primary-soft` adalah 20% shade 600, dan 600 gelap
   noir adalah `neutral.50` yang hampir putih. Latarnya jadi cukup terang sehingga teks muted di baris daftar
   terpilih dan baris CFL terpilih hanya 4,05:1. Palet kini boleh menyebut soft gelapnya sendiri (`softDark` di
-  `$primaries`); noir memakai `neutral.800`, yang juga bukan warna hover (`surface-2`). Gerbang kontras kini
-  mengukur teks dan teks muted di atas `primary-soft` untuk setiap palet. Nilai noir gelap ini satu-satunya
+  `$primaries`); noir memakai wash 16% dari `neutral.50`. Wash itu lebih terang dari `surface-3`, latar highlight
+  setiap opsi listbox, menu, dan chip, jadi opsi terpilih dan opsi yang di-highlight tetap berbeda (1,17:1). Gerbang
+  kontras kini mengukur teks dan teks muted di atas `primary-soft` untuk setiap palet, dan jarak wash noir gelap
+  dari `surface-3`. Nilai noir gelap ini satu-satunya
   yang bergeser dari snapshot 3.20.0, dan tercatat di testnya.
 - **Docs: `.fdy-dl--rows`** (`#133`). "row-per-pair" terbaca sebagai label dan nilai dalam satu baris,
   padahal `--rows` menumpuk label di atas nilainya. Kalimatnya kini mengatakan itu.

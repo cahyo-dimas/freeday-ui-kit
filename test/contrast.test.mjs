@@ -257,6 +257,19 @@ for (const name of PALETTES) {
   }
 }
 
+/* Noir's selected wash against the highlight it sits next to. surface-3 is the hover and
+   highlight background of every option, menu item and chip, and primary-soft is their SELECTED
+   state. A hued palette separates the two by hue, which a luminance ratio cannot see (most measure
+   1.01 to 1.09 here and are plainly different colours); noir has no hue, so lightness is all it has.
+   Its dark soft was neutral-800 for one commit, the same colour as dark surface-3. Measured with the
+   16% wash: 1.17. Noir LIGHT is not asserted: its primary-50 is neutral-100, which is light
+   surface-3, an older collision recorded in NEXT-UP.md as a separate decision. */
+test('noir dark: the selected wash stays apart from the highlight (surface-3)', () => {
+  const dark = { ...base, ...darkVars, ...paletteScope('noir', ''), ...paletteScope('noir', '[data-theme="dark"]') };
+  const r = R('--color-surface-3', { soft: '--color-primary-soft', on: '--color-surface' }, dark);
+  assert.ok(r >= 1.1, `noir dark: selected wash vs surface-3 is ${r.toFixed(2)}, under 1.1`);
+});
+
 /* --- palettes under the OS dark setting -----------------------------------------------------
  *
  * The suite above models [data-theme="dark"] only. Under the OS setting the base rule is

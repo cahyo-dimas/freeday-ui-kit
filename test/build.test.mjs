@@ -329,12 +329,15 @@ test('a palette whose onDeep differs from the default gets its own deep ink bloc
 
 /* Noir's dark primary-soft (#128). The generic dark soft is 20% of primary-600 over the surface, and
    noir's dark 600 is neutral-50, nearly white: the wash came out light enough that muted text on a
-   current list row or a selected CFL row measured 4.05:1. A palette may name its own dark soft. */
+   current list row or a selected CFL row measured 4.05:1. A palette may name its own dark soft.
+   Neutral-800 fixed that but equals dark surface-3, the highlight of every option, so the selected
+   and the highlighted option looked the same. The replacement is a 16% wash of neutral-50, which is
+   lighter than surface-3 and still keeps muted text above 4.5:1. */
 test('a palette with softDark states it in both dark scopes and restates the light soft', () => {
   const css = buildTokensCss(TOKENS);
-  assert.equal(neutralBlock(css, '[data-theme="dark"][data-primary="noir"]')['--color-primary-soft'], 'var(--neutral-800)');
+  assert.equal(neutralBlock(css, '[data-theme="dark"][data-primary="noir"]')['--color-primary-soft'], 'rgba(var(--neutral-50-rgb), .16)');
   const system = css.match(/:root:not\(\[data-theme="light"\]\)\[data-primary="noir"\]\s*\{([\s\S]*?)\}/);
-  assert.ok(system !== null && system[1].includes('--color-primary-soft: var(--neutral-800);'),
+  assert.ok(system !== null && system[1].includes('--color-primary-soft: rgba(var(--neutral-50-rgb), .16);'),
     'the system-dark twin carries it too, or an OS in dark mode keeps the light wash');
   assert.equal(neutralBlock(css, '[data-theme="light"][data-primary="noir"]')['--color-primary-soft'], 'var(--primary-50)',
     'an explicit light region inside a dark page gets the light soft back');
