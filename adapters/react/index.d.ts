@@ -116,6 +116,7 @@ export { FdyTable, type FdyTableProps, type FdyTableEmptyContext } from './compo
 export { FdyTableFooter, type FdyTableFooterProps } from './components/FdyTableFooter';
 export { FdyModal, type FdyModalProps } from './components/FdyModal';
 export { FdyDrawer, type FdyDrawerProps } from './components/FdyDrawer';
+export { FdyPopover, type FdyPopoverProps } from './components/FdyPopover';
 export { FdyAppShell, type FdyAppShellProps } from './components/FdyAppShell';
 
 /** Controlled data-table types (shared, framework-agnostic core). */

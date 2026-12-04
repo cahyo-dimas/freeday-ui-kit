@@ -972,7 +972,9 @@ test('a Vue/React wrapper that renders an enhancer hook ignores it or claims it'
   /* FdyKanban is the one wrapper that EXISTS to hand its markup to the enhancers (board on sortable,
    * hydrated by its own useFreeday), so there is no second owner to keep out: a page-wide
    * useFreeday() finds the ready flags already set. */
-  const delegating = { 'FdyKanban.vue': ['[data-fdy-board]', '[data-fdy-sortable]'], 'FdyKanban.tsx': ['[data-fdy-board]', '[data-fdy-sortable]'] };
+  const delegating = { 'FdyKanban.vue': ['[data-fdy-board]', '[data-fdy-sortable]'], 'FdyKanban.tsx': ['[data-fdy-board]', '[data-fdy-sortable]'],
+    /* FdyPopover binds its root itself through FreedayPopover.init, which stamps the ready flag. */
+    'FdyPopover.vue': ['[data-fdy-popover]'], 'FdyPopover.tsx': ['[data-fdy-popover]'] };
   const table = [...read('src/freeday-unhydrated.js').matchAll(/\['([^']+)', '(fdy\w+)', 'Freeday\w+'\]/g)]
     .map(m => ({ selector: m[1], flag: m[2] }));
   const offenders = [];
