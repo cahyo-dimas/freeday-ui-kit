@@ -688,11 +688,11 @@
     if (board.closest('[data-fdy-ignore]')) return;
     board.dataset.fdyBoardReady = '1';
     sync(board);
-    /* sync() writes data-label on lane cells it names and --fdy-board-cols, which calls it back once;
-       that second pass finds nothing to change, so the observer settles. */
+    /* sync() writes data-label on lane cells it names, which calls it back once; that second pass finds
+       nothing to change, so the observer settles. Its writes to --fdy-board-cols (a style) are not observed. */
     new MutationObserver(function () { sync(board); }).observe(board, {
       childList: true, subtree: true, attributes: true,
-      attributeFilter: ['data-limit', 'data-limit-strict', 'data-column', 'data-label', 'data-lane', 'data-lane-locked', 'data-collapsed', 'data-fdy-text-unassigned', 'data-fdy-text-cell-label', 'data-fdy-text-lane-picker', 'data-fdy-text-lanepicker', 'data-fdy-text-collapse', 'data-fdy-text-expand']
+      attributeFilter: ['data-limit', 'data-limit-strict', 'data-column', 'data-label', 'data-lane', 'data-lane-locked', 'data-collapsed', 'data-fdy-text-unassigned', 'data-fdy-text-cell-label', 'data-fdy-text-celllabel', 'data-fdy-text-lane-picker', 'data-fdy-text-lanepicker', 'data-fdy-text-collapse', 'data-fdy-text-expand']
     });
 
     /* One event in columns. Dispatched from inside sortable's, so cancelling it cancels the move in

@@ -63,8 +63,6 @@
 </div>
 
 @code {
-    private const string UnassignedKey = "\0unassigned";
-
     private RenderFragment Header(FdyKanbanColumn col) => @<header @key="col.Key" class="fdy-board__head" data-column="@col.Key" data-label="@col.Label"
             data-limit="@col.Limit" data-limit-strict="@(col.Strict ? "" : null)" data-collapsed="@CollapsedAttr(col.Key)">
         <span class="fdy-board__title">@col.Label</span>

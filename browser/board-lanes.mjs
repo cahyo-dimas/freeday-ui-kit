@@ -174,6 +174,15 @@ test('lanes: kit text, the unassigned title, cell labels, lane counts; an app la
   });
 });
 
+test('lanes: the lower-case cell label text attribute re-labels the cells at once', { skip }, async () => {
+  await withPage(LANES, async (p) => {
+    await ready(p);
+    assert.equal(await p.evalJS(`document.getElementById('bAntre').getAttribute('data-label')`), 'Antre, Budi', 'positive pair: the default');
+    await p.evalJS(`document.getElementById('board').setAttribute('data-fdy-text-celllabel', '{lane} / {column}')`);
+    await p.waitFor(`document.getElementById('bAntre').getAttribute('data-label') === 'Budi / Antre'`);
+  });
+});
+
 test('lane lock: a lane change is refused by pointer, keyboard, move() and the menu; a column change in the same lane is not', { skip }, async () => {
   await withPage(LANES, async (p) => {
     await ready(p);

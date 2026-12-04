@@ -78,7 +78,7 @@ public partial class FdyKanban<TCard>
 
     private readonly string _group = "fdy-kanban-" + Guid.NewGuid().ToString("N");
     private readonly HashSet<string> _reported = new();
-    private Dictionary<string, List<TCard>> _byColumn = new();
+    private readonly HashSet<string> _columnKeys = new();
     private Dictionary<string, List<TCard>> _byCell = new();
     private List<LaneRow> _rows = new();
     private IReadOnlyList<string> _collapsed = Array.Empty<string>();
@@ -86,6 +86,8 @@ public partial class FdyKanban<TCard>
     private bool _disposed;
 
     private sealed record LaneRow(string? Key, string Label);
+
+    private const string UnassignedKey = "\0unassigned";
 
     private bool HasLanes => Lanes is not null;
 
@@ -99,11 +101,11 @@ public partial class FdyKanban<TCard>
     protected override void OnParametersSet()
     {
         if (Collapsed is not null) _collapsed = Collapsed;
-        _byColumn = new Dictionary<string, List<TCard>>();
+        _columnKeys.Clear();
         _byCell = new Dictionary<string, List<TCard>>();
         foreach (FdyKanbanColumn column in Columns)
         {
-            if (!_byColumn.TryAdd(column.Key, new List<TCard>()))
+            if (!_columnKeys.Add(column.Key))
                 throw new ArgumentException($"FdyKanban: two columns share the key \"{column.Key}\".", nameof(Columns));
         }
         HashSet<string> laneKeys = new();
@@ -124,7 +126,7 @@ public partial class FdyKanban<TCard>
                 continue;
             }
             string column = ColumnOf(card);
-            if (!_byColumn.TryGetValue(column, out List<TCard>? list))
+            if (!_columnKeys.Contains(column))
             {
                 if (_reported.Add("col:" + key))
                     Logger.LogWarning("FdyKanban: card {Key} is in column {Column}, which is not in Columns; it is not shown", key, column);
@@ -137,7 +139,6 @@ public partial class FdyKanban<TCard>
                     Logger.LogWarning("FdyKanban: card {Key} is in lane {Lane}, which is not in Lanes; it is not shown", key, laneKey);
                 continue;
             }
-            list.Add(card);
             if (laneKey is null) anyUnassigned = true;
             string cellId = CellKey(column, laneKey);
             if (!_byCell.TryGetValue(cellId, out List<TCard>? cell)) _byCell[cellId] = cell = new List<TCard>();
@@ -155,8 +156,6 @@ public partial class FdyKanban<TCard>
     private string? CollapsedAttr(string column) => IsCollapsed(column) ? "" : null;
 
     private IReadOnlyList<TCard> CardsIn(string column, string? lane) => _byCell.TryGetValue(CellKey(column, lane), out List<TCard>? list) ? list : Array.Empty<TCard>();
-
-    private IReadOnlyList<TCard> CardsIn(string column) => _byColumn.TryGetValue(column, out List<TCard>? list) ? list : Array.Empty<TCard>();
 
     protected override async ValueTask OnHydratedAsync()
     {

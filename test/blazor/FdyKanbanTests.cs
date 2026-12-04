@@ -331,9 +331,9 @@ public class FdyKanbanLaneTests : BunitContext
             e => Assert.Equal("antre", e.GetAttribute("data-column")));
 
         var plain = Board(Cards, p => p.Add(c => c.Addable, true).Add(c => c.Collapsible, true).Add(c => c.Collapsed, collapsed));
-        Assert.Equal(1, plain.FindAll(".fdy-board__head[data-collapsed]").Count);
-        Assert.Equal(1, plain.FindAll(".fdy-board__cell[data-collapsed]").Count);
-        Assert.Equal(1, plain.FindAll(".fdy-board__add[data-collapsed]").Count);
+        Assert.Single(plain.FindAll(".fdy-board__head[data-collapsed]"));
+        Assert.Single(plain.FindAll(".fdy-board__cell[data-collapsed]"));
+        Assert.Single(plain.FindAll(".fdy-board__add[data-collapsed]"));
     }
 
     [Fact]
