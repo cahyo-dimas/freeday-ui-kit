@@ -4680,14 +4680,6 @@
         return;
       }
       if (root.contains(e.target)) return;
-      /* A press on another popover's enabled trigger is that popover opening, which closes this one
-         with reason other-opened; settled before the press's focus change reaches the focusout rule. */
-      var hit = e.target.closest ? e.target.closest('[data-fdy-popover]') : null;
-      if (hit && hit._fdyPopover && hit._fdyPopover.trigger.contains(e.target) && !hit._fdyPopover.trigger.disabled) {
-        s.handoff = true;
-        setTimeout(function () { s.handoff = false; }, 0);
-        return;
-      }
       if (request(root, 'fdy-popover-close', 'outside')) closePanel(root);
     };
     root._fdyPopover = s;
@@ -4714,7 +4706,7 @@
     root.addEventListener('focusout', function (e) {
       if (panel.hidden) return;
       var to = e.relatedTarget;
-      if (to === null || root.contains(to) || s.handoff) return;
+      if (to === null || root.contains(to)) return;
       if (request(root, 'fdy-popover-close', 'tab')) closePanel(root);
     });
   }

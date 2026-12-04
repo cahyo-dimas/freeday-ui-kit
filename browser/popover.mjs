@@ -101,7 +101,13 @@ test('opening another popover closes this one', { skip }, async () => {
     await p.clickCenter('#trig2');
     assert.equal(await shown(p, 'panel'), false);
     assert.equal(await p.evalJS(`!document.querySelector('#pop2 .fdy-popover').hidden`), true);
-    assert.ok((await events(p)).includes('pop:close:other-opened'));
+    const pointer = await events(p);
+    assert.ok(pointer.includes('pop:close:outside'), 'a press on another trigger is a press outside');
+    assert.ok(pointer.includes('pop2:open:trigger'));
+    assert.ok(!pointer.includes('pop:close:other-opened'));
+    await p.evalJS(`FreedayPopover.open(document.getElementById('pop'))`);
+    assert.equal(await p.evalJS(`document.querySelector('#pop2 .fdy-popover').hidden`), true);
+    assert.ok((await events(p)).includes('pop2:close:other-opened'));
   });
 });
 
