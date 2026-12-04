@@ -348,6 +348,7 @@
       if (board.style.getPropertyValue('--fdy-board-cols') !== cols) board.style.setProperty('--fdy-board-cols', cols);
     }
     syncPicker(board);
+    settleLanding(board);
     cells(board).forEach(function (cell) {
       slice(cell.children).forEach(function (card) {
         var open = card.querySelector(OPEN);
@@ -368,6 +369,43 @@
     slice(board.querySelectorAll('.fdy-board__add[data-column]')).filter(own(board)).forEach(function (region) {
       if (region.dataset.fdyBoardAddReady !== '1') renderAdd(board, region);
     });
+  }
+
+  /* A move into a lane the phone picker hides leaves the trigger in a display:none row: focus the
+     picker's select and say where the card went. Does nothing when the card's row is shown. */
+  function landOnPicker(board, card) {
+    var cell = card.parentElement;
+    var row = cell === null ? null : cell.closest(LANE);
+    var select = slice(board.querySelectorAll(PICKER + ' select')).filter(own(board))[0] || null;
+    if (row === null || !row.hasAttribute('data-lane-hidden') || select === null || select.getClientRects().length === 0) return;
+    select.focus();
+    announce(cell.getAttribute('data-label') || '', board);
+  }
+
+  /* A cancelled menu move: the card key and the cell key it was sent to, kept for a moment. */
+  var LANDING_MS = 1500;
+  function clearLanding(board) {
+    if (!board._fdyLanding) return;
+    clearTimeout(board._fdyLanding.timer);
+    board._fdyLanding = null;
+  }
+  function planLanding(board, key, cellKey) {
+    clearLanding(board);
+    if (key === null || cellKey === null) return;
+    board._fdyLanding = { key: key, cell: cellKey, timer: setTimeout(function () { board._fdyLanding = null; }, LANDING_MS) };
+  }
+  /* Called from sync(): once the card shows up in the cell it was sent to, land on the picker. */
+  function settleLanding(board) {
+    var plan = board._fdyLanding;
+    if (!plan) return;
+    var card = null;
+    cells(board).forEach(function (cell) {
+      if (cell.getAttribute('data-key') !== plan.cell) return;
+      slice(cell.children).forEach(function (c) { if (c.getAttribute('data-key') === plan.key) card = c; });
+    });
+    if (card === null) return;
+    clearLanding(board);
+    landOnPicker(board, card);
   }
 
   /* ---- "Move to…": one menu at a time, kit-owned, in <body> ---- */
@@ -443,6 +481,7 @@
       return;
     }
     closeMenu(false);
+    clearLanding(board);
     var sortable = need('FreedaySortable');
     var popover = need('FreedayPopover');
     var source = card.parentElement;
@@ -543,15 +582,11 @@
         return;
       }
       closeMenu(true);
-      sortable.move(m.card, target.cell, target.cell.children.length);
-      /* A move into a lane the phone picker hides leaves the trigger in a display:none row: focus the
-         picker's select and say where the card went. */
-      var row = target.cell.closest(LANE);
-      var select = m.board.querySelector(PICKER + ' select');
-      if (row !== null && row.hasAttribute('data-lane-hidden') && select !== null && select.getClientRects().length > 0 && m.card.parentElement === target.cell) {
-        select.focus();
-        announce(target.cell.getAttribute('data-label') || '', m.board);
-      }
+      var sent = sortable.move(m.card, target.cell, target.cell.children.length);
+      if (m.card.parentElement === target.cell) landOnPicker(m.board, m.card);
+      /* A wrapper cancels the move and re-renders later: remember where the card is going, and let
+         sync() land focus when it arrives. */
+      else if (sent) planLanding(m.board, m.card.getAttribute('data-key'), target.cell.getAttribute('data-key'));
     });
 
     var all = menuItems(panel);
@@ -711,6 +746,10 @@
     });
 
     board.addEventListener('focusin', function (e) { board._fdyLastFocus = e.target; });
+    /* Any other gesture on the board ends a pending menu landing: it must not fire out of context. */
+    ['pointerdown', 'keydown', 'fdy-sort-change'].forEach(function (type) {
+      board.addEventListener(type, function () { clearLanding(board); }, true);
+    });
 
     board.addEventListener('click', function (e) {
       var toggle = e.target.closest ? e.target.closest(COLLAPSE_BUTTON) : null;
