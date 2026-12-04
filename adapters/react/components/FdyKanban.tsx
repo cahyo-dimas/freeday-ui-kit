@@ -128,7 +128,9 @@ export function FdyKanban<T>(props: FdyKanbanProps<T>): JSX.Element {
       const { column, collapsed: asked } = (e as CustomEvent<FdyBoardCollapseDetail>).detail;
       const rest = collapsedNow.current.filter((k) => k !== column);
       const next = asked ? [...rest, column] : rest;
-      if (latest.current.collapsed === undefined) setLocalCollapsed(next);
+      /* Uncontrolled: two toggles before a re-render compute from the fresh list. A controlled parent may
+         refuse, so its list is only read back from props at render. */
+      if (latest.current.collapsed === undefined) { collapsedNow.current = next; setLocalCollapsed(next); }
       latest.current.onCollapsedChange?.(next);
     };
     const onOpen = (e: Event): void => { latest.current.onOpen?.((e as CustomEvent<FdyBoardOpenDetail>).detail); };

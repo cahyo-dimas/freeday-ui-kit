@@ -840,7 +840,9 @@
     });
     if (card === null) return;
     clearLanding(board);
-    landOnPicker(board, card);
+    /* Like sortable's focus guard: a late re-render must not take focus from where the user went. */
+    var active = document.activeElement;
+    if (active === null || active === document.body || board.contains(active)) landOnPicker(board, card);
   }
 
   /* ---- "Move to…": one menu at a time, kit-owned, in <body> ---- */

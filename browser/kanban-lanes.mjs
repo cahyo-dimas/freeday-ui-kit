@@ -141,6 +141,58 @@ export function kanbanLanesSuite(stack, file) {
       assert.equal(await p.evalJS(`document.querySelector('#vl .fdy-board__lane-picker select').value`), 'sari', 'the picker stays on its lane');
     });
   });
+
+  /* Phone, picker on sari (budi hidden), a held menu move of c into budi; `after` runs before the app applies it. */
+  const heldPhoneMove = async (p, after) => {
+    await p.setViewport(390, 800);
+    await p.waitFor('window.kanban && document.querySelector("#vl[data-fdy-board-ready]") && document.querySelector("#vl .fdy-board__lane-picker select")');
+    await p.evalJS(`(() => { const s = document.querySelector('#vl .fdy-board__lane-picker select'); s.value = 'sari'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+    await p.waitFor(`document.querySelector('#vl .fdy-board__lane[data-lane="budi"]').hasAttribute('data-lane-hidden')`);
+    await p.evalJS('window.kanban.hold = true');
+    await openMenu(p, 'c');
+    await p.evalJS(`${item('Budi')}.click()`);
+    await after();
+    await p.evalJS('window.kanban.release()');
+    await p.waitFor(`window.kanban.grid().includes('antre/budi:abc')`);
+    await p.waitFor(`document.querySelector('#vl li[data-key="c"]').parentElement.dataset.lane === 'budi'`);
+    await new Promise((r) => setTimeout(r, 300));
+  };
+  const pickerFocused = (p) => p.evalJS(`document.activeElement === document.querySelector('#vl .fdy-board__lane-picker select')`);
+
+  test(`${stack}: a late re-render after the landing window does not pull focus to the picker`, { skip }, async () => {
+    await withPage(fixture(file), async (p) => {
+      await heldPhoneMove(p, () => new Promise((r) => setTimeout(r, 1700)));
+      assert.equal(await pickerFocused(p), false);
+    });
+  });
+
+  test(`${stack}: a key pressed in the board before the re-render cancels the landing`, { skip }, async () => {
+    await withPage(fixture(file), async (p) => {
+      await heldPhoneMove(p, async () => { await p.pressKey('Shift'); });
+      assert.equal(await pickerFocused(p), false);
+    });
+  });
+
+  test(`${stack}: focus the user put outside the board is not taken by a late landing`, { skip }, async () => {
+    await withPage(fixture(file), async (p) => {
+      await heldPhoneMove(p, async () => { await p.evalJS(`document.getElementById('outside').focus()`); });
+      assert.equal(await p.evalJS(`document.activeElement === document.getElementById('outside')`), true);
+    });
+  });
+
+  test(`${stack}: a parent that ignores the collapse update keeps the column open`, { skip }, async () => {
+    await withPage(fixture(file), async (p) => {
+      await ready(p);
+      await p.evalJS('window.kanban.ignoreCollapse = true');
+      await p.clickCenter('#vl .fdy-board__head[data-column="kerja"] .fdy-board__collapse-btn');
+      await p.clickCenter('#vl .fdy-board__head[data-column="antre"] .fdy-board__collapse-btn');
+      await p.waitFor(`document.querySelector('#vl .fdy-board__head[data-column="antre"]').hasAttribute('data-collapsed')`);
+      assert.equal(await p.evalJS(`document.querySelector('#vl .fdy-board__head[data-column="kerja"]').hasAttribute('data-collapsed')`), false, 'refused: kerja stays open');
+      assert.equal(await p.evalJS(`document.querySelectorAll('#vl [data-column="kerja"][data-collapsed]').length`), 0);
+      assert.equal(await p.evalJS(`document.querySelectorAll('#vl .fdy-board__cell[data-column="kerja"]').length`), 3, 'its cells are rendered');
+      assert.equal(await p.evalJS('JSON.stringify(window.kanban.collapsed())'), '["antre"]');
+    });
+  });
 }
 
 kanbanLanesSuite('Vue', 'vue-kanban-lanes.html');

@@ -3,9 +3,10 @@
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { FdyKanban, applyBoardMove } from '../../adapters/react/index.js';
+import type { FdyBoardMoveDetail } from '../../adapters/react/index';
 
 interface Job { id: string; title: string; status: string; lane: string | null }
-interface KanbanProbe { collapsed: () => string[]; grid: () => string; toggleLock: () => void }
+interface KanbanProbe { collapsed: () => string[]; grid: () => string; toggleLock: () => void; hold: boolean; ignoreCollapse: boolean; release: () => void }
 declare global { interface Window { kanban: KanbanProbe } }
 
 const columns = [{ key: 'antre', label: 'Antre' }, { key: 'kerja', label: 'Kerja', limit: 2, strict: true }, { key: 'selesai', label: 'Selesai' }];
@@ -23,7 +24,9 @@ const opts = {
 };
 let current: Job[] = initial;
 let currentCollapsed: string[] = [];
+let held: FdyBoardMoveDetail | null = null;
 window.kanban = {
+  hold: false, ignoreCollapse: false, release: () => undefined,
   collapsed: () => currentCollapsed,
   grid: () => ['antre', 'kerja', 'selesai'].flatMap((col) => [null, 'budi', 'sari'].map((lane) => col + '/' + (lane ?? '-') + ':' + current.filter((x) => x.status === col && x.lane === lane).map((x) => x.id).join(''))).join(' '),
   toggleLock: () => undefined,
@@ -36,13 +39,14 @@ function App() {
   current = cards;
   currentCollapsed = collapsed;
   window.kanban.toggleLock = () => setLocked((v) => !v);
+  window.kanban.release = () => { if (held !== null) { const m = held; held = null; setCards((prev) => applyBoardMove(prev, m, opts)); } };
   return (
     <FdyKanban<Job>
       aria-label="Servis" id="vl" columns={columns} cards={cards} cardKey={opts.cardKey} columnOf={opts.columnOf} label={(c) => c.title}
       lanes={lanes} laneOf={opts.laneOf} laneLocked={locked} collapsible addable
       canMove={(card, _col, lane) => (lane === 'sari' && card.id === 'b' ? 'Bravo stays off Sari.' : null)}
-      collapsed={collapsed} onCollapsedChange={setCollapsed}
-      onMove={(m) => setCards((prev) => applyBoardMove(prev, m, opts))}
+      collapsed={collapsed} onCollapsedChange={(next) => { if (window.kanban.ignoreCollapse && next.includes('kerja')) return; setCollapsed(next); }}
+      onMove={(m) => { if (window.kanban.hold) held = m; else setCards((prev) => applyBoardMove(prev, m, opts)); }}
     />
   );
 }

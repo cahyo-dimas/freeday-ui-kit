@@ -19,7 +19,10 @@ const opts = {
   cardKey: (c) => c.id, columnOf: (c) => c.status, withColumn: (c, status) => ({ ...c, status }),
   laneOf: (c) => c.lane, withLane: (c, lane) => ({ ...c, lane }),
 };
+let held = null;
 window.kanban = {
+  hold: false, ignoreCollapse: false,
+  release: () => { if (held !== null) { cards.value = applyBoardMove(cards.value, held, opts); held = null; } },
   collapsed: () => collapsed.value,
   grid: () => ['antre', 'kerja', 'selesai'].flatMap((col) => [null, 'budi', 'sari'].map((lane) => col + '/' + (lane ?? '-') + ':' + cards.value.filter((x) => x.status === col && x.lane === lane).map((x) => x.id).join(''))).join(' '),
   toggleLock: () => { locked.value = !locked.value; },
@@ -32,8 +35,8 @@ createApp({
       'aria-label': 'Servis', id: 'vl', columns, cards: cards.value, cardKey: opts.cardKey, columnOf: opts.columnOf, label: (c) => c.title,
       lanes, laneOf: opts.laneOf, laneLocked: locked.value, collapsible: true, addable: true,
       canMove: (card, col, lane) => (lane === 'sari' && card.id === 'b' ? 'Bravo stays off Sari.' : null),
-      collapsed: collapsed.value, 'onUpdate:collapsed': (next) => { collapsed.value = next; },
-      onMove: (m) => { cards.value = applyBoardMove(cards.value, m, opts); },
+      collapsed: collapsed.value, 'onUpdate:collapsed': (next) => { if (window.kanban.ignoreCollapse && next.includes('kerja')) return; collapsed.value = next; },
+      onMove: (m) => { if (window.kanban.hold) held = m; else cards.value = applyBoardMove(cards.value, m, opts); },
     });
   },
 }).mount('#app');
