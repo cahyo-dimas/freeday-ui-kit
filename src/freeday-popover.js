@@ -111,6 +111,7 @@
     s.ctl.hide();
     s.trigger.setAttribute('aria-expanded', 'false');
     document.removeEventListener('pointerdown', s.onDocDown, true);
+    document.removeEventListener('keydown', s.onDocKey);
     if (openRoot === root) openRoot = null;
   }
 
@@ -130,12 +131,17 @@
       if (!document.documentElement.contains(other)) openRoot = null;
       else if (request(other, 'fdy-popover-close', 'other-opened')) closePanel(other);
     }
+    s.opts.align = s.panel.classList.contains('fdy-popover--end') ? 'end' : 'start';
     s.ctl.show();
     s.trigger.setAttribute('aria-expanded', 'true');
     document.addEventListener('pointerdown', s.onDocDown, true);
+    document.addEventListener('keydown', s.onDocKey);
     openRoot = root;
     var first = s.panel.querySelector(FOCUSABLE);
-    if (first) { first.focus(); return; }
+    if (first) {
+      first.focus();
+      if (document.activeElement === first) return;
+    }
     s.panel.setAttribute('tabindex', '-1');
     s.panel.focus();
   }
@@ -151,11 +157,8 @@
     trigger.setAttribute('aria-controls', panel.id);
     trigger.setAttribute('aria-expanded', 'false');
     panel.hidden = true;
-    var s = {
-      trigger: trigger,
-      panel: panel,
-      ctl: attach(panel, trigger, { matchWidth: false, align: panel.classList.contains('fdy-popover--end') ? 'end' : 'start' })
-    };
+    var opts = { matchWidth: false, align: 'start' };
+    var s = { trigger: trigger, panel: panel, opts: opts, ctl: attach(panel, trigger, opts) };
     /* A press outside the root (trigger and panel together, the panel is a DOM child even in the top
        layer). A root that left the DOM while open drops its own listener on the next press. */
     s.onDocDown = function (e) {
@@ -166,18 +169,21 @@
       if (root.contains(e.target)) return;
       if (request(root, 'fdy-popover-close', 'outside')) hidePanel(root);
     };
+    /* Escape is decided on the document, in the bubble phase, after the page's own handlers: a typed
+       React control inside the panel handles Escape on React's root container, above this root. A
+       control that already handled it (an open combo, datepicker or menu) keeps it; otherwise it
+       closes the popover and, being prevented, leaves an enclosing modal <dialog> open. */
+    s.onDocKey = function (e) {
+      if (e.key !== 'Escape' || e.defaultPrevented || panel.hidden) return;
+      if (!root.contains(e.target)) return;
+      e.preventDefault();
+      if (request(root, 'fdy-popover-close', 'escape')) closePanel(root);
+    };
     root._fdyPopover = s;
 
     trigger.addEventListener('click', function () {
       if (panel.hidden) { if (request(root, 'fdy-popover-open', 'trigger')) openPanel(root); }
       else if (request(root, 'fdy-popover-close', 'trigger')) closePanel(root);
-    });
-    /* Escape aimed at an open popover is consumed here, so an enclosing modal <dialog> stays open; an
-       Escape a control inside already handled (an open combo, datepicker or menu) is left alone. */
-    root.addEventListener('keydown', function (e) {
-      if (e.key !== 'Escape' || e.defaultPrevented || panel.hidden) return;
-      e.preventDefault();
-      if (request(root, 'fdy-popover-close', 'escape')) closePanel(root);
     });
     panel.addEventListener('click', function (e) {
       var b = e.target.closest('[data-fdy-popover-close]');

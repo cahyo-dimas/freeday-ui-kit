@@ -87,7 +87,7 @@ test('Tab past the last control closes it; moving between trigger and panel does
     await p.pressKey('Tab', { shift: true });
     assert.equal(await active(p), 'trig', 'Shift+Tab from the first control lands on the trigger');
     assert.equal(await shown(p, 'panel'), true, 'the trigger is part of the popover');
-    await p.pressKey('Tab'); await p.pressKey('Tab'); await p.pressKey('Tab'); await p.pressKey('Tab');
+    await p.pressKey('Tab'); await p.pressKey('Tab'); await p.pressKey('Tab'); await p.pressKey('Tab'); await p.pressKey('Tab');
     assert.equal(await shown(p, 'panel'), false, 'focus left the root');
     assert.equal(await active(p), 'trig2', 'focus continues to the next element; nothing is trapped');
     assert.deepEqual((await events(p)).slice(-1), ['pop:close:tab']);
@@ -125,8 +125,9 @@ test('a cancelled fdy-popover-close leaves the panel open', { skip }, async () =
 test('a disabled trigger does nothing', { skip }, async () => {
   await withPage(fixture, async (p) => {
     await ready(p);
-    await p.evalJS(`document.getElementById('trig3').click()`);
+    await p.clickCenter('#trig3');
     assert.equal(await p.evalJS(`document.querySelector('#pop3 .fdy-popover').hidden`), true);
+    assert.deepEqual((await events(p)).filter((e) => e.startsWith('pop3:')), [], 'no request was made');
   });
 });
 
@@ -146,16 +147,39 @@ test('FreedayPopover.open/close apply the state, move focus, and dispatch nothin
 test('Escape handled by a control inside is left alone, and Escape on a popover in a modal keeps the modal', { skip }, async () => {
   await withPage(fixture, async (p) => {
     await ready(p);
-    await p.evalJS(`document.getElementById('en').addEventListener('keydown', (e) => { if (e.key === 'Escape') e.preventDefault(); })`);
     await p.clickCenter('#trig');
+    await p.clickCenter('#cb .fdy-combo__button');
+    await p.waitFor(`document.querySelector('#cb .fdy-combo__button').getAttribute('aria-expanded') === 'true'`);
     await p.pressKey('Escape');
-    assert.equal(await shown(p, 'panel'), true, 'the inner control consumed Escape');
+    await p.waitFor(`document.querySelector('#cb .fdy-combo__button').getAttribute('aria-expanded') === 'false'`);
+    assert.equal(await shown(p, 'panel'), true, 'the combo consumed Escape; the popover stays');
+    assert.deepEqual(await events(p), ['pop:open:trigger']);
     await p.evalJS(`document.getElementById('modal').showModal()`);
     await p.clickCenter('#trig4');
     assert.equal(await p.evalJS(`!document.querySelector('#pop4 .fdy-popover').hidden`), true);
     await p.pressKey('Escape');
     assert.equal(await p.evalJS(`document.querySelector('#pop4 .fdy-popover').hidden`), true, 'the popover closed');
     assert.equal(await p.evalJS(`document.getElementById('modal').open`), true, 'the modal stayed open');
+  });
+});
+
+test('the end alignment is read when the panel opens, not when it was bound', { skip }, async () => {
+  await withPage(fixture, async (p) => {
+    await ready(p);
+    await p.evalJS(`document.getElementById('panel6').classList.add('fdy-popover--end')`);
+    await p.clickCenter('#trig6');
+    const g = await json(p, `(() => ({ panel: document.getElementById('panel6').getBoundingClientRect().right,
+      trigger: document.getElementById('trig6').getBoundingClientRect().right }))()`);
+    assert.ok(Math.abs(g.panel - g.trigger) <= 1, 'right edges line up, got ' + JSON.stringify(g));
+  });
+});
+
+test('when the first focusable match cannot take focus, the panel does', { skip }, async () => {
+  await withPage(fixture, async (p) => {
+    await ready(p);
+    await p.clickCenter('#trig7');
+    assert.equal(await shown(p, 'panel7'), true);
+    assert.equal(await active(p), 'panel7');
   });
 });
 

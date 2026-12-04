@@ -104,4 +104,23 @@ for (const [stack, file] of [['Vue', 'vue-popover.html'], ['React', 'react-popov
       assert.deepEqual(await json(p, 'window.pop.reportedInside'), [true]);
     });
   });
+
+  test(`${stack}: Escape inside a typed combo closes only its listbox; a second Escape closes the popover`, { skip }, async () => {
+    await withPage(fixture(file), async (p) => {
+      await ready(p);
+      const btn = '#wp-combo .fdy-combo__button';
+      const hidden = `document.querySelector('#wp-combo .fdy-popover').hidden`;
+      await p.clickCenter('#wp-combo > button');
+      await p.waitFor(`!${hidden}`);
+      await p.clickCenter(btn);
+      await p.waitFor(`document.querySelector('${btn}').getAttribute('aria-expanded') === 'true'`);
+      await p.pressKey('Escape');
+      await p.waitFor(`document.querySelector('${btn}').getAttribute('aria-expanded') === 'false'`);
+      assert.equal(await p.evalJS(hidden), false, 'the popover stays open');
+      assert.deepEqual(await json(p, 'window.pop.reportedCombo'), [true]);
+      await p.pressKey('Escape');
+      await p.waitFor(hidden);
+      assert.deepEqual(await json(p, 'window.pop.reportedCombo'), [true, false]);
+    });
+  });
 }

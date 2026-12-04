@@ -2,18 +2,20 @@
 // popover inside a data-fdy-ignore element) so one suite asserts both stacks.
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { FdyPopover } from '../../adapters/react/index.js';
+import { FdyCombo, FdyPopover } from '../../adapters/react/index.js';
 
 interface PopProbe {
-  lock: boolean; reported: boolean[]; reportedInside: boolean[]; setOpen: (v: boolean) => void; unmount: () => void;
+  lock: boolean; reported: boolean[]; reportedInside: boolean[]; reportedCombo: boolean[]; setOpen: (v: boolean) => void; unmount: () => void;
 }
 declare global { interface Window { pop: PopProbe } }
 
-window.pop = { lock: false, reported: [], reportedInside: [], setOpen: () => undefined, unmount: () => undefined };
+window.pop = { lock: false, reported: [], reportedInside: [], reportedCombo: [], setOpen: () => undefined, unmount: () => undefined };
 
 function App() {
   const [open, setOpen] = useState<boolean>(false);
   const [openInside, setOpenInside] = useState<boolean>(false);
+  const [openCombo, setOpenCombo] = useState<boolean>(false);
+  const [comboValue, setComboValue] = useState<string>('button');
   const [lang, setLang] = useState<string>('en');
   window.pop.setOpen = setOpen;
   return (
@@ -28,6 +30,18 @@ function App() {
           <button id="id" type="button" className="fdy-btn fdy-btn--ghost" aria-pressed={lang === 'id'} onClick={() => setLang('id')}>Indonesia</button>
         </div>
         <div className="fdy-popover__section"><button id="done" type="button" className="fdy-btn" data-fdy-popover-close="">Done</button></div>
+      </FdyPopover>
+      <FdyPopover
+        id="wp-combo" title="Pick" triggerLabel="Pick" open={openCombo} trigger="Pick"
+        onOpenChange={(v) => { window.pop.reportedCombo.push(v); setOpenCombo(v); }}
+      >
+        <div className="fdy-popover__section">
+          <span id="combo-lbl" className="fdy-label">Component</span>
+          <FdyCombo
+            value={comboValue} ariaLabelledby="combo-lbl" onChange={(v: string) => setComboValue(v)}
+            options={[{ value: 'button', label: 'Button' }, { value: 'badge', label: 'Badge' }, { value: 'alert', label: 'Alert' }]}
+          />
+        </div>
       </FdyPopover>
       <button id="after" type="button">After</button>
       <div data-fdy-ignore="">

@@ -21,6 +21,18 @@
           </div>
         </div>
         <div class="fdy-popover__section">
+          <span id="cb-lbl" class="fdy-label">Component</span>
+          <div class="fdy-combo" data-fdy-combo data-value="button" id="cb">
+            <button type="button" class="fdy-combo__button" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="cb-lbl cb-val">
+              <span class="fdy-combo__value" id="cb-val">Button</span>
+            </button>
+            <ul class="fdy-combo__listbox" role="listbox" aria-labelledby="cb-lbl" hidden>
+              <li class="fdy-combo__option" role="option" data-value="button" aria-selected="true"><span class="fdy-combo__check">✓</span>Button</li>
+              <li class="fdy-combo__option" role="option" data-value="badge" aria-selected="false"><span class="fdy-combo__check"></span>Badge</li>
+            </ul>
+          </div>
+        </div>
+        <div class="fdy-popover__section">
           <button class="fdy-btn" type="button" id="done" data-fdy-popover-close>Done</button>
         </div>
       </div>
@@ -32,6 +44,17 @@
     <div data-fdy-popover id="pop3">
       <button class="fdy-btn" type="button" id="trig3" aria-haspopup="dialog" disabled>Disabled</button>
       <div class="fdy-popover" role="dialog" aria-label="Never" hidden><button type="button">x</button></div>
+    </div>
+    <div data-fdy-popover id="pop6">
+      <button class="fdy-btn" type="button" id="trig6" aria-haspopup="dialog">Aligned late</button>
+      <div class="fdy-popover" role="dialog" aria-label="Aligned panel" id="panel6" hidden><button type="button">z</button></div>
+    </div>
+    <div data-fdy-popover id="pop7">
+      <button class="fdy-btn" type="button" id="trig7" aria-haspopup="dialog">Hidden first</button>
+      <div class="fdy-popover" role="dialog" aria-label="Hidden first panel" id="panel7" hidden>
+        <div hidden><button type="button" id="skipped7">Skipped</button></div>
+        <p>Body text</p>
+      </div>
     </div>
     <button type="button" id="after">After</button>
     <button type="button" id="nofocus" onmousedown="event.preventDefault()">No focus</button>
