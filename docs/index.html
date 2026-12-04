@@ -2090,6 +2090,17 @@
         </header>
       </div>
       <p class="doc-desc" style="margin-top:var(--space-3)">Vue/React: <code>useFreeday</code> menghidrasi <code>.fdy-menu</code> otomatis lewat enhancer <code>data-fdy-menu</code> (mekanisme sama dengan <code>freeday-menu.js</code> vanilla), jadi cukup pasang markup di atas di dalam komponen, tak perlu wiring buka/tutup manual.</p>
+      <p class="doc-desc" style="margin-top:var(--space-4)">App top-nav tanpa sidebar: <code>.fdy-appbar--framed</code> di atas <code>.fdy-frame</code>. Keduanya membaca <code>--fdy-frame-max</code> dan <code>--fdy-frame-gutter</code>, jadi tepi brand dan avatar segaris dengan tepi konten di lebar berapa pun. Demo ini menyetel <code>--fdy-frame-max:28rem</code> di pembungkusnya.</p>
+      <div class="doc-demo doc-demo--block" style="padding:0;overflow:hidden;--fdy-frame-max:28rem">
+        <header class="fdy-appbar fdy-appbar--framed">
+          <span class="fdy-appbar__brand">Approval</span>
+          <span class="fdy-appbar__spacer"></span>
+          <div class="fdy-appbar__actions"><span class="fdy-avatar fdy-avatar--sm">CD</span></div>
+        </header>
+        <div class="fdy-frame" style="padding-block:var(--space-5)">
+          <div class="fdy-card"><div class="fdy-card__body">Konten dibatasi 28rem dan berada di tengah.</div></div>
+        </div>
+      </div>
     </section>
 
     <section class="doc-section" id="sec-sidenav">
@@ -2537,7 +2548,7 @@
     'sec-timepicker': ['Icon variants (kit convention): <strong>default</strong> (clock), <strong>none</strong> via <code>data-fdy-no-icon</code>, or a <strong>custom icon</strong> with <code>&lt;template data-fdy-icon&gt;</code>.'],
     'sec-upload': ['Two terminal states (static): uploaded &amp; rejected:'],
     'sec-badge': ['<strong>Notification badge = overlay.</strong> Not a component separate from "mail": a count/"99+"/icon/dot anchored to the corner of <em>any</em> element: bell, envelope, avatar, or button. Wrap the content with <code>.fdy-badge-wrap</code>, add <code>.fdy-badge-ov</code>. AA-text colours (default dark · primary · danger); dots for accent/info/success/warning.'],
-    'sec-appbar': ['Coloured (primary) &amp; dense, controls go on-colour.', 'Product appbar: a rich composition inside <code>.fdy-app__topbar</code> (App shell), distinct from the standalone <code>.fdy-appbar</code> above. Order: nav toggle → <code>.fdy-breadcrumb</code> → page title (<code>.fdy-app__title</code>, auto right-spacer) → search (<code>.fdy-input-group</code> + <code>__addon--icon</code>) → user menu (<code>.fdy-menu</code>). Copy this block straight into your shell\'s <code>&lt;header class="fdy-app__topbar"&gt;</code>.', 'Vue/React: <code>useFreeday</code> hydrates <code>.fdy-menu</code> automatically via the <code>data-fdy-menu</code> enhancer (the same mechanism as vanilla <code>freeday-menu.js</code>), so drop the markup above inside your component, no manual open/close wiring needed.'],
+    'sec-appbar': ['Coloured (primary) &amp; dense, controls go on-colour.', 'Product appbar: a rich composition inside <code>.fdy-app__topbar</code> (App shell), distinct from the standalone <code>.fdy-appbar</code> above. Order: nav toggle → <code>.fdy-breadcrumb</code> → page title (<code>.fdy-app__title</code>, auto right-spacer) → search (<code>.fdy-input-group</code> + <code>__addon--icon</code>) → user menu (<code>.fdy-menu</code>). Copy this block straight into your shell\'s <code>&lt;header class="fdy-app__topbar"&gt;</code>.', 'Vue/React: <code>useFreeday</code> hydrates <code>.fdy-menu</code> automatically via the <code>data-fdy-menu</code> enhancer (the same mechanism as vanilla <code>freeday-menu.js</code>), so drop the markup above inside your component, no manual open/close wiring needed.', 'Top-nav app without a sidebar: <code>.fdy-appbar--framed</code> over <code>.fdy-frame</code>. Both read <code>--fdy-frame-max</code> and <code>--fdy-frame-gutter</code>, so the brand and the avatar line up with the content at any width. This demo sets <code>--fdy-frame-max:28rem</code> on its wrapper.'],
   };
   // Text-keyed translations for demo UI chrome (labels, placeholders, buttons,
   // state text, menu items). Sample DATA (company names, amounts, invoice ids)

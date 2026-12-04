@@ -13,13 +13,19 @@ sisi kit.
 
 **Catatan dari approval-web** (Blazor WebAssembly .NET 10, diverifikasi di 3.31.0). App mengirimnya
 sebagai #103–#109, nomor yang sudah terpakai, jadi di sini menjadi `#127`–`#133`. Dua di antaranya, panel
-preferensi dari avatar dan bingkai lebar konten, masih terbuka dan tidak dicatat di sini.
+preferensi dari avatar masih terbuka dan tidak dicatat di sini.
 
 ### Added
 - **Baris daftar yang sedang dibuka** (`#128`): `.fdy-list__row[aria-current]` untuk layout master-detail.
   Barisnya diberi latar `--color-primary-soft` dan garis primary 2px di tepi depannya, jadi state-nya
   terbaca dari bentuk selain warna. Saat difokus dengan keyboard, cincin focus tetap tampil. Penandanya
   `aria-current`; `aria-selected` milik listbox dan grid. `aria-current="false"` tidak dicat.
+- **`.fdy-frame` dan `.fdy-appbar--framed`** (`#132`): kolom konten berlebar maksimum di tengah, untuk app
+  top-nav tanpa shell `.fdy-app`. Keduanya membaca `--fdy-frame-max` (bawaan `90rem`) dan
+  `--fdy-frame-gutter` (bawaan `--space-8`, `--space-5` di 720px ke bawah) dan menghitung kotak isi yang
+  sama, jadi tepi brand dan aksi app bar segaris dengan tepi konten di lebar berapa pun. Dulu `.fdy-appbar`
+  berpadding tetap 16px dari tepi jendela, sehingga di 1920px brand berada ratusan piksel di kiri konten
+  yang di tengah. Latar app bar tetap membentang penuh.
 
 ### Fixed
 - **Hook MSBuild Blazor di `docs/getting-started.md`** (`#127`). Target dengan `BeforeTargets="ResolveStaticWebAssetsInputs"`
@@ -51,6 +57,9 @@ preferensi dari avatar dan bingkai lebar konten, masih terbuka dan tidak dicatat
 - Workaround yang bisa dibuang setelah upgrade: aturan baris terpilih di `app.css` (pakai
   `aria-current="true"`), keterangan stat yang ditulis tanpa `<span>`, dan target MSBuild buatan sendiri
   (ganti dengan yang di getting-started, isinya sama).
+- Workaround `#132` (`.shell > .fdy-appbar { padding-inline: 0 }` dan wrapper `.frame`) bisa diganti
+  `.fdy-appbar--framed` dan `.fdy-frame`, dengan `--fdy-frame-max: 92rem` dan
+  `--fdy-frame-gutter: var(--space-6)` di `:root` untuk ukuran yang sama dengan sekarang.
 
 ## [3.31.0] - 2026-12-03
 

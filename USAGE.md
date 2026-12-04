@@ -288,7 +288,9 @@ change with the layout:
 
 - **Sidebar app:** `.fdy-nav` inside `.fdy-app__sidebar` (the default).
 - **Top-nav app:** `.fdy-nav.fdy-nav--horizontal` inside `.fdy-appbar` or `.fdy-app__topbar`, with
-  no sidebar. Same items, same states; on `.fdy-appbar--primary` the links go on-colour for you.
+  no sidebar. Same items, same states; on `.fdy-appbar--primary` the links go on-colour for you. When
+  the content has a maximum width, put `.fdy-appbar--framed` on the bar and `.fdy-frame` around the
+  page so the bar's brand and actions line up with the content (COMPONENTS.md, Frame).
 - **Routed sub-navigation that should look like tabs** (`/settings/profile` · `/settings/billing`):
   put `.fdy-tabs__list` / `.fdy-tabs__tab` on plain `<a>`s. Those classes honour `aria-current="page"`
   as well as `aria-selected="true"` precisely for this. Do **not** add `role="tab"`/`role="tablist"`
