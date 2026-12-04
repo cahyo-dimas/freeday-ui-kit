@@ -2367,7 +2367,7 @@ from `freeday-popover.js`, written once for every stack.
 ```
 
 - The root `[data-fdy-popover]` holds exactly one trigger (`[aria-haspopup="dialog"]`, a `<button>`) and one `.fdy-popover` panel.
-- Classes: `__header`, `__title`, `__section` (a section after another gets a top border), and `--end`, which
+- Classes: `__header`, `__title`, `__section` (a section that follows the header or another section gets a top border), and `--end`, which
   lines the panel's right edge up with the trigger's. The width is `--fdy-popover-w`, default `20rem`, clamped to the viewport.
 
 **Accessibility contract.** The trigger is a `<button>` with `aria-haspopup="dialog"`; the kit sets
@@ -2440,8 +2440,10 @@ render over the enhancer, so they need `import '@cahyo-dimas/freeday'` once at a
 ```
 
 The wrappers report only the boolean; `reason` stays on the DOM event. Leaving `open` unchanged refuses a request. Any element
-inside the content with `data-fdy-popover-close` closes it. If the wrapper cannot find `window.FreedayPopover`
-it throws a `TypeError` naming the missing import. Blazor `Align` is `"start"` or `"end"`; any other value throws `ArgumentException`.
+inside the content with `data-fdy-popover-close` closes it. Vue and React throw a `TypeError` naming the missing import
+when `window.FreedayPopover` is not loaded. Blazor calls `FreedayPopover.init` through JS interop, so a missing global
+surfaces as a `JSException`, and an `init` that returns `false` throws an `InvalidOperationException` (the popover root has
+no trigger or panel). Blazor `Align` is `"start"` or `"end"`; any other value throws `ArgumentException`.
 
 ### Props — `<FdyPopover>`
 
@@ -2458,6 +2460,19 @@ Vue (`v-model:open`) · React (`open` + `onOpenChange`). The wrapper cancels eve
 | `align?` | `'start' \| 'end'` | Which edge of the trigger the panel lines up with. Default `'start'` (Blazor `Align`: `"start"`). |
 | `id?` | `string` | React. Lands on the root element. |
 | `children?` | `ReactNode` | React. The panel body. Vue: the default slot. |
+
+### Parameters — `<FdyPopover>` (Blazor)
+
+| Parameter | Type | What it does |
+|---|---|---|
+| `Open` | `bool` | Whether the panel is open. Bind with `@bind-Open`. |
+| `OpenChanged` | `EventCallback<bool>` | The kit asks to open (`true`) or close (`false`). Leave `Open` as it is to refuse. |
+| `Title` | `string` (`[EditorRequired]`) | Names the panel (`aria-labelledby`). |
+| `TriggerContent` | `RenderFragment?` | The trigger's content (an avatar, an icon, text). |
+| `TriggerLabel` | `string?` | Accessible name for the trigger; needed when `TriggerContent` is not text. |
+| `TriggerClass` | `string` | Classes for the trigger button. Default `fdy-btn fdy-btn--ghost`. |
+| `Align` | `string` | `"start"` (default) or `"end"`: which trigger edge the panel lines up with. |
+| `ChildContent` | `RenderFragment?` | The panel body, usually one or more `.fdy-popover__section`. |
 
 ## Breadcrumb — `.fdy-breadcrumb`
 `<nav class="fdy-breadcrumb" aria-label="Breadcrumb">` → `<ol class="fdy-breadcrumb__list">` with

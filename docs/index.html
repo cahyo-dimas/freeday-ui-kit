@@ -2609,6 +2609,7 @@
     'Teks': 'Text', 'Bisa dihapus': 'Removable', 'Addon': 'Addon', 'Tipe': 'Type', 'Warna': 'Color', 'Jumlah': 'Count',
     'Bentuk': 'Shape', 'Mode': 'Mode', 'Nilai': 'Value', 'Level': 'Levels', 'Terbuka': 'Open',
     'Cari': 'Search', 'Periode': 'Period', 'Kategori': 'Category', 'Semua': 'All',
+    'Preferensi': 'Preferences', 'Bahasa': 'Language', 'Tema': 'Theme', 'Terang': 'Light', 'Gelap': 'Dark', 'Selesai': 'Done',
   };
 
   const i18nEls = [...document.querySelectorAll('[data-i18n]')];
@@ -2654,13 +2655,14 @@
     });
     // Demo UI chrome: labels, state text, buttons, menu items, nav-demo labels,
     // and enhancer-rendered placeholders, translated by their text.
-    document.querySelectorAll('.fdy-label, .fdy-state__title, .fdy-state__text, .fdy-menu__item, .fdy-nav__label, .doc-nav__empty, .fdy-timepicker__value, .fdy-datepicker__value, .fdy-cascade__value, .fdy-switch, .fdy-btn:not([data-i18n])').forEach((el) => {
+    document.querySelectorAll('.fdy-label, .fdy-state__title, .fdy-state__text, .fdy-menu__item, .fdy-nav__label, .fdy-popover__title, .doc-nav__empty, .fdy-timepicker__value, .fdy-datepicker__value, .fdy-cascade__value, .fdy-switch, .fdy-btn:not([data-i18n])').forEach((el) => {
       if (el.id === 'lang' || el.id === 'theme' || el.id === 'density') return;
       trNodes(el, en);
     });
     document.querySelectorAll('[placeholder]').forEach((el) => trAttr(el, 'placeholder', en));
     document.querySelectorAll('[data-label]').forEach((el) => trAttr(el, 'data-label', en));
     document.querySelectorAll('[data-placeholder]').forEach((el) => trAttr(el, 'data-placeholder', en));
+    document.querySelectorAll('[data-fdy-popover] > [aria-label]').forEach((el) => trAttr(el, 'aria-label', en));
     if (titleEl) { const o = cap(titleEl); titleEl.innerHTML = en ? UI.title : o; }
     root.lang = l;
     paintDensity();
