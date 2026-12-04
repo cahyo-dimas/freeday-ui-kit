@@ -117,13 +117,41 @@ public class FdyBoardApplyMoveTests
         Assert.Equal("b:antre/- a:antre/-", Ids(ApplyLanes(list, LMv("b", "budi", "antre", null, 0))));
     }
 
-    [Fact]
-    public void Lanes_the_old_overload_throws_on_a_lane_change()
+    [Theory]
+    [InlineData("budi", "sari")]
+    [InlineData("budi", "budi")]
+    [InlineData(null, "sari")]
+    [InlineData("budi", null)]
+    public void Lanes_the_old_overload_throws_when_the_move_has_a_lane(string? fromLane, string? toLane)
     {
         ArgumentException e = Assert.Throws<ArgumentException>(() =>
-            FdyBoard.ApplyMove(Cards, new FdyBoardMove("a", new FdyBoardPlace("todo", "budi", 0), new FdyBoardPlace("done", "sari", 0),
+            FdyBoard.ApplyMove(Cards, new FdyBoardMove("a", new FdyBoardPlace("todo", fromLane, 0), new FdyBoardPlace("done", toLane, 0),
                 Array.Empty<string>(), Array.Empty<string>()), c => c.Id, c => c.Col, (c, col) => c with { Col = col }));
         Assert.Contains("\"a\"", e.Message);
+        Assert.Contains("laneOf is required", e.Message);
+    }
+
+    [Fact]
+    public void Lanes_the_old_overload_reports_an_unknown_key_before_the_lane_check()
+    {
+        ArgumentException e = Assert.Throws<ArgumentException>(() =>
+            FdyBoard.ApplyMove(Cards, new FdyBoardMove("zz", new FdyBoardPlace("todo", "budi", 0), new FdyBoardPlace("done", "sari", 0),
+                Array.Empty<string>(), Array.Empty<string>()), c => c.Id, c => c.Col, (c, col) => c with { Col = col }));
+        Assert.Contains("no card has the key \"zz\"", e.Message);
+    }
+
+    [Fact]
+    public void Lanes_a_card_moves_from_the_unassigned_row_into_a_named_lane()
+    {
+        var list = new List<LCard> { new("u", "antre", null), new("s1", "antre", "sari"), new("s2", "antre", "sari") };
+        Assert.Equal("s1:antre/sari u:antre/sari s2:antre/sari", Ids(ApplyLanes(list, LMv("u", null, "antre", "sari", 1))));
+    }
+
+    [Fact]
+    public void Lanes_a_card_whose_laneOf_is_null_is_unassigned_when_it_leaves_the_lane_row()
+    {
+        var list = new List<LCard> { new("x", "antre", null), new("s1", "antre", "sari"), new("s2", "antre", "sari") };
+        Assert.Equal("s1:antre/sari x:antre/sari s2:antre/sari", Ids(ApplyLanes(list, LMv("x", null, "antre", "sari", 1))));
     }
 
     [Fact]

@@ -9,8 +9,10 @@
  * The cards after `move`: a new array, the input untouched.
  *
  * With `laneOf`, `to.index` is relative to the destination cell (column and lane) and the card's own lane decides
- * whether the lane changes; without it the event's `from.lane` does. `withColumn` runs only on a column change and
- * `withLane` only on a lane change (after `withColumn`). The unassigned lane is `null`.
+ * whether the lane changes. Without it the board must have no lanes: a move whose `from.lane` or `to.lane` is not
+ * null throws, because the index could not be placed. `withColumn` runs only on a column change and `withLane` only
+ * on a lane change (after `withColumn`). The unassigned lane is `null`. Pass `laneOf` and `withLane` only while the
+ * board renders lanes.
  *
  * @template T
  * @param {readonly T[]} cards the app's cards, in display order
@@ -18,8 +20,8 @@
  * @param {{ cardKey: (c: T) => string, columnOf: (c: T) => string, withColumn: (c: T, column: string) => T,
  *           laneOf?: (c: T) => string | null, withLane?: (c: T, lane: string | null) => T }} opts
  * @returns {T[]}
- * @throws {TypeError} when no card has the moved key, when `withLane` is given without `laneOf`,
- *   or when the lane changes and `withLane` is missing
+ * @throws {TypeError} when no card has the moved key, when `withLane` is given without `laneOf`, when the move
+ *   has a lane and `laneOf` is missing, or when the lane changes and `withLane` is missing
  */
 export function applyBoardMove(cards, move, opts) {
   if (opts.withLane && !opts.laneOf) throw new TypeError('applyBoardMove: withLane needs laneOf.');
@@ -27,10 +29,13 @@ export function applyBoardMove(cards, move, opts) {
   if (at === -1) throw new TypeError(`applyBoardMove: no card has the key "${move.key}".`);
   const card = cards[at];
   const toLane = move.to.lane ?? null;
-  const fromLane = opts.laneOf ? (opts.laneOf(card) ?? null) : (move.from?.lane ?? null);
+  if (!opts.laneOf && ((move.from?.lane ?? null) !== null || toLane !== null)) {
+    throw new TypeError(`applyBoardMove: card "${move.key}" moves on a board with lanes; laneOf is required when the move has lanes.`);
+  }
+  const fromLane = opts.laneOf ? (opts.laneOf(card) ?? null) : null;
   const laneChanges = fromLane !== toLane;
   if (laneChanges && !opts.withLane) {
-    throw new TypeError(`applyBoardMove: card "${move.key}" moves from lane ${JSON.stringify(fromLane)} to ${JSON.stringify(toLane)}; pass laneOf and withLane.`);
+    throw new TypeError(`applyBoardMove: card "${move.key}" moves from lane ${JSON.stringify(fromLane)} to ${JSON.stringify(toLane)}; pass withLane.`);
   }
   const columned = opts.columnOf(card) === move.to.column ? card : opts.withColumn(card, move.to.column);
   const moved = laneChanges ? opts.withLane(columned, toLane) : columned;

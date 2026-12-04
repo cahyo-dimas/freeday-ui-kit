@@ -86,11 +86,34 @@ test('lanes: a lane change without withLane throws TypeError naming the key and 
     (e) => e instanceof TypeError && /"a"/.test(e.message) && /"budi"/.test(e.message) && /"sari"/.test(e.message));
   assert.equal(ids(list), 'a:antre/budi');
 });
-test('lanes: without laneOf the event lanes decide whether the lane changes', () => {
+test('lanes: without laneOf a move with a lane throws TypeError naming the key; a lane-less move still works', () => {
   const { laneOf, withLane, ...plain } = laneOpts;
-  const list = [L('a', 'antre', 'budi')];
-  assert.throws(() => applyBoardMove(list, { key: 'a', from: { lane: 'budi' }, to: { column: 'kerja', lane: 'sari', index: 0 } }, plain), TypeError);
-  assert.equal(applyBoardMove(list, { key: 'a', from: { lane: 'budi' }, to: { column: 'kerja', lane: 'budi', index: 0 } }, plain).length, 1);
+  const list = [L('a', 'antre', 'budi'), L('s1', 'kerja', 'sari'), L('s2', 'kerja', 'sari')];
+  const lanes = /"x"|"a"/;
+  // A lane-keeping move (the index would be cell-relative but applied to the column) and a lane change both throw.
+  for (const to of [{ column: 'kerja', lane: 'budi', index: 0 }, { column: 'kerja', lane: 'sari', index: 0 }]) {
+    assert.throws(() => applyBoardMove(list, { key: 'a', from: { lane: 'budi' }, to }, plain),
+      (e) => e instanceof TypeError && lanes.test(e.message) && /laneOf is required/.test(e.message));
+  }
+  assert.throws(() => applyBoardMove(list, { key: 'a', from: { lane: null }, to: { column: 'kerja', lane: 'sari', index: 0 } }, plain), TypeError, 'only to.lane set');
+  assert.throws(() => applyBoardMove(list, { key: 'a', from: { lane: 'budi' }, to: { column: 'kerja', lane: null, index: 0 } }, plain), TypeError, 'only from.lane set');
+  assert.equal(applyBoardMove(list, { key: 'a', from: { lane: null }, to: { column: 'kerja', lane: null, index: 1 } }, plain).length, 3, 'positive pair: null lanes');
+  assert.equal(applyBoardMove(list, { key: 'a', to: { column: 'kerja', index: 1 } }, plain).length, 3, 'positive pair: no lanes in the event');
+});
+test('lanes: an unknown key is reported before the laneOf check', () => {
+  const { laneOf, withLane, ...plain } = laneOpts;
+  assert.throws(() => applyBoardMove([L('a', 'antre', 'budi')], { key: 'zz', from: { lane: 'budi' }, to: { column: 'kerja', lane: 'sari', index: 0 } }, plain), /no card has the key "zz"/);
+});
+test('lanes: a card moves from the unassigned row into a named lane', () => {
+  const list = [L('u', 'antre', null), L('s1', 'antre', 'sari'), L('s2', 'antre', 'sari')];
+  const out = applyBoardMove(list, { key: 'u', from: { lane: null }, to: { column: 'antre', lane: 'sari', index: 1 } }, laneOpts);
+  assert.equal(ids(out), 's1:antre/sari u:antre/sari s2:antre/sari');
+});
+test('lanes: a laneOf returning undefined is treated as unassigned when the card leaves it', () => {
+  const o = { ...laneOpts, laneOf: (c) => c.lane };
+  const list = [{ key: 'x', column: 'antre' }, L('s1', 'antre', 'sari'), L('s2', 'antre', 'sari')];
+  const out = applyBoardMove(list, { key: 'x', from: { lane: null }, to: { column: 'antre', lane: 'sari', index: 1 } }, o);
+  assert.equal(out.map((c) => c.key + ':' + (c.lane ?? '-')).join(' '), 's1:sari x:sari s2:sari');
 });
 test('lanes: withLane without laneOf throws TypeError', () => {
   const { laneOf, ...noLaneOf } = laneOpts;

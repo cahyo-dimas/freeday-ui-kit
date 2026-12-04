@@ -22,18 +22,19 @@ public static class FdyBoard
     /// gets <paramref name="withColumn"/> only when its column changes, and lands before the card currently at
     /// <c>move.To.Index</c> among the destination column's other cards, or at the end of the list (also for a negative index).
     /// Positions are tracked by original index, so value-equal cards never collide.</summary>
-    /// <exception cref="ArgumentException">No card has <c>move.Key</c>, or the move changes lane (this overload never moves lanes).</exception>
+    /// <exception cref="ArgumentException">No card has <c>move.Key</c>, or the move has a lane (<c>From.Lane</c> or <c>To.Lane</c> is not null):
+    /// this overload is for boards without lanes, so use the overload with laneOf and withLane.</exception>
     public static IReadOnlyList<T> ApplyMove<T>(IReadOnlyList<T> cards, FdyBoardMove move,
         Func<T, string> cardKey, Func<T, string> columnOf, Func<T, string, T> withColumn)
     {
-        if (move.From.Lane != move.To.Lane)
-            throw new ArgumentException($"FdyBoard.ApplyMove: card \"{move.Key}\" changes lane; use the overload with laneOf and withLane.", nameof(move));
         int at = -1;
         for (int i = 0; i < cards.Count; i++)
         {
             if (cardKey(cards[i]) == move.Key) { at = i; break; }
         }
         if (at == -1) throw new ArgumentException($"FdyBoard.ApplyMove: no card has the key \"{move.Key}\".", nameof(move));
+        if (move.From.Lane != null || move.To.Lane != null)
+            throw new ArgumentException($"FdyBoard.ApplyMove: card \"{move.Key}\" moves on a board with lanes; laneOf is required when the move has lanes, use the overload with laneOf and withLane.", nameof(move));
 
         T card = cards[at];
         T moved = columnOf(card) == move.To.Column ? card : withColumn(card, move.To.Column);
