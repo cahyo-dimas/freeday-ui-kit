@@ -91,7 +91,7 @@ export { singleRow } from '../core/cfl-value';
 export { applyBoardMove } from '../core/board-move';
 export { default as FdyChart } from './components/FdyChart.vue';
 export { default as FdyKanban } from './components/FdyKanban.vue';
-export type { FdyKanbanColumn } from './components/FdyKanban.vue';
+export type { FdyKanbanColumn, FdyKanbanLane } from './components/FdyKanban.vue';
 export { default as FdyTable } from './components/FdyTable.vue';
 /** The table's own footer, standalone, for a responsive list whose table is hidden at some
  *  breakpoints and so cannot host it. */
@@ -162,5 +162,7 @@ export interface FdyBoardMoveDetail { key: string; from: FdyBoardPlace; to: FdyB
 export interface FdyBoardOpenDetail { key: string; column: string; lane: string | null }
 /** `fdy-board-add`: `title` is the quick-add text, or null for "More…" (open your form). */
 export interface FdyBoardAddDetail { column: string; lane: string | null; title: string | null }
+/** `fdy-board-collapse`, cancelable: `collapsed` is the state asked for. The wrappers cancel it and report the new list. */
+export interface FdyBoardCollapseDetail { column: string; collapsed: boolean }
 export interface FdyCflSelectDetail { row?: unknown; rows?: unknown[] }
 export interface FdyTableChangeDetail { page: number; sort: string | null; query: string }

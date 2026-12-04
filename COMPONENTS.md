@@ -3236,8 +3236,15 @@ the board renders the result. Your array is the only truth.
 | `columnOf` | `(card: T) => string` | The key of the column the card is in. |
 | `label` | `(card: T) => string` | The card's title: the text of its open button, and the name read out when it moves. |
 | `transitions?` | `Readonly<Record<string, ReadonlyArray<string>>>` | Allowed moves between columns, written as `data-transitions` on the board. Shape and rules are under "Allowed moves" in the board section above. |
-| `canMove?` | `(card: T, toColumn: string) => string \| null` | A per-card rule: return the reason to refuse, or `null` to allow. A rule that throws fails closed: the move is refused with the kit's `refused` text and the error is reported once per instance (`reportError`). Vue and React only; it must answer synchronously, so Blazor has none. |
+| `canMove?` | `(card: T, toColumn: string, toLane: string \| null) => string \| null` | A per-card rule: return the reason to refuse, or `null` to allow. A rule that throws fails closed: the move is refused with the kit's `refused` text and the error is reported once per instance (`reportError`). Vue and React only; it must answer synchronously, so Blazor has none. |
 | `addable?` | `boolean` | Draw the quick-add under each column. |
+| `lanes?` | `ReadonlyArray<FdyKanbanLane>` | Swimlane rows, top to bottom: `{ key, label }`. Giving it turns on the lane grid (`fdy-board--lanes`). A repeated key is reported once and only its first lane is shown. |
+| `laneOf?` | `(card: T) => string \| null` | The key of the card's lane; `null`, or no `laneOf`, is the unassigned lane. A key not in `lanes` is reported once and the card is not shown. |
+| `laneLocked?` | `boolean` | Refuse any lane change (`data-lane-locked` on the board); a column change inside a lane still works. |
+| `showUnassigned?` | `boolean` | Show the unassigned row even when no card is in it. Otherwise it appears when a shown card has no lane. |
+| `collapsible?` | `boolean` | Give each column header a collapse button. Vue: `v-model:collapsed` holds the list of collapsed column keys. React: `collapsed` and `onCollapsedChange`; leave `collapsed` out to let the wrapper keep the state. |
+| `collapsed?` | `ReadonlyArray<string>` | React only: the collapsed column keys. Vue uses `v-model:collapsed`. |
+| `onCollapsedChange?` | `(next: string[]) => void` | React only: the toggle was asked for; `next` is the new list. |
 | `renderCard?` | `(card: T) => ReactNode` | React only: extra content in each card, after the title. Vue uses the `card` slot, Blazor `CardTemplate`. |
 | `onMove?` | `(detail: FdyBoardMoveDetail) => void` | React only: a move was asked for. Vue emits `move`, Blazor has `OnMove` (`FdyBoardMove`). |
 | `onOpen?` | `(detail: FdyBoardOpenDetail) => void` | React only: a title was activated. Vue emits `open`, Blazor has `OnOpen`. |

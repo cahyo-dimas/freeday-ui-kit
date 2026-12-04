@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fixture: a React app on FdyKanban with lanes</title>
+<link rel="stylesheet" href="../../dist/freeday.bundle.css">
+<style>body { padding: 24px; }</style>
+<button id="lock" type="button">lock</button>
+<div id="app"></div>
+<div id="app2"></div>
+<script>window.reports = []; window.reportError = function (e) { window.reports.push(e.message); };</script>
+<script src="../../dist/freeday.js"></script>
+<script src="../.build/react-kanban-lanes.js"></script>
