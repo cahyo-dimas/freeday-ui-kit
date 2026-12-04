@@ -163,7 +163,7 @@
   // is already removed), so a Root-based close would reach JS as null.
   function popoverOff(token) {
     var s = subs[token];
-    if (s && window.FreedayPopover) window.FreedayPopover.close(s.el);
+    if (s) window.FreedayPopover.close(s.el);
     off(token);
   }
 

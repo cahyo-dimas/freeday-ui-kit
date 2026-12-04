@@ -149,8 +149,9 @@ test('FdyPopover removed while open: the circuit survives and the detached panel
     await p.clickCenter('#bp [data-fdy-popover] > button');
     await p.waitFor(`!document.querySelector('#bp .fdy-popover').hidden`);
     await p.evalJS(`window.oldPanel = document.querySelector('#bp .fdy-popover')`);
-    await p.clickCenter('#bp-toggle');
+    await p.clickCenter('#bp-remove');
     await p.waitFor(`!document.getElementById('bp')`);
+    assert.ok(await p.waitFor('window.oldPanel.hidden === true'), 'the removed panel must be closed before any other press');
     await p.clickCenter('#bp-count');
     assert.ok(await p.waitFor(`document.getElementById('bp-clicks').textContent === '1'`), 'the circuit died after the popover was removed');
     assert.equal(await p.evalJS('window.oldPanel.hidden'), true);

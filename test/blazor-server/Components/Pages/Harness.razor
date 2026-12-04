@@ -33,7 +33,7 @@
             <div id="bp">
                 <FdyPopover @bind-Open="_popOpen" Title="Preferences" TriggerLabel="Preferences" Align="end">
                     <TriggerContent><span class="fdy-avatar fdy-avatar--sm" aria-hidden="true">CD</span></TriggerContent>
-                    <ChildContent><div class="fdy-popover__section"><button class="fdy-btn fdy-btn--ghost" type="button" id="bp-en">English</button></div></ChildContent>
+                    <ChildContent><div class="fdy-popover__section"><button class="fdy-btn fdy-btn--ghost" type="button" id="bp-en">English</button><button class="fdy-btn fdy-btn--ghost" type="button" id="bp-remove" @onclick="() => _popShown = false">Remove</button></div></ChildContent>
                 </FdyPopover>
             </div>
             }
