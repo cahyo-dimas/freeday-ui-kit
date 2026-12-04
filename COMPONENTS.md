@@ -2316,9 +2316,36 @@ Nested groups are native `<details>`:
 
 ## App bar — `.fdy-appbar`
 Standalone top bar (distinct from the shell's `.fdy-app__topbar`). Modifiers `--sticky`
-`--elevated` `--dense` `--primary` (on-colour controls). Parts `__brand` `__spacer` `__actions`.
+`--elevated` `--dense` `--primary` (on-colour controls), and `--framed`, which lines the bar's
+contents up with a `.fdy-frame` below it (see Frame). Parts `__brand` `__spacer` `__actions`.
 It ships **no link class of its own**. Put `<nav class="fdy-nav fdy-nav--horizontal">` in it
 for primary navigation (see Nav above).
+
+## Frame — `.fdy-frame`
+A centred content column with a maximum width and a gutter on each side, for an app without the
+`.fdy-app` shell: a standalone `.fdy-appbar` over the page. Put `.fdy-appbar--framed` on the bar and
+`.fdy-frame` around the page. Both read the same two tokens and compute the same content box, so the
+brand lines up with the content's left edge and the bar's actions with its right edge at every width,
+while the bar's background still runs edge to edge.
+
+- `--fdy-frame-max` (default `90rem`) is the content width. `--fdy-frame-gutter` (default `--space-8`,
+  and `--space-5` at 720px and below, the same as `.fdy-app__main`'s padding) is the space on each side.
+- Set either on `:root` or on an ancestor that holds both the bar and the frame. A gutter you set
+  applies at every width, phones included; for a different phone gutter, set it in your own media query.
+- Both measure against their parent's width, so the bar and the frame must share one (normally the page).
+- Inside `.fdy-app__main` the frame is inset by main's own padding. It is meant for apps without the shell.
+- CSS only. Vue, React and Blazor use the same markup.
+
+```html
+<header class="fdy-appbar fdy-appbar--framed">
+  <a class="fdy-appbar__brand" href="/">Acme</a>
+  <span class="fdy-appbar__spacer"></span>
+  <div class="fdy-appbar__actions"><!-- avatar --></div>
+</header>
+<main class="fdy-frame">
+  <div class="fdy-page"><!-- the screen --></div>
+</main>
+```
 
 ## Breadcrumb — `.fdy-breadcrumb`
 `<nav class="fdy-breadcrumb" aria-label="Breadcrumb">` → `<ol class="fdy-breadcrumb__list">` with
