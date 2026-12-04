@@ -3218,7 +3218,7 @@ row per lane, with a slot for every column in every row. The headers are not rep
   select (the `lanePicker` string), shows one lane at a time; the kit marks the other rows
   `data-lane-hidden`. It lists the lanes in document order and the first is shown until the user
   picks. With fewer than two lane rows the picker stays empty and every row shows. From 960px up the
-  picker is hidden and every row shows. The kit never remembers the choice. A menu move into a lane
+  picker is hidden and every row shows. The kit keeps the choice in memory for the life of the page and never persists it; if the chosen lane disappears it falls back to the first lane. A menu move into a lane
   the picker hides leaves the button in a hidden row, so focus goes to the picker and the kit
   announces the cell it landed in (*{column}, {lane}*). Under the typed wrappers the move is cancelled
   and the card arrives on your next render; the kit then does the same, but only if focus is still on
@@ -3328,7 +3328,7 @@ Give every card a `:key` (its `data-key`): the card must be the same element aft
 cannot follow it. Blazor: hydrate with `FreedayBlazor.initAll`, then
 `var b = await JS.InvokeAsync<int>("FreedayBlazor.boardOn", boardRef, dotNetRef, new { move =
 "OnMove", open = "OnOpen", add = "OnAdd" })`, and `FreedayBlazor.off(b)` on dispose. It cancels
-`fdy-board-move` in the same turn (the answer from .NET would come too late) and hands your three
+`fdy-board-move` in the same turn (the answer from .NET would come too late) and hands your
 `[JSInvokable]` methods the records `FdyBoardMove`, `FdyBoardOpen` and `FdyBoardAdd` (with
 `FdyBoardPlace`). A name missing from the object throws a `TypeError` naming it (`methods.move`,
 `methods.open` or `methods.add`). Add `collapse = "OnCollapse"` to cancel `fdy-board-collapse` the
@@ -3359,7 +3359,7 @@ the board renders the result. Your array is the only truth.
 | `transitions?` | `Readonly<Record<string, ReadonlyArray<string>>>` | Allowed moves between columns, written as `data-transitions` on the board. Shape and rules are under "Allowed moves" in the board section above. |
 | `canMove?` | `(card: T, toColumn: string, toLane: string \| null) => string \| null` | A per-card rule: return the reason to refuse, or `null` to allow. `toLane` is `null` for the unassigned lane and on a board without lanes. A rule that throws fails closed: the move is refused with the kit's `refused` text and the error is reported once per instance (`reportError`). Vue and React only; it must answer synchronously, so Blazor has none. |
 | `addable?` | `boolean` | Draw the quick-add under each column. |
-| `lanes?` | `ReadonlyArray<FdyKanbanLane>` | Swimlane rows, top to bottom: `{ key, label }`. Giving it turns on the lane grid (`fdy-board--lanes`), an empty list too: then the board has only the unassigned row. A lane with an empty `label` is called by its key. A repeated key is reported once and only its first lane is shown. Blazor: `Lanes` (`FdyKanbanLane(Key, Label)`), `null` for no lanes; a repeated key throws an `ArgumentException` naming it. |
+| `lanes?` | `ReadonlyArray<FdyKanbanLane>` | Swimlane rows, top to bottom: `{ key, label }`. Giving it turns on the lane grid (`fdy-board--lanes`), an empty list too: then the board has only the unassigned row, when that row is shown (see `showUnassigned`). A lane with an empty `label` is called by its key. A repeated key is reported once and only its first lane is shown. Blazor: `Lanes` (`FdyKanbanLane(Key, Label)`), `null` for no lanes; a repeated key throws an `ArgumentException` naming it. |
 | `laneOf?` | `(card: T) => string \| null` | The key of the card's lane; `null`, or no `laneOf`, is the unassigned lane, which the kit names *Unassigned* (`data-fdy-text-unassigned`). A key not in `lanes` is reported once and the card is not shown (Blazor: a logged warning). |
 | `laneLocked?` | `boolean` | Refuse any lane change (`data-lane-locked` on the board); a column change inside a lane still works. |
 | `showUnassigned?` | `boolean` | Show the unassigned row even when no card is in it. Otherwise it appears when a shown card has no lane; it is the first row. |
