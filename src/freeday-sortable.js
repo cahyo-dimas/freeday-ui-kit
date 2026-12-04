@@ -33,6 +33,9 @@
  *
  * The drag shows where the item will land (is-drop-before / is-drop-after on an item, is-drop-into
  * on an empty list) and moves nothing until the pointer is released; Escape cancels it.
+ * On a board grid (lists with data-column and, per lane row, data-lane) ←/→ stay in the lift's lane
+ * and ↑/↓ past a list's edge cross to the same column in the next rendered lane; a list with
+ * data-collapsed takes arrivals at its end and shows the mark on the list itself.
  * Exposes window.FreedaySortable { init, initAll, move(item, toList, index), refusal(item, toList) }.
  */
 (function () {
@@ -200,10 +203,17 @@
     return slot >= range.lo && slot <= range.hi;
   }
 
+  /* A list on a board grid: it has a column and (or no) lane, and the lift walks it as a grid. */
+  function gridded(list) { return list.hasAttribute('data-column'); }
+  /* A collapsed board column: its items are hidden, so an arrival lands at its end and is shown on the list. */
+  function closed(list) { return list.hasAttribute('data-collapsed'); }
+  /* Rendered at all (a lane the phone picker hides is not). */
+  function shown(list) { return list.getClientRects().length > 0; }
+
   /* The element and class that show a landing at `slot`. */
   function landing(dest, slot) {
     var list = items(dest);
-    if (list.length === 0) return { el: dest, cls: 'is-drop-into' };
+    if (list.length === 0 || closed(dest)) return { el: dest, cls: 'is-drop-into' };
     return slot < list.length ? { el: list[slot], cls: 'is-drop-before' } : { el: list[list.length - 1], cls: 'is-drop-after' };
   }
 
@@ -513,29 +523,55 @@
     announce(where, g.source);
   }
 
+  /* Lists the lift may visit: the source, and every reachable list of the group; a grid list only when rendered. */
+  function liftLists(g) {
+    return groupLists(g.group).filter(function (l) { return (l === g.source || reachable(g, l)) && (!gridded(l) || shown(l)); });
+  }
+  /* Move the lift to `next`, at slot `to` clamped into what it can take; a closed list takes its end. */
+  function liftTo(next, to) {
+    var g = lift.g;
+    var range = liftRange(g, next);
+    lift.list = next;
+    lift.to = closed(next) ? range.hi : Math.max(range.lo, Math.min(range.hi, to));
+    /* Back home, a position across a fixed item is not one the item can take: return it to its own. */
+    if (next === g.source && lift.to !== fromOf(g) && !legal(g, next, liftSlot())) lift.to = fromOf(g);
+    showLift();
+  }
+  /* ↑/↓ past a grid list's edge: the same column in the previous/next lane row, at its end/start. */
+  function liftStepLane(dy) {
+    var here = lift.list;
+    if (!gridded(here)) return;
+    var column = here.getAttribute('data-column');
+    var lists = liftLists(lift.g).filter(function (l) { return l.getAttribute('data-column') === column; });
+    var next = lists[lists.indexOf(here) + dy];
+    if (!next) return;
+    liftTo(next, dy > 0 ? 0 : Infinity);
+  }
   function liftStepWithin(dy) {
     var g = lift.g, list = lift.list;
     var range = liftRange(g, list);
     var to = lift.to + dy;
-    if (to < range.lo || to > range.hi) return;
+    if (closed(list) || to < range.lo || to > range.hi) {
+      liftStepLane(dy);
+      return;
+    }
     var home = list === g.source && to === fromOf(g);
     var slot = list === g.source && to > fromOf(g) ? to + 1 : to;
     if (!home && !legal(g, list, slot)) return;
     lift.to = to;
     showLift();
   }
+  /* ←/→: document order; on a grid, only the lists of the lift's lane row (no data-lane = the unassigned row). */
   function liftStepAcross(dx) {
-    var g = lift.g;
-    var lists = groupLists(g.group).filter(function (l) { return l === g.source || reachable(g, l); });
-    var i = lists.indexOf(lift.list) + dx;
-    if (i < 0 || i >= lists.length) return;
-    var next = lists[i];
-    var range = liftRange(g, next);
-    lift.list = next;
-    lift.to = Math.max(range.lo, Math.min(range.hi, lift.to));
-    /* Back home, a position across a fixed item is not one the item can take: return it to its own. */
-    if (next === g.source && lift.to !== fromOf(g) && !legal(g, next, liftSlot())) lift.to = fromOf(g);
-    showLift();
+    var here = lift.list;
+    var lists = liftLists(lift.g);
+    if (gridded(here)) {
+      var lane = here.getAttribute('data-lane');
+      lists = lists.filter(function (l) { return !gridded(l) || l.getAttribute('data-lane') === lane; });
+    }
+    var next = lists[lists.indexOf(here) + dx];
+    if (!next) return;
+    liftTo(next, lift.to);
   }
 
   function liftDrop() {

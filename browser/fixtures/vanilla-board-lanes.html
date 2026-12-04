@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Freeday — board lanes, raw path</title>
+<link rel="stylesheet" href="../../dist/freeday.bundle.css">
+<style>body { padding: 24px; }</style>
+<!-- ?nopopover: a browser without the Popover API (Safari before 17), removed before the kit reads it. -->
+<script>if (location.search === '?nopopover') { delete HTMLElement.prototype.showPopover; delete HTMLElement.prototype.hidePopover; }</script>
+<script src="../../dist/freeday.js" defer></script>
+</head>
+<body>
+<div class="fdy-board fdy-board--lanes" id="board" data-fdy-board="servis">
+  <div class="fdy-board__lane-picker" id="picker"></div>
+  <div class="fdy-board__heads">
+    <span class="fdy-board__corner"></span>
+    <header class="fdy-board__head" data-column="antre" data-label="Antre"><span class="fdy-board__title">Antre</span><span class="fdy-board__count"></span><span class="fdy-board__collapse"></span></header>
+    <header class="fdy-board__head" data-column="kerja" data-label="Kerja" data-limit="3" data-limit-strict><span class="fdy-board__title">Kerja</span><span class="fdy-board__count"></span><span class="fdy-board__collapse"></span></header>
+    <header class="fdy-board__head" data-column="selesai" data-label="Selesai"><span class="fdy-board__title">Selesai</span><span class="fdy-board__count"></span><span class="fdy-board__collapse"></span></header>
+  </div>
+  <div class="fdy-board__lane fdy-board__lane--unassigned" id="laneU">
+    <div class="fdy-board__lane-head"><span class="fdy-board__title"></span><span class="fdy-board__lane-count"></span></div>
+    <div class="fdy-board__slot" data-column="antre"><ul class="fdy-board__cell fdy-sortable" id="uAntre" data-fdy-sortable="servis" data-fdy-sort-whole data-key="antre/-" data-column="antre">
+      <li class="fdy-board__card" data-key="u" data-label="Uniform"><button class="fdy-board__open" type="button" id="oU">Uniform</button><span class="fdy-board__actions"><button class="fdy-sortable__handle" type="button" id="hU">≡</button><button class="fdy-board__menu" type="button" id="uU">⋮</button></span></li>
+    </ul><div class="fdy-board__add" data-column="antre"></div></div>
+    <div class="fdy-board__slot" data-column="kerja"><ul class="fdy-board__cell fdy-sortable" id="uKerja" data-fdy-sortable="servis" data-fdy-sort-whole data-key="kerja/-" data-column="kerja"></ul><div class="fdy-board__add" data-column="kerja"></div></div>
+    <div class="fdy-board__slot" data-column="selesai"><ul class="fdy-board__cell fdy-sortable" id="uSelesai" data-fdy-sortable="servis" data-fdy-sort-whole data-key="selesai/-" data-column="selesai"></ul><div class="fdy-board__add" data-column="selesai"></div></div>
+  </div>
+  <div class="fdy-board__lane" id="laneB" data-lane="budi" data-label="Budi">
+    <div class="fdy-board__lane-head"><span class="fdy-board__title">Budi</span><span class="fdy-board__lane-count"></span></div>
+    <div class="fdy-board__slot" data-column="antre"><ul class="fdy-board__cell fdy-sortable" id="bAntre" data-fdy-sortable="servis" data-fdy-sort-whole data-key="antre/budi" data-column="antre" data-lane="budi">
+      <li class="fdy-board__card" data-key="a" data-label="Alpha"><button class="fdy-board__open" type="button" id="oA">Alpha</button><span class="fdy-board__actions"><button class="fdy-sortable__handle" type="button" id="hA">≡</button><button class="fdy-board__menu" type="button" id="uA">⋮</button></span></li>
+      <li class="fdy-board__card" data-key="b" data-label="Bravo"><button class="fdy-board__open" type="button" id="oB">Bravo</button><span class="fdy-board__actions"><button class="fdy-sortable__handle" type="button" id="hB">≡</button><button class="fdy-board__menu" type="button" id="uB">⋮</button></span></li>
+    </ul><div class="fdy-board__add" data-column="antre" data-lane="budi"></div></div>
+    <div class="fdy-board__slot" data-column="kerja"><ul class="fdy-board__cell fdy-sortable" id="bKerja" data-fdy-sortable="servis" data-fdy-sort-whole data-key="kerja/budi" data-column="kerja" data-lane="budi">
+      <li class="fdy-board__card" data-key="d" data-label="Delta"><button class="fdy-board__open" type="button" id="oD">Delta</button><span class="fdy-board__actions"><button class="fdy-sortable__handle" type="button" id="hD">≡</button><button class="fdy-board__menu" type="button" id="uD">⋮</button></span></li>
+    </ul><div class="fdy-board__add" data-column="kerja" data-lane="budi"></div></div>
+    <div class="fdy-board__slot" data-column="selesai"><ul class="fdy-board__cell fdy-sortable" id="bSelesai" data-fdy-sortable="servis" data-fdy-sort-whole data-key="selesai/budi" data-column="selesai" data-lane="budi"></ul><div class="fdy-board__add" data-column="selesai" data-lane="budi"></div></div>
+  </div>
+  <div class="fdy-board__lane" id="laneS" data-lane="sari" data-label="Sari">
+    <div class="fdy-board__lane-head"><span class="fdy-board__title">Sari</span><span class="fdy-board__lane-count"></span></div>
+    <div class="fdy-board__slot" data-column="antre"><ul class="fdy-board__cell fdy-sortable" id="sAntre" data-fdy-sortable="servis" data-fdy-sort-whole data-key="antre/sari" data-column="antre" data-lane="sari">
+      <li class="fdy-board__card" data-key="c" data-label="Charlie"><button class="fdy-board__open" type="button" id="oC">Charlie</button><span class="fdy-board__actions"><button class="fdy-sortable__handle" type="button" id="hC">≡</button><button class="fdy-board__menu" type="button" id="uC">⋮</button></span></li>
+    </ul><div class="fdy-board__add" data-column="antre" data-lane="sari"></div></div>
+    <div class="fdy-board__slot" data-column="kerja"><ul class="fdy-board__cell fdy-sortable" id="sKerja" data-fdy-sortable="servis" data-fdy-sort-whole data-key="kerja/sari" data-column="kerja" data-lane="sari">
+      <li class="fdy-board__card" data-key="e" data-label="Echo"><button class="fdy-board__open" type="button" id="oE">Echo</button><span class="fdy-board__actions"><button class="fdy-sortable__handle" type="button" id="hE">≡</button><button class="fdy-board__menu" type="button" id="uE">⋮</button></span></li>
+    </ul><div class="fdy-board__add" data-column="kerja" data-lane="sari"></div></div>
+    <div class="fdy-board__slot" data-column="selesai"><ul class="fdy-board__cell fdy-sortable" id="sSelesai" data-fdy-sortable="servis" data-fdy-sort-whole data-key="selesai/sari" data-column="selesai" data-lane="sari"></ul><div class="fdy-board__add" data-column="selesai" data-lane="sari"></div></div>
+  </div>
+</div>
+<script>
+  window.grid = function () {
+    return Array.from(document.querySelectorAll('#board .fdy-board__cell')).map(function (ul) {
+      return ul.dataset.column + '/' + (ul.dataset.lane || '-') + ':' + Array.from(ul.children).map(function (li) { return li.dataset.key; }).join('');
+    }).join(' ');
+  };
+  window.counts = function () {
+    return Array.from(document.querySelectorAll('#board .fdy-board__head')).map(function (h) { return h.dataset.column + '=' + h.querySelector('.fdy-board__count').textContent; }).join(' ');
+  };
+  window.live = function () {
+    return Array.from(document.querySelectorAll('body > .fdy-visually-hidden[aria-live]')).map(function (r) { return r.textContent.trim(); }).filter(Boolean).join(' | ');
+  };
+  window.events = [];
+  ['fdy-board-move', 'fdy-board-open', 'fdy-board-add', 'fdy-board-collapse', 'fdy-sort-change'].forEach(function (type) {
+    document.addEventListener(type, function (e) { window.events.push({ type: type, detail: JSON.parse(JSON.stringify(e.detail)) }); });
+  });
+</script>
+</body>
+</html>
