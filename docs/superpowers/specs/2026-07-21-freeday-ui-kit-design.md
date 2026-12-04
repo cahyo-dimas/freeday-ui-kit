@@ -338,6 +338,7 @@ Setiap komponen WAJIB mengimplementasikan barisnya. Komponen native (button/inpu
 | Progress | `role="progressbar"` | `aria-valuenow`/`min`/`max`, `aria-label` | — | v0.4 |
 | Wizard / Stepper | `<nav>` + `<ol>` | langkah aktif `aria-current="step"` | — | v0.4 |
 | App shell | landmark `<header>`/`<nav aria-label>`/`<main>`/`<aside>` | nav item aktif `aria-current="page"` | Skip-link ke `<main>` | v0.2 |
+| Popover | `<button aria-haspopup="dialog">` + panel `role="dialog"` (non-modal) | `aria-expanded`, `aria-controls`; panel named by `aria-labelledby`/`aria-label` | Enter/Space open, focus to the first control; Esc closes and returns focus; Tab out closes; no trap | 3.x |
 
 ### 11.4 Testing aksesibilitas
 - **Keyboard-only:** setiap alur dapat dioperasikan tanpa mouse; urutan Tab logis; fokus tidak terjebak (kecuali modal yang memang memerangkap lalu melepas saat ditutup).

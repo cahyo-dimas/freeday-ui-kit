@@ -237,6 +237,7 @@
           <a class="fdy-nav__item" href="#sec-datetimepicker">Datetime picker</a>
           <a class="fdy-nav__item" href="#sec-upload">File upload</a>
           <a class="fdy-nav__item" href="#sec-menu">Menu &amp; split</a>
+          <a class="fdy-nav__item" href="#sec-popover">Popover</a>
           <a class="fdy-nav__item" href="#sec-stepper">Stepper</a>
           <a class="fdy-nav__item" href="#sec-slider">Slider</a>
           <a class="fdy-nav__item" href="#sec-rating">Rating</a>
@@ -652,6 +653,47 @@
             <li role="none"><button class="fdy-menu__item" role="menuitem">Simpan &amp; kirim</button></li>
           </ul>
         </div>
+      </div>
+    </section>
+
+    <section class="doc-section" id="sec-popover">
+      <h2>Popover</h2>
+      <p class="doc-desc">Dialog non-modal kecil dari sebuah tombol, tetap terbuka selama pilihan diubah: ganti bahasa, lalu tema, tanpa membukanya dua kali. <kbd class="fdy-kbd">Esc</kbd> menutup dan fokus kembali ke tombol; <kbd class="fdy-kbd">Tab</kbd> keluar juga menutup. Untuk satu aksi lalu selesai, pakai <a href="#sec-menu">Menu</a>. Butuh <code>freeday-popover.js</code>.</p>
+      <div class="doc-demo" style="align-items:flex-start">
+        <div data-fdy-popover>
+          <button class="fdy-btn fdy-btn--ghost" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="demo-prefs" aria-label="Preferensi"><span class="fdy-avatar fdy-avatar--sm" aria-hidden="true">CD</span></button>
+          <div class="fdy-popover" id="demo-prefs" role="dialog" aria-labelledby="demo-prefs-title" hidden>
+            <div class="fdy-popover__header"><h3 class="fdy-popover__title" id="demo-prefs-title">Preferensi</h3></div>
+            <div class="fdy-popover__section">
+              <div class="fdy-label" id="demo-prefs-lang">Bahasa</div>
+              <div class="fdy-btn-group" role="group" aria-labelledby="demo-prefs-lang">
+                <button class="fdy-btn fdy-btn--ghost" type="button" aria-pressed="true">English</button>
+                <button class="fdy-btn fdy-btn--ghost" type="button" aria-pressed="false">Indonesia</button>
+              </div>
+            </div>
+            <div class="fdy-popover__section">
+              <div class="fdy-label" id="demo-prefs-theme">Tema</div>
+              <div class="fdy-btn-group" role="group" aria-labelledby="demo-prefs-theme">
+                <button class="fdy-btn fdy-btn--ghost" type="button" aria-pressed="true">Terang</button>
+                <button class="fdy-btn fdy-btn--ghost" type="button" aria-pressed="false">Gelap</button>
+              </div>
+            </div>
+            <div class="fdy-popover__section">
+              <button class="fdy-btn" type="button" data-fdy-popover-close>Selesai</button>
+            </div>
+          </div>
+        </div>
+        <script>
+          (function () {
+            document.querySelectorAll('#demo-prefs .fdy-btn-group').forEach(function (group) {
+              group.addEventListener('click', function (e) {
+                var btn = e.target.closest('button');
+                if (!btn || !group.contains(btn)) return;
+                group.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b === btn)); });
+              });
+            });
+          })();
+        </script>
       </div>
     </section>
 
@@ -2485,6 +2527,7 @@
     'sec-radius': { h2: 'Radius &amp; Elevation', desc: 'Tiered corners &amp; shadows, for a consistent depth hierarchy.' },
     'sec-motion': { h2: 'Motion', desc: 'A small set of durations &amp; easings. Hover the track to feel it; disabled under <code>prefers-reduced-motion</code>.' },
     'sec-tombol': { h2: 'Button', desc: 'Dark-to-bottom gradient + coloured glow. One primary action per screen; the rest are ghost.' },
+    'sec-popover': { h2: 'Popover', desc: 'A small non-modal dialog from a button that stays open while choices change: switch language, then theme, without opening it twice. <kbd class="fdy-kbd">Esc</kbd> closes and focus returns to the button; tabbing out closes it too. For one action and done, use <a href="#sec-menu">Menu</a>. Needs <code>freeday-popover.js</code>.' },
     'sec-menu': { h2: 'Menu &amp; Split button', desc: 'Action popup (WAI-ARIA APG menu-button pattern) with keyboard <kbd class="fdy-kbd">↑</kbd>/<kbd class="fdy-kbd">↓</kbd>/Home/End/<kbd class="fdy-kbd">Esc</kbd>. Split button = primary action + menu toggle. Needs <code>freeday-menu.js</code>.' },
     'sec-input': { h2: 'Input', desc: 'Inner shadow + focus glow. <strong>For errors, set <code>aria-invalid="true"</code></strong>. It does both jobs (the visual state <em>and</em> the one screen readers can act on), then <code>aria-describedby</code> links the message (a help element with a matching <code>id</code>). <code>.fdy-input--error</code> is only for cases where the invalid state is not the field\'s own.' },
     'sec-inputgroup': { h2: 'Input group', desc: 'Free prefix/suffix addons: text (Rp / %), a decorative icon (<code>__addon--icon</code>), an action button (<code>__btn</code>), or none at all. So "with icon / without / custom icon" is just addon markup. The number field is the same group with two step buttons, <code>data-fdy-number</code>.' },
@@ -2536,7 +2579,7 @@
     'sec-breakpoint': { h2: 'Breakpoint', desc: 'Responsive display utilities + a JS provider. Scale (min-width): <code>sm</code> 600 · <code>md</code> 960 · <code>lg</code> 1280 · <code>xl</code> 1920. <code>.fdy-hide-below-*</code> / <code>.fdy-hide-above-*</code> hide per range. <code>freeday-breakpoint.js</code> stamps <code>&lt;html data-breakpoint&gt;</code> + emits <code>fdy-breakpoint-change</code>. Resize the window to see it.' },
     'sec-a11y': { h2: 'Accessibility', desc: 'A contract every component keeps, not an afterthought.' },
   };
-  const NAV = { '#sec-ikhtisar': 'Overview', '#sec-integrasi': 'Framework integration', '#sec-playground': 'Playground', '#sec-prinsip': 'Principles', '#sec-warna': 'Colour', '#sec-tipografi': 'Typography', '#sec-spasi': 'Spacing', '#sec-radius': 'Radius &amp; Elevation', '#sec-motion': 'Motion', '#sec-tombol': 'Button', '#sec-input': 'Input', '#sec-select': 'Select', '#sec-pilihan': 'Checkbox · Radio · Switch', '#sec-inputgroup': 'Input group', '#sec-cfl': 'Choose-from-list', '#sec-datepicker': 'Date picker', '#sec-timepicker': 'Time picker', '#sec-datetimepicker': 'Datetime picker', '#sec-upload': 'File upload', '#sec-menu': 'Menu &amp; split', '#sec-stepper': 'Stepper', '#sec-slider': 'Slider', '#sec-rating': 'Rating', '#sec-autocomplete': 'Autocomplete', '#sec-cascade': 'Cascade select', '#sec-mask': 'Password &amp; mask', '#sec-form': 'Form validation', '#sec-filterbar': 'Filter bar', '#sec-alert': 'Alert', '#sec-toast': 'Toast', '#sec-tooltip': 'Tooltip', '#sec-tabs': 'Tabs', '#sec-breadcrumb': 'Breadcrumb', '#sec-pagination': 'Pagination', '#sec-table': 'Table', '#sec-datatable': 'Data table', '#sec-states': 'States', '#sec-charts': 'Charts', '#sec-tree': 'Tree view', '#sec-card': 'Card', '#sec-badge': 'Badge', '#sec-avatar': 'Avatar', '#sec-chip': 'Chip', '#sec-list': 'List (flat rows)', '#sec-sortable': 'Sortable list', '#sec-board': 'Kanban board', '#sec-dl': 'Detail (key-value)', '#sec-progress': 'Progress · Spinner', '#sec-skeleton': 'Skeleton', '#sec-carousel': 'Carousel', '#sec-timeline': 'Timeline', '#sec-appbar': 'App bar', '#sec-sidenav': 'Sidebar menu', '#sec-drawer': 'Drawer', '#sec-accordion': 'Accordion', '#sec-modal': 'Modal', '#sec-screen': 'Business screen', '#sec-util': 'Divider · Kbd', '#sec-breakpoint': 'Breakpoint', '#sec-a11y': 'Accessibility' };
+  const NAV = { '#sec-ikhtisar': 'Overview', '#sec-integrasi': 'Framework integration', '#sec-playground': 'Playground', '#sec-prinsip': 'Principles', '#sec-warna': 'Colour', '#sec-tipografi': 'Typography', '#sec-spasi': 'Spacing', '#sec-radius': 'Radius &amp; Elevation', '#sec-motion': 'Motion', '#sec-tombol': 'Button', '#sec-input': 'Input', '#sec-select': 'Select', '#sec-pilihan': 'Checkbox · Radio · Switch', '#sec-inputgroup': 'Input group', '#sec-cfl': 'Choose-from-list', '#sec-datepicker': 'Date picker', '#sec-timepicker': 'Time picker', '#sec-datetimepicker': 'Datetime picker', '#sec-upload': 'File upload', '#sec-menu': 'Menu &amp; split', '#sec-popover': 'Popover', '#sec-stepper': 'Stepper', '#sec-slider': 'Slider', '#sec-rating': 'Rating', '#sec-autocomplete': 'Autocomplete', '#sec-cascade': 'Cascade select', '#sec-mask': 'Password &amp; mask', '#sec-form': 'Form validation', '#sec-filterbar': 'Filter bar', '#sec-alert': 'Alert', '#sec-toast': 'Toast', '#sec-tooltip': 'Tooltip', '#sec-tabs': 'Tabs', '#sec-breadcrumb': 'Breadcrumb', '#sec-pagination': 'Pagination', '#sec-table': 'Table', '#sec-datatable': 'Data table', '#sec-states': 'States', '#sec-charts': 'Charts', '#sec-tree': 'Tree view', '#sec-card': 'Card', '#sec-badge': 'Badge', '#sec-avatar': 'Avatar', '#sec-chip': 'Chip', '#sec-list': 'List (flat rows)', '#sec-sortable': 'Sortable list', '#sec-board': 'Kanban board', '#sec-dl': 'Detail (key-value)', '#sec-progress': 'Progress · Spinner', '#sec-skeleton': 'Skeleton', '#sec-carousel': 'Carousel', '#sec-timeline': 'Timeline', '#sec-appbar': 'App bar', '#sec-sidenav': 'Sidebar menu', '#sec-drawer': 'Drawer', '#sec-accordion': 'Accordion', '#sec-modal': 'Modal', '#sec-screen': 'Business screen', '#sec-util': 'Divider · Kbd', '#sec-breakpoint': 'Breakpoint', '#sec-a11y': 'Accessibility' };
   const GROUPS = { 'Fondasi': 'Foundation', 'Aksi & Form': 'Action & Form', 'Feedback': 'Feedback', 'Navigasi': 'Navigation', 'Data': 'Data', 'Tampilan': 'Display', 'Layout': 'Layout', 'Utilitas': 'Utilities', 'Tentang': 'About' };
   const UI = { title: 'Components', density: 'Density' };
 

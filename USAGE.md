@@ -362,6 +362,8 @@ the work for 15 common web-app archetypes:
 | 14 | **File manager** | folders = `.fdy-tree` · upload = `.fdy-dropzone` + `.fdy-filelist` + `.fdy-file` · actions = `.fdy-menu` · `.fdy-breadcrumb` | the icon grid |
 | 15 | **Community / forum** | threads = `.fdy-card` · `.fdy-avatar--tone-N` · tags = `.fdy-chip` · `.fdy-pagination` · replies = `.fdy-timeline` | the thread list layout |
 
+**Which overlay.** Choices the user changes several times in a row go in a popover (`.fdy-popover`); one action and done is a menu (`.fdy-menu`); navigation or a long form is a drawer; a decision that must block the page is a modal.
+
 If a shape needs something the kit has no component for, build the shape and fill it with kit
 components. Never invent an `fdy-` class for it; the complete list is `COMPONENTS.md`.
 

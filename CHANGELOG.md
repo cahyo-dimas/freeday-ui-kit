@@ -12,8 +12,8 @@ sisi kit.
 ## [Unreleased]
 
 **Catatan dari approval-web** (Blazor WebAssembly .NET 10, diverifikasi di 3.31.0). App mengirimnya
-sebagai #103–#109, nomor yang sudah terpakai, jadi di sini menjadi `#127`–`#133`. Panel
-preferensi dari avatar masih terbuka dan tidak dicatat di sini.
+sebagai #103–#109, nomor yang sudah terpakai, jadi di sini menjadi `#127`–`#133`. Semua tujuh catatan
+kini dijawab.
 
 ### Added
 - **Baris daftar yang sedang dibuka** (`#128`): `.fdy-list__row[aria-current]` untuk layout master-detail.
@@ -26,6 +26,14 @@ preferensi dari avatar masih terbuka dan tidak dicatat di sini.
   sama, jadi tepi brand dan aksi app bar segaris dengan tepi konten di lebar berapa pun. Dulu `.fdy-appbar`
   berpadding tetap 16px dari tepi jendela, sehingga di 1920px brand berada ratusan piksel di kiri konten
   yang di tengah. Latar app bar tetap membentang penuh.
+- **Panel popover: `.fdy-popover` dan `FdyPopover`** (`#129`): dialog non-modal kecil yang dibuka dari
+  tombol dan tetap terbuka selama pengguna mengubah beberapa pilihan, misalnya bahasa dan tema dari
+  avatar. `freeday-popover.js` mengurus fokus (ke kontrol pertama saat dibuka, kembali ke tombol saat
+  ditutup bila fokus masih di dalam), Escape, tekan di luar, dan Tab keluar. Setiap permintaan buka atau
+  tutup adalah event yang bisa dibatalkan (`fdy-popover-open`, `fdy-popover-close`, dengan
+  `detail.reason`), jadi app yang memegang state. Wrapper Vue (`v-model:open`), React (`open` +
+  `onOpenChange`), dan Blazor (`@bind-Open`) merender markup-nya dan mengikuti jawaban app. Menu tetap
+  untuk satu aksi lalu selesai.
 
 ### Fixed
 - **Hook MSBuild Blazor di `docs/getting-started.md`** (`#127`). Target dengan `BeforeTargets="ResolveStaticWebAssetsInputs"`
@@ -63,6 +71,7 @@ preferensi dari avatar masih terbuka dan tidak dicatat di sini.
 - Workaround `#132` (`.shell > .fdy-appbar { padding-inline: 0 }` dan wrapper `.frame`) bisa diganti
   `.fdy-appbar--framed` dan `.fdy-frame`, dengan `--fdy-frame-max: 92rem` dan
   `--fdy-frame-gutter: var(--space-6)` di `:root` untuk ukuran yang sama dengan sekarang.
+- Panel `role="dialog"` buatan sendiri di approval-web (dua `.fdy-btn-group` di bawah avatar, diposisikan dengan CSS) bisa diganti `FdyPopover` dengan `Align="end"`; permukaan, posisi, Escape, klik di luar, dan pengembalian fokus kini dari kit.
 
 ## [3.31.0] - 2026-12-03
 

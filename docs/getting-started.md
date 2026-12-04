@@ -24,7 +24,7 @@ Freeday = **CSS** (semantic tokens + `fdy-*` classes) + **zero-dependency JS enh
    **On Vue, React or Blazor this is not the path to take for the components with a typed wrapper.** `FdyCombo`,
    `FdyDatepicker`, `FdyMonthpicker`, `FdyDateRange`, `FdyTimepicker`, `FdyAutocomplete`, `FdyCascade`, `FdyCfl`,
    `FdyChart`, `FdyKanban`, `FdyTable`, `FdyModal`, `FdyDrawer`, `FdyPopover`, `FdyAppShell` ship typed wrappers that own the state properly (Vue and
-   React re-implement the interaction natively, except `FdyChart` and `FdyKanban`, which render their
+   React re-implement the interaction natively, except `FdyChart`, `FdyKanban` and `FdyPopover`, which render their
    markup from props over the enhancers and so need `import '@cahyo-dimas/freeday'` once at app entry;
    Blazor wraps the enhancer over interop). Use them;
    the raw path is for the components without a wrapper, and for stacks without an adapter.

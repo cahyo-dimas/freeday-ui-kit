@@ -107,10 +107,35 @@ library only.
 |---|---|---|---|---|
 | Modal / dialog | ✅ modal (native `<dialog>`) · Vue/React/Blazor: `FdyModal` | Focus trap + Esc + top layer come for free; `FdyModal` adds the controlled `open`/`onClose` (`@bind-Open` in Blazor) glue | Headless primitives: **Radix** · **Headless UI** · **Ark UI** | Freeday uses native — rarely worth replacing. `FdyModal` writes the `showModal()`/`close()` + Esc + backdrop reconciliation once. |
 | Drawer | ✅ `freeday-drawer` · Vue/React/Blazor: `FdyDrawer` | Left/right overlay; `FdyDrawer` adds controlled `open`/`onClose` (`@bind-Open` in Blazor) | — | Same controlled contract as `FdyModal`, `side="left"\|"right"`. |
+| Popover | ✅ `freeday-popover` · Vue/React/Blazor: `FdyPopover` | Small non-modal panel from a button that stays open while choices change (language, theme); `FdyPopover` adds controlled `open` (`@bind-Open` in Blazor) | — | Menu is for one action and done. Examples below. |
 | Tooltip / popover | ➕ tooltip (CSS) | Simple static tooltips | Collision-aware positioning (flip/shift), interactive popovers: **Floating UI** (`@floating-ui/dom`) | Use Floating UI to compute position; styling stays token-based. Example #5. |
 | Toast | ✅ `freeday-toast` | Common notifications | Advanced queue/stack: **Sonner** · **react-hot-toast** · **vue-toastification** | `Freeday.toast({variant,title,message})`. |
 | Animation | ✅ (CSS + respect `prefers-reduced-motion`) | Standard UI transitions | Complex orchestration: **Motion One** · React: **Framer Motion** · **GSAP** | Always check reduced-motion. |
 | Carousel | ✅ `freeday-carousel` | Scroll-snap + arrows + dots | Infinite loop, parallax: **Embla** · **Swiper** | — |
+
+**`FdyPopover` per stack.** Next to `FdyDrawer`, with the same controlled contract: the wrapper cancels each
+open or close request and applies the app's answer. Vue and React need `import '@cahyo-dimas/freeday'` once at app entry.
+
+```vue
+<FdyPopover v-model:open="prefsOpen" title="Preferences" trigger-label="Preferences" align="end">
+  <template #trigger><span class="fdy-avatar fdy-avatar--sm" aria-hidden="true">CD</span></template>
+  <div class="fdy-popover__section"><!-- language buttons, aria-pressed --></div>
+</FdyPopover>
+```
+
+```tsx
+<FdyPopover open={prefsOpen} onOpenChange={setPrefsOpen} title="Preferences" triggerLabel="Preferences" align="end"
+            trigger={<span className="fdy-avatar fdy-avatar--sm" aria-hidden="true">CD</span>}>
+  <div className="fdy-popover__section">{/* language buttons, aria-pressed */}</div>
+</FdyPopover>
+```
+
+```razor
+<FdyPopover @bind-Open="_prefsOpen" Title="Preferences" TriggerLabel="Preferences" Align="end">
+    <TriggerContent><span class="fdy-avatar fdy-avatar--sm" aria-hidden="true">CD</span></TriggerContent>
+    <ChildContent><div class="fdy-popover__section">@* language buttons, aria-pressed *@</div></ChildContent>
+</FdyPopover>
+```
 
 ### Navigation, icons & interaction
 

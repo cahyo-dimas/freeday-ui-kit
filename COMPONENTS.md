@@ -2348,8 +2348,100 @@ while the bar's background still runs edge to edge.
 ```
 
 ## Popover — `.fdy-popover`
-A small non-modal dialog opened from a button (`[data-fdy-popover]`), driven by `freeday-popover.js`.
-The full contract is documented with the typed wrappers.
+A small non-modal dialog opened from a button. It stays open while the user changes several choices, such
+as language and then theme from an avatar. For one action and done, use `.fdy-menu`. The behaviour comes
+from `freeday-popover.js`, written once for every stack.
+
+```html
+<div data-fdy-popover>
+  <button class="fdy-btn fdy-btn--ghost" type="button"
+          aria-haspopup="dialog" aria-expanded="false" aria-controls="prefs" aria-label="Preferences">
+    <span class="fdy-avatar fdy-avatar--sm" aria-hidden="true">CD</span>
+  </button>
+  <div class="fdy-popover fdy-popover--end" id="prefs" role="dialog" aria-labelledby="prefs-title" hidden>
+    <div class="fdy-popover__header"><h2 class="fdy-popover__title" id="prefs-title">Preferences</h2></div>
+    <div class="fdy-popover__section"><!-- .fdy-btn-group, aria-pressed --></div>
+    <div class="fdy-popover__section"><!-- .fdy-btn-group, aria-pressed --></div>
+  </div>
+</div>
+```
+
+- The root `[data-fdy-popover]` holds exactly one trigger (`[aria-haspopup="dialog"]`, a `<button>`) and one `.fdy-popover` panel.
+- Classes: `__header`, `__title`, `__section` (a section after another gets a top border), and `--end`, which
+  lines the panel's right edge up with the trigger's. The width is `--fdy-popover-w`, default `20rem`, clamped to the viewport.
+
+**Accessibility contract.** The trigger is a `<button>` with `aria-haspopup="dialog"`; the kit sets
+`aria-expanded` and `aria-controls`. The panel has `role="dialog"` (no `aria-modal`, no focus trap) and a
+name from `aria-labelledby` (its title) or `aria-label`. The kit gives the panel an `id` (`fdy-popover-<n>`)
+when it has none. An icon-only trigger needs `aria-label`.
+
+| Action | Result |
+|---|---|
+| Click, Enter or Space on the trigger (closed) | Request open (reason `trigger`). If not cancelled: panel shown in the top layer, `aria-expanded="true"`, focus to the first focusable control in the panel, or to the panel itself (`tabindex="-1"`) if it has none. |
+| Click on the trigger (open) | Request close (reason `trigger`). |
+| Change a choice inside the panel | Nothing: the panel stays open. The app applies and persists the choice. |
+| Activate an element with `data-fdy-popover-close` inside the panel | Request close (reason `close-button`). |
+| Escape while focus is in the panel or on the trigger | Request close (reason `escape`). Ignored if the event is already `defaultPrevented` (an inner combo, datepicker or menu handled it). When it closes the popover it calls `preventDefault`, so an enclosing modal `<dialog>` stays open. |
+| Pointer press outside the panel and the trigger | Request close (reason `outside`). The trigger and the panel are excluded, so a click on the trigger toggles once. Focus is not moved. |
+| Focus leaves the root (trigger and panel together), e.g. Tab past the last control or Shift+Tab past the trigger | Request close (reason `tab`). Focus continues where it went; there is no trap. Moving between the panel and the trigger is not leaving. A `focusout` with no `relatedTarget` is ignored: pointer presses are handled by the outside rule, and Safari on macOS does not focus a clicked button. |
+| Another popover opens with no press or focus leaving this one (from code, or through a wrapper) | Request close of this one (reason `other-opened`). Only one popover is open at a time unless the app cancels. A press on another popover's trigger is a press outside this one, so that case closes it with reason `outside`. |
+| Scroll or resize while open | The panel repositions, and flips above when there is no room below. |
+| Trigger `disabled` | Nothing happens. |
+| Root removed from the DOM while open | Document-level listeners are removed (checked on the next event and on `close`). |
+
+**Focus on close, one rule.** When the panel closes, if focus is inside it, focus moves to the trigger;
+otherwise focus stays where it is. That covers Escape, the close button and a close the app starts, and
+the outside press and Tab cases where focus has already moved.
+
+**Events.** Both bubble from the root, are cancelable, and fire before anything changes:
+`fdy-popover-open` (`detail.reason` is `trigger`) and `fdy-popover-close` (`detail.reason` is one of
+`trigger`, `close-button`, `escape`, `outside`, `tab`, `other-opened`). If nobody cancels, the kit applies the
+change. If a handler calls `preventDefault`, nothing changes, and the app decides.
+
+One gesture can produce more than one request. A press on a focusable element outside asks to close as
+`outside` and then, as focus moves there, as `tab`, when the first request was cancelled or the close is
+deferred (always the case under a wrapper). Requests are idempotent: answer each the same way.
+
+**API.** `FreedayPopover.open(root)` and `FreedayPopover.close(root)` apply the state and dispatch nothing;
+they are the app's decision. `open` moves focus into the panel as in the table. `FreedayPopover.init(root)`
+binds one root explicitly and returns a boolean (whether it found a trigger and a panel). `open(root)` binds
+first and throws a `TypeError` when the root has no trigger or panel. `[data-fdy-ignore]` stops automatic
+hydration only: `init` still binds inside an ignored subtree, and stamps `data-fdy-popover-ready` only
+outside one. The typed wrappers call `init` themselves, so a `FdyPopover` works inside the Vue/React `FdyDrawer`.
+
+**Without the Popover API** (iOS 15) the panel toggles `[hidden]` over its own `position:absolute` CSS
+(under `:where([data-fdy-popover])`, which makes the root `position:relative; display:inline-block`, and an app
+can override it). An ancestor with `overflow` can clip the panel there.
+
+### Typed wrapper: `<FdyPopover>`
+Vue (`v-model:open`) · React (`open` + `onOpenChange`) · Blazor (`@bind-Open`). Each renders the markup above
+with generated ids and a static `hidden`, and calls `FreedayPopover.init`, `open` and `close`. Vue and React
+render over the enhancer, so they need `import '@cahyo-dimas/freeday'` once at app entry.
+
+```vue
+<FdyPopover v-model:open="prefsOpen" title="Preferences" trigger-label="Preferences" align="end">
+  <template #trigger><span class="fdy-avatar fdy-avatar--sm" aria-hidden="true">CD</span></template>
+  <div class="fdy-popover__section"><!-- language buttons, aria-pressed --></div>
+</FdyPopover>
+```
+
+```tsx
+<FdyPopover open={prefsOpen} onOpenChange={setPrefsOpen} title="Preferences" triggerLabel="Preferences" align="end"
+            trigger={<span className="fdy-avatar fdy-avatar--sm" aria-hidden="true">CD</span>}>
+  <div className="fdy-popover__section">{/* language buttons, aria-pressed */}</div>
+</FdyPopover>
+```
+
+```razor
+<FdyPopover @bind-Open="_prefsOpen" Title="Preferences" TriggerLabel="Preferences" Align="end">
+    <TriggerContent><span class="fdy-avatar fdy-avatar--sm" aria-hidden="true">CD</span></TriggerContent>
+    <ChildContent><div class="fdy-popover__section">@* language buttons, aria-pressed *@</div></ChildContent>
+</FdyPopover>
+```
+
+The wrappers report only the boolean; `reason` stays on the DOM event. Leaving `open` unchanged refuses a request. Any element
+inside the content with `data-fdy-popover-close` closes it. If the wrapper cannot find `window.FreedayPopover`
+it throws a `TypeError` naming the missing import. Blazor `Align` is `"start"` or `"end"`; any other value throws `ArgumentException`.
 
 ### Props — `<FdyPopover>`
 
@@ -2362,8 +2454,8 @@ Vue (`v-model:open`) · React (`open` + `onOpenChange`). The wrapper cancels eve
 | `onOpenChange` | `(open: boolean) => void` | React. Vue emits `update:open`. |
 | `trigger` | `ReactNode` | React. Vue: the `trigger` slot. |
 | `triggerLabel?` | `string` | Accessible name for the trigger button. |
-| `triggerClass?` | `string` | Classes for the trigger button. |
-| `align?` | `'start' \| 'end'` | Which edge of the trigger the panel lines up with. |
+| `triggerClass?` | `string` | Classes for the trigger button. Default `fdy-btn fdy-btn--ghost`. |
+| `align?` | `'start' \| 'end'` | Which edge of the trigger the panel lines up with. Default `'start'` (Blazor `Align`: `"start"`). |
 | `id?` | `string` | React. Lands on the root element. |
 | `children?` | `ReactNode` | React. The panel body. Vue: the default slot. |
 
