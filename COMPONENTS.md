@@ -317,6 +317,8 @@ carry the doctrine in markup.
 - `.fdy-stats` is a KPI grid of `.fdy-stat` (`__label` `__value` `__meta`). Deliberately **not**
   cards. `.fdy-stats--boxed` for one shared surface with dividers; `.fdy-stats--inline` for a strip
   that **hugs its numbers** instead of spanning the row, which is what a page header wants.
+  `__meta` is a line of text and wraps like one, so it may mix plain text, `<span>`s, a badge and an
+  inline `.fdy-icon`.
 - **A `.fdy-stat` in the default grid is size-contained, and that constrains what you may override.**
   It carries `container-type:inline-size` — that is what gives `__value` its fluid type — and
   inline-size containment means the tile contributes **no intrinsic width**. Two consequences, and
@@ -1993,6 +1995,10 @@ responsive `.fdy-datatable` should become below `md`, rather than a stack of `.f
 - `.fdy-list` on a `<ul>`/`<ol>` (list-style is reset for you) or a `<div>`
 - `.fdy-list__row` is one row; `--interactive` for hover feedback, `--button` when the row **is** the
   control (render it as a real `<button>`/`<a>`; the UA box is reset without losing the list surface)
+- **Current row:** in a list beside a detail panel (master-detail), mark the row whose detail is open
+  with `aria-current="true"`. The kit paints it with `--color-primary-soft` and a 2px primary bar on
+  its leading edge. Use `aria-current`, not `aria-selected`, which belongs to listbox and grid; move
+  it when the detail changes, and remove it (or set `"false"`) on the row you leave.
 - Row internals: `.fdy-list__main` (truncating stack) → `.fdy-list__title` + `.fdy-list__meta`, and
   `.fdy-list__aside` pinned right
 - **Disabled:** `disabled` on the `<button>` (or `aria-disabled="true"` when the row is an `<a>`/
@@ -2020,9 +2026,9 @@ responsive `.fdy-datatable` should become below `md`, rather than a stack of `.f
 ```
 
 ## Description list — `.fdy-dl`
-Key–value detail view: `<dl class="fdy-dl">` with `<dt>`/`<dd>` pairs. `--rows` for a row-per-pair
-layout. Every `dd` wraps a long unbreakable value (an email, an order code, a 13-digit phone) inside
-its column instead of printing over the next one.
+Key–value detail view: `<dl class="fdy-dl">` with `<dt>`/`<dd>` pairs, each label beside its value.
+`--rows` stacks each label above its value in one column. Every `dd` wraps a long unbreakable value
+(an email, an order code, a 13-digit phone) inside its column instead of printing over the next one.
 
 **`--grid` is the facts panel:** caption above value, each pair wrapped in a `<div>` (valid inside
 `<dl>`), in as many columns as the list's **own** width holds, never more than three. It is sized

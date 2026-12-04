@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Freeday: current list row</title>
+<link rel="stylesheet" href="../../dist/freeday.bundle.css">
+</head>
+<body>
+  <span id="soft" style="background:var(--color-primary-soft)"></span>
+  <span id="ink" style="color:var(--color-primary)"></span>
+  <ul class="fdy-list" style="width:320px">
+    <li><button type="button" class="fdy-list__row fdy-list__row--button" id="first">
+      <span class="fdy-list__main"><span class="fdy-list__title">INV-2041</span><span class="fdy-list__meta">Northwind</span></span>
+    </button></li>
+    <li><button type="button" class="fdy-list__row fdy-list__row--button" id="current" aria-current="true">
+      <span class="fdy-list__main"><span class="fdy-list__title">INV-2042</span><span class="fdy-list__meta">Contoso</span></span>
+    </button></li>
+    <li><button type="button" class="fdy-list__row fdy-list__row--button" id="off" aria-current="false">
+      <span class="fdy-list__main"><span class="fdy-list__title">INV-2043</span><span class="fdy-list__meta">Fabrikam</span></span>
+    </button></li>
+  </ul>
+</body>
+</html>

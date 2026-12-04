@@ -348,7 +348,7 @@ Full working example: [`examples/react-faktur/`](../examples/react-faktur/).
 
 ## Blazor (WASM)
 
-Blazor doesn't use npm. Freeday is served as **static files** in `wwwroot/`.
+Blazor has no bundler: Freeday is served as **static files** in `wwwroot/`.
 
 > **Prefer the native components?** Jump to [§4, the `Freeday.Blazor` RCL](#4-recommended-native-typed-components-freedayblazor-rcl):
 > typed `<FdyX>` with `@bind`, no manual JS interop. Steps 1–2 (assets + scripts) still apply; step 3
@@ -357,16 +357,34 @@ Blazor doesn't use npm. Freeday is served as **static files** in `wwwroot/`.
 
 ### 1. Place the assets in `wwwroot/freeday/`
 Copy 3 files into `wwwroot/freeday/`: `freeday.bundle.css`, `freeday.js` (from `dist/`), and
-`freeday-blazor.js` (from `adapters/blazor/`). Manually, **or** automatically via an MSBuild target
-(put the Freeday repo near your project and adjust the path) in `.csproj`:
+`freeday-blazor.js` (from `adapters/blazor/`). Copy them by hand, or let the build do it with this
+target in `.csproj`. `FreedayDir` points at the npm package after `npm ci`; point it at a clone of the
+Freeday repo instead if that is how you consume the kit.
 ```xml
-<Target Name="CopyFreedayAssets" BeforeTargets="ResolveStaticWebAssetsInputs;Build">
+<PropertyGroup>
+  <!-- Where the kit lives: the npm package after `npm ci`, or a clone of the Freeday repo. -->
+  <FreedayDir>$(MSBuildProjectDirectory)\node_modules\@cahyo-dimas\freeday\</FreedayDir>
+</PropertyGroup>
+<ItemGroup>
+  <FreedayAsset Include="$(FreedayDir)dist\freeday.bundle.css;$(FreedayDir)dist\freeday.js;$(FreedayDir)adapters\blazor\freeday-blazor.js" />
+  <!-- npm's own files are not part of the app: keep them out of bin/ and the publish folder. -->
+  <Content Remove="package.json;package-lock.json" />
+</ItemGroup>
+<Target Name="CopyFreedayAssets" BeforeTargets="ResolveProjectStaticWebAssets">
+  <Error Condition="!Exists('$(FreedayDir)dist\freeday.bundle.css')" Text="Freeday is missing at $(FreedayDir): run 'npm ci'." />
+  <Copy SourceFiles="@(FreedayAsset)" DestinationFolder="$(MSBuildProjectDirectory)\wwwroot\freeday" SkipUnchangedFiles="true" />
   <ItemGroup>
-    <_FreedaySrc Include="PATH\dist\freeday.bundle.css;PATH\dist\freeday.js;PATH\adapters\blazor\freeday-blazor.js" />
+    <!-- On a clean build wwwroot was globbed before the copy, so the copies are not Content yet. -->
+    <Content Include="@(FreedayAsset->'wwwroot\freeday\%(Filename)%(Extension)')" Exclude="@(Content)" />
   </ItemGroup>
-  <Copy SourceFiles="@(_FreedaySrc)" DestinationFolder="$(MSBuildProjectDirectory)\wwwroot\freeday" SkipUnchangedFiles="true" />
 </Target>
 ```
+The target runs before `ResolveProjectStaticWebAssets`, the step that turns `wwwroot` files into
+served assets. Run later, the copies reach the disk but miss the build that made them, so the first
+build after a clone, and every `dotnet publish` from a clean checkout, served the page without the
+kit's stylesheet and without a warning (#127). `wwwroot` is globbed before any target runs, which is
+why the copies are added as `Content` by hand; `Exclude` stops an incremental build adding them twice.
+Measured on SDK 10.0.401: a clean build, a second build and a clean publish all serve the three files.
 
 ### 2. Set the theme + load the assets in `wwwroot/index.html`
 Load `freeday.js` then `freeday-blazor.js` **before** `blazor.webassembly.js`:

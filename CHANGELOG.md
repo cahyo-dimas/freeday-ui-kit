@@ -9,6 +9,43 @@ benar. Perubahan seperti itu ditulis di bawah `### Changed: BREAKING (types)` �
 lama → tipe baru, dan cara menyempitkannya — bukan di bawah `### Added`, betapapun aditifnya dari
 sisi kit.
 
+## [Unreleased]
+
+**Catatan dari approval-web** (Blazor WebAssembly .NET 10, diverifikasi di 3.31.0). App mengirimnya
+sebagai #103–#109, nomor yang sudah terpakai, jadi di sini menjadi `#127`–`#133`. Dua di antaranya, panel
+preferensi dari avatar dan bingkai lebar konten, masih terbuka dan tidak dicatat di sini.
+
+### Added
+- **Baris daftar yang sedang dibuka** (`#128`): `.fdy-list__row[aria-current]` untuk layout master-detail.
+  Barisnya diberi latar `--color-primary-soft` dan garis primary 2px di tepi depannya, jadi state-nya
+  terbaca dari bentuk selain warna. Saat difokus dengan keyboard, cincin focus tetap tampil. Penandanya
+  `aria-current`; `aria-selected` milik listbox dan grid. `aria-current="false"` tidak dicat.
+
+### Fixed
+- **Hook MSBuild Blazor di `docs/getting-started.md`** (`#127`). Target dengan `BeforeTargets="ResolveStaticWebAssetsInputs"`
+  menyalin berkas ke disk setelah `ResolveProjectStaticWebAssets` selesai membaca `wwwroot`. Akibatnya build
+  pertama setelah clone, dan setiap `dotnet publish` dari checkout bersih, menyajikan halaman tanpa CSS kit
+  dan tanpa peringatan. Diukur di SDK 10.0.401 dengan proyek sungguhan: dengan hook lama CSS-nya baru
+  terdaftar di build kedua dan tidak pernah terdaftar di publish bersih. Target baru berjalan sebelum
+  `ResolveProjectStaticWebAssets` dan menambahkan salinannya sebagai `Content`. Ia juga gagal dengan pesan
+  jelas bila kit belum ada (`npm ci`), dan mengeluarkan `package.json`/`package-lock.json` dari folder
+  publish. `examples/blazor-faktur` membawa hook yang sama dan ikut dibetulkan.
+- **`.fdy-stat__meta` mengalir sebagai teks** (`#130`). Dulu ia flex row, jadi setiap `<span>` dan setiap
+  potongan teks di antaranya menjadi item sendiri: "189.6 M against 30 M" di stat selebar 11rem bertumpuk
+  seperti kolom dan angkanya keluar dari kartu. Ikon tetap sejajar karena `.fdy-icon` membawa
+  `vertical-align` sendiri.
+- **Docs: `.fdy-dl--rows`** (`#133`). "row-per-pair" terbaca sebagai label dan nilai dalam satu baris,
+  padahal `--rows` menumpuk label di atas nilainya. Kalimatnya kini mengatakan itu.
+
+### Untuk app
+- `#131` (`hidden` kalah oleh `display` kelas kit) sudah beres sejak 3.15.2 (`#110`):
+  `[hidden]{display:none !important}` ada di `freeday.bundle.css` dan `freeday.css` 3.31.0, dan diuji untuk
+  setiap kelas kit. Kalau di app masih terlihat, cek stylesheet yang dimuat mockup-nya. Workaround di
+  `app.css` boleh dibuang.
+- Workaround yang bisa dibuang setelah upgrade: aturan baris terpilih di `app.css` (pakai
+  `aria-current="true"`), keterangan stat yang ditulis tanpa `<span>`, dan target MSBuild buatan sendiri
+  (ganti dengan yang di getting-started, isinya sama).
+
 ## [3.31.0] - 2026-12-03
 
 **Tiga catatan dari app MACCA INSIGHT** (Vue 3, diverifikasi di 3.29.0). Nomor sementaranya #100–#102

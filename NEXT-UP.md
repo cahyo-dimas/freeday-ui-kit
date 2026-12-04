@@ -116,6 +116,7 @@ memegang data dan aturan bisnis. Pembungkus Vue, React dan Blazor ikut di tiap f
 | Sinkron tema antar-tab (`#113`) | Tidak diminta |
 | Membangkitkan jumlah pembungkus saat rilis (`#117`) | Prosa tidak lagi menyebut angkanya, jadi tidak ada yang dibangkitkan |
 | `FdyDateRange`: dua bulan berdampingan, kalender layar penuh, preset (`#118`) | Dikecualikan catatannya sendiri; diusulkan terpisah bila ada pemakai |
+| `.fdy-toast-region` disembunyikan sebelum `showPopover()` (`#133` butir 2) | Butuh `:popover-open`, yang jadi tripwire di `test/baseline.test.mjs` (Safari 17, lantai kit iOS 15); `busy.css` mencatat kenapa `display` digerbang lewat kelas. Region kosong transparan dan tembus klik, dan toast yang ditulis statis di mockup memang dimaksudkan tampil |
 | Pewarnaan `.in-range` di `FdyDateRange` `layout="split"` Vue/React | Tiap picker berdiri sendiri; tidak diminta |
 | Simulasi `data-fdy-upload-simulate` yang tetap berjalan sesudah barisnya dihapus | Hanya mode demo |
 

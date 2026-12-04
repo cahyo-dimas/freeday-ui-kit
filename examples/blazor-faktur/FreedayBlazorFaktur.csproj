@@ -19,12 +19,21 @@
 
   <!-- Freeday ships as static files. Copy them from the repo (dist/ + the Blazor
        interop) into wwwroot/freeday before static web assets are gathered, so they
-       serve as normal wwwroot assets. wwwroot/freeday is git-ignored (generated). -->
-  <Target Name="CopyFreedayAssets" BeforeTargets="ResolveStaticWebAssetsInputs;Build">
+       serve as normal wwwroot assets. wwwroot/freeday is git-ignored (generated).
+       Same target as docs/getting-started.md, Blazor step 1, with FreedayDir at the repo root. -->
+  <PropertyGroup>
+    <FreedayDir>$(MSBuildProjectDirectory)\..\..\</FreedayDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <FreedayAsset Include="$(FreedayDir)dist\freeday.bundle.css;$(FreedayDir)dist\freeday.js;$(FreedayDir)adapters\blazor\freeday-blazor.js" />
+  </ItemGroup>
+  <Target Name="CopyFreedayAssets" BeforeTargets="ResolveProjectStaticWebAssets">
+    <Error Condition="!Exists('$(FreedayDir)dist\freeday.bundle.css')" Text="Freeday is missing at $(FreedayDir): run 'npm run build' at the repo root." />
+    <Copy SourceFiles="@(FreedayAsset)" DestinationFolder="$(MSBuildProjectDirectory)\wwwroot\freeday" SkipUnchangedFiles="true" />
     <ItemGroup>
-      <_FreedaySrc Include="..\..\dist\freeday.bundle.css;..\..\dist\freeday.js;..\..\adapters\blazor\freeday-blazor.js" />
+      <!-- On a clean build wwwroot was globbed before the copy, so the copies are not Content yet. -->
+      <Content Include="@(FreedayAsset->'wwwroot\freeday\%(Filename)%(Extension)')" Exclude="@(Content)" />
     </ItemGroup>
-    <Copy SourceFiles="@(_FreedaySrc)" DestinationFolder="$(MSBuildProjectDirectory)\wwwroot\freeday" SkipUnchangedFiles="true" />
   </Target>
 
 </Project>
