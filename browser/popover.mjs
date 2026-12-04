@@ -175,3 +175,75 @@ test('without the Popover API it still opens, closes and returns focus through [
     assert.equal(await active(p), 'trig');
   });
 });
+
+test('an outside press the page does not focus leaves focus off the trigger', { skip }, async () => {
+  await withPage(fixture, async (p) => {
+    await ready(p);
+    await p.clickCenter('#trig');
+    await p.clickCenter('#nofocus');
+    assert.equal(await shown(p, 'panel'), false);
+    assert.notEqual(await active(p), 'trig', 'an outside press does not move focus');
+    assert.deepEqual((await events(p)).slice(-1), ['pop:close:outside']);
+  });
+});
+
+test('the panel has no UA popover padding or clipping', { skip }, async () => {
+  await withPage(fixture, async (p) => {
+    await ready(p);
+    await p.clickCenter('#trig');
+    assert.equal(await p.evalJS(`getComputedStyle(document.getElementById('panel')).paddingTop`), '0px');
+    assert.equal(await p.evalJS(`getComputedStyle(document.getElementById('panel')).overflowX`), 'visible');
+  });
+});
+
+test('a root removed from the DOM while open does not break later presses or other popovers', { skip }, async () => {
+  await withPage(fixture, async (p) => {
+    await ready(p);
+    await p.clickCenter('#trig');
+    await p.evalJS(`document.getElementById('pop').remove()`);
+    await p.clickAt(10, 10);
+    await p.evalJS(`FreedayPopover.open(document.getElementById('pop2'))`);
+    assert.equal(await p.evalJS(`!document.querySelector('#pop2 .fdy-popover').hidden`), true);
+  });
+});
+
+test('data-fdy-ignore stops auto-hydration only; an explicit open still works', { skip }, async () => {
+  await withPage(fixture, async (p) => {
+    await ready(p);
+    assert.equal(await p.evalJS(`document.getElementById('pop5').hasAttribute('data-fdy-popover-ready')`), false);
+    await p.evalJS(`FreedayPopover.open(document.getElementById('pop5'))`);
+    assert.equal(await p.evalJS(`!document.querySelector('#pop5 .fdy-popover').hidden`), true);
+    await assert.rejects(p.evalJS(`FreedayPopover.open(document.getElementById('before'))`), /needs one/);
+  });
+});
+
+test('Enter on the focused trigger opens it', { skip }, async () => {
+  await withPage(fixture, async (p) => {
+    await ready(p);
+    await p.evalJS(`document.getElementById('trig').focus()`);
+    await p.pressEnter();
+    assert.equal(await shown(p, 'panel'), true);
+  });
+});
+
+test('Escape with focus on the trigger closes it', { skip }, async () => {
+  await withPage(fixture, async (p) => {
+    await ready(p);
+    await p.clickCenter('#trig');
+    await p.pressKey('Tab', { shift: true });
+    assert.equal(await active(p), 'trig');
+    await p.pressKey('Escape');
+    assert.equal(await shown(p, 'panel'), false);
+    assert.equal(await active(p), 'trig');
+  });
+});
+
+test('a cancelled fdy-popover-open keeps it closed', { skip }, async () => {
+  await withPage(fixture, async (p) => {
+    await ready(p);
+    await p.evalJS('window.vetoOpen = true');
+    await p.clickCenter('#trig');
+    assert.equal(await shown(p, 'panel'), false);
+    assert.equal(await p.evalJS(`document.getElementById('trig').getAttribute('aria-expanded')`), 'false');
+  });
+});

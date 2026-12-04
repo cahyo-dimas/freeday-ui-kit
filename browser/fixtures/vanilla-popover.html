@@ -34,7 +34,12 @@
       <div class="fdy-popover" role="dialog" aria-label="Never" hidden><button type="button">x</button></div>
     </div>
     <button type="button" id="after">After</button>
+    <button type="button" id="nofocus" onmousedown="event.preventDefault()">No focus</button>
   </div>
+  <div data-fdy-ignore><div data-fdy-popover id="pop5">
+    <button class="fdy-btn" type="button" id="trig5" aria-haspopup="dialog">Ignored</button>
+    <div class="fdy-popover" role="dialog" aria-label="Ignored panel" hidden><button type="button">y</button></div>
+  </div></div>
   <p id="outside" style="margin-top:480px">Outside text</p>
   <dialog id="modal"><div data-fdy-popover id="pop4">
     <button class="fdy-btn" type="button" id="trig4" aria-haspopup="dialog">In modal</button>
@@ -46,6 +51,8 @@
     document.addEventListener(t, function (e) { window.events.push(e.target.id + ':' + t.slice(12) + ':' + e.detail.reason); });
   });
   window.veto = false;
+  window.vetoOpen = false;
+  document.addEventListener('fdy-popover-open', function (e) { if (window.vetoOpen) e.preventDefault(); });
   document.addEventListener('fdy-popover-close', function (e) { if (window.veto) e.preventDefault(); });
 </script>
 <script src="../../dist/freeday.js"></script>

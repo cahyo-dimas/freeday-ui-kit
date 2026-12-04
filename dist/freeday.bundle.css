@@ -3707,13 +3707,14 @@ fieldset.fdy-field>legend{padding:0;float:none;margin-bottom:var(--space-2);}
  * absolutely positioned under its trigger and can be clipped by an overflow ancestor. */
 :where([data-fdy-popover]){position:relative;display:inline-block;}
 .fdy-popover{
-  position:absolute;top:calc(100% + var(--space-1));left:0;z-index:60;
+  position:absolute;top:calc(100% + var(--space-1));left:0;z-index:130;
   box-sizing:border-box;width:min(var(--fdy-popover-w,20rem),calc(100vw - 2 * var(--space-4)));
   background:var(--color-surface-raised);
   backdrop-filter:var(--surface-filter);-webkit-backdrop-filter:var(--surface-filter);
   border:var(--bw) solid var(--color-border);border-radius:var(--radius-lg);
   box-shadow:var(--shadow-3),var(--surface-inset);
   color:var(--color-text);
+  padding:0;overflow:visible;
 }
 .fdy-popover--end{left:auto;right:0;}
 .fdy-popover:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px;}

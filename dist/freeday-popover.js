@@ -105,14 +105,20 @@
     return root.dispatchEvent(new CustomEvent(type, { bubbles: true, cancelable: true, detail: { reason: reason } }));
   }
 
-  function closePanel(root) {
+  function hidePanel(root) {
     var s = root._fdyPopover;
     if (!s || s.panel.hidden) return;
-    var hadFocus = s.panel.contains(document.activeElement);
     s.ctl.hide();
     s.trigger.setAttribute('aria-expanded', 'false');
     document.removeEventListener('pointerdown', s.onDocDown, true);
     if (openRoot === root) openRoot = null;
+  }
+
+  function closePanel(root) {
+    var s = root._fdyPopover;
+    if (!s || s.panel.hidden) return;
+    var hadFocus = s.panel.contains(document.activeElement);
+    hidePanel(root);
     if (hadFocus) s.trigger.focus();
   }
 
@@ -134,13 +140,13 @@
     s.panel.focus();
   }
 
-  function initPanel(root) {
-    if (root.dataset.fdyPopoverReady === '1') return;
-    if (root.closest('[data-fdy-ignore]')) return;
+  /* data-fdy-ignore stops auto-hydration (initPanel, so initAll) only; an explicit init/open binds
+     the root anyway, without stamping the ready flag. Returns whether the root has a panel to drive. */
+  function bindPanel(root) {
+    if (root._fdyPopover) return true;
     var trigger = root.querySelector('[aria-haspopup="dialog"]');
     var panel = root.querySelector('.fdy-popover');
-    if (!trigger || !panel) return;
-    root.dataset.fdyPopoverReady = '1';
+    if (!trigger || !panel) return false;
     if (!panel.id) panel.id = 'fdy-popover-' + (++panelSeq);
     trigger.setAttribute('aria-controls', panel.id);
     trigger.setAttribute('aria-expanded', 'false');
@@ -155,11 +161,12 @@
     s.onDocDown = function (e) {
       if (!document.documentElement.contains(root)) {
         document.removeEventListener('pointerdown', s.onDocDown, true);
+        s.ctl.hide();
         if (openRoot === root) openRoot = null;
         return;
       }
       if (root.contains(e.target)) return;
-      if (request(root, 'fdy-popover-close', 'outside')) closePanel(root);
+      if (request(root, 'fdy-popover-close', 'outside')) hidePanel(root);
     };
     root._fdyPopover = s;
 
@@ -188,6 +195,13 @@
       if (to === null || root.contains(to)) return;
       if (request(root, 'fdy-popover-close', 'tab')) closePanel(root);
     });
+    return true;
+  }
+
+  function initPanel(root) {
+    if (root.dataset.fdyPopoverReady === '1') return;
+    if (root.closest('[data-fdy-ignore]')) return;
+    if (bindPanel(root)) root.dataset.fdyPopoverReady = '1';
   }
 
   function initAll(ctx) {
@@ -197,7 +211,10 @@
     Array.prototype.forEach.call(root.querySelectorAll('[data-fdy-popover]'), initPanel);
   }
 
-  function open(root) { initPanel(root); openPanel(root); }
+  function open(root) {
+    if (!bindPanel(root)) throw new TypeError('FreedayPopover.open: [data-fdy-popover] needs one [aria-haspopup="dialog"] trigger and one .fdy-popover panel');
+    openPanel(root);
+  }
   function close(root) { closePanel(root); }
 
   if (document.readyState === 'loading') {
@@ -208,6 +225,6 @@
 
   window.FreedayPopover = {
     attach: attach, place: place, supported: supported,
-    init: initPanel, initAll: initAll, open: open, close: close
+    init: bindPanel, initAll: initAll, open: open, close: close
   };
 })();
