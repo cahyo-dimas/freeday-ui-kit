@@ -1996,8 +1996,8 @@ responsive `.fdy-datatable` should become below `md`, rather than a stack of `.f
 - `.fdy-list__row` is one row; `--interactive` for hover feedback, `--button` when the row **is** the
   control (render it as a real `<button>`/`<a>`; the UA box is reset without losing the list surface)
 - **Current row:** in a list beside a detail panel (master-detail), mark the row whose detail is open
-  with `aria-current="true"`. The kit paints it with `--color-primary-soft` and a 2px primary bar on
-  its leading edge. Use `aria-current`, not `aria-selected`, which belongs to listbox and grid; move
+  with `aria-current="true"`. The kit paints it with `--color-primary-soft` and a 2px bar on its left
+  edge, drawn in `--color-primary-strong`. Put `aria-current` on the `.fdy-list__row` element itself (the `<button>`/`<a>` in the `--button` form), because that is the element the paint targets. Use `aria-current`, not `aria-selected`, which belongs to listbox and grid; move
   it when the detail changes, and remove it (or set `"false"`) on the row you leave.
 - Row internals: `.fdy-list__main` (truncating stack) → `.fdy-list__title` + `.fdy-list__meta`, and
   `.fdy-list__aside` pinned right

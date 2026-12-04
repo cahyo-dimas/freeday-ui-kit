@@ -347,7 +347,7 @@ the work for 15 common web-app archetypes:
 | # | Archetype | Freeday gives you | You build |
 |---|---|---|---|
 | 1 | **Dashboard / admin** | `.fdy-app` · `.fdy-page` · `.fdy-stats`/`.fdy-stat` · `.fdy-card` · `data-fdy-chart` · `.fdy-datatable` | nothing, fully covered; see [`docs/reference-screen.html`](docs/reference-screen.html) |
-| 2 | **Master-detail** | list = `.fdy-datatable` + `.fdy-table__row--activatable`; detail = `.fdy-card` + `.fdy-dl` + `.fdy-tabs`; narrow screens = `.fdy-drawer` | the two-pane split |
+| 2 | **Master-detail** | list = `.fdy-datatable` + `.fdy-table__row--activatable`, or `.fdy-list` with `aria-current="true"` on the open row; detail = `.fdy-card` + `.fdy-dl` + `.fdy-tabs`; narrow screens = `.fdy-drawer` | the two-pane split |
 | 3 | **Kanban board** | `.fdy-board`: columns, counts and WIP limits, whole-card drag, keyboard lift, a "Move to…" menu and add card; labels = `.fdy-chip--tone-N`. Plain lists that trade items without a board = sortable groups (`data-fdy-sortable="name"`) | the card's content, and the state the moves change |
 | 4 | **Feed / timeline** | `.fdy-timeline` (event feed) · `.fdy-card` (items) · `.fdy-avatar` · `.fdy-skeleton` while loading | the column widths |
 | 5 | **Chat / messaging** | conversation list = `.fdy-nav`; unread = `.fdy-badge-ov`; composer = `.fdy-textarea` + `.fdy-btn`; `.fdy-avatar` | the bubbles and the scroll-to-bottom behaviour |

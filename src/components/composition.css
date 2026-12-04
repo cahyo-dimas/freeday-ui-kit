@@ -54,6 +54,8 @@
    its own item, so "189.6 M against 30 M" stacked into columns in a narrow stat (#130). An icon
    still lines up, because .fdy-icon carries its own inline vertical-align. */
 .fdy-stat__meta{margin:0;font-size:var(--text-sm);color:var(--color-text-muted);}
+/* The framework may strip the whitespace between an icon or badge and the text after it, so the gap cannot rely on it. */
+.fdy-stat__meta > :is(.fdy-icon,.fdy-badge){margin-inline-end:var(--space-1);}
 /* A stat value is display type sized for a COUNT, "1,284", and a back office puts money in it.
    "IDR 300,000.00" needs 224px at --text-3xl and the grid's own track is 11rem, so it wrapped
    between the currency and the number: two lines of 31px where the design says one. Measured, not

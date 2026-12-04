@@ -27,11 +27,15 @@ test('mixed text in the meta line flows as one sentence and stays inside the sta
   });
 });
 
-test('an icon in the meta line still sits on the text line', { skip }, async () => {
+test('an icon in the meta line sits on the text line and keeps a gap to the text after it', { skip }, async () => {
   await withPage(fixture, async (p) => {
     const glyph = await box(p, 'glyph');
     const line = await box(p, 'icon');
     assert.ok(glyph.top >= line.top - 0.5 && glyph.bottom <= line.bottom + 0.5,
       `the icon (${glyph.top}-${glyph.bottom}px) sits inside its one-line meta (${line.top}-${line.bottom}px)`);
+    /* The fixture has no whitespace between the icon and the text, as a framework renders it. */
+    const text = await box(p, 'icontext');
+    assert.ok(text.left - glyph.right >= 4 - 0.5,
+      `the icon ends at ${glyph.right}px and its text starts at ${text.left}px: under the 4px --space-1 gap`);
   });
 });

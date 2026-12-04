@@ -12,14 +12,14 @@ sisi kit.
 ## [Unreleased]
 
 **Catatan dari approval-web** (Blazor WebAssembly .NET 10, diverifikasi di 3.31.0). App mengirimnya
-sebagai #103–#109, nomor yang sudah terpakai, jadi di sini menjadi `#127`–`#133`. Dua di antaranya, panel
+sebagai #103–#109, nomor yang sudah terpakai, jadi di sini menjadi `#127`–`#133`. Panel
 preferensi dari avatar masih terbuka dan tidak dicatat di sini.
 
 ### Added
 - **Baris daftar yang sedang dibuka** (`#128`): `.fdy-list__row[aria-current]` untuk layout master-detail.
-  Barisnya diberi latar `--color-primary-soft` dan garis primary 2px di tepi depannya, jadi state-nya
+  Barisnya diberi latar `--color-primary-soft` dan garis 2px di tepi kirinya, berwarna `--color-primary-strong` supaya tetap 3:1 di atas washnya, jadi state-nya
   terbaca dari bentuk selain warna. Saat difokus dengan keyboard, cincin focus tetap tampil. Penandanya
-  `aria-current`; `aria-selected` milik listbox dan grid. `aria-current="false"` tidak dicat.
+  `aria-current`; `aria-selected` milik listbox dan grid. `aria-current="false"` dan nilai kosong tidak dicat.
 - **`.fdy-frame` dan `.fdy-appbar--framed`** (`#132`): kolom konten berlebar maksimum di tengah, untuk app
   top-nav tanpa shell `.fdy-app`. Keduanya membaca `--fdy-frame-max` (bawaan `90rem`) dan
   `--fdy-frame-gutter` (bawaan `--space-8`, `--space-5` di 720px ke bawah) dan menghitung kotak isi yang
@@ -39,7 +39,8 @@ preferensi dari avatar masih terbuka dan tidak dicatat di sini.
 - **`.fdy-stat__meta` mengalir sebagai teks** (`#130`). Dulu ia flex row, jadi setiap `<span>` dan setiap
   potongan teks di antaranya menjadi item sendiri: "189.6 M against 30 M" di stat selebar 11rem bertumpuk
   seperti kolom dan angkanya keluar dari kartu. Ikon tetap sejajar karena `.fdy-icon` membawa
-  `vertical-align` sendiri.
+  `vertical-align` sendiri. Ikon atau badge tetap berjarak `--space-1` dari teks sesudahnya, juga saat framework
+  membuang spasi di antara elemen.
 - **Soft gelap palet noir** (`#128`). Di tema gelap `--color-primary-soft` adalah 20% shade 600, dan 600 gelap
   noir adalah `neutral.50` yang hampir putih. Latarnya jadi cukup terang sehingga teks muted di baris daftar
   terpilih dan baris CFL terpilih hanya 4,05:1. Palet kini boleh menyebut soft gelapnya sendiri (`softDark` di
