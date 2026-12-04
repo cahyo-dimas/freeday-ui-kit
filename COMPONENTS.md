@@ -41,7 +41,7 @@ live docs.
 7. **On Vue, React or Blazor, these components have a typed wrapper. Use it.** `FdyCombo` ·
    `FdyDatepicker` · `FdyMonthpicker` · `FdyDateRange` · `FdyTimepicker` · `FdyAutocomplete` ·
    `FdyCascade` · `FdyCfl` ·
-   `FdyChart` · `FdyKanban` · `FdyTable` · `FdyModal` · `FdyDrawer` · `FdyAppShell`, from `@cahyo-dimas/freeday/vue`, `/react`, or the
+   `FdyChart` · `FdyKanban` · `FdyTable` · `FdyModal` · `FdyDrawer` · `FdyPopover` · `FdyAppShell`, from `@cahyo-dimas/freeday/vue`, `/react`, or the
    `Freeday.Blazor` RCL. Each is flagged at its own section below. Hand-writing their raw markup in
    those stacks *looks* right at first, because the enhancer initialises once and the first render is
     correct. Then
@@ -2350,6 +2350,22 @@ while the bar's background still runs edge to edge.
 ## Popover — `.fdy-popover`
 A small non-modal dialog opened from a button (`[data-fdy-popover]`), driven by `freeday-popover.js`.
 The full contract is documented with the typed wrappers.
+
+### Props — `<FdyPopover>`
+
+Vue (`v-model:open`) · React (`open` + `onOpenChange`). The wrapper cancels every request and applies the app's answer.
+
+| Prop | Type | What it does |
+|---|---|---|
+| `open` | `boolean` | Controlled: whether the panel is shown. |
+| `title` | `string` (Vue) · `ReactNode` | Names the panel (`aria-labelledby`). |
+| `onOpenChange` | `(open: boolean) => void` | React. Vue emits `update:open`. |
+| `trigger` | `ReactNode` | React. Vue: the `trigger` slot. |
+| `triggerLabel?` | `string` | Accessible name for the trigger button. |
+| `triggerClass?` | `string` | Classes for the trigger button. |
+| `align?` | `'start' \| 'end'` | Which edge of the trigger the panel lines up with. |
+| `id?` | `string` | React. Lands on the root element. |
+| `children?` | `ReactNode` | React. The panel body. Vue: the default slot. |
 
 ## Breadcrumb — `.fdy-breadcrumb`
 `<nav class="fdy-breadcrumb" aria-label="Breadcrumb">` → `<ol class="fdy-breadcrumb__list">` with

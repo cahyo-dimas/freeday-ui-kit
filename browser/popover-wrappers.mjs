@@ -59,9 +59,13 @@ for (const [stack, file] of [['Vue', 'vue-popover.html'], ['React', 'react-popov
       await p.waitFor(`!document.querySelector('#wp .fdy-popover').hidden`);
       await p.evalJS('window.pop.lock = true');
       await p.clickCenter('#done');
-      await p.clickAt(10, 10); // a press on bare page: the outside rule only (a focus-moving click also fires the Tab rule)
+      await p.clickCenter('#after');
       assert.equal(await panelShown(p), true, 'the DOM followed the app, which said no');
-      assert.deepEqual((await json(p, 'window.pop.reported')).slice(1), [false, false]);
+      /* One press on a focusable element outside asks twice (outside, then tab on focusout); requests are idempotent. */
+      const reported = await json(p, 'window.pop.reported');
+      assert.equal(reported[0], true);
+      assert.ok(reported.length >= 3, 'open, the Done button, then at least one for the outside press');
+      assert.ok(reported.slice(1).every((v) => v === false));
     });
   });
 
