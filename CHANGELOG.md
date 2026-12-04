@@ -9,6 +9,30 @@ benar. Perubahan seperti itu ditulis di bawah `### Changed: BREAKING (types)` �
 lama → tipe baru, dan cara menyempitkannya — bukan di bawah `### Added`, betapapun aditifnya dari
 sisi kit.
 
+## [Unreleased]
+
+**Tiga catatan lagi dari approval-web**, diverifikasi di 3.32.0. App mengirimnya sebagai #111–#113, jadi di
+sini menjadi `#135`–`#137`. Catatan status dot dan chip ikon level (`#134`) masih terbuka.
+
+### Added
+- **`--fdy-stat-value-size`** (`#135`): satu token untuk ukuran `.fdy-stat__value`. Di grid bawaan ia batas
+  atas ukuran fluid, di `.fdy-stat` yang berdiri sendiri ia ukurannya. Ukuran di bawah `--text-xl` juga
+  dihormati, karena batas bawah `clamp` ikut turun. Dulu satu-satunya jalan adalah selector app seberat
+  (0,4,0) milik kit, yang patah diam-diam bila kit mengubah selectornya.
+- **`.fdy-link` pada `<button>`** (`#136`): kontrol tanpa URL, misalnya "Kembali" di master-detail sempit,
+  tampil sebagai tautan. Kotak tombol bawaan browser direset, jadi teksnya rata dengan judul di bawahnya.
+
+### Fixed
+- **Docs** (`#137`): `--fdy-frame-max` adalah lebar konten tanpa gutter. Saran di "Untuk app" 3.32.0
+  menulis 92rem untuk ukuran approval-web; yang benar 89rem, dan entri itu sudah dikoreksi. Contoh trigger
+  avatar di Popover kini memakai `fdy-btn fdy-btn--text fdy-btn--icon`, tanpa bingkai di sekeliling
+  lingkaran avatar.
+
+### Untuk app
+- Workaround yang bisa dibuang: selector (0,4,0) untuk ukuran nilai stat (ganti dengan
+  `--fdy-stat-value-size: var(--text-xl)` pada `.fdy-stats`), dan aturan `.back.fdy-btn` (ganti dengan
+  `<button class="fdy-link">`). Untuk frame, pakai `--fdy-frame-max: 89rem`.
+
 ## [3.32.0] - 2026-12-04
 
 **Catatan dari approval-web** (Blazor WebAssembly .NET 10, diverifikasi di 3.31.0). App mengirimnya
@@ -70,8 +94,10 @@ kini dijawab.
   `aria-current="true"`), keterangan stat yang ditulis tanpa `<span>`, dan target MSBuild buatan sendiri
   (ganti dengan yang di getting-started, isinya sama).
 - Workaround `#132` (`.shell > .fdy-appbar { padding-inline: 0 }` dan wrapper `.frame`) bisa diganti
-  `.fdy-appbar--framed` dan `.fdy-frame`, dengan `--fdy-frame-max: 92rem` dan
-  `--fdy-frame-gutter: var(--space-6)` di `:root` untuk ukuran yang sama dengan sekarang.
+  `.fdy-appbar--framed` dan `.fdy-frame`, dengan `--fdy-frame-max: 89rem` dan
+  `--fdy-frame-gutter: var(--space-6)` di `:root` untuk ukuran yang sama dengan sekarang. (Dikoreksi di
+  3.32.1: angka yang terbit di sini 92rem, padahal wrapper lama `border-box` memasukkan gutter ke
+  92rem itu.)
 - Panel `role="dialog"` buatan sendiri di approval-web (dua `.fdy-btn-group` di bawah avatar, diposisikan dengan CSS) bisa diganti `FdyPopover` dengan `Align="end"`; permukaan, posisi, Escape, klik di luar, dan pengembalian fokus kini dari kit.
 
 ## [3.31.0] - 2026-12-03

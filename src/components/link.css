@@ -7,6 +7,10 @@
  * the muted variant there is no colour to tell it by. Hover thickens it; focus is base.css's ring. */
 .fdy-link{color:var(--color-primary-strong);text-decoration-line:underline;text-underline-offset:.2em;text-decoration-thickness:.06em;}
 .fdy-link:hover{text-decoration-thickness:.12em;}
+/* On a <button> (#136): a control that changes app state and has no URL, such as "Back" in a narrow
+   master-detail, still reads as a text link. The UA button box goes, so it sits flush with the text
+   around it; focus is base.css's ring, as on a link. */
+button.fdy-link{margin:0;padding:0;border:0;background:none;font:inherit;line-height:inherit;text-align:inherit;cursor:pointer;-webkit-appearance:none;appearance:none;}
 /* For a column of names that each open their own record: a table of accounts, each linking to its
    ledger. Twenty primary-coloured links in one column outweigh the numbers beside them. The text
    ink with a muted underline keeps every name reading as a link without competing with the data. */

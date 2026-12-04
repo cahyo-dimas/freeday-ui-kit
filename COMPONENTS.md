@@ -319,6 +319,11 @@ carry the doctrine in markup.
   that **hugs its numbers** instead of spanning the row, which is what a page header wants.
   `__meta` is a line of text and wraps like one, so it may mix plain text, `<span>`s, a badge and an
   inline `.fdy-icon`.
+- **The value's size is one token, `--fdy-stat-value-size`** (default `--text-3xl`). Set it on `.fdy-stats`
+  or any ancestor, for a page where a heading above the stats must stay the largest text. In the default
+  grid it is the largest the fluid value grows to (the value still shrinks in a narrow tile); on a
+  standalone `.fdy-stat` it is the size. A size below `--text-xl` is honoured too. Overriding
+  `.fdy-stat__value` directly loses to the fluid rule's selector, so use the token.
 - **A `.fdy-stat` in the default grid is size-contained, and that constrains what you may override.**
   It carries `container-type:inline-size` — that is what gives `__value` its fluid type — and
   inline-size containment means the tile contributes **no intrinsic width**. Two consequences, and
@@ -451,7 +456,7 @@ One role per level of hierarchy. Never re-use a card title for a page title.
 | `.fdy-text-success` · `.fdy-text-warning` · `.fdy-text-danger` | any | Inline text that carries **state** — a sentence, not a status. Use when a badge is wrong (it is prose) and an alert is wrong (it is one line inside a row): "Amount changed from X to Y", "No approver assigned". **Do not stack two colour roles** (`.fdy-help.fdy-text-warning`): both are single classes, so the one that happens to come later in the stylesheet wins — put the state class on its own element, and use `.fdy-help--error` for help text. |
 | `.fdy-icon` | `<svg>` or a wrapper | Icon box: `1em` square, `flex:none`, so the glyph tracks the text beside it at every scale. As a wrapper it centres its svg, so an icon that sizes itself stays in the middle. The kit ships no paths — bring your own, use the box. |
 | `.fdy-mono` | any | Tabular/monospace data (codes, amounts, ids). |
-| `.fdy-link` · `.fdy-link--muted` | `<a>` (a router's link component renders one) | A text link, in a sentence or a table cell. A bare `<a>` already looks like `.fdy-link`; the class sets the underline the same way in every browser. `--muted` is for a column of names that each open their own record (accounts in a balance sheet, each linking to its ledger): text ink with a muted underline, primary on hover. Both keep the underline at rest, so a link is never told apart by colour alone. |
+| `.fdy-link` · `.fdy-link--muted` | `<a>` (a router's link component renders one), or a `<button>` for a control that changes app state and has no URL, such as "Back" in a narrow master-detail (the button box is reset, so it sits flush with the text around it) | A text link, in a sentence or a table cell. A bare `<a>` already looks like `.fdy-link`; the class sets the underline the same way in every browser. `--muted` is for a column of names that each open their own record (accounts in a balance sheet, each linking to its ledger): text ink with a muted underline, primary on hover. Both keep the underline at rest, so a link is never told apart by colour alone. |
 
 **A link goes somewhere; a button does something.** If activating it changes the URL, or would make
 sense opened in a new tab, it is an `<a>` with `.fdy-link`, or a whole row as
@@ -2328,8 +2333,10 @@ A centred content column with a maximum width and a gutter on each side, for an 
 brand lines up with the content's left edge and the bar's actions with its right edge at every width,
 while the bar's background still runs edge to edge.
 
-- `--fdy-frame-max` (default `90rem`) is the content width. `--fdy-frame-gutter` (default `--space-8`,
-  and `--space-5` at 720px and below, the same as `.fdy-app__main`'s padding) is the space on each side.
+- `--fdy-frame-max` (default `90rem`) is the content width, without the gutters. `--fdy-frame-gutter`
+  (default `--space-8`, and `--space-5` at 720px and below, the same as `.fdy-app__main`'s padding) is
+  the space on each side. Moving from a `box-sizing:border-box` wrapper whose `max-width` included its
+  padding, subtract both gutters: a 92rem wrapper with 1.5rem gutters is `--fdy-frame-max: 89rem`.
 - Set either on `:root` or on an ancestor that holds both the bar and the frame. A gutter you set
   applies at every width, phones included; for a different phone gutter, set it in your own media query.
 - Both measure against their parent's width, so the bar and the frame must share one (normally the page).
@@ -2354,7 +2361,7 @@ from `freeday-popover.js`, written once for every stack.
 
 ```html
 <div data-fdy-popover>
-  <button class="fdy-btn fdy-btn--ghost" type="button"
+  <button class="fdy-btn fdy-btn--text fdy-btn--icon" type="button"
           aria-haspopup="dialog" aria-expanded="false" aria-controls="prefs" aria-label="Preferences">
     <span class="fdy-avatar fdy-avatar--sm" aria-hidden="true">CD</span>
   </button>
@@ -2418,8 +2425,13 @@ Vue (`v-model:open`) · React (`open` + `onOpenChange`) · Blazor (`@bind-Open`)
 with generated ids and a static `hidden`, and calls `FreedayPopover.init`, `open` and `close`. Vue and React
 render over the enhancer, so they need `import '@cahyo-dimas/freeday'` once at app entry.
 
+Pick the trigger's class for what it holds. The default `fdy-btn fdy-btn--ghost` suits a text or icon trigger
+that should look like a button. An avatar already has its own circle, so give it `fdy-btn fdy-btn--text
+fdy-btn--icon`: no frame at rest, a wash on hover.
+
 ```vue
-<FdyPopover v-model:open="prefsOpen" title="Preferences" trigger-label="Preferences" align="end">
+<FdyPopover v-model:open="prefsOpen" title="Preferences" trigger-label="Preferences" align="end"
+            trigger-class="fdy-btn fdy-btn--text fdy-btn--icon">
   <template #trigger><span class="fdy-avatar fdy-avatar--sm" aria-hidden="true">CD</span></template>
   <div class="fdy-popover__section"><!-- language buttons, aria-pressed --></div>
 </FdyPopover>
@@ -2427,13 +2439,15 @@ render over the enhancer, so they need `import '@cahyo-dimas/freeday'` once at a
 
 ```tsx
 <FdyPopover open={prefsOpen} onOpenChange={setPrefsOpen} title="Preferences" triggerLabel="Preferences" align="end"
+            triggerClass="fdy-btn fdy-btn--text fdy-btn--icon"
             trigger={<span className="fdy-avatar fdy-avatar--sm" aria-hidden="true">CD</span>}>
   <div className="fdy-popover__section">{/* language buttons, aria-pressed */}</div>
 </FdyPopover>
 ```
 
 ```razor
-<FdyPopover @bind-Open="_prefsOpen" Title="Preferences" TriggerLabel="Preferences" Align="end">
+<FdyPopover @bind-Open="_prefsOpen" Title="Preferences" TriggerLabel="Preferences" Align="end"
+            TriggerClass="fdy-btn fdy-btn--text fdy-btn--icon">
     <TriggerContent><span class="fdy-avatar fdy-avatar--sm" aria-hidden="true">CD</span></TriggerContent>
     <ChildContent><div class="fdy-popover__section">@* language buttons, aria-pressed *@</div></ChildContent>
 </FdyPopover>

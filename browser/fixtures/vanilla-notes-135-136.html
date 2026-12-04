@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Freeday: stat value size, link-styled button</title>
+<link rel="stylesheet" href="../../dist/freeday.bundle.css">
+<style>body{padding:24px;width:960px}</style>
+</head>
+<body>
+  <span id="xl" style="font-size:var(--text-xl)"></span>
+  <span id="lg" style="font-size:var(--text-lg)"></span>
+  <span id="x3" style="font-size:var(--text-3xl)"></span>
+  <div class="fdy-stats" id="dflt"><div class="fdy-stat"><span class="fdy-stat__label">Open</span><span class="fdy-stat__value" id="v0">12</span></div></div>
+  <div class="fdy-stats" id="capped" style="--fdy-stat-value-size:var(--text-xl)"><div class="fdy-stat"><span class="fdy-stat__label">Open</span><span class="fdy-stat__value" id="v1">12</span></div></div>
+  <div class="fdy-stats" id="small" style="--fdy-stat-value-size:var(--text-lg)"><div class="fdy-stat"><span class="fdy-stat__label">Open</span><span class="fdy-stat__value" id="v2">12</span></div></div>
+  <div class="fdy-stat" id="alone" style="--fdy-stat-value-size:var(--text-xl)"><span class="fdy-stat__label">Open</span><span class="fdy-stat__value" id="v3">12</span></div>
+  <div id="detail">
+    <button class="fdy-link" type="button" id="back">Back to the queue</button>
+    <h2 id="title" style="margin:0">INV-2042</h2>
+  </div>
+</body>
+</html>

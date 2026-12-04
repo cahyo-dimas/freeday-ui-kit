@@ -48,7 +48,9 @@
    3.0 (placeholders, dividers, decorative glyphs). On surface-2 -subtle measures 4.41, under AA
    for text, and a stat label is often the only thing naming the number above it. */
 .fdy-stat__label{margin:0;font-size:var(--text-xs);font-weight:var(--weight-semibold);letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--color-text-muted);}
-.fdy-stat__value{font-family:var(--font-display);font-size:var(--text-3xl);font-weight:var(--weight-bold);letter-spacing:var(--tracking-tighter);line-height:1;color:var(--color-text);font-variant-numeric:tabular-nums;}
+/* --fdy-stat-value-size (#135): the value's size, and in the default grid the largest it grows to. An app
+   sets it on .fdy-stats or any ancestor; the kit never declares it. */
+.fdy-stat__value{font-family:var(--font-display);font-size:var(--fdy-stat-value-size,var(--text-3xl));font-weight:var(--weight-bold);letter-spacing:var(--tracking-tighter);line-height:1;color:var(--color-text);font-variant-numeric:tabular-nums;}
 .fdy-stat__value small{font-size:var(--text-lg);font-weight:var(--weight-semibold);color:var(--color-text-muted);}
 /* A line of text, not a flex row: as a flex row every <span> and every text run between them was
    its own item, so "189.6 M against 30 M" stacked into columns in a narrow stat (#130). An icon
@@ -66,7 +68,9 @@
    own content. The unconditional rule above stays as the fallback wherever @container is missing. */
 @supports (container-type:inline-size){
   .fdy-stats:not(.fdy-stats--inline)>.fdy-stat{container-type:inline-size;}
-  .fdy-stats:not(.fdy-stats--inline)>.fdy-stat .fdy-stat__value{font-size:clamp(var(--text-xl),11cqw,var(--text-3xl));}
+  /* The floor follows the token down: clamp() with a floor above its ceiling keeps the floor, so a size
+     below --text-xl would otherwise be ignored without a word. */
+  .fdy-stats:not(.fdy-stats--inline)>.fdy-stat .fdy-stat__value{font-size:clamp(min(var(--text-xl),var(--fdy-stat-value-size,var(--text-3xl))),11cqw,var(--fdy-stat-value-size,var(--text-3xl)));}
 }
 /* The price of that container, and the reason --inline opts out of it (#050). `container-type`
    applies inline-size CONTAINMENT: the tile's min-content and max-content contributions are both

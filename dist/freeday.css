@@ -1236,7 +1236,9 @@ a { color: var(--color-primary-strong); }
    3.0 (placeholders, dividers, decorative glyphs). On surface-2 -subtle measures 4.41, under AA
    for text, and a stat label is often the only thing naming the number above it. */
 .fdy-stat__label{margin:0;font-size:var(--text-xs);font-weight:var(--weight-semibold);letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--color-text-muted);}
-.fdy-stat__value{font-family:var(--font-display);font-size:var(--text-3xl);font-weight:var(--weight-bold);letter-spacing:var(--tracking-tighter);line-height:1;color:var(--color-text);font-variant-numeric:tabular-nums;}
+/* --fdy-stat-value-size (#135): the value's size, and in the default grid the largest it grows to. An app
+   sets it on .fdy-stats or any ancestor; the kit never declares it. */
+.fdy-stat__value{font-family:var(--font-display);font-size:var(--fdy-stat-value-size,var(--text-3xl));font-weight:var(--weight-bold);letter-spacing:var(--tracking-tighter);line-height:1;color:var(--color-text);font-variant-numeric:tabular-nums;}
 .fdy-stat__value small{font-size:var(--text-lg);font-weight:var(--weight-semibold);color:var(--color-text-muted);}
 /* A line of text, not a flex row: as a flex row every <span> and every text run between them was
    its own item, so "189.6 M against 30 M" stacked into columns in a narrow stat (#130). An icon
@@ -1254,7 +1256,9 @@ a { color: var(--color-primary-strong); }
    own content. The unconditional rule above stays as the fallback wherever @container is missing. */
 @supports (container-type:inline-size){
   .fdy-stats:not(.fdy-stats--inline)>.fdy-stat{container-type:inline-size;}
-  .fdy-stats:not(.fdy-stats--inline)>.fdy-stat .fdy-stat__value{font-size:clamp(var(--text-xl),11cqw,var(--text-3xl));}
+  /* The floor follows the token down: clamp() with a floor above its ceiling keeps the floor, so a size
+     below --text-xl would otherwise be ignored without a word. */
+  .fdy-stats:not(.fdy-stats--inline)>.fdy-stat .fdy-stat__value{font-size:clamp(min(var(--text-xl),var(--fdy-stat-value-size,var(--text-3xl))),11cqw,var(--fdy-stat-value-size,var(--text-3xl)));}
 }
 /* The price of that container, and the reason --inline opts out of it (#050). `container-type`
    applies inline-size CONTAINMENT: the tile's min-content and max-content contributions are both
@@ -1730,6 +1734,10 @@ fieldset.fdy-field>legend{padding:0;float:none;margin-bottom:var(--space-2);}
  * the muted variant there is no colour to tell it by. Hover thickens it; focus is base.css's ring. */
 .fdy-link{color:var(--color-primary-strong);text-decoration-line:underline;text-underline-offset:.2em;text-decoration-thickness:.06em;}
 .fdy-link:hover{text-decoration-thickness:.12em;}
+/* On a <button> (#136): a control that changes app state and has no URL, such as "Back" in a narrow
+   master-detail, still reads as a text link. The UA button box goes, so it sits flush with the text
+   around it; focus is base.css's ring, as on a link. */
+button.fdy-link{margin:0;padding:0;border:0;background:none;font:inherit;line-height:inherit;text-align:inherit;cursor:pointer;-webkit-appearance:none;appearance:none;}
 /* For a column of names that each open their own record: a table of accounts, each linking to its
    ledger. Twenty primary-coloured links in one column outweigh the numbers beside them. The text
    ink with a muted underline keeps every name reading as a link without competing with the data. */
