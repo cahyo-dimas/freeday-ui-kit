@@ -692,23 +692,33 @@
 
   /* The elements that follow a column header's data-collapsed: its cells, slots and add regions, and a
      .fdy-board__col parent. */
-  function mirrorsOf(board, head) {
-    var column = head.getAttribute('data-column');
-    var found = slice(board.querySelectorAll('[data-column]')).filter(function (el) {
-      return el.getAttribute('data-column') === column && !el.matches(HEAD) && own(board)(el);
-    });
+  function mirrorsOf(board, head, byColumn) {
+    var found = (byColumn.get(head.getAttribute('data-column')) || []).slice();
     if (head.parentElement !== null && head.parentElement.matches('.fdy-board__col') && own(board)(head.parentElement)) found.push(head.parentElement);
     return found;
+  }
+
+  /* Every non-header element carrying data-column, grouped by column: one scan per sync. */
+  function partsByColumn(board) {
+    var byColumn = new Map();
+    slice(board.querySelectorAll('[data-column]')).forEach(function (el) {
+      if (el.matches(HEAD) || !own(board)(el)) return;
+      var column = el.getAttribute('data-column');
+      if (!byColumn.has(column)) byColumn.set(column, []);
+      byColumn.get(column).push(el);
+    });
+    return byColumn;
   }
 
   /* The expand/collapse button in each header's .fdy-board__collapse region, and data-collapsed on the
      header mirrored onto the column's other parts. A mirrored attribute the app set itself is the app's:
      the kit removes only what it wrote. Focus inside a column that has just collapsed, or lost to <body> inside one (a card dropped
      into it), goes to its button. */
-  function syncCollapse(board) {
-    heads(board).forEach(function (head) {
+  function syncCollapse(board, headList) {
+    var byColumn = partsByColumn(board);
+    headList.forEach(function (head) {
       var collapsed = head.hasAttribute('data-collapsed');
-      var mirrors = mirrorsOf(board, head);
+      var mirrors = mirrorsOf(board, head, byColumn);
       mirrors.forEach(function (el) {
         if (collapsed && !el.hasAttribute('data-collapsed')) { el.setAttribute('data-collapsed', ''); kitCollapsed.add(el); }
         else if (!collapsed && el.hasAttribute('data-collapsed') && kitCollapsed.has(el)) { el.removeAttribute('data-collapsed'); kitCollapsed.delete(el); }
@@ -749,9 +759,21 @@
   /* Counts, limits, and the attributes the kit puts on app elements. Writes only what differs, so
      its own writes settle the observer that called it. */
   function sync(board) {
-    heads(board).forEach(function (head) {
+    var headList = heads(board);
+    var cellList = cells(board);
+    var headByColumn = new Map();
+    var countByColumn = new Map();
+    var totalByLane = new Map();
+    headList.forEach(function (head) { var c = head.getAttribute('data-column'); if (!headByColumn.has(c)) headByColumn.set(c, head); });
+    cellList.forEach(function (cell) {
+      var column = cell.getAttribute('data-column');
+      countByColumn.set(column, (countByColumn.get(column) || 0) + cell.children.length);
+      var row = cell.closest(LANE);
+      if (row !== null) totalByLane.set(row, (totalByLane.get(row) || 0) + cell.children.length);
+    });
+    headList.forEach(function (head) {
       var column = head.getAttribute('data-column');
-      var count = countOf(board, column);
+      var count = countByColumn.get(column) || 0;
       var limit = limitOf(head);
       var over = limit !== null && count > limit;
       var text = limit === null
@@ -762,7 +784,7 @@
       if (head.classList.contains('is-over-limit') !== over) head.classList.toggle('is-over-limit', over);
     });
     lanesOf(board).forEach(function (row) {
-      var total = cells(board).filter(function (c) { return c.closest(LANE) === row; }).reduce(function (n, c) { return n + c.children.length; }, 0);
+      var total = totalByLane.get(row) || 0;
       var tally = row.querySelector('.fdy-board__lane-count');
       var tallyText = textOf(board, 'count', { count: String(total) });
       if (tally !== null && tally.textContent !== tallyText) tally.textContent = tallyText;
@@ -771,21 +793,22 @@
         if (title !== null) writeKit(title, kitTexts, title.textContent, textOf(board, 'unassigned', {}), function (t) { title.textContent = t; });
       }
     });
-    cells(board).forEach(function (cell) {
+    cellList.forEach(function (cell) {
       var row = cell.closest(LANE);
-      var head = headOf(board, cell.getAttribute('data-column'));
-      if (row === null || head === null) return;
+      if (row === null) return;
+      var head = headByColumn.get(cell.getAttribute('data-column')) || null;
+      if (head === null) return;
       var text = textOf(board, 'cellLabel', { column: columnLabel(head), lane: laneLabel(board, row) });
       writeKit(cell, kitCellLabels, cell.getAttribute('data-label'), text, function (t) { cell.setAttribute('data-label', t); });
     });
-    syncCollapse(board);
+    syncCollapse(board, headList);
     if (board.classList.contains('fdy-board--lanes')) {
-      var cols = heads(board).map(function (head) { return head.hasAttribute('data-collapsed') ? 'var(--fdy-board-col-collapsed)' : 'var(--fdy-board-col)'; }).join(' ');
+      var cols = headList.map(function (head) { return head.hasAttribute('data-collapsed') ? 'var(--fdy-board-col-collapsed)' : 'var(--fdy-board-col)'; }).join(' ');
       if (board.style.getPropertyValue('--fdy-board-cols') !== cols) board.style.setProperty('--fdy-board-cols', cols);
     }
     syncPicker(board);
     settleLanding(board);
-    cells(board).forEach(function (cell) {
+    cellList.forEach(function (cell) {
       slice(cell.children).forEach(function (card) {
         var open = card.querySelector(OPEN);
         if (open !== null && !open.hasAttribute('data-fdy-sort-grab')) open.setAttribute('data-fdy-sort-grab', '');
