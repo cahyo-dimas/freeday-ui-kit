@@ -116,6 +116,22 @@
     return token;
   }
 
+  // A popover's open/close requests to .NET. Both are CANCELLED in the same turn (.NET answers too
+  // late to cancel), and .NET applies its answer through FreedayPopover.open/close. methodName is a
+  // [JSInvokable] method taking the requested bool. Returns one token for off().
+  function popoverOn(root, dotNetRef, methodName) {
+    if (typeof methodName !== 'string' || methodName === '') {
+      throw new TypeError('FreedayBlazor.popoverOn: methodName must name a [JSInvokable] method');
+    }
+    var onOpen = function (e) { e.preventDefault(); dotNetRef.invokeMethodAsync(methodName, true); };
+    var onClose = function (e) { e.preventDefault(); dotNetRef.invokeMethodAsync(methodName, false); };
+    root.addEventListener('fdy-popover-open', onOpen);
+    root.addEventListener('fdy-popover-close', onClose);
+    var token = ++seq;
+    subs[token] = { el: root, type: 'fdy-popover-open', fn: onOpen, extra: [['fdy-popover-close', onClose]] };
+    return token;
+  }
+
   // Fire a .NET callback when a pointerdown lands outside `element`, or Escape is pressed,
   // the light-dismiss primitive for Blazor-owned popovers (e.g. FdyTable's column filter, which
   // is position:fixed in the top layer and so escapes the table's overflow). Returns an off() token.
@@ -251,7 +267,7 @@
   window.FreedayBlazor = {
     initAll: initAll, on: on, off: off, onOutside: onOutside, toast: toast, toggleTheme: toggleTheme,
     setTheme: setTheme, getTheme: getTheme, getResolvedTheme: getResolvedTheme,
-    comboSetValue: comboSetValue, dateRangeOn: dateRangeOn, sortOn: sortOn, boardOn: boardOn, chartUpdate: chartUpdate,
+    comboSetValue: comboSetValue, dateRangeOn: dateRangeOn, sortOn: sortOn, boardOn: boardOn, popoverOn: popoverOn, chartUpdate: chartUpdate,
     setIndeterminate: setIndeterminate,
     dialogInit: dialogInit, dialogShow: dialogShow, dialogClose: dialogClose, dialogDispose: dialogDispose,
   };

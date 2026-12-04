@@ -1,0 +1,15 @@
+@namespace Freeday.Blazor
+@inherits FreedayComponentBase<FdyPopover>
+
+@* The kit's popover panel (freeday-popover.js, #129). The enhancer owns focus, Escape, outside press
+   and Tab out, and the panel's visibility: `hidden` and `aria-expanded` are rendered once and never
+   bound. Every request is cancelled in JS (FreedayBlazor.popoverOn) and raised as OpenChanged; the
+   app's Open is applied through FreedayPopover.open/close after render. *@
+<div @ref="Root" data-fdy-popover="">
+    <button class="@TriggerClass" type="button" aria-haspopup="dialog" aria-expanded="false"
+            aria-controls="@_panelId" aria-label="@TriggerLabel">@TriggerContent</button>
+    <div class="@PanelClass" id="@_panelId" role="dialog" aria-labelledby="@_titleId" hidden>
+        <div class="fdy-popover__header"><h2 class="fdy-popover__title" id="@_titleId">@Title</h2></div>
+        @ChildContent
+    </div>
+</div>

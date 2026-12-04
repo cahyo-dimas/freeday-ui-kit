@@ -127,6 +127,19 @@ test('a <dialog> opened from .NET actually opens under Server (#2)', { skip }, a
   });
 });
 
+test('FdyPopover on the real runtime: the trigger opens through OpenChanged, Escape closes it', { skip }, async () => {
+  await withPage(URL, async (p) => {
+    await p.waitFor('window.__interactive === true');
+    await p.waitFor(`!!document.querySelector('#bp [data-fdy-popover-ready]')`);
+    await p.clickCenter('#bp [data-fdy-popover] > button');
+    await p.waitFor(`document.getElementById('bp-state').textContent === 'open' && !document.querySelector('#bp .fdy-popover').hidden`);
+    assert.equal(await p.evalJS('document.activeElement && document.activeElement.id'), 'bp-en');
+    await p.pressKey('Escape');
+    await p.waitFor(`document.getElementById('bp-state').textContent === 'closed' && document.querySelector('#bp .fdy-popover').hidden`);
+    assert.equal(await p.evalJS(`document.activeElement === document.querySelector('#bp [data-fdy-popover] > button')`), true);
+  });
+});
+
 /* FdyKanban is the one wrapper that is NOT render-once: its cards are Blazor's and re-render on every
    move. Under Server that means the enhancers must be re-run over new DOM (initAll after each render),
    the kit's own move must be cancelled in the same turn, and focus has to land on the NEW grip. */

@@ -25,6 +25,14 @@
             </div>
             <button class="fdy-btn fdy-btn--ghost" type="button" id="add-column" @onclick="AddColumn">Add column</button>
 
+            <div id="bp">
+                <FdyPopover @bind-Open="_popOpen" Title="Preferences" TriggerLabel="Preferences" Align="end">
+                    <TriggerContent><span class="fdy-avatar fdy-avatar--sm" aria-hidden="true">CD</span></TriggerContent>
+                    <ChildContent><div class="fdy-popover__section"><button class="fdy-btn fdy-btn--ghost" type="button" id="bp-en">English</button></div></ChildContent>
+                </FdyPopover>
+            </div>
+            <span id="bp-state">@(_popOpen ? "open" : "closed")</span>
+
             <button class="fdy-btn" type="button" id="open-modal" @onclick="() => _modalOpen = true">Open modal</button>
             <FdyModal @bind-Open="_modalOpen" Title="Confirm">
                 <ChildContent><p id="modal-body">Body</p></ChildContent>
@@ -56,6 +64,7 @@
     private bool? _navOpen;
     private string? _pick;
     private bool _modalOpen;
+    private bool _popOpen;
 
     private static readonly IReadOnlyList<FdyComboOption<string>> _options = new[]
     {
