@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Ship Freeday 3.33.0: swimlanes (rows of cells per column, an unassigned lane, a lane lock, a phone lane
+**Goal:** Ship Freeday 3.34.0: swimlanes (rows of cells per column, an unassigned lane, a lane lock, a phone lane
 picker) and collapsible columns, in the raw board, in `applyBoardMove` / `FdyBoard.ApplyMove`, and in `FdyKanban`
 for Vue, React and Blazor.
 
@@ -19,7 +19,7 @@ bUnit/xUnit (`test/blazor`), Playwright WebKit (`webkit/`, CI only).
 
 ## Global Constraints
 
-- Additive minor release 3.33.0: a board without `.fdy-board--lanes` and without `data-collapsed` behaves exactly as
+- Additive minor release 3.34.0: a board without `.fdy-board--lanes` and without `data-collapsed` behaves exactly as
   3.30.0. `browser/sortable.mjs`, `browser/sortable-group.mjs`, `browser/board.mjs` and `browser/kanban.mjs` stay
   green; edit them only where a task says so.
 - Event lane is the cell's `data-lane`, or `null` for the unassigned lane (no `data-lane`).
@@ -680,11 +680,11 @@ sets `_collapsed`, `await CollapsedChanged.InvokeAsync(next)`, `StateHasChanged(
 
 ---
 
-### Task 8: Release 3.33.0
+### Task 8: Release 3.34.0
 
 Follow NEXT-UP.md §9 runbook exactly (the controller does this task, not a subagent):
 gates (`node tokens/build.mjs`, `node --test`, `npm run test:browser`, `npm run typecheck:react`,
 `npm run test:blazor`, `npm run test:blazor-server`), push branch and watch CI (test + webkit), version stamps,
-Indonesian CHANGELOG/HANDOFF/NEXT-UP entries (humanizer), ff-merge to main, tag `v3.33.0`, watch the publish workflow,
-confirm `npm view @cahyo-dimas/freeday version` = 3.33.0 and the Pages site, delete the branch, then report and give
+Indonesian CHANGELOG/HANDOFF/NEXT-UP entries (humanizer), ff-merge to main, tag `v3.34.0`, watch the publish workflow,
+confirm `npm view @cahyo-dimas/freeday version` = 3.34.0 and the Pages site, delete the branch, then report and give
 the ronda-session block (onboarding block unchanged).

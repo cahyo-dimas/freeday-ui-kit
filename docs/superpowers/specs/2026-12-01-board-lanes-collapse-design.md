@@ -1,7 +1,7 @@
 # Freeday: Board swimlanes and collapsible columns (Design Spec)
 
 - **Status:** Approved 2026-12-01.
-- **Kit version at writing:** 3.30.0. Target release: **3.33.0** (minor, additive). Was 3.31.0, then 3.32.0; both numbers went to improvement-note releases.
+- **Kit version at writing:** 3.30.0. Target release: **3.34.0** (minor, additive). Was 3.31.0, 3.32.0 and 3.33.0; each number went to an improvement-note release.
 - **Builds on:** `2026-11-27-kanban-board-design.md` §10 (contract outline), `2026-12-01-fdykanban-design.md`.
 - **Scope:** board + sortable enhancers, board CSS, `applyBoardMove` / `FdyBoard.ApplyMove`, `FdyKanban` in Vue,
   React, Blazor, types, docs.
