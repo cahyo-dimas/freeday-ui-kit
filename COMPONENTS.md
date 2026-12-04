@@ -2347,6 +2347,10 @@ while the bar's background still runs edge to edge.
 </main>
 ```
 
+## Popover — `.fdy-popover`
+A small non-modal dialog opened from a button (`[data-fdy-popover]`), driven by `freeday-popover.js`.
+The full contract is documented with the typed wrappers.
+
 ## Breadcrumb — `.fdy-breadcrumb`
 `<nav class="fdy-breadcrumb" aria-label="Breadcrumb">` → `<ol class="fdy-breadcrumb__list">` with
 `.fdy-breadcrumb__item` (last one `aria-current="page"`, no link), `.fdy-breadcrumb__link`, and

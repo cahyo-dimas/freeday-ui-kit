@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Freeday: popover panel</title>
+<link rel="stylesheet" href="../../dist/freeday.bundle.css">
+<style>body{padding:24px}.row{display:flex;gap:12px;align-items:center}</style>
+</head>
+<body>
+  <div class="row">
+    <button type="button" id="before">Before</button>
+    <div data-fdy-popover id="pop">
+      <button class="fdy-btn fdy-btn--ghost" type="button" id="trig" aria-haspopup="dialog" aria-label="Preferences">CD</button>
+      <div class="fdy-popover fdy-popover--end" role="dialog" aria-labelledby="pop-title" id="panel" hidden>
+        <div class="fdy-popover__header"><h2 class="fdy-popover__title" id="pop-title">Preferences</h2></div>
+        <div class="fdy-popover__section">
+          <div class="fdy-btn-group" role="group" aria-label="Language">
+            <button class="fdy-btn fdy-btn--ghost" type="button" id="en" aria-pressed="true">English</button>
+            <button class="fdy-btn fdy-btn--ghost" type="button" id="id" aria-pressed="false">Indonesia</button>
+          </div>
+        </div>
+        <div class="fdy-popover__section">
+          <button class="fdy-btn" type="button" id="done" data-fdy-popover-close>Done</button>
+        </div>
+      </div>
+    </div>
+    <div data-fdy-popover id="pop2">
+      <button class="fdy-btn fdy-btn--ghost" type="button" id="trig2" aria-haspopup="dialog">Second</button>
+      <div class="fdy-popover" aria-label="Second panel" role="dialog" hidden><p id="plain">No controls here.</p></div>
+    </div>
+    <div data-fdy-popover id="pop3">
+      <button class="fdy-btn" type="button" id="trig3" aria-haspopup="dialog" disabled>Disabled</button>
+      <div class="fdy-popover" role="dialog" aria-label="Never" hidden><button type="button">x</button></div>
+    </div>
+    <button type="button" id="after">After</button>
+  </div>
+  <p id="outside" style="margin-top:480px">Outside text</p>
+  <dialog id="modal"><div data-fdy-popover id="pop4">
+    <button class="fdy-btn" type="button" id="trig4" aria-haspopup="dialog">In modal</button>
+    <div class="fdy-popover" role="dialog" aria-label="Modal panel" hidden><button type="button" id="inner4">Inner</button></div>
+  </div></dialog>
+<script>
+  window.events = [];
+  ['fdy-popover-open', 'fdy-popover-close'].forEach(function (t) {
+    document.addEventListener(t, function (e) { window.events.push(e.target.id + ':' + t.slice(12) + ':' + e.detail.reason); });
+  });
+  window.veto = false;
+  document.addEventListener('fdy-popover-close', function (e) { if (window.veto) e.preventDefault(); });
+</script>
+<script src="../../dist/freeday.js"></script>
+</body>
+</html>

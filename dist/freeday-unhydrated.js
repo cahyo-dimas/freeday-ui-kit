@@ -53,6 +53,7 @@
     ['[data-fdy-password]', 'fdyPwReady', 'FreedayMask'],
     ['[data-fdy-menu]', 'fdyMenuReady', 'FreedayMenu'],
     ['[data-fdy-number]', 'fdyNumberReady', 'FreedayNumber'],
+    ['[data-fdy-popover]', 'fdyPopoverReady', 'FreedayPopover'],
     ['[data-fdy-rating]', 'fdyRatingReady', 'FreedayRating'],
     ['[data-fdy-search]', 'fdySearchReady', 'FreedaySearch'],
     ['[data-fdy-board]', 'fdyBoardReady', 'FreedayBoard'],

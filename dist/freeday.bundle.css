@@ -3700,6 +3700,32 @@ fieldset.fdy-field>legend{padding:0;float:none;margin-bottom:var(--space-2);}
 .fdy-pagination__link[aria-disabled="true"],.fdy-pagination__link:disabled{opacity:.5;cursor:not-allowed;pointer-events:none;}
 .fdy-pagination__ellipsis{display:inline-flex;align-items:center;justify-content:center;min-width:2.25rem;height:2.25rem;color:var(--color-text-subtle);}
 
+/* Freeday. Popover panel (#129): a small non-modal dialog opened from a button, which stays open
+ * while the user changes several choices (language and theme from an avatar, a filter, an account
+ * panel). freeday-popover.js opens, closes, positions and returns focus; this paints the surface.
+ * With the Popover API the panel is in the top layer at fixed coordinates; without it (iOS 15) it is
+ * absolutely positioned under its trigger and can be clipped by an overflow ancestor. */
+:where([data-fdy-popover]){position:relative;display:inline-block;}
+.fdy-popover{
+  position:absolute;top:calc(100% + var(--space-1));left:0;z-index:60;
+  box-sizing:border-box;width:min(var(--fdy-popover-w,20rem),calc(100vw - 2 * var(--space-4)));
+  background:var(--color-surface-raised);
+  backdrop-filter:var(--surface-filter);-webkit-backdrop-filter:var(--surface-filter);
+  border:var(--bw) solid var(--color-border);border-radius:var(--radius-lg);
+  box-shadow:var(--shadow-3),var(--surface-inset);
+  color:var(--color-text);
+}
+.fdy-popover--end{left:auto;right:0;}
+.fdy-popover:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px;}
+.fdy-popover__header,.fdy-popover__section{padding:var(--space-4) var(--space-5);}
+.fdy-popover__header + .fdy-popover__section,
+.fdy-popover__section + .fdy-popover__section{border-top:var(--bw) solid var(--color-border-muted);}
+.fdy-popover__title{margin:0;font-size:var(--text-base);font-weight:var(--weight-semibold);}
+@media (prefers-reduced-motion:no-preference){
+  .fdy-popover:not([hidden]){animation:fdy-popover-in var(--dur-fast) var(--ease-standard);}
+}
+@keyframes fdy-popover-in{from{opacity:0;}to{opacity:1;}}
+
 /* Freeday. Progress */
 .fdy-progress{height:.5rem;border-radius:var(--radius-full);background:var(--color-surface-3);overflow:hidden;}
 .fdy-progress__bar{height:100%;border-radius:inherit;background:var(--color-primary);transition:width var(--dur-base) var(--ease-standard);}

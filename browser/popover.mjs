@@ -1,0 +1,171 @@
+/* Browser regression spec, the popover panel (#129, spec docs/superpowers/specs/2026-12-04-popover-panel-design.md).
+ * Run via `npm run test:browser`. A non-modal dialog opened from a button that stays open while the
+ * user changes several choices; every row of the spec's behaviour table, with real keyboard and
+ * pointer input. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { findChrome, withPage } from './harness.mjs';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const fixture = 'file://' + join(HERE, 'fixtures', 'vanilla-popover.html');
+const skip = findChrome() === null ? 'no Chrome binary (set CHROME_BIN to run browser tests)' : false;
+const json = async (p, expr) => JSON.parse(await p.evalJS(`JSON.stringify(${expr})`));
+const active = (p) => p.evalJS('document.activeElement && document.activeElement.id');
+const shown = (p, id) => p.evalJS(`!document.getElementById('${id}').hidden`);
+const ready = (p) => p.waitFor('document.querySelector("#pop[data-fdy-popover-ready]")');
+const events = (p) => json(p, 'window.events.splice(0)');
+
+test('click opens, wires ARIA, moves focus to the first control, and a choice keeps it open', { skip }, async () => {
+  await withPage(fixture, async (p) => {
+    await ready(p);
+    assert.equal(await p.evalJS(`document.getElementById('trig').getAttribute('aria-expanded')`), 'false');
+    assert.equal(await p.evalJS(`document.getElementById('trig').getAttribute('aria-controls')`), 'panel');
+    await p.clickCenter('#trig');
+    assert.equal(await shown(p, 'panel'), true);
+    assert.equal(await p.evalJS(`document.getElementById('trig').getAttribute('aria-expanded')`), 'true');
+    assert.equal(await active(p), 'en', 'focus moves to the first control');
+    await p.clickCenter('#id');
+    assert.equal(await shown(p, 'panel'), true, 'changing a choice does not close the panel');
+    assert.deepEqual(await events(p), ['pop:open:trigger']);
+  });
+});
+
+test('a panel without an id gets one, and a panel without controls takes focus itself', { skip }, async () => {
+  await withPage(fixture, async (p) => {
+    await ready(p);
+    const id = await p.evalJS(`document.querySelector('#pop2 .fdy-popover').id`);
+    assert.match(id, /^fdy-popover-\d+$/);
+    assert.equal(await p.evalJS(`document.getElementById('trig2').getAttribute('aria-controls')`), id);
+    await p.clickCenter('#trig2');
+    assert.equal(await p.evalJS(`document.activeElement === document.querySelector('#pop2 .fdy-popover')`), true);
+    assert.equal(await p.evalJS(`document.querySelector('#pop2 .fdy-popover').getAttribute('tabindex')`), '-1');
+  });
+});
+
+test('Escape closes and returns focus to the trigger; the trigger toggles it closed too', { skip }, async () => {
+  await withPage(fixture, async (p) => {
+    await ready(p);
+    await p.clickCenter('#trig');
+    await p.pressKey('Escape');
+    assert.equal(await shown(p, 'panel'), false);
+    assert.equal(await active(p), 'trig');
+    await p.clickCenter('#trig');
+    await p.clickCenter('#trig');
+    assert.equal(await shown(p, 'panel'), false, 'a second click on the trigger closes it once, it does not reopen');
+    assert.deepEqual(await events(p), ['pop:open:trigger', 'pop:close:escape', 'pop:open:trigger', 'pop:close:trigger']);
+  });
+});
+
+test('data-fdy-popover-close closes and returns focus to the trigger', { skip }, async () => {
+  await withPage(fixture, async (p) => {
+    await ready(p);
+    await p.clickCenter('#trig');
+    await p.clickCenter('#done');
+    assert.equal(await shown(p, 'panel'), false);
+    assert.equal(await active(p), 'trig');
+    assert.deepEqual((await events(p)).slice(-1), ['pop:close:close-button']);
+  });
+});
+
+test('a press outside closes it and leaves focus where it went', { skip }, async () => {
+  await withPage(fixture, async (p) => {
+    await ready(p);
+    await p.clickCenter('#trig');
+    await p.clickCenter('#after');
+    assert.equal(await shown(p, 'panel'), false);
+    assert.equal(await active(p), 'after');
+    assert.deepEqual((await events(p)).slice(-1), ['pop:close:outside']);
+  });
+});
+
+test('Tab past the last control closes it; moving between trigger and panel does not', { skip }, async () => {
+  await withPage(fixture, async (p) => {
+    await ready(p);
+    await p.clickCenter('#trig');
+    await p.pressKey('Tab', { shift: true });
+    assert.equal(await active(p), 'trig', 'Shift+Tab from the first control lands on the trigger');
+    assert.equal(await shown(p, 'panel'), true, 'the trigger is part of the popover');
+    await p.pressKey('Tab'); await p.pressKey('Tab'); await p.pressKey('Tab'); await p.pressKey('Tab');
+    assert.equal(await shown(p, 'panel'), false, 'focus left the root');
+    assert.equal(await active(p), 'trig2', 'focus continues to the next element; nothing is trapped');
+    assert.deepEqual((await events(p)).slice(-1), ['pop:close:tab']);
+  });
+});
+
+test('opening another popover closes this one', { skip }, async () => {
+  await withPage(fixture, async (p) => {
+    await ready(p);
+    await p.clickCenter('#trig');
+    await p.clickCenter('#trig2');
+    assert.equal(await shown(p, 'panel'), false);
+    assert.equal(await p.evalJS(`!document.querySelector('#pop2 .fdy-popover').hidden`), true);
+    assert.ok((await events(p)).includes('pop:close:other-opened'));
+  });
+});
+
+test('a cancelled fdy-popover-close leaves the panel open', { skip }, async () => {
+  await withPage(fixture, async (p) => {
+    await ready(p);
+    await p.clickCenter('#trig');
+    await p.evalJS('window.veto = true');
+    await p.pressKey('Escape');
+    await p.clickCenter('#outside');
+    assert.equal(await shown(p, 'panel'), true);
+  });
+});
+
+test('a disabled trigger does nothing', { skip }, async () => {
+  await withPage(fixture, async (p) => {
+    await ready(p);
+    await p.evalJS(`document.getElementById('trig3').click()`);
+    assert.equal(await p.evalJS(`document.querySelector('#pop3 .fdy-popover').hidden`), true);
+  });
+});
+
+test('FreedayPopover.open/close apply the state, move focus, and dispatch nothing', { skip }, async () => {
+  await withPage(fixture, async (p) => {
+    await ready(p);
+    await p.evalJS(`FreedayPopover.open(document.getElementById('pop'))`);
+    assert.equal(await shown(p, 'panel'), true);
+    assert.equal(await active(p), 'en');
+    await p.evalJS(`FreedayPopover.close(document.getElementById('pop'))`);
+    assert.equal(await shown(p, 'panel'), false);
+    assert.equal(await active(p), 'trig', 'focus was inside, so it returns to the trigger');
+    assert.deepEqual(await events(p), []);
+  });
+});
+
+test('Escape handled by a control inside is left alone, and Escape on a popover in a modal keeps the modal', { skip }, async () => {
+  await withPage(fixture, async (p) => {
+    await ready(p);
+    await p.evalJS(`document.getElementById('en').addEventListener('keydown', (e) => { if (e.key === 'Escape') e.preventDefault(); })`);
+    await p.clickCenter('#trig');
+    await p.pressKey('Escape');
+    assert.equal(await shown(p, 'panel'), true, 'the inner control consumed Escape');
+    await p.evalJS(`document.getElementById('modal').showModal()`);
+    await p.clickCenter('#trig4');
+    assert.equal(await p.evalJS(`!document.querySelector('#pop4 .fdy-popover').hidden`), true);
+    await p.pressKey('Escape');
+    assert.equal(await p.evalJS(`document.querySelector('#pop4 .fdy-popover').hidden`), true, 'the popover closed');
+    assert.equal(await p.evalJS(`document.getElementById('modal').open`), true, 'the modal stayed open');
+  });
+});
+
+test('without the Popover API it still opens, closes and returns focus through [hidden]', { skip }, async () => {
+  await withPage(fixture, async (p) => {
+    /* Reload with showPopover removed before the kit runs. */
+    await p.cmd('Page.enable');
+    await p.cmd('Page.addScriptToEvaluateOnNewDocument', { source: 'delete HTMLElement.prototype.showPopover; delete HTMLElement.prototype.hidePopover;' });
+    await p.evalJS('location.reload(), true');
+    await p.waitFor('document.readyState === "complete" && document.querySelector("#pop[data-fdy-popover-ready]")');
+    assert.equal(await p.evalJS('FreedayPopover.supported'), false);
+    await p.clickCenter('#trig');
+    assert.equal(await shown(p, 'panel'), true);
+    assert.equal(await active(p), 'en');
+    await p.pressKey('Escape');
+    assert.equal(await shown(p, 'panel'), false);
+    assert.equal(await active(p), 'trig');
+  });
+});

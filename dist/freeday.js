@@ -4534,6 +4534,8 @@
  * attribute so callers keep using `!panel.hidden` for open-state and the `:not([hidden])`
  * entrance animation still fires. On browsers without the Popover API it degrades to that
  * [hidden] toggle over the panel's existing absolute-positioned CSS (clipped, but functional).
+ *
+ * It also drives the popover panel: `[data-fdy-popover]` (see below and COMPONENTS.md, Popover).
  */
 (function () {
   'use strict';
@@ -4608,7 +4610,135 @@
     };
   }
 
-  window.FreedayPopover = { attach: attach, place: place, supported: supported };
+  /* --- The popover panel (#129) -------------------------------------------------------------
+   * A non-modal dialog opened from a button: `[data-fdy-popover]` holds one trigger
+   * (`[aria-haspopup="dialog"]`) and one `.fdy-popover` panel. The panel stays open while the user
+   * changes choices inside it. Every request to open or close is a cancelable event dispatched on
+   * the root BEFORE anything changes (`fdy-popover-open`, `fdy-popover-close`, detail.reason), the
+   * kit's app-owns-the-state pattern; the typed wrappers cancel them all and apply the app's answer
+   * through open()/close(), which dispatch nothing. Focus on close has one rule: if it is inside the
+   * panel, it goes back to the trigger; otherwise it is left where the user put it. */
+  var FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+  var openRoot = null;
+  var panelSeq = 0;
+
+  function request(root, type, reason) {
+    return root.dispatchEvent(new CustomEvent(type, { bubbles: true, cancelable: true, detail: { reason: reason } }));
+  }
+
+  function closePanel(root) {
+    var s = root._fdyPopover;
+    if (!s || s.panel.hidden) return;
+    var hadFocus = s.panel.contains(document.activeElement);
+    s.ctl.hide();
+    s.trigger.setAttribute('aria-expanded', 'false');
+    document.removeEventListener('pointerdown', s.onDocDown, true);
+    if (openRoot === root) openRoot = null;
+    if (hadFocus) s.trigger.focus();
+  }
+
+  function openPanel(root) {
+    var s = root._fdyPopover;
+    if (!s || !s.panel.hidden) return;
+    if (openRoot !== null && openRoot !== root) {
+      var other = openRoot;
+      if (!document.documentElement.contains(other)) openRoot = null;
+      else if (request(other, 'fdy-popover-close', 'other-opened')) closePanel(other);
+    }
+    s.ctl.show();
+    s.trigger.setAttribute('aria-expanded', 'true');
+    document.addEventListener('pointerdown', s.onDocDown, true);
+    openRoot = root;
+    var first = s.panel.querySelector(FOCUSABLE);
+    if (first) { first.focus(); return; }
+    s.panel.setAttribute('tabindex', '-1');
+    s.panel.focus();
+  }
+
+  function initPanel(root) {
+    if (root.dataset.fdyPopoverReady === '1') return;
+    if (root.closest('[data-fdy-ignore]')) return;
+    var trigger = root.querySelector('[aria-haspopup="dialog"]');
+    var panel = root.querySelector('.fdy-popover');
+    if (!trigger || !panel) return;
+    root.dataset.fdyPopoverReady = '1';
+    if (!panel.id) panel.id = 'fdy-popover-' + (++panelSeq);
+    trigger.setAttribute('aria-controls', panel.id);
+    trigger.setAttribute('aria-expanded', 'false');
+    panel.hidden = true;
+    var s = {
+      trigger: trigger,
+      panel: panel,
+      ctl: attach(panel, trigger, { matchWidth: false, align: panel.classList.contains('fdy-popover--end') ? 'end' : 'start' })
+    };
+    /* A press outside the root (trigger and panel together, the panel is a DOM child even in the top
+       layer). A root that left the DOM while open drops its own listener on the next press. */
+    s.onDocDown = function (e) {
+      if (!document.documentElement.contains(root)) {
+        document.removeEventListener('pointerdown', s.onDocDown, true);
+        if (openRoot === root) openRoot = null;
+        return;
+      }
+      if (root.contains(e.target)) return;
+      /* A press on another popover's enabled trigger is that popover opening, which closes this one
+         with reason other-opened; settled before the press's focus change reaches the focusout rule. */
+      var hit = e.target.closest ? e.target.closest('[data-fdy-popover]') : null;
+      if (hit && hit._fdyPopover && hit._fdyPopover.trigger.contains(e.target) && !hit._fdyPopover.trigger.disabled) {
+        s.handoff = true;
+        setTimeout(function () { s.handoff = false; }, 0);
+        return;
+      }
+      if (request(root, 'fdy-popover-close', 'outside')) closePanel(root);
+    };
+    root._fdyPopover = s;
+
+    trigger.addEventListener('click', function () {
+      if (panel.hidden) { if (request(root, 'fdy-popover-open', 'trigger')) openPanel(root); }
+      else if (request(root, 'fdy-popover-close', 'trigger')) closePanel(root);
+    });
+    /* Escape aimed at an open popover is consumed here, so an enclosing modal <dialog> stays open; an
+       Escape a control inside already handled (an open combo, datepicker or menu) is left alone. */
+    root.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape' || e.defaultPrevented || panel.hidden) return;
+      e.preventDefault();
+      if (request(root, 'fdy-popover-close', 'escape')) closePanel(root);
+    });
+    panel.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-fdy-popover-close]');
+      if (!b || !panel.contains(b)) return;
+      if (request(root, 'fdy-popover-close', 'close-button')) closePanel(root);
+    });
+    /* Focus leaving the root. No relatedTarget is ignored: a pointer press is the outside rule's,
+       and Safari on macOS does not focus a clicked button, so treating it as leaving would close the
+       panel and let the same click reopen it. */
+    root.addEventListener('focusout', function (e) {
+      if (panel.hidden) return;
+      var to = e.relatedTarget;
+      if (to === null || root.contains(to) || s.handoff) return;
+      if (request(root, 'fdy-popover-close', 'tab')) closePanel(root);
+    });
+  }
+
+  function initAll(ctx) {
+    var root = ctx || document;
+    /* root included: querySelectorAll never matches its own root, and a framework ref often sits ON the widget. */
+    if (root.matches && root.matches('[data-fdy-popover]')) initPanel(root);
+    Array.prototype.forEach.call(root.querySelectorAll('[data-fdy-popover]'), initPanel);
+  }
+
+  function open(root) { initPanel(root); openPanel(root); }
+  function close(root) { closePanel(root); }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { initAll(); });
+  } else {
+    initAll();
+  }
+
+  window.FreedayPopover = {
+    attach: attach, place: place, supported: supported,
+    init: initPanel, initAll: initAll, open: open, close: close
+  };
 })();
 
 /* Freeday, rating enhancer (optional, zero-dependency).
@@ -7642,6 +7772,7 @@
     ['[data-fdy-password]', 'fdyPwReady', 'FreedayMask'],
     ['[data-fdy-menu]', 'fdyMenuReady', 'FreedayMenu'],
     ['[data-fdy-number]', 'fdyNumberReady', 'FreedayNumber'],
+    ['[data-fdy-popover]', 'fdyPopoverReady', 'FreedayPopover'],
     ['[data-fdy-rating]', 'fdyRatingReady', 'FreedayRating'],
     ['[data-fdy-search]', 'fdySearchReady', 'FreedaySearch'],
     ['[data-fdy-board]', 'fdyBoardReady', 'FreedayBoard'],
