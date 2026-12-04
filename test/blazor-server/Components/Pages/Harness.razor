@@ -23,6 +23,12 @@
                 <FdyKanban TCard="BoardCard" Columns="_columns" Cards="_cards" CardKey="c => c.Id" ColumnOf="c => c.Column"
                            Label="c => c.Title" AriaLabel="Harness board" Addable="true" OnMove="MoveCard" />
             </div>
+            <div id="kl">
+                <FdyKanban TCard="LaneCard" Columns="_laneColumns" Cards="_laneCards" CardKey="c => c.Id" ColumnOf="c => c.Column"
+                           Label="c => c.Title" AriaLabel="Lane board" Lanes="_lanes" LaneOf="c => c.Lane" Collapsible="true"
+                           @bind-Collapsed="_collapsed" OnMove="MoveLaneCard" />
+            </div>
+            <span id="kl-collapsed">@string.Join(",", _collapsed)</span>
             <button class="fdy-btn fdy-btn--ghost" type="button" id="add-column" @onclick="AddColumn">Add column</button>
 
             <button class="fdy-btn fdy-btn--ghost" type="button" id="bp-toggle" @onclick="() => _popShown = !_popShown">Toggle popover</button>
@@ -64,6 +70,17 @@
 
     private void MoveCard(FdyBoardMove move) => _cards = FdyBoard.ApplyMove<BoardCard>(_cards, move,
         c => c.Id, c => c.Column, (c, column) => c with { Column = column }).ToList();
+
+    private sealed record LaneCard(string Id, string Column, string Title, string? Lane);
+
+    private List<FdyKanbanColumn> _laneColumns = new() { new("antre", "Antre", null, false), new("kerja", "Kerja", null, false) };
+    private List<FdyKanbanLane> _lanes = new() { new("t1", "Tim 1"), new("t2", "Tim 2") };
+    private List<LaneCard> _laneCards = new() { new("la", "antre", "Lima", "t1"), new("lb", "antre", "Enam", "t2") };
+    private IReadOnlyList<string> _collapsed = Array.Empty<string>();
+
+    private void MoveLaneCard(FdyBoardMove move) => _laneCards = FdyBoard.ApplyMove<LaneCard>(_laneCards, move,
+        c => c.Id, c => c.Column, (c, column) => c with { Column = column },
+        c => c.Lane, (c, lane) => c with { Lane = lane }).ToList();
 
     private void AddColumn() => _columns = _columns.Append(new FdyKanbanColumn("arsip", "Arsip", null, false)).ToList();
 

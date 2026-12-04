@@ -163,6 +163,232 @@ public class FdyKanbanTests : BunitContext
     }
 }
 
+/// <summary>Swimlanes and collapsible columns: the DOM must match the Vue and React wrappers.</summary>
+public class FdyKanbanLaneTests : BunitContext
+{
+    private sealed record LCard(string Id, string Col, string Title, string? Lane);
+
+    private sealed class CapturingProvider : ILoggerProvider
+    {
+        public List<string> Messages { get; } = new();
+        public ILogger CreateLogger(string categoryName) => new Capture(Messages);
+        public void Dispose() { }
+        private sealed class Capture : ILogger
+        {
+            private readonly List<string> _sink;
+            public Capture(List<string> sink) { _sink = sink; }
+            public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+            public bool IsEnabled(LogLevel logLevel) => true;
+            public void Log<TState>(LogLevel level, EventId id, TState state, Exception? ex, Func<TState, Exception?, string> fmt)
+                => _sink.Add(fmt(state, ex));
+        }
+    }
+
+    private readonly CapturingProvider _logs = new();
+
+    private static readonly IReadOnlyList<FdyKanbanColumn> Cols = new List<FdyKanbanColumn>
+    {
+        new("antre", "Antre", null, false), new("selesai", "Selesai", null, false),
+    };
+
+    private static readonly IReadOnlyList<FdyKanbanLane> Lanes = new List<FdyKanbanLane> { new("t1", "Tim 1"), new("t2", "Tim 2") };
+
+    private static readonly List<LCard> Cards = new()
+    {
+        new("a", "antre", "A", "t1"), new("b", "selesai", "B", "t2"), new("c", "antre", "C", null),
+    };
+
+    public FdyKanbanLaneTests()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        JSInterop.Setup<int>("FreedayBlazor.boardOn", _ => true).SetResult(7);
+        Services.AddLogging(b => b.ClearProviders().AddProvider(_logs));
+    }
+
+    private IRenderedComponent<FdyKanban<LCard>> Board(IReadOnlyList<LCard> cards,
+        Action<ComponentParameterCollectionBuilder<FdyKanban<LCard>>>? more = null)
+        => Render<FdyKanban<LCard>>(p =>
+        {
+            p.Add(c => c.Columns, Cols).Add(c => c.Cards, cards)
+             .Add(c => c.CardKey, c => c.Id).Add(c => c.ColumnOf, c => c.Col).Add(c => c.Label, c => c.Title)
+             .Add(c => c.AriaLabel, "Perawatan");
+            more?.Invoke(p);
+        });
+
+    private static string Key(string column, string? lane) => JsonSerializer.Serialize(new string?[] { column, lane });
+
+    [Fact]
+    public void Lanes_render_the_lane_grid_with_cell_keys_and_no_cell_label()
+    {
+        var cut = Board(Cards, p => p.Add(c => c.Lanes, Lanes).Add(c => c.LaneOf, c => c.Lane).Add(c => c.Addable, true));
+        var root = cut.Find(".fdy-board");
+        Assert.Contains("fdy-board--lanes", root.ClassList);
+        Assert.Null(root.GetAttribute("data-lane-locked"));
+        Assert.Single(cut.FindAll(".fdy-board__lane-picker"));
+        Assert.Single(cut.FindAll(".fdy-board__heads > .fdy-board__corner"));
+        Assert.Equal(new[] { "antre", "selesai" }, cut.FindAll(".fdy-board__heads > .fdy-board__head").Select(e => e.GetAttribute("data-column")));
+        Assert.Empty(cut.FindAll(".fdy-board__col"));
+        // Unassigned row first (card c has no lane), then the two named lanes.
+        var rows = cut.FindAll(".fdy-board__lane");
+        Assert.Equal(3, rows.Count);
+        Assert.Contains("fdy-board__lane--unassigned", rows[0].ClassList);
+        Assert.Null(rows[0].GetAttribute("data-lane"));
+        Assert.Null(rows[0].GetAttribute("data-label"));
+        Assert.Equal("", rows[0].QuerySelector(".fdy-board__lane-head .fdy-board__title")!.TextContent);
+        Assert.Equal("t1", rows[1].GetAttribute("data-lane"));
+        Assert.Equal("Tim 1", rows[1].GetAttribute("data-label"));
+        Assert.Equal("Tim 1", rows[1].QuerySelector(".fdy-board__lane-head .fdy-board__title")!.TextContent);
+        Assert.Single(rows[1].QuerySelectorAll(".fdy-board__lane-head .fdy-board__lane-count"));
+        var slots = rows[1].QuerySelectorAll(".fdy-board__slot");
+        Assert.Equal(new[] { "antre", "selesai" }, slots.Select(e => e.GetAttribute("data-column")));
+        var cell = slots[0].QuerySelector(".fdy-board__cell")!;
+        Assert.Equal(Key("antre", "t1"), cell.GetAttribute("data-key"));
+        Assert.Equal("antre", cell.GetAttribute("data-column"));
+        Assert.Equal("t1", cell.GetAttribute("data-lane"));
+        Assert.Null(cell.GetAttribute("data-label"));
+        Assert.Equal(new[] { "a" }, cell.QuerySelectorAll(".fdy-board__card").Select(e => e.GetAttribute("data-key")));
+        var add = slots[0].QuerySelector(".fdy-board__add")!;
+        Assert.Equal("antre", add.GetAttribute("data-column"));
+        Assert.Equal("t1", add.GetAttribute("data-lane"));
+        var unassigned = rows[0].QuerySelector(".fdy-board__cell")!;
+        Assert.Equal(Key("antre", null), unassigned.GetAttribute("data-key"));
+        Assert.Null(unassigned.GetAttribute("data-lane"));
+        Assert.Equal(new[] { "c" }, unassigned.QuerySelectorAll(".fdy-board__card").Select(e => e.GetAttribute("data-key")));
+        Assert.Equal(6, cut.FindAll(".fdy-board__add").Count);
+    }
+
+    [Fact]
+    public void Unassigned_row_shows_only_when_a_card_needs_it_or_ShowUnassigned_is_set()
+    {
+        var assigned = new List<LCard> { new("a", "antre", "A", "t1") };
+        var none = Board(assigned, p => p.Add(c => c.Lanes, Lanes).Add(c => c.LaneOf, c => c.Lane));
+        Assert.Equal(2, none.FindAll(".fdy-board__lane").Count);
+        Assert.Empty(none.FindAll(".fdy-board__lane--unassigned"));
+        var forced = Board(assigned, p => p.Add(c => c.Lanes, Lanes).Add(c => c.LaneOf, c => c.Lane).Add(c => c.ShowUnassigned, true));
+        Assert.Equal(3, forced.FindAll(".fdy-board__lane").Count);
+        Assert.Single(forced.FindAll(".fdy-board__lane--unassigned"));
+    }
+
+    [Fact]
+    public void LaneLocked_marks_the_root_only_with_lanes()
+    {
+        var locked = Board(Cards, p => p.Add(c => c.Lanes, Lanes).Add(c => c.LaneOf, c => c.Lane).Add(c => c.LaneLocked, true));
+        Assert.Equal("", locked.Find(".fdy-board").GetAttribute("data-lane-locked"));
+        var plain = Board(Cards, p => p.Add(c => c.LaneLocked, true));
+        Assert.Null(plain.Find(".fdy-board").GetAttribute("data-lane-locked"));
+        Assert.DoesNotContain("fdy-board--lanes", plain.Find(".fdy-board").ClassList);
+        Assert.Empty(plain.FindAll(".fdy-board__heads, .fdy-board__lane, .fdy-board__lane-picker"));
+        Assert.Equal(2, plain.FindAll(".fdy-board__col").Count);
+        Assert.Equal("antre", plain.FindAll(".fdy-board__cell")[0].GetAttribute("data-key"));
+    }
+
+    [Fact]
+    public void Duplicate_lane_keys_throw_naming_the_key()
+    {
+        var lanes = new List<FdyKanbanLane> { new("t1", "Tim 1"), new("t1", "Lagi") };
+        var ex = Assert.ThrowsAny<ArgumentException>(() => Board(Cards, p => p.Add(c => c.Lanes, lanes).Add(c => c.LaneOf, c => c.Lane)));
+        Assert.Contains("two lanes share the key \"t1\"", ex.Message);
+        Assert.Equal("Lanes", ex.ParamName);
+    }
+
+    [Fact]
+    public void A_card_in_an_unknown_lane_is_not_shown_and_logged_once()
+    {
+        var cards = new List<LCard> { new("a", "antre", "A", "t1"), new("x", "antre", "X", "nowhere") };
+        var cut = Board(cards, p => p.Add(c => c.Lanes, Lanes).Add(c => c.LaneOf, c => c.Lane));
+        cut.Render(p => p.Add(c => c.Cards, cards));
+        cut.Render(p => p.Add(c => c.Cards, cards));
+        Assert.Equal(new[] { "a" }, cut.FindAll(".fdy-board__card").Select(e => e.GetAttribute("data-key")));
+        Assert.Equal(1, _logs.Messages.Count(m => m.Contains("card x is in lane nowhere, which is not in Lanes; it is not shown")));
+        Assert.Single(_logs.Messages);
+    }
+
+    [Fact]
+    public void Collapsible_renders_a_collapse_region_in_each_header_and_is_absent_otherwise()
+    {
+        var on = Board(Cards, p => p.Add(c => c.Collapsible, true));
+        Assert.Equal(2, on.FindAll(".fdy-board__head > .fdy-board__collapse").Count);
+        var lanes = Board(Cards, p => p.Add(c => c.Collapsible, true).Add(c => c.Lanes, Lanes).Add(c => c.LaneOf, c => c.Lane));
+        Assert.Equal(2, lanes.FindAll(".fdy-board__heads .fdy-board__collapse").Count);
+        var off = Board(Cards);
+        Assert.Empty(off.FindAll(".fdy-board__collapse"));
+        Assert.Empty(off.FindAll("[data-collapsed]"));
+    }
+
+    [Fact]
+    public void Collapsed_marks_header_slot_cell_and_add_in_lane_and_plain_boards()
+    {
+        var collapsed = new List<string> { "antre" };
+        var lanes = Board(Cards, p => p.Add(c => c.Lanes, Lanes).Add(c => c.LaneOf, c => c.Lane).Add(c => c.Addable, true)
+            .Add(c => c.Collapsible, true).Add(c => c.Collapsed, collapsed));
+        Assert.Single(lanes.FindAll(".fdy-board__head[data-collapsed]"));
+        Assert.Equal("antre", lanes.Find(".fdy-board__head[data-collapsed]").GetAttribute("data-column"));
+        Assert.Equal(3, lanes.FindAll(".fdy-board__slot[data-collapsed]").Count);
+        Assert.Equal(3, lanes.FindAll(".fdy-board__cell[data-collapsed]").Count);
+        Assert.Equal(3, lanes.FindAll(".fdy-board__add[data-collapsed]").Count);
+        Assert.All(lanes.FindAll("[data-collapsed]"), e => Assert.Equal("", e.GetAttribute("data-collapsed")));
+        Assert.All(lanes.FindAll("[data-collapsed]").Where(e => e.GetAttribute("data-column") is not null),
+            e => Assert.Equal("antre", e.GetAttribute("data-column")));
+
+        var plain = Board(Cards, p => p.Add(c => c.Addable, true).Add(c => c.Collapsible, true).Add(c => c.Collapsed, collapsed));
+        Assert.Equal(1, plain.FindAll(".fdy-board__head[data-collapsed]").Count);
+        Assert.Equal(1, plain.FindAll(".fdy-board__cell[data-collapsed]").Count);
+        Assert.Equal(1, plain.FindAll(".fdy-board__add[data-collapsed]").Count);
+    }
+
+    [Fact]
+    public async Task Uncontrolled_HandleCollapse_collapses_locally_and_reports_the_next_list()
+    {
+        IReadOnlyList<string>? reported = null;
+        var cut = Board(Cards, p => p.Add(c => c.Collapsible, true)
+            .Add(c => c.CollapsedChanged, EventCallback.Factory.Create<IReadOnlyList<string>>(this, l => reported = l)));
+        Assert.Empty(cut.FindAll(".fdy-board__head[data-collapsed]"));
+        await cut.InvokeAsync(() => cut.Instance.HandleCollapse(new FdyBoardCollapse("antre", true)));
+        Assert.Equal(new[] { "antre" }, reported);
+        Assert.Equal("antre", cut.Find(".fdy-board__head[data-collapsed]").GetAttribute("data-column"));
+        await cut.InvokeAsync(() => cut.Instance.HandleCollapse(new FdyBoardCollapse("selesai", true)));
+        Assert.Equal(new[] { "antre", "selesai" }, reported);
+        await cut.InvokeAsync(() => cut.Instance.HandleCollapse(new FdyBoardCollapse("antre", false)));
+        Assert.Equal(new[] { "selesai" }, reported);
+        Assert.Equal("selesai", cut.Find(".fdy-board__head[data-collapsed]").GetAttribute("data-column"));
+    }
+
+    [Fact]
+    public async Task Uncontrolled_HandleCollapse_works_without_a_bound_callback()
+    {
+        var cut = Board(Cards, p => p.Add(c => c.Collapsible, true));
+        await cut.InvokeAsync(() => cut.Instance.HandleCollapse(new FdyBoardCollapse("antre", true)));
+        Assert.Single(cut.FindAll(".fdy-board__head[data-collapsed]"));
+    }
+
+    [Fact]
+    public async Task Controlled_HandleCollapse_reports_without_changing_local_state_until_the_parent_does()
+    {
+        var reports = new List<IReadOnlyList<string>>();
+        // The parent binds Collapsed one-way and ignores every change: it refuses them all.
+        var cut = Board(Cards, p => p.Add(c => c.Collapsible, true).Add(c => c.Collapsed, new List<string>())
+            .Add(c => c.CollapsedChanged, EventCallback.Factory.Create<IReadOnlyList<string>>(this, l => reports.Add(l))));
+        await cut.InvokeAsync(() => cut.Instance.HandleCollapse(new FdyBoardCollapse("antre", true)));
+        Assert.Equal(new[] { "antre" }, reports[0]);
+        Assert.Empty(cut.FindAll(".fdy-board__head[data-collapsed]"));
+        // A second request is computed from the parent's value, not from the refused one.
+        await cut.InvokeAsync(() => cut.Instance.HandleCollapse(new FdyBoardCollapse("selesai", true)));
+        Assert.Equal(new[] { "selesai" }, reports[1]);
+        Assert.Empty(cut.FindAll(".fdy-board__head[data-collapsed]"));
+        // The DOM follows only when the parent passes a new value.
+        cut.Render(p => p.Add(c => c.Collapsed, new List<string> { "selesai" }));
+        Assert.Equal("selesai", cut.Find(".fdy-board__head[data-collapsed]").GetAttribute("data-column"));
+    }
+
+    [Fact]
+    public void Subscribes_with_the_collapse_handler()
+    {
+        Board(Cards, p => p.Add(c => c.Collapsible, true));
+        var args = JSInterop.Invocations["FreedayBlazor.boardOn"].Single().Arguments;
+        Assert.Contains("HandleCollapse", JsonSerializer.Serialize(args[2]));
+    }
+}
+
 /// <summary>A boardOn that resolves AFTER the component was disposed must not leak its subscription.</summary>
 public class FdyKanbanDisposeTests : BunitContext
 {

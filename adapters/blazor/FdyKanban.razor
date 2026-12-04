@@ -8,30 +8,76 @@
    app replaces Cards (FdyBoard.ApplyMove). *@
 @* @attributes comes FIRST so the attributes the component sets itself win; class is merged by hand. *@
 <div @attributes="AdditionalAttributes" @ref="Root" class="@RootClass" role="group" aria-label="@AriaLabel"
-     data-fdy-board="@_group" data-transitions="@TransitionsJson">
-    @foreach (FdyKanbanColumn col in Columns)
+     data-fdy-board="@_group" data-transitions="@TransitionsJson" data-lane-locked="@(HasLanes && LaneLocked ? "" : null)">
+    @if (HasLanes)
     {
-        <div @key="col.Key" class="fdy-board__col">
-            <header class="fdy-board__head" data-column="@col.Key" data-label="@col.Label"
-                    data-limit="@col.Limit" data-limit-strict="@(col.Strict ? "" : null)">
-                <span class="fdy-board__title">@col.Label</span>
-                <span class="fdy-board__count"></span>
-            </header>
-            <ul class="fdy-board__cell fdy-sortable" data-fdy-sortable="@_group" data-fdy-sort-whole=""
-                data-key="@col.Key" data-column="@col.Key" data-label="@col.Label">
-                @foreach (TCard card in CardsIn(col.Key))
-                {
-                    <li @key="CardKey(card)" class="fdy-board__card" data-key="@CardKey(card)" data-label="@Label(card)">
-                        <button class="fdy-board__open" type="button">@Label(card)</button>
-                        @if (CardTemplate is not null) { @CardTemplate(card) }
-                        <span class="fdy-board__actions">
-                            <button class="fdy-sortable__handle" type="button"><svg class="fdy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 9h14M5 15h14" /></svg></button>
-                            <button class="fdy-board__menu" type="button"><svg class="fdy-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="12" cy="19" r="1.6" /></svg></button>
-                        </span>
-                    </li>
-                }
-            </ul>
-            @if (Addable) { <div class="fdy-board__add" data-column="@col.Key"></div> }
+        <div class="fdy-board__lane-picker"></div>
+        <div class="fdy-board__heads">
+            <span class="fdy-board__corner"></span>
+            @foreach (FdyKanbanColumn col in Columns)
+            {
+                @Header(col)
+            }
         </div>
+        @foreach (LaneRow row in _rows)
+        {
+            <div @key="row.Key ?? UnassignedKey" class="@(row.Key is null ? "fdy-board__lane fdy-board__lane--unassigned" : "fdy-board__lane")"
+                 data-lane="@row.Key" data-label="@(row.Key is null ? null : row.Label)">
+                <div class="fdy-board__lane-head">
+                    <span class="fdy-board__title">@(row.Key is null ? "" : row.Label)</span>
+                    <span class="fdy-board__lane-count"></span>
+                </div>
+                @foreach (FdyKanbanColumn col in Columns)
+                {
+                    <div @key="col.Key" class="fdy-board__slot" data-column="@col.Key" data-collapsed="@CollapsedAttr(col.Key)">
+                        <ul class="fdy-board__cell fdy-sortable" data-fdy-sortable="@_group" data-fdy-sort-whole=""
+                            data-key="@CellKey(col.Key, row.Key)" data-column="@col.Key" data-lane="@row.Key" data-collapsed="@CollapsedAttr(col.Key)">
+                            @foreach (TCard card in CardsIn(col.Key, row.Key))
+                            {
+                                @CardItem(card)
+                            }
+                        </ul>
+                        @if (Addable) { <div class="fdy-board__add" data-column="@col.Key" data-lane="@row.Key" data-collapsed="@CollapsedAttr(col.Key)"></div> }
+                    </div>
+                }
+            </div>
+        }
+    }
+    else
+    {
+        @foreach (FdyKanbanColumn col in Columns)
+        {
+            <div @key="col.Key" class="fdy-board__col">
+                @Header(col)
+                <ul class="fdy-board__cell fdy-sortable" data-fdy-sortable="@_group" data-fdy-sort-whole=""
+                    data-key="@col.Key" data-column="@col.Key" data-label="@col.Label" data-collapsed="@CollapsedAttr(col.Key)">
+                    @foreach (TCard card in CardsIn(col.Key, null))
+                    {
+                        @CardItem(card)
+                    }
+                </ul>
+                @if (Addable) { <div class="fdy-board__add" data-column="@col.Key" data-collapsed="@CollapsedAttr(col.Key)"></div> }
+            </div>
+        }
     }
 </div>
+
+@code {
+    private const string UnassignedKey = "\0unassigned";
+
+    private RenderFragment Header(FdyKanbanColumn col) => @<header @key="col.Key" class="fdy-board__head" data-column="@col.Key" data-label="@col.Label"
+            data-limit="@col.Limit" data-limit-strict="@(col.Strict ? "" : null)" data-collapsed="@CollapsedAttr(col.Key)">
+        <span class="fdy-board__title">@col.Label</span>
+        <span class="fdy-board__count"></span>
+        @if (Collapsible) { <span class="fdy-board__collapse"></span> }
+    </header>;
+
+    private RenderFragment CardItem(TCard card) => @<li @key="CardKey(card)" class="fdy-board__card" data-key="@CardKey(card)" data-label="@Label(card)">
+        <button class="fdy-board__open" type="button">@Label(card)</button>
+        @if (CardTemplate is not null) { @CardTemplate(card) }
+        <span class="fdy-board__actions">
+            <button class="fdy-sortable__handle" type="button"><svg class="fdy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 9h14M5 15h14" /></svg></button>
+            <button class="fdy-board__menu" type="button"><svg class="fdy-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="12" cy="19" r="1.6" /></svg></button>
+        </span>
+    </li>;
+}

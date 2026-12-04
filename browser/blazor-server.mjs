@@ -187,3 +187,31 @@ test('a kanban card moved through the menu re-renders with focus, counts and a h
       'a column added after the first render was never hydrated');
   });
 });
+
+/* Lanes and collapse under Server: the lane move is applied through the ApplyMove lane overload and the DOM
+   follows; the collapse button is cancelled in JS, bound through @bind-Collapsed and shown as text. */
+test('a lane board moves a card to another lane through the menu and collapses a column through the bound list (#kanban-lanes)', { skip }, async () => {
+  await withPage(URL, async (p) => {
+    await p.setViewport(1280, 800);
+    await p.waitFor('window.__interactive === true');
+    await p.waitFor(`!!document.querySelector('#kl .fdy-board__cell[data-fdy-sortable-ready]')`);
+    const lane = (key) => `(() => { const li = document.querySelector('#kl li[data-key="${key}"]'); const c = li && li.closest('.fdy-board__cell'); return c ? c.dataset.column + '/' + (c.dataset.lane || '-') : null; })()`;
+    assert.equal(await p.evalJS(lane('la')), 'antre/t1');
+
+    await p.clickCenter('#kl li[data-key="la"] .fdy-board__menu');
+    await p.waitFor(`!!document.querySelector('.fdy-board__move-menu:not([hidden])')`);
+    await p.evalJS(`Array.from(document.querySelectorAll('.fdy-board__move-menu [role="menuitem"]')).find(i => i.firstChild && i.firstChild.textContent.trim() === 'Tim 2').click()`);
+    assert.ok(await p.waitFor(`(() => { const li = document.querySelector('#kl li[data-key="la"]'); const c = li && li.closest('.fdy-board__cell'); return !!c && c.dataset.column === 'antre' && c.dataset.lane === 't2'; })()`),
+      'the card never reached lane t2');
+    assert.equal(await p.evalJS(lane('la')), 'antre/t2');
+
+    assert.equal(await p.evalJS(`document.getElementById('kl-collapsed').textContent`), '');
+    await p.clickCenter('#kl .fdy-board__head[data-column="kerja"] .fdy-board__collapse-btn');
+    assert.ok(await p.waitFor(`document.getElementById('kl-collapsed').textContent === 'kerja'`), 'the bound list never showed the column');
+    assert.ok(await p.waitFor(`document.querySelector('#kl .fdy-board__head[data-column="kerja"]').hasAttribute('data-collapsed')`));
+    assert.equal(await p.evalJS(`document.querySelector('#kl .fdy-board__head[data-column="antre"]').hasAttribute('data-collapsed')`), false);
+    await p.clickCenter('#kl .fdy-board__head[data-column="kerja"] .fdy-board__collapse-btn');
+    assert.ok(await p.waitFor(`document.getElementById('kl-collapsed').textContent === ''`));
+    assert.ok(await p.waitFor(`!document.querySelector('#kl .fdy-board__head[data-column="kerja"]').hasAttribute('data-collapsed')`));
+  });
+});

@@ -12,6 +12,9 @@ public sealed record FdyBoardOpen(string Key, string Column, string? Lane);
 /// <summary><c>fdy-board-add</c>: <see cref="Title"/> is the quick-add text, or null for "More…" (open your form).</summary>
 public sealed record FdyBoardAdd(string Column, string? Lane, string? Title);
 
+/// <summary><c>fdy-board-collapse</c>: <see cref="Collapsed"/> is the state asked for on <see cref="Column"/>.</summary>
+public sealed record FdyBoardCollapse(string Column, bool Collapsed);
+
 /// <summary>Kanban moves as data, mirroring <c>applyBoardMove</c> in the JS adapters case for case.</summary>
 public static class FdyBoard
 {

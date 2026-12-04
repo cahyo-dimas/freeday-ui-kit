@@ -37,6 +37,29 @@ public partial class FdyKanban<TCard>
     /// <summary>Render a quick-add region under each column (raises <see cref="OnAdd"/>).</summary>
     [Parameter] public bool Addable { get; set; }
 
+    /// <summary>The swimlane rows, top to bottom. Null = a board without lanes. Keys must be unique (a duplicate throws).</summary>
+    [Parameter] public IReadOnlyList<FdyKanbanLane>? Lanes { get; set; }
+
+    /// <summary>The key of the lane the card is in; null or an absent function puts it in the unassigned lane.
+    /// A key that is not in <see cref="Lanes"/> hides the card and is logged once.</summary>
+    [Parameter] public Func<TCard, string?>? LaneOf { get; set; }
+
+    /// <summary>Refuse every drop that would change a card's lane (needs <see cref="Lanes"/>).</summary>
+    [Parameter] public bool LaneLocked { get; set; }
+
+    /// <summary>Show the unassigned row even when no card is in it.</summary>
+    [Parameter] public bool ShowUnassigned { get; set; }
+
+    /// <summary>Give each column header a collapse button.</summary>
+    [Parameter] public bool Collapsible { get; set; }
+
+    /// <summary>The keys of the collapsed columns. Bound (<c>@bind-Collapsed</c>), the parent owns the state and the DOM
+    /// follows only the value it passes back; null keeps the state in the component.</summary>
+    [Parameter] public IReadOnlyList<string>? Collapsed { get; set; }
+
+    /// <summary>The collapsed columns the user asked for (the next list).</summary>
+    [Parameter] public EventCallback<IReadOnlyList<string>> CollapsedChanged { get; set; }
+
     /// <summary>A move was asked for. The kit has already cancelled it: replace <see cref="Cards"/> to apply it.</summary>
     [Parameter] public EventCallback<FdyBoardMove> OnMove { get; set; }
 
@@ -56,23 +79,40 @@ public partial class FdyKanban<TCard>
     private readonly string _group = "fdy-kanban-" + Guid.NewGuid().ToString("N");
     private readonly HashSet<string> _reported = new();
     private Dictionary<string, List<TCard>> _byColumn = new();
+    private Dictionary<string, List<TCard>> _byCell = new();
+    private List<LaneRow> _rows = new();
+    private IReadOnlyList<string> _collapsed = Array.Empty<string>();
     private int _token;
     private bool _disposed;
 
+    private sealed record LaneRow(string? Key, string Label);
+
+    private bool HasLanes => Lanes is not null;
+
     private string RootClass => AdditionalAttributes is not null
         && AdditionalAttributes.TryGetValue("class", out object? extra) && extra?.ToString() is { Length: > 0 } text
-        ? "fdy-board " + text : "fdy-board";
+        ? "fdy-board " + text + (HasLanes ? " fdy-board--lanes" : "")
+        : HasLanes ? "fdy-board fdy-board--lanes" : "fdy-board";
 
     private string? TransitionsJson => Transitions is null ? null : JsonSerializer.Serialize(Transitions);
 
     protected override void OnParametersSet()
     {
+        if (Collapsed is not null) _collapsed = Collapsed;
         _byColumn = new Dictionary<string, List<TCard>>();
+        _byCell = new Dictionary<string, List<TCard>>();
         foreach (FdyKanbanColumn column in Columns)
         {
             if (!_byColumn.TryAdd(column.Key, new List<TCard>()))
                 throw new ArgumentException($"FdyKanban: two columns share the key \"{column.Key}\".", nameof(Columns));
         }
+        HashSet<string> laneKeys = new();
+        foreach (FdyKanbanLane lane in Lanes ?? Array.Empty<FdyKanbanLane>())
+        {
+            if (!laneKeys.Add(lane.Key))
+                throw new ArgumentException($"FdyKanban: two lanes share the key \"{lane.Key}\".", nameof(Lanes));
+        }
+        bool anyUnassigned = false;
         HashSet<string> seen = new();
         foreach (TCard card in Cards)
         {
@@ -90,16 +130,38 @@ public partial class FdyKanban<TCard>
                     Logger.LogWarning("FdyKanban: card {Key} is in column {Column}, which is not in Columns; it is not shown", key, column);
                 continue;
             }
+            string? laneKey = HasLanes ? LaneOf?.Invoke(card) : null;
+            if (HasLanes && laneKey is not null && !laneKeys.Contains(laneKey))
+            {
+                if (_reported.Add("lane:" + key))
+                    Logger.LogWarning("FdyKanban: card {Key} is in lane {Lane}, which is not in Lanes; it is not shown", key, laneKey);
+                continue;
+            }
             list.Add(card);
+            if (laneKey is null) anyUnassigned = true;
+            string cellId = CellKey(column, laneKey);
+            if (!_byCell.TryGetValue(cellId, out List<TCard>? cell)) _byCell[cellId] = cell = new List<TCard>();
+            cell.Add(card);
         }
+        _rows = new List<LaneRow>();
+        if (ShowUnassigned || anyUnassigned) _rows.Add(new LaneRow(null, ""));
+        foreach (FdyKanbanLane lane in Lanes ?? Array.Empty<FdyKanbanLane>()) _rows.Add(new LaneRow(lane.Key, lane.Label));
     }
+
+    private static string CellKey(string column, string? lane) => JsonSerializer.Serialize(new string?[] { column, lane });
+
+    private bool IsCollapsed(string column) => _collapsed.Contains(column);
+
+    private string? CollapsedAttr(string column) => IsCollapsed(column) ? "" : null;
+
+    private IReadOnlyList<TCard> CardsIn(string column, string? lane) => _byCell.TryGetValue(CellKey(column, lane), out List<TCard>? list) ? list : Array.Empty<TCard>();
 
     private IReadOnlyList<TCard> CardsIn(string column) => _byColumn.TryGetValue(column, out List<TCard>? list) ? list : Array.Empty<TCard>();
 
     protected override async ValueTask OnHydratedAsync()
     {
         int token = await JS.InvokeAsync<int>("FreedayBlazor.boardOn", Root, Self,
-            new { move = nameof(HandleMove), open = nameof(HandleOpen), add = nameof(HandleAdd) });
+            new { move = nameof(HandleMove), open = nameof(HandleOpen), add = nameof(HandleAdd), collapse = nameof(HandleCollapse) });
         if (!_disposed) { _token = token; return; }
         // Disposed while subscribing: release it, unless the circuit/runtime is already gone (as in the base class).
         try { await JS.InvokeVoidAsync("FreedayBlazor.off", token); }
@@ -126,4 +188,15 @@ public partial class FdyKanban<TCard>
     [JSInvokable] public Task HandleOpen(FdyBoardOpen detail) => OnOpen.InvokeAsync(detail);
     /// <summary>Called from JS on quick-add; raises <see cref="OnAdd"/>.</summary>
     [JSInvokable] public Task HandleAdd(FdyBoardAdd detail) => OnAdd.InvokeAsync(detail);
+
+    /// <summary>Called from JS with the collapse the user asked for; raises <see cref="CollapsedChanged"/> with the next list.
+    /// Bound (<see cref="Collapsed"/> not null) the state stays the parent's: nothing changes here until it passes a new value.</summary>
+    [JSInvokable] public async Task HandleCollapse(FdyBoardCollapse detail)
+    {
+        IReadOnlyList<string> current = Collapsed ?? _collapsed;
+        List<string> next = current.Where(k => k != detail.Column).ToList();
+        if (detail.Collapsed) next.Add(detail.Column);
+        if (Collapsed is null) { _collapsed = next; await InvokeAsync(StateHasChanged); }
+        await CollapsedChanged.InvokeAsync(next);
+    }
 }
