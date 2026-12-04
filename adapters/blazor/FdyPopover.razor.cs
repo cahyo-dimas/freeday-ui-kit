@@ -43,10 +43,11 @@ public partial class FdyPopover
         // Bind explicitly: FreedayBlazor.initAll skips a root inside a [data-fdy-ignore] subtree.
         bool bound = await JS.InvokeAsync<bool>("FreedayPopover.init", Root);
         if (!bound)
-            throw new InvalidOperationException("FdyPopover: the popover markup was not bound; load freeday.js before freeday-blazor.js.");
+            throw new InvalidOperationException("FdyPopover: the popover root has no trigger or panel, so FreedayPopover.init could not bind it.");
+        if (_disposed) return;
         int token = await JS.InvokeAsync<int>("FreedayBlazor.popoverOn", Root, Self, nameof(HandleRequest));
         if (!_disposed) { _token = token; return; }
-        try { await JS.InvokeVoidAsync("FreedayBlazor.off", token); }
+        try { await JS.InvokeVoidAsync("FreedayBlazor.popoverOff", token); }
         catch (JSDisconnectedException) { /* circuit/runtime already gone */ }
     }
 
@@ -61,8 +62,7 @@ public partial class FdyPopover
     protected override async ValueTask CleanupAsync()
     {
         _disposed = true;
-        if (_token != 0) await JS.InvokeVoidAsync("FreedayBlazor.off", _token);
-        if (_applied) await JS.InvokeVoidAsync("FreedayPopover.close", Root);
+        if (_token != 0) await JS.InvokeVoidAsync("FreedayBlazor.popoverOff", _token);
     }
 
     /// <summary>Called from JS with the requested state; raises <see cref="OpenChanged"/>.</summary>

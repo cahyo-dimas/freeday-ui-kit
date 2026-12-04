@@ -62,7 +62,7 @@ public class FdyPopoverTests : BunitContext
         JSInterop.Setup<bool>("FreedayPopover.init", _ => true).SetResult(false);
         var ex = Record.Exception(() => RenderPopover(false));
         Assert.NotNull(ex);
-        Assert.Contains("was not bound", ex!.ToString());
+        Assert.Contains("has no trigger or panel", ex!.ToString());
     }
 
     [Fact]
@@ -79,5 +79,49 @@ public class FdyPopoverTests : BunitContext
         var a = RenderPopover(false).Find(".fdy-popover").Id;
         var b = RenderPopover(false).Find(".fdy-popover").Id;
         Assert.NotEqual(a, b);
+    }
+
+    private IRenderedComponent<FdyPopover> RenderWith(bool open, Action<bool> record, string title)
+        => Render<FdyPopover>(p => p
+            .Add(x => x.Title, title).Add(x => x.Open, open)
+            .Add(x => x.OpenChanged, Microsoft.AspNetCore.Components.EventCallback.Factory.Create<bool>(this, record)));
+
+    [Fact]
+    public async Task Dispose_closes_through_popoverOff_and_never_by_the_removed_Root()
+    {
+        var cut = RenderPopover(true);
+        await cut.Instance.DisposeAsync();
+        Assert.Contains(JSInterop.Invocations["FreedayBlazor.popoverOff"], i => Equals(i.Arguments[0], 5));
+        Assert.DoesNotContain(JSInterop.Invocations, i => i.Identifier == "FreedayPopover.close");
+    }
+
+    [Fact]
+    public async Task HandleRequest_raises_OpenChanged()
+    {
+        var got = new List<bool>();
+        var cut = RenderWith(false, got.Add, "T");
+        await cut.InvokeAsync(() => cut.Instance.HandleRequest(true));
+        Assert.Equal(new[] { true }, got);
+    }
+
+    [Fact]
+    public async Task A_refused_request_issues_no_open()
+    {
+        var cut = RenderWith(false, _ => { }, "T");
+        await cut.InvokeAsync(() => cut.Instance.HandleRequest(true));
+        Assert.DoesNotContain(JSInterop.Invocations, i => i.Identifier == "FreedayPopover.open");
+    }
+
+    [Fact]
+    public void Open_true_to_false_closes_once_and_an_unrelated_render_does_nothing()
+    {
+        var cut = RenderWith(true, _ => { }, "T");
+        Assert.Single(JSInterop.Invocations["FreedayPopover.open"]);
+        cut.Render(p => p.Add(x => x.Title, "Other").Add(x => x.Open, true));
+        Assert.Single(JSInterop.Invocations["FreedayPopover.open"]);
+        Assert.DoesNotContain(JSInterop.Invocations, i => i.Identifier == "FreedayPopover.close");
+        cut.Render(p => p.Add(x => x.Title, "Other").Add(x => x.Open, false));
+        Assert.Single(JSInterop.Invocations["FreedayPopover.close"]);
+        Assert.Single(JSInterop.Invocations["FreedayPopover.open"]);
     }
 }

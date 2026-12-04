@@ -158,6 +158,15 @@
     }
   }
 
+  // Close a popover by its subscription token, then unsubscribe. The close uses the element the
+  // subscription holds: by dispose time Blazor can no longer resolve the ElementReference (the node
+  // is already removed), so a Root-based close would reach JS as null.
+  function popoverOff(token) {
+    var s = subs[token];
+    if (s && window.FreedayPopover) window.FreedayPopover.close(s.el);
+    off(token);
+  }
+
   // Passthrough to the Freeday toast API.
   function toast(options) {
     /* The enhancer's own default is Indonesian, deliberate for the raw path, wrong for a Blazor
@@ -267,7 +276,7 @@
   window.FreedayBlazor = {
     initAll: initAll, on: on, off: off, onOutside: onOutside, toast: toast, toggleTheme: toggleTheme,
     setTheme: setTheme, getTheme: getTheme, getResolvedTheme: getResolvedTheme,
-    comboSetValue: comboSetValue, dateRangeOn: dateRangeOn, sortOn: sortOn, boardOn: boardOn, popoverOn: popoverOn, chartUpdate: chartUpdate,
+    comboSetValue: comboSetValue, dateRangeOn: dateRangeOn, sortOn: sortOn, boardOn: boardOn, popoverOn: popoverOn, popoverOff: popoverOff, chartUpdate: chartUpdate,
     setIndeterminate: setIndeterminate,
     dialogInit: dialogInit, dialogShow: dialogShow, dialogClose: dialogClose, dialogDispose: dialogDispose,
   };

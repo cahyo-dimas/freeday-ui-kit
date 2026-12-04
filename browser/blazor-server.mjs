@@ -131,12 +131,29 @@ test('FdyPopover on the real runtime: the trigger opens through OpenChanged, Esc
   await withPage(URL, async (p) => {
     await p.waitFor('window.__interactive === true');
     await p.waitFor(`!!document.querySelector('#bp [data-fdy-popover-ready]')`);
+    await p.evalJS(`window.pp = []; document.addEventListener('fdy-popover-open', (e) => window.pp.push(['open', e.defaultPrevented])); document.addEventListener('fdy-popover-close', (e) => window.pp.push(['close', e.defaultPrevented]))`);
     await p.clickCenter('#bp [data-fdy-popover] > button');
     await p.waitFor(`document.getElementById('bp-state').textContent === 'open' && !document.querySelector('#bp .fdy-popover').hidden`);
     assert.equal(await p.evalJS('document.activeElement && document.activeElement.id'), 'bp-en');
     await p.pressKey('Escape');
     await p.waitFor(`document.getElementById('bp-state').textContent === 'closed' && document.querySelector('#bp .fdy-popover').hidden`);
     assert.equal(await p.evalJS(`document.activeElement === document.querySelector('#bp [data-fdy-popover] > button')`), true);
+    assert.deepEqual(await p.evalJS('window.pp'), [['open', true], ['close', true]], 'both requests are cancelled in the same turn');
+  });
+});
+
+test('FdyPopover removed while open: the circuit survives and the detached panel is hidden', { skip }, async () => {
+  await withPage(URL, async (p) => {
+    await p.waitFor('window.__interactive === true');
+    await p.waitFor(`!!document.querySelector('#bp [data-fdy-popover-ready]')`);
+    await p.clickCenter('#bp [data-fdy-popover] > button');
+    await p.waitFor(`!document.querySelector('#bp .fdy-popover').hidden`);
+    await p.evalJS(`window.oldPanel = document.querySelector('#bp .fdy-popover')`);
+    await p.clickCenter('#bp-toggle');
+    await p.waitFor(`!document.getElementById('bp')`);
+    await p.clickCenter('#bp-count');
+    assert.ok(await p.waitFor(`document.getElementById('bp-clicks').textContent === '1'`), 'the circuit died after the popover was removed');
+    assert.equal(await p.evalJS('window.oldPanel.hidden'), true);
   });
 });
 
