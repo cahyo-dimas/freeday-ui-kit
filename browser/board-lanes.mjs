@@ -256,6 +256,8 @@ test('phone: one lane at a time behind a picker; the menu still crosses lanes', 
     await p.evalJS(`Array.from(document.querySelectorAll('.fdy-board__move-menu [role="menuitem"]')).find(i => i.textContent === 'Budi').click()`);
     await p.waitFor(`window.grid().includes('antre/budi:abc')`);
     assert.equal(await p.evalJS(`document.querySelector('#picker select').value`), 'sari', 'the picker stays on sari');
+    assert.equal(await p.evalJS(`document.activeElement === document.querySelector('#picker select')`), true, 'focus moved to the picker');
+    assert.match(await p.evalJS('window.live()'), /Antre, Budi/, 'the target cell label was announced');
     await p.evalJS(`document.getElementById('laneS').remove()`);
     await p.waitFor(`document.querySelector('#picker select').value === ''`);
     assert.deepEqual(await opts(), ['Unassigned', 'Budi']);
@@ -276,5 +278,16 @@ test('layout: heads and cells line up', { skip }, async () => {
     }).flat()`);
     assert.equal(off.length, 9);
     assert.ok(off.every((d) => d <= 1), 'offsets: ' + off);
+  });
+});
+
+test('lanes: a named lane without data-label is named by its key, never "Unassigned"', { skip }, async () => {
+  await withPage(LANES, async (p) => {
+    await ready(p);
+    await p.evalJS(`document.getElementById('laneB').removeAttribute('data-label')`);
+    await p.waitFor(`document.getElementById('bAntre').getAttribute('data-label') === 'Antre, budi'`);
+    await openMenu(p, 'uU');
+    assert.deepEqual(await menuTexts(p), ['Antre (current)', 'Kerja', 'Selesai', 'Unassigned (current)', 'budi', 'Sari']);
+    assert.deepEqual(await json(p, `Array.from(document.querySelectorAll('#picker select option')).map(o => o.textContent)`), ['Unassigned', 'budi', 'Sari']);
   });
 });

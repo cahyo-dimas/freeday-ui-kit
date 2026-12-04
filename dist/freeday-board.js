@@ -116,7 +116,9 @@
   function laneKey(row) { return row.getAttribute('data-lane'); }
   function laneLabel(board, row) {
     var label = row.getAttribute('data-label');
-    return label !== null ? label : textOf(board, 'unassigned', {});
+    if (label) return label;
+    var key = laneKey(row);
+    return key !== null ? key : textOf(board, 'unassigned', {});
   }
   function columnLabel(head) { return head.getAttribute('data-label') || head.getAttribute('data-column'); }
   function cardLabel(card) {
@@ -186,8 +188,11 @@
      when the list of lanes changes, so a focused select keeps its focus. */
   function syncPicker(board) {
     var picker = slice(board.querySelectorAll(PICKER)).filter(own(board))[0] || null;
-    if (picker === null) return;
     var rows = lanesOf(board);
+    if (picker === null) {
+      rows.forEach(function (row) { if (row.hasAttribute('data-lane-hidden')) row.removeAttribute('data-lane-hidden'); });
+      return;
+    }
     if (rows.length < 2) {
       if (picker.firstChild !== null) { picker.textContent = ''; delete picker.dataset.fdyBoardPickerReady; }
       rows.forEach(function (row) { if (row.hasAttribute('data-lane-hidden')) row.removeAttribute('data-lane-hidden'); });
@@ -216,8 +221,8 @@
     if (caption.textContent !== captionText) caption.textContent = captionText;
     var entries = rows.map(function (row) { var k = laneKey(row); return { value: k === null ? '' : k, text: laneLabel(board, row) }; });
     var signature = JSON.stringify(entries);
-    if (select.getAttribute('data-signature') !== signature) {
-      select.setAttribute('data-signature', signature);
+    if (select._fdySig !== signature) {
+      select._fdySig = signature;
       select.textContent = '';
       entries.forEach(function (entry) {
         var option = document.createElement('option');
@@ -321,11 +326,6 @@
     if (openMenu !== null && !openMenu.panel.contains(e.target) && !openMenu.trigger.contains(e.target)) closeMenu(false);
   }
 
-  /* The menu lists every column in header order, in the card's own lane, then (with two or more lanes,
-     unless the board is data-lane-locked) every lane, in the card's own column. The card's column is marked
-     current; a column that would refuse stays focusable with aria-disabled, so its reason is heard,
-     and the reason is shown under it. The answer is FreedaySortable.refusal(): the menu refuses for
-     exactly the reasons a drag would. */
   /* One menu item moving `card` to `cell`, appended to `parent`. The current place is marked and
      disabled; one that would refuse stays focusable with aria-disabled and shows its reason. */
   function menuItem(board, parent, sortable, card, label, cell, isCurrent) {
@@ -359,6 +359,11 @@
     parent.appendChild(li);
     return { item: item, cell: cell, reason: reason };
   }
+  /* The menu lists every column in header order, in the card's own lane, then (with two or more lanes,
+     unless the board is data-lane-locked) every lane, in the card's own column. The card's column is marked
+     current; a column that would refuse stays focusable with aria-disabled, so its reason is heard,
+     and the reason is shown under it. The answer is FreedaySortable.refusal(): the menu refuses for
+     exactly the reasons a drag would. */
   /* focusIndex: the item that takes focus, 0 for the first, -1 for the last. */
   function toggleMenu(board, card, trigger, focusIndex) {
     if (openMenu !== null && openMenu.trigger === trigger) {
@@ -467,6 +472,14 @@
       }
       closeMenu(true);
       sortable.move(m.card, target.cell, target.cell.children.length);
+      /* A move into a lane the phone picker hides leaves the trigger in a display:none row: focus the
+         picker's select and say where the card went. */
+      var row = target.cell.closest(LANE);
+      var select = m.board.querySelector(PICKER + ' select');
+      if (row !== null && row.hasAttribute('data-lane-hidden') && select !== null && select.getClientRects().length > 0 && m.card.parentElement === target.cell) {
+        select.focus();
+        announce(target.cell.getAttribute('data-label') || '', m.board);
+      }
     });
 
     var all = menuItems(panel);
@@ -546,7 +559,7 @@
        that second pass finds nothing to change, so the observer settles. */
     new MutationObserver(function () { sync(board); }).observe(board, {
       childList: true, subtree: true, attributes: true,
-      attributeFilter: ['data-limit', 'data-limit-strict', 'data-column', 'data-label', 'data-lane', 'data-lane-locked', 'data-collapsed', 'data-fdy-text-unassigned', 'data-fdy-text-cell-label']
+      attributeFilter: ['data-limit', 'data-limit-strict', 'data-column', 'data-label', 'data-lane', 'data-lane-locked', 'data-collapsed', 'data-fdy-text-unassigned', 'data-fdy-text-cell-label', 'data-fdy-text-lane-picker', 'data-fdy-text-lanepicker']
     });
 
     /* One event in columns. Dispatched from inside sortable's, so cancelling it cancels the move in
