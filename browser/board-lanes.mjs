@@ -392,7 +392,7 @@ test('collapse: a keyboard drop into a collapsed column leaves focus on its expa
     await p.pressEnter();
     await p.waitFor(`window.grid().includes('kerja/budi:da')`);
     await p.waitFor(`document.activeElement === document.querySelector(${JSON.stringify(KERJA_BTN)})`);
-    assert.match(await p.evalJS('window.live()'), /Alpha/, 'the move is still announced');
+    assert.match(await p.evalJS('window.live()'), /Alpha moved to Kerja, Budi/, 'the move is still announced');
   });
 });
 

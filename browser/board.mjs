@@ -1207,3 +1207,34 @@ test('collapse: a board without lanes collapses its column', { skip }, async () 
     assert.equal(await p.evalJS(`document.querySelector('#qc > li').getClientRects().length`), 0, 'its cards are not');
   });
 });
+
+test('collapse: focus left on the page after a collapse is not pulled back by a later board change', { skip }, async () => {
+  await withPage(fixture('vanilla-board.html'), async (p) => {
+    await board(p);
+    const btn = '#board .fdy-board__head[data-column="qc"] .fdy-board__collapse-btn';
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(btn)})`);
+    await p.clickCenter(btn);
+    await p.waitFor(`document.querySelector('#qc').hasAttribute('data-collapsed')`);
+    await p.evalJS(`document.querySelector(${JSON.stringify(btn)}).focus(); document.activeElement.blur()`);
+    assert.equal(await p.evalJS('document.activeElement === document.body'), true, 'premise: focus is on the page');
+    await p.evalJS(`document.querySelector('.fdy-board__head[data-column="antre"]').setAttribute('data-limit', '9')`);
+    await p.waitFor(`document.querySelector('.fdy-board__head[data-column="antre"] .fdy-board__count').textContent.includes('9')`);
+    await p.evalJS('new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))');
+    assert.equal(await p.evalJS('document.activeElement === document.body'), true, 'the kit did not take focus back');
+  });
+});
+
+test('collapse: a menu move into a collapsed column (no lanes) leaves focus on its expand button', { skip }, async () => {
+  await withPage(fixture('vanilla-board.html'), async (p) => {
+    await board(p);
+    const btn = '#board .fdy-board__head[data-column="qc"] .fdy-board__collapse-btn';
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(btn)})`);
+    await p.clickCenter(btn);
+    await p.waitFor(`document.querySelector('#qc').hasAttribute('data-collapsed')`);
+    await p.clickCenter('#uA');
+    await p.waitFor(`!!document.querySelector('.fdy-board__move-menu:not([hidden])')`);
+    await p.evalJS(`Array.from(document.querySelectorAll('.fdy-board__move-menu [role="menuitem"]')).find(i => i.textContent === 'QC').click()`);
+    await p.waitFor(`window.lanes().includes('qc:qa')`);
+    await p.waitFor(`document.activeElement === document.querySelector(${JSON.stringify(btn)})`);
+  });
+});

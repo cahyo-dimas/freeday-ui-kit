@@ -733,7 +733,14 @@
       if (collapsed && button !== null) {
         var active = document.activeElement;
         var inside = function (node) { return node !== null && node !== undefined && mirrors.some(function (el) { return el.contains(node); }); };
-        if ((previous === false && inside(active)) || (active === document.body && inside(board._fdyLastFocus))) button.focus();
+        var last = board._fdyLastFocus;
+        if (previous === false && inside(active)) button.focus();
+        /* Rescue only from a card that went away (moved into the strip, or re-rendered): never from the
+           header's own controls, where the user may simply have clicked away. */
+        else if (active === document.body && last && !head.contains(last) && inside(last) && (!last.isConnected || last.getClientRects().length === 0)) {
+          button.focus();
+          board._fdyLastFocus = null;
+        }
       }
     });
   }
