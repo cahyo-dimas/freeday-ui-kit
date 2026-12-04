@@ -85,9 +85,13 @@ for (const [stack, file] of [['Vue', 'vue-popover.html'], ['React', 'react-popov
       await ready(p);
       await p.evalJS('window.pop.setOpen(true)');
       await p.waitFor(`!document.querySelector('#wp .fdy-popover').hidden`);
-      await p.evalJS('window.errors = []; window.addEventListener("error", (e) => window.errors.push(e.message)); window.pop.unmount(); true');
+      await p.evalJS('window.errors = []; window.addEventListener("error", (e) => window.errors.push(e.message)); window.detRoot = document.querySelector("#wp"); window.pop.unmount(); true');
+      /* Checked BEFORE any press: the enhancer's own document listener would also hide a detached panel. */
+      assert.equal(await p.evalJS(`window.detRoot.querySelector('.fdy-popover').hidden`), true, 'unmount closed the panel');
+      assert.equal(await p.evalJS(`window.detRoot.querySelector('button').getAttribute('aria-expanded')`), 'false');
       await p.clickAt(10, 10);
       assert.deepEqual(await json(p, 'window.errors'), []);
+      assert.deepEqual(await json(p, 'window.reports'), []);
       assert.equal(await p.evalJS(`document.querySelector('#wp')`), null);
     });
   });

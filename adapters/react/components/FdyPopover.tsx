@@ -43,12 +43,12 @@ export function FdyPopover(props: FdyPopoverProps): JSX.Element {
     if (el === null) return undefined;
     const onOpen = (e: Event): void => { e.preventDefault(); latest.current.onOpenChange(true); };
     const onClose = (e: Event): void => { e.preventDefault(); latest.current.onOpenChange(false); };
-    el.addEventListener('fdy-popover-open', onOpen);
-    el.addEventListener('fdy-popover-close', onClose);
     /* Bind explicitly: inside a data-fdy-ignore subtree (a drawer) initAll skips this root. */
     if (!kit().init(el)) {
       throw new TypeError('FdyPopover: the popover markup was not bound; the root has no trigger or panel.');
     }
+    el.addEventListener('fdy-popover-open', onOpen);
+    el.addEventListener('fdy-popover-close', onClose);
     return () => {
       el.removeEventListener('fdy-popover-open', onOpen);
       el.removeEventListener('fdy-popover-close', onClose);
