@@ -2381,13 +2381,13 @@ when it has none. An icon-only trigger needs `aria-label`.
 | Click on the trigger (open) | Request close (reason `trigger`). |
 | Change a choice inside the panel | Nothing: the panel stays open. The app applies and persists the choice. |
 | Activate an element with `data-fdy-popover-close` inside the panel | Request close (reason `close-button`). |
-| Escape while focus is in the panel or on the trigger | Request close (reason `escape`). Ignored if the event is already `defaultPrevented` (an inner combo, datepicker or menu handled it). When it closes the popover it calls `preventDefault`, so an enclosing modal `<dialog>` stays open. |
-| Pointer press outside the panel and the trigger | Request close (reason `outside`). The trigger and the panel are excluded, so a click on the trigger toggles once. Focus is not moved. |
+| Escape while focus is in the panel or on the trigger | Request close (reason `escape`). It is decided on the document after the page's own handlers, so an inner control (including React's typed controls) that handles Escape keeps it. When it closes the popover it calls `preventDefault`, so an enclosing modal `<dialog>` stays open. |
+| Pointer press outside the panel and the trigger | Request close (reason `outside`). The trigger and the panel are excluded, so a click on the trigger toggles once. Focus is not moved on the vanilla path; under a typed wrapper the close is applied after the app answers, which can be before the browser moves focus, so focus may return to the trigger when the press itself takes no focus. |
 | Focus leaves the root (trigger and panel together), e.g. Tab past the last control or Shift+Tab past the trigger | Request close (reason `tab`). Focus continues where it went; there is no trap. Moving between the panel and the trigger is not leaving. A `focusout` with no `relatedTarget` is ignored: pointer presses are handled by the outside rule, and Safari on macOS does not focus a clicked button. |
 | Another popover opens with no press or focus leaving this one (from code, or through a wrapper) | Request close of this one (reason `other-opened`). Only one popover is open at a time unless the app cancels. A press on another popover's trigger is a press outside this one, so that case closes it with reason `outside`. |
 | Scroll or resize while open | The panel repositions, and flips above when there is no room below. |
 | Trigger `disabled` | Nothing happens. |
-| Root removed from the DOM while open | Document-level listeners are removed (checked on the next event and on `close`). |
+| Root removed from the DOM while open | Document-level listeners are removed (checked on the next pointer press and on `close`). |
 
 **Focus on close, one rule.** When the panel closes, if focus is inside it, focus moves to the trigger;
 otherwise focus stays where it is. That covers Escape, the close button and a close the app starts, and

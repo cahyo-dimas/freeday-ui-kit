@@ -33,7 +33,8 @@ kini dijawab.
   tutup adalah event yang bisa dibatalkan (`fdy-popover-open`, `fdy-popover-close`, dengan
   `detail.reason`), jadi app yang memegang state. Wrapper Vue (`v-model:open`), React (`open` +
   `onOpenChange`), dan Blazor (`@bind-Open`) merender markup-nya dan mengikuti jawaban app. Menu tetap
-  untuk satu aksi lalu selesai.
+  untuk satu aksi lalu selesai. `freeday-popover.js` kini juga menghidrasi `[data-fdy-popover]`, dan
+  `window.FreedayPopover` mendapat `init`, `initAll`, `open`, dan `close`.
 
 ### Fixed
 - **Hook MSBuild Blazor di `docs/getting-started.md`** (`#127`). Target dengan `BeforeTargets="ResolveStaticWebAssetsInputs"`

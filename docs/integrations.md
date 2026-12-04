@@ -39,6 +39,7 @@ Every integration comes down to one of these:
 | `freeday-datetime` | `fdy-datetime-change` `{date,time,value}` | `FreedayDatetime` |
 | `freeday-mask` | `fdy-mask` `{value,raw}` | `FreedayMask` |
 | `freeday-form` | `fdy-form-invalid` `{invalid}` / `fdy-form-valid` | `FreedayForm` |
+| `freeday-popover` | `fdy-popover-open` · `fdy-popover-close` `{reason}`, cancelable | `FreedayPopover` (`init`, `initAll`, `open`, `close`) |
 | `freeday-table` | `fdy-table-change` · `fdy-row-select` | `FreedayTable` |
 | `freeday-chip` | `fdy-chip-change` `{value,pressed,selected}` · `fdy-chip-remove` `{value}`, cancelable | `FreedayChip` |
 | `freeday-upload` | `fdy-upload-add` / `fdy-upload-remove` (cancelable) | `FreedayUpload` |
@@ -108,7 +109,7 @@ library only.
 | Modal / dialog | ✅ modal (native `<dialog>`) · Vue/React/Blazor: `FdyModal` | Focus trap + Esc + top layer come for free; `FdyModal` adds the controlled `open`/`onClose` (`@bind-Open` in Blazor) glue | Headless primitives: **Radix** · **Headless UI** · **Ark UI** | Freeday uses native — rarely worth replacing. `FdyModal` writes the `showModal()`/`close()` + Esc + backdrop reconciliation once. |
 | Drawer | ✅ `freeday-drawer` · Vue/React/Blazor: `FdyDrawer` | Left/right overlay; `FdyDrawer` adds controlled `open`/`onClose` (`@bind-Open` in Blazor) | — | Same controlled contract as `FdyModal`, `side="left"\|"right"`. |
 | Popover | ✅ `freeday-popover` · Vue/React/Blazor: `FdyPopover` | Small non-modal panel from a button that stays open while choices change (language, theme); `FdyPopover` adds controlled `open` (`@bind-Open` in Blazor) | — | Menu is for one action and done. Examples below. |
-| Tooltip / popover | ➕ tooltip (CSS) | Simple static tooltips | Collision-aware positioning (flip/shift), interactive popovers: **Floating UI** (`@floating-ui/dom`) | Use Floating UI to compute position; styling stays token-based. Example #5. |
+| Tooltip and other floating UI | ➕ tooltip (CSS) | Simple static tooltips | Collision-aware positioning (flip/shift) and floating UI the kit does not ship: **Floating UI** (`@floating-ui/dom`) | Use Floating UI to compute position; styling stays token-based. Example #5. |
 | Toast | ✅ `freeday-toast` | Common notifications | Advanced queue/stack: **Sonner** · **react-hot-toast** · **vue-toastification** | `Freeday.toast({variant,title,message})`. |
 | Animation | ✅ (CSS + respect `prefers-reduced-motion`) | Standard UI transitions | Complex orchestration: **Motion One** · React: **Framer Motion** · **GSAP** | Always check reduced-motion. |
 | Carousel | ✅ `freeday-carousel` | Scroll-snap + arrows + dots | Infinite loop, parallax: **Embla** · **Swiper** | — |
