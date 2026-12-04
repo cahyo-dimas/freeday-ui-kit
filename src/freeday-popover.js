@@ -160,9 +160,7 @@
        layer). A root that left the DOM while open drops its own listener on the next press. */
     s.onDocDown = function (e) {
       if (!document.documentElement.contains(root)) {
-        document.removeEventListener('pointerdown', s.onDocDown, true);
-        s.ctl.hide();
-        if (openRoot === root) openRoot = null;
+        hidePanel(root);
         return;
       }
       if (root.contains(e.target)) return;
@@ -211,8 +209,16 @@
     Array.prototype.forEach.call(root.querySelectorAll('[data-fdy-popover]'), initPanel);
   }
 
+  /* Explicit init: binds the root even inside a data-fdy-ignore subtree, and stamps the ready flag
+     only outside one, so a working popover never trips the "never enhanced" warning. */
+  function init(root) {
+    if (!bindPanel(root)) return false;
+    if (!root.closest('[data-fdy-ignore]')) root.dataset.fdyPopoverReady = '1';
+    return true;
+  }
+
   function open(root) {
-    if (!bindPanel(root)) throw new TypeError('FreedayPopover.open: [data-fdy-popover] needs one [aria-haspopup="dialog"] trigger and one .fdy-popover panel');
+    if (!init(root)) throw new TypeError('FreedayPopover.open: [data-fdy-popover] needs one [aria-haspopup="dialog"] trigger and one .fdy-popover panel');
     openPanel(root);
   }
   function close(root) { closePanel(root); }
@@ -225,6 +231,6 @@
 
   window.FreedayPopover = {
     attach: attach, place: place, supported: supported,
-    init: bindPanel, initAll: initAll, open: open, close: close
+    init: init, initAll: initAll, open: open, close: close
   };
 })();

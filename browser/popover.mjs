@@ -200,8 +200,11 @@ test('a root removed from the DOM while open does not break later presses or oth
   await withPage(fixture, async (p) => {
     await ready(p);
     await p.clickCenter('#trig');
+    await p.evalJS(`window.det = document.getElementById('panel'); window.detTrig = document.getElementById('trig')`);
     await p.evalJS(`document.getElementById('pop').remove()`);
     await p.clickAt(10, 10);
+    assert.equal(await p.evalJS('window.det.hidden'), true);
+    assert.equal(await p.evalJS(`window.detTrig.getAttribute('aria-expanded')`), 'false');
     await p.evalJS(`FreedayPopover.open(document.getElementById('pop2'))`);
     assert.equal(await p.evalJS(`!document.querySelector('#pop2 .fdy-popover').hidden`), true);
   });
@@ -245,5 +248,20 @@ test('a cancelled fdy-popover-open keeps it closed', { skip }, async () => {
     await p.clickCenter('#trig');
     assert.equal(await shown(p, 'panel'), false);
     assert.equal(await p.evalJS(`document.getElementById('trig').getAttribute('aria-expanded')`), 'false');
+  });
+});
+
+test('init on a root added after load stamps the ready flag, so the unhydrated check stays quiet', { skip }, async () => {
+  await withPage(fixture, async (p) => {
+    await ready(p);
+    await p.evalJS(`window.warns = []; const w = console.warn; console.warn = (...a) => { window.warns.push(String(a[0])); w.apply(console, a); };
+      const r = document.createElement('div'); r.setAttribute('data-fdy-popover', ''); r.id = 'late';
+      r.innerHTML = '<button class="fdy-btn" type="button" id="trigL" aria-haspopup="dialog">Late</button><div class="fdy-popover" role="dialog" aria-label="Late" hidden><button type="button">z</button></div>';
+      document.querySelector('.row').appendChild(r);
+      FreedayPopover.init(r);`);
+    assert.equal(await p.evalJS(`document.getElementById('late').dataset.fdyPopoverReady`), '1');
+    await p.clickCenter('#trigL');
+    assert.equal(await p.evalJS(`!document.querySelector('#late .fdy-popover').hidden`), true);
+    assert.equal(await p.evalJS(`window.warns.filter((m) => m.includes('data-fdy-popover')).length`), 0);
   });
 });
