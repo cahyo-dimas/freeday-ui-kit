@@ -11,7 +11,7 @@ sisi kit.
 
 ## [Unreleased]
 
-**Tiga catatan lagi dari approval-web**, diverifikasi di 3.32.0. App mengirimnya sebagai #111–#113, jadi di
+**Tiga catatan lagi dari approval-web**, diverifikasi di 3.32.0. App menomorinya 111 sampai 113 di indeksnya sendiri, jadi di
 sini menjadi `#135`–`#137`. Catatan status dot dan chip ikon level (`#134`) masih terbuka.
 
 ### Added
@@ -95,9 +95,8 @@ kini dijawab.
   (ganti dengan yang di getting-started, isinya sama).
 - Workaround `#132` (`.shell > .fdy-appbar { padding-inline: 0 }` dan wrapper `.frame`) bisa diganti
   `.fdy-appbar--framed` dan `.fdy-frame`, dengan `--fdy-frame-max: 89rem` dan
-  `--fdy-frame-gutter: var(--space-6)` di `:root` untuk ukuran yang sama dengan sekarang. (Dikoreksi di
-  3.32.1: angka yang terbit di sini 92rem, padahal wrapper lama `border-box` memasukkan gutter ke
-  92rem itu.)
+  `--fdy-frame-gutter: var(--space-6)` di `:root` untuk ukuran yang sama dengan sekarang. (Dikoreksi di rilis berikutnya:
+  yang terbit di sini 92rem, padahal angka 92rem itu sudah termasuk gutter pada wrapper lama.)
 - Panel `role="dialog"` buatan sendiri di approval-web (dua `.fdy-btn-group` di bawah avatar, diposisikan dengan CSS) bisa diganti `FdyPopover` dengan `Align="end"`; permukaan, posisi, Escape, klik di luar, dan pengembalian fokus kini dari kit.
 
 ## [3.31.0] - 2026-12-03

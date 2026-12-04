@@ -52,3 +52,16 @@ test('#136: a <button class="fdy-link"> has no button box and lines up with the 
     assert.equal(await css(p, 'back', 'fontFamily'), await p.evalJS(`getComputedStyle(document.body).fontFamily`), 'the text font, not the UA button font');
   });
 });
+
+test('#135: with the token unset a narrow tile still shrinks the value to --text-xl (#020)', { skip }, async () => {
+  await withPage(fixture, async (p) => {
+    assert.equal(await css(p, 'v4', 'fontSize'), await css(p, 'xl', 'fontSize'));
+  });
+});
+
+test('#136: a disabled <button class="fdy-link"> reads as disabled', { skip }, async () => {
+  await withPage(fixture, async (p) => {
+    assert.equal(await css(p, 'off', 'cursor'), 'not-allowed');
+    assert.equal(await css(p, 'off', 'opacity'), '0.5');
+  });
+});
