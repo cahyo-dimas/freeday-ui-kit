@@ -557,6 +557,8 @@ test('the enhancers ship exactly these strings (#006)', () => {
       menuCurrent: '{column} (current)',
       unassigned: 'Unassigned',
       laneLocked: '{label} cannot change lane.',
+      collapse: 'Collapse {column}',
+      expand: 'Expand {column}',
       lanePicker: 'Lane',
       menuLanes: 'Move to lane',
       cellLabel: '{column}, {lane}',

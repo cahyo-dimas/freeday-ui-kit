@@ -26,6 +26,14 @@
  * column around that column's cell (data-column, data-lane) and add region. data-lane-locked on the
  * board refuses every move that changes lane.
  *
+ * Collapsing: a header may hold a .fdy-board__collapse region, which the kit fills with a button
+ * (.fdy-board__collapse-btn, aria-expanded, named "Collapse X" / "Expand X"). A press dispatches
+ * fdy-board-collapse { column, collapsed } on the header, cancelable; not cancelled, the kit toggles the
+ * header's data-collapsed. Whoever sets data-collapsed on a header (the kit, or an app that cancelled the
+ * event), the column's cells, slots, add regions and .fdy-board__col follow it. A collapsed cell keeps
+ * taking cards (they land at its end) and hides its own. Focus inside a column that collapses moves to
+ * its button. The kit never remembers the state.
+ *
  * Events: fdy-board-move (cancelable; cancelling it cancels the sort change; from and to carry
  * column, lane and index, lane null for the unassigned lane), fdy-board-open, fdy-board-add. Needs freeday-sortable.js and freeday-popover.js, looked up when used: in the
  * bundle this file runs before both. Exposes window.FreedayBoard { init, initAll }.
@@ -43,6 +51,8 @@
     menuCurrent: '{column} (current)',
     unassigned: 'Unassigned',
     laneLocked: '{label} cannot change lane.',
+    collapse: 'Collapse {column}',
+    expand: 'Expand {column}',
     lanePicker: 'Lane',
     menuLanes: 'Move to lane',
     cellLabel: '{column}, {lane}',
@@ -239,6 +249,59 @@
     });
   }
 
+  var CHEVRON = '<svg class="fdy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>';
+  var COLLAPSE_BUTTON = '.fdy-board__collapse-btn';
+  /* Header state at the last sync, and the elements whose data-collapsed the kit (not the app) wrote. */
+  var wasCollapsed = new WeakMap();
+  var kitCollapsed = new WeakSet();
+
+  /* The elements that follow a column header's data-collapsed: its cells, slots and add regions, and a
+     .fdy-board__col parent. */
+  function mirrorsOf(board, head) {
+    var column = head.getAttribute('data-column');
+    var found = slice(board.querySelectorAll('[data-column]')).filter(function (el) {
+      return el.getAttribute('data-column') === column && !el.matches(HEAD) && own(board)(el);
+    });
+    if (head.parentElement !== null && head.parentElement.matches('.fdy-board__col') && own(board)(head.parentElement)) found.push(head.parentElement);
+    return found;
+  }
+
+  /* The expand/collapse button in each header's .fdy-board__collapse region, and data-collapsed on the
+     header mirrored onto the column's other parts. A mirrored attribute the app set itself is the app's:
+     the kit removes only what it wrote. Focus inside a column that has just collapsed goes to its button. */
+  function syncCollapse(board) {
+    heads(board).forEach(function (head) {
+      var collapsed = head.hasAttribute('data-collapsed');
+      var mirrors = mirrorsOf(board, head);
+      mirrors.forEach(function (el) {
+        if (collapsed && !el.hasAttribute('data-collapsed')) { el.setAttribute('data-collapsed', ''); kitCollapsed.add(el); }
+        else if (!collapsed && el.hasAttribute('data-collapsed') && kitCollapsed.has(el)) { el.removeAttribute('data-collapsed'); kitCollapsed.delete(el); }
+      });
+      var region = head.querySelector('.fdy-board__collapse');
+      var button = region === null ? null : region.querySelector(COLLAPSE_BUTTON);
+      if (region !== null && button === null) {
+        button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'fdy-btn fdy-btn--text fdy-btn--sm fdy-btn--icon fdy-board__collapse-btn';
+        button.innerHTML = CHEVRON;
+        region.appendChild(button);
+      }
+      if (button !== null) {
+        var expanded = collapsed ? 'false' : 'true';
+        if (button.getAttribute('aria-expanded') !== expanded) button.setAttribute('aria-expanded', expanded);
+        var name = textOf(board, collapsed ? 'expand' : 'collapse', { column: columnLabel(head) });
+        writeKit(button, kitLabels, button.getAttribute('aria-label'), name, function (t) { button.setAttribute('aria-label', t); });
+      }
+      var previous = wasCollapsed.get(head);
+      wasCollapsed.set(head, collapsed);
+      if (collapsed && previous === false && button !== null) {
+        var active = document.activeElement;
+        var inside = function (node) { return node !== null && node !== undefined && mirrors.some(function (el) { return el.contains(node); }); };
+        if (inside(active) || (active === document.body && inside(board._fdyLastFocus))) button.focus();
+      }
+    });
+  }
+
   /* Counts, limits, and the attributes the kit puts on app elements. Writes only what differs, so
      its own writes settle the observer that called it. */
   function sync(board) {
@@ -271,8 +334,9 @@
       var text = textOf(board, 'cellLabel', { column: columnLabel(head), lane: laneLabel(board, row) });
       writeKit(cell, kitCellLabels, cell.getAttribute('data-label'), text, function (t) { cell.setAttribute('data-label', t); });
     });
+    syncCollapse(board);
     if (board.classList.contains('fdy-board--lanes')) {
-      var cols = heads(board).map(function () { return 'var(--fdy-board-col)'; }).join(' ');
+      var cols = heads(board).map(function (head) { return head.hasAttribute('data-collapsed') ? 'var(--fdy-board-col-collapsed)' : 'var(--fdy-board-col)'; }).join(' ');
       if (board.style.getPropertyValue('--fdy-board-cols') !== cols) board.style.setProperty('--fdy-board-cols', cols);
     }
     syncPicker(board);
@@ -559,7 +623,7 @@
        that second pass finds nothing to change, so the observer settles. */
     new MutationObserver(function () { sync(board); }).observe(board, {
       childList: true, subtree: true, attributes: true,
-      attributeFilter: ['data-limit', 'data-limit-strict', 'data-column', 'data-label', 'data-lane', 'data-lane-locked', 'data-collapsed', 'data-fdy-text-unassigned', 'data-fdy-text-cell-label', 'data-fdy-text-lane-picker', 'data-fdy-text-lanepicker']
+      attributeFilter: ['data-limit', 'data-limit-strict', 'data-column', 'data-label', 'data-lane', 'data-lane-locked', 'data-collapsed', 'data-fdy-text-unassigned', 'data-fdy-text-cell-label', 'data-fdy-text-lane-picker', 'data-fdy-text-lanepicker', 'data-fdy-text-collapse', 'data-fdy-text-expand']
     });
 
     /* One event in columns. Dispatched from inside sortable's, so cancelling it cancels the move in
@@ -638,7 +702,18 @@
       toggleMenu(board, owner, trigger, e.key === 'ArrowDown' ? 0 : -1);
     });
 
+    board.addEventListener('focusin', function (e) { board._fdyLastFocus = e.target; });
+
     board.addEventListener('click', function (e) {
+      var toggle = e.target.closest ? e.target.closest(COLLAPSE_BUTTON) : null;
+      var owner = toggle !== null ? toggle.closest(HEAD) : null;
+      if (owner !== null && own(board)(owner)) {
+        var asked = !owner.hasAttribute('data-collapsed');
+        var ask = new CustomEvent('fdy-board-collapse', { bubbles: true, cancelable: true, detail: { column: owner.getAttribute('data-column'), collapsed: asked } });
+        owner.dispatchEvent(ask);
+        if (!ask.defaultPrevented) owner.toggleAttribute('data-collapsed', asked);
+        return;
+      }
       var trigger = e.target.closest ? e.target.closest(MENU_BUTTON) : null;
       var owner = trigger !== null ? cardOf(board, trigger) : null;
       if (owner !== null) {

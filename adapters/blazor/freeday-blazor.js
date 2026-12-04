@@ -9,7 +9,8 @@
  *   await JS.InvokeVoidAsync("FreedayBlazor.off", token);                  // on dispose
  *   var t = await JS.InvokeAsync<int>("FreedayBlazor.sortOn", listRef, dotNetRef, "OnSortChange");
  *   var b = await JS.InvokeAsync<int>("FreedayBlazor.boardOn", boardRef, dotNetRef,
- *                 new { move = "OnMove", open = "OnOpen", add = "OnAdd" });   // off(b) on dispose
+ *                 new { move = "OnMove", open = "OnOpen", add = "OnAdd", collapse = "OnCollapse" });
+ *                 // collapse is optional: named, it is cancelled and forwarded; off(b) on dispose
  *
  * Requires dist/freeday.js loaded first (registers window.Freeday*). The
  * enhancers stay the source of truth; this only bridges hydrate + events to .NET.
@@ -90,15 +91,20 @@
     return token;
   }
 
-  // A board's three events to .NET. fdy-board-move is CANCELLED in the same turn (Blazor answers too
+  // A board's events to .NET. fdy-board-move is CANCELLED in the same turn (Blazor answers too
   // late to cancel it, and the DOM is Blazor's); open and add are forwarded as they are. `methods`
-  // names the [JSInvokable] method for each: { move, open, add }. Returns one token for off().
+  // names the [JSInvokable] method for each: { move, open, add, collapse? }. When `collapse` is named,
+  // fdy-board-collapse is cancelled too and { column, collapsed } forwarded: .NET then sets data-collapsed
+  // through its own render. Without it the kit toggles the column itself. Returns one token for off().
   function boardOn(board, dotNetRef, methods) {
     ['move', 'open', 'add'].forEach(function (k) {
       if (!methods || typeof methods[k] !== 'string' || methods[k] === '') {
         throw new TypeError('FreedayBlazor.boardOn: methods.' + k + ' must name a [JSInvokable] method');
       }
     });
+    if (methods.collapse !== undefined && (typeof methods.collapse !== 'string' || methods.collapse === '')) {
+      throw new TypeError('FreedayBlazor.boardOn: methods.collapse must name a [JSInvokable] method');
+    }
     var forward = function (method) {
       return function (e) { dotNetRef.invokeMethodAsync(method, safeDetail(e.detail)); };
     };
@@ -111,8 +117,17 @@
     board.addEventListener('fdy-board-move', onMove);
     board.addEventListener('fdy-board-open', onOpen);
     board.addEventListener('fdy-board-add', onAdd);
+    var extra = [['fdy-board-open', onOpen], ['fdy-board-add', onAdd]];
+    if (methods.collapse !== undefined) {
+      var onCollapse = function (e) {
+        e.preventDefault();
+        dotNetRef.invokeMethodAsync(methods.collapse, safeDetail(e.detail));
+      };
+      board.addEventListener('fdy-board-collapse', onCollapse);
+      extra.push(['fdy-board-collapse', onCollapse]);
+    }
     var token = ++seq;
-    subs[token] = { el: board, type: 'fdy-board-move', fn: onMove, extra: [['fdy-board-open', onOpen], ['fdy-board-add', onAdd]] };
+    subs[token] = { el: board, type: 'fdy-board-move', fn: onMove, extra: extra };
     return token;
   }
 

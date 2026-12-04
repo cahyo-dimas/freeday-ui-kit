@@ -291,3 +291,92 @@ test('lanes: a named lane without data-label is named by its key, never "Unassig
     assert.deepEqual(await json(p, `Array.from(document.querySelectorAll('#picker select option')).map(o => o.textContent)`), ['Unassigned', 'budi', 'Sari']);
   });
 });
+
+const KERJA_HEAD = '#board .fdy-board__head[data-column="kerja"]';
+const KERJA_BTN = KERJA_HEAD + ' .fdy-board__collapse-btn';
+/* Whether the kerja header, its three cells, and every kerja slot and add region carry data-collapsed. */
+const kerjaMarks = (p) => json(p, `(() => {
+  const all = Array.from(document.querySelectorAll('#board [data-column="kerja"]'));
+  return { head: document.querySelector(${JSON.stringify(KERJA_HEAD)}).hasAttribute('data-collapsed'), count: all.length, collapsed: all.filter((e) => e.hasAttribute('data-collapsed')).length };
+})()`);
+const collapseEvents = (p) => json(p, `window.events.filter(e => e.type === 'fdy-board-collapse').map(e => e.detail)`);
+
+test('collapse: the button asks, and a raw board toggles when nobody cancels', { skip }, async () => {
+  await withPage(LANES, async (p) => {
+    await ready(p);
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(KERJA_BTN)})`);
+    assert.equal(await p.evalJS(`document.querySelector(${JSON.stringify(KERJA_BTN)}).getAttribute('aria-expanded')`), 'true');
+    assert.equal(await p.axName(KERJA_BTN), 'Collapse Kerja');
+    assert.deepEqual(await kerjaMarks(p), { head: false, count: 10, collapsed: 0 }, 'premise: head, 3 cells, 3 slots, 3 add regions, none collapsed');
+    assert.ok(await p.evalJS(`document.querySelector('#bKerja > li').getClientRects().length > 0`), 'positive: the card is rendered while open');
+    await p.clickCenter(KERJA_BTN);
+    await p.waitFor(`document.querySelector(${JSON.stringify(KERJA_HEAD)}).hasAttribute('data-collapsed')`);
+    assert.deepEqual(await collapseEvents(p), [{ column: 'kerja', collapsed: true }]);
+    assert.deepEqual(await kerjaMarks(p), { head: true, count: 10, collapsed: 10 });
+    assert.equal(await p.evalJS(`document.querySelectorAll('#board [data-collapsed]').length`), 10, 'no other column');
+    assert.equal(await p.evalJS(`document.querySelector(${JSON.stringify(KERJA_BTN)}).getAttribute('aria-expanded')`), 'false');
+    assert.equal(await p.axName(KERJA_BTN), 'Expand Kerja');
+    assert.equal(await p.evalJS(`document.querySelector('#bKerja > li').getClientRects().length`), 0, 'cards are not rendered');
+    assert.ok(await p.evalJS(`document.getElementById('bKerja').getClientRects().length > 0`), 'the cell itself is: it stays a drop target');
+    assert.equal(await p.evalJS(`document.getElementById('board').style.getPropertyValue('--fdy-board-cols').trim()`), 'var(--fdy-board-col) var(--fdy-board-col-collapsed) var(--fdy-board-col)');
+    await p.clickCenter(KERJA_BTN);
+    await p.waitFor(`!document.querySelector(${JSON.stringify(KERJA_HEAD)}).hasAttribute('data-collapsed')`);
+    assert.equal(await p.evalJS(`document.querySelectorAll('#board [data-collapsed]').length`), 0, 'everything reversed');
+    assert.equal(await p.evalJS(`document.querySelector(${JSON.stringify(KERJA_BTN)}).getAttribute('aria-expanded')`), 'true');
+    assert.ok(await p.evalJS(`document.querySelector('#bKerja > li').getClientRects().length > 0`));
+    assert.equal(await p.evalJS(`document.getElementById('board').style.getPropertyValue('--fdy-board-cols').trim()`), 'var(--fdy-board-col) var(--fdy-board-col) var(--fdy-board-col)');
+    assert.deepEqual(await collapseEvents(p), [{ column: 'kerja', collapsed: true }, { column: 'kerja', collapsed: false }]);
+  });
+});
+
+test('collapse: a cancelled event changes nothing; the app sets the attribute and the kit follows', { skip }, async () => {
+  await withPage(LANES, async (p) => {
+    await ready(p);
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(KERJA_BTN)})`);
+    await p.evalJS(`document.addEventListener('fdy-board-collapse', (e) => e.preventDefault())`);
+    await p.clickCenter(KERJA_BTN);
+    await p.waitFor(`window.events.some(e => e.type === 'fdy-board-collapse')`);
+    assert.equal(await p.evalJS(`document.querySelectorAll('#board [data-collapsed]').length`), 0, 'nothing collapsed');
+    await p.evalJS(`document.querySelector(${JSON.stringify(KERJA_HEAD)}).setAttribute('data-collapsed', '')`);
+    await p.waitFor(`document.getElementById('bKerja').hasAttribute('data-collapsed')`);
+    assert.deepEqual(await kerjaMarks(p), { head: true, count: 10, collapsed: 10 }, 'the cells mirror the header');
+    assert.equal(await p.axName(KERJA_BTN), 'Expand Kerja');
+  });
+});
+
+test('collapse: focus inside the column moves to its expand button; a lift there is cancelled', { skip }, async () => {
+  await withPage(LANES, async (p) => {
+    await ready(p);
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(KERJA_BTN)})`);
+    const before = await grid(p);
+    await lift(p, 'hD');
+    await p.evalJS(`document.querySelector(${JSON.stringify(KERJA_HEAD)}).setAttribute('data-collapsed', '')`);
+    await p.waitFor(`document.activeElement === document.querySelector(${JSON.stringify(KERJA_BTN)})`);
+    await p.waitFor(`/cancelled/i.test(window.live())`);
+    assert.match(await p.evalJS('window.live()'), /Move cancelled\. Delta is back in Kerja, Budi, position 1\.$/);
+    assert.equal(await grid(p), before, 'nothing moved');
+  });
+});
+
+test('collapse: a collapsed strip still takes cards, by pointer (end, is-drop-into) and by the menu', { skip }, async () => {
+  await withPage(LANES, async (p) => {
+    await ready(p);
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(KERJA_BTN)})`);
+    await p.clickCenter(KERJA_BTN);
+    await p.waitFor(`document.getElementById('bKerja').hasAttribute('data-collapsed')`);
+    const from = await p.centerXY('#oA');
+    const to = await p.centerXY('#bKerja');
+    let seen = null;
+    await p.dragFromTo(from.x, from.y, to.x, to.y, async () => { seen = await marks(p); });
+    assert.deepEqual(seen, ['bKerja:is-drop-into'], 'the strip carries the mark');
+    assert.equal(await grid(p), 'antre/-:u kerja/-: selesai/-: antre/budi:b kerja/budi:da selesai/budi: antre/sari:c kerja/sari:e selesai/sari:');
+    /* Kerja now holds 3 of its strict limit 3; lift the limit so the menu is about collapse, not WIP. */
+    await p.evalJS(`document.querySelector(${JSON.stringify(KERJA_HEAD)}).removeAttribute('data-limit-strict')`);
+    await openMenu(p, 'uB');
+    const item = `Array.from(document.querySelectorAll('.fdy-board__move-menu [role="menuitem"]')).find(i => i.textContent === 'Kerja')`;
+    assert.equal(await p.evalJS(`${item}.getAttribute('aria-disabled')`), null, 'the Kerja item is enabled');
+    await p.evalJS(`${item}.click()`);
+    await p.waitFor(`window.grid().includes('kerja/budi:dab')`);
+    assert.equal(await grid(p), 'antre/-:u kerja/-: selesai/-: antre/budi: kerja/budi:dab selesai/budi: antre/sari:c kerja/sari:e selesai/sari:', 'b landed at the end');
+  });
+});

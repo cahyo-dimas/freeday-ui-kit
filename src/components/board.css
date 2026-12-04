@@ -46,3 +46,16 @@
   .fdy-board__lane[data-lane-hidden]{display:none;}
 }
 @media (min-width:960px){.fdy-board__lane-picker{display:none;}}
+
+/* A collapsed column: a narrow strip with its title on end, its count and the expand button. Its cells stay
+ * as drop targets (an arrival lands at the end, marked on the cell); their cards are not shown. */
+.fdy-board{--fdy-board-col-collapsed:calc(var(--control-h) + var(--space-3) * 2);}
+.fdy-board__collapse{display:inline-flex;flex:none;}
+.fdy-board__collapse-btn .fdy-icon{transition:transform var(--dur-fast) var(--ease-standard);}
+.fdy-board__head[data-collapsed] .fdy-board__collapse-btn .fdy-icon{transform:rotate(-90deg);}
+.fdy-board__head[data-collapsed]{flex-direction:column;align-items:center;}
+.fdy-board__head[data-collapsed] .fdy-board__title{writing-mode:vertical-rl;}
+.fdy-board__cell[data-collapsed] > *{display:none;}
+.fdy-board__add[data-collapsed]{display:none;}
+.fdy-board__col[data-collapsed]{width:var(--fdy-board-col-collapsed);}
+.fdy-board__slot[data-collapsed]{padding-left:var(--space-1);padding-right:var(--space-1);}

@@ -1045,6 +1045,26 @@ test('Blazor: off() removes all three board listeners', { skip }, async () => {
   });
 });
 
+test('Blazor: boardOn forwards collapse when asked, and leaves it to the kit when not', { skip }, async () => {
+  await withPage(fixture('blazor-board.html'), async (p) => {
+    await p.setViewport(1280, 800);
+    await p.waitFor('document.readyState === "complete" && typeof window.token === "number" && document.querySelector("#board [data-fdy-board-add-ready]")');
+    const fire = `(function () { var h = document.createElement('div'); h.setAttribute('data-column', 'antre'); document.getElementById('board').appendChild(h);
+      var e = new CustomEvent('fdy-board-collapse', { bubbles: true, cancelable: true, detail: { column: 'antre', collapsed: true } }); h.dispatchEvent(e); h.remove(); return e.defaultPrevented; })()`;
+    assert.equal(await p.evalJS(fire), false, 'without collapse the event is left to the kit');
+    assert.deepEqual(await json(p, 'window.calls'), []);
+    await p.evalJS('FreedayBlazor.off(window.token)');
+    await p.evalJS(`window.token = FreedayBlazor.boardOn(document.getElementById('board'), ref, { move: 'OnMove', open: 'OnOpen', add: 'OnAdd', collapse: 'OnCollapse' })`);
+    assert.equal(await p.evalJS(fire), true, 'with collapse it is cancelled');
+    assert.deepEqual(await json(p, 'window.calls'), [{ method: 'OnCollapse', detail: { column: 'antre', collapsed: true } }]);
+    await p.evalJS('FreedayBlazor.off(window.token)');
+    assert.equal(await p.evalJS(fire), false, 'off() removed the collapse listener');
+    assert.equal(await p.evalJS('window.calls.length'), 1);
+    const msg = await p.evalJS(`(function () { try { FreedayBlazor.boardOn(document.getElementById('board'), ref, { move: 'a', open: 'b', add: 'c', collapse: '' }); return 'no throw'; } catch (e) { return e.name + ': ' + e.message; } })()`);
+    assert.match(msg, /^TypeError: .*methods\.collapse/);
+  });
+});
+
 test('Blazor: boardOn names a missing method at once and attaches nothing', { skip }, async () => {
   await withPage(fixture('blazor-board.html'), async (p) => {
     await p.setViewport(1280, 800);
@@ -1170,3 +1190,18 @@ for (const [name, value] of [['null value', '{"antre": null}'], ['string value',
     });
   });
 }
+
+test('collapse: a board without lanes collapses its column', { skip }, async () => {
+  await withPage(fixture('vanilla-board.html'), async (p) => {
+    await board(p);
+    const btn = '#board .fdy-board__head[data-column="qc"] .fdy-board__collapse-btn';
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(btn)})`);
+    const col = `document.querySelector('#board .fdy-board__head[data-column="qc"]').closest('.fdy-board__col')`;
+    assert.ok(await p.evalJS(`${col}.getBoundingClientRect().width > 100`), 'positive: open column is wide');
+    await p.clickCenter(btn);
+    await p.waitFor(`${col}.hasAttribute('data-collapsed')`);
+    assert.ok(await p.evalJS(`${col}.getBoundingClientRect().width < 100`), 'the strip is narrow');
+    assert.ok(await p.evalJS(`document.getElementById('qc').getClientRects().length > 0`), 'the cell is still rendered');
+    assert.equal(await p.evalJS(`document.querySelector('#qc > li').getClientRects().length`), 0, 'its cards are not');
+  });
+});
