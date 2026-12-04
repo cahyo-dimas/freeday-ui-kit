@@ -98,7 +98,10 @@ selected. Option text is the lane's label. Moves between lanes on a phone go thr
   The kit mirrors `data-collapsed` onto the column's own `[data-column]` elements (cells, slots, add regions) and onto
   the header's `.fdy-board__col` parent on a board without lanes, and rewrites `--fdy-board-cols`.
 - Still a drop target: pointer over a collapsed cell → its end, marked `is-drop-into` on the cell; keyboard lift into
-  a collapsed cell → its end, ↑/↓ inside do nothing; listed in the menu.
+  a collapsed cell → its end; ↑/↓ there cross to the next lane, like any list edge (a closed list is at its top
+  and its bottom at once, §3.2); listed in the menu. The cards of a collapsed cell must be hidden with
+  `display:none` or `visibility:hidden` (not opacity or clipping), so a pointer over the cell hits no card and
+  lands at its end.
 - Collapsing a column whose card holds focus moves focus to that column's expand button; collapsing a column that
   contains a lifted card cancels the lift (announced).
 
