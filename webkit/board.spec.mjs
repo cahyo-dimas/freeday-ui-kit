@@ -35,3 +35,23 @@ test('a tap on a title opens the card and moves nothing', async ({ page }) => {
   await expect.poll(() => page.evaluate(() => window.events.filter((e) => e.type === 'fdy-board-open').map((e) => e.detail.key))).toEqual(['b']);
   expect(await page.evaluate(() => window.lanes())).toBe('antre:abc dikerjakan:d qc:q selesai:');
 });
+
+const LANES = '/browser/fixtures/vanilla-board-lanes.html';
+
+test('a tap on the collapse button collapses a column and a second tap expands it', async ({ page }) => {
+  await page.goto(LANES);
+  await page.waitForFunction(() => document.readyState === 'complete' && document.querySelector('#board[data-fdy-board-ready]'));
+  const head = page.locator('#board .fdy-board__head[data-column="kerja"]');
+  const button = head.locator('.fdy-board__collapse-btn');
+  await expect(button).toHaveAttribute('aria-expanded', 'true');
+  await button.tap();
+  await expect(head).toHaveAttribute('data-collapsed', '');
+  await expect(button).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('#bKerja')).toHaveAttribute('data-collapsed', '');
+  await button.tap();
+  await expect(head).not.toHaveAttribute('data-collapsed', '');
+  await expect(button).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('#bKerja')).not.toHaveAttribute('data-collapsed', '');
+  const asked = await page.evaluate(() => window.events.filter((e) => e.type === 'fdy-board-collapse').map((e) => e.detail));
+  expect(asked).toEqual([{ column: 'kerja', collapsed: true }, { column: 'kerja', collapsed: false }]);
+});

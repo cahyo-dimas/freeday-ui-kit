@@ -122,7 +122,7 @@ element is fine. Events are bubbling
 | `data-fdy-rating` | `freeday-rating.js` | `FreedayRating` | — (native `change`) |
 | `data-fdy-slider` | `freeday-slider.js` | `FreedaySlider` | — (native `input`) |
 | `data-fdy-sortable` | `freeday-sortable.js` | `FreedaySortable` | `fdy-sort-change`, `fdy-sort-check` |
-| `data-fdy-board` | `freeday-board.js` | `FreedayBoard` | `fdy-board-move`, `fdy-board-open`, `fdy-board-add` |
+| `data-fdy-board` | `freeday-board.js` | `FreedayBoard` | `fdy-board-move`, `fdy-board-open`, `fdy-board-add`, `fdy-board-collapse` |
 | `data-fdy-number` | `freeday-number.js` | `FreedayNumber` | — (native `input`, `change`) |
 | `data-fdy-search` | `freeday-search.js` | `FreedaySearch` | `fdy-search` (+ native `input` on clear) |
 | `data-fdy-copy="value"` (delegated, no hydration) | `freeday-copy.js` | `FreedayCopy` | `fdy-copy` |
@@ -2914,6 +2914,16 @@ group is page-wide; two boards on one page need two names.
   step at once.
 - Fixed items keep their end across lists: they never leave, and nothing lands above the fixed run at
   a list's start or below the one at its end.
+- **Grids.** A list with `data-column` is a cell of a board grid and may carry `data-lane`. During a
+  lift, ←/→ then stay within the lane row of the list the item is in (no `data-lane` is a row of its
+  own), and ↑/↓ past the first or last position of a cell go to the same column in the next rendered
+  lane, landing at its start or end. A cell that is not rendered is skipped: a lane the phone picker
+  hides, and also a cell set to `display:none` on a board without lanes. Lists of the group without
+  `data-column` stay reachable with ←/→ as before.
+- **Closed lists.** A list with `data-collapsed` takes an arriving item at its end and shows the
+  landing mark on the list itself, since its items are hidden. It is at its top and at its bottom at
+  once, so ↑/↓ on it cross to the next lane. Hiding the items is the app's job; the board's
+  stylesheet does it for its cells.
 - Refusing a destination, before the drop: `data-fdy-sort-refuse="Done is full (5 of 5)."` on a list
   refuses every arriving item (any stack; bind it to your state). An empty value,
   `data-fdy-sort-refuse=""`, refuses too, in the kit's `refused` words. For per-item rules, listen
@@ -2967,7 +2977,8 @@ the moved row.
 
 ## Kanban board — `.fdy-board`
 Columns of cards that move between columns by drag, by keyboard and by a "Move to…" menu, with a
-count and an optional work-in-progress limit per column and an add-card control. Built on Sortable
+count and an optional work-in-progress limit per column and an add-card control. It can also lay
+the cards out in swimlanes (rows) and let a column collapse to a strip. Built on Sortable
 groups: the board's cells are sortable lists in one group, so dragging, lift-and-carry, refusal,
 `FreedaySortable.move()`, auto-scroll and focus all come from `freeday-sortable.js`. Needs
 `freeday-board.js`, `freeday-sortable.js` and `freeday-popover.js` (all three are in `freeday.js`).
@@ -3017,13 +3028,16 @@ card.
   line and `.fdy-board__actions` right-aligns the grip and the menu button. **Put the grip and the
   menu button last in the card, grip first**, so a screen reader and a keyboard meet the title
   first.
-- **Kit-owned regions.** `.fdy-board__count` and `.fdy-board__add` are rendered **empty** by you and
-  filled by the kit. Never put children in them, so a framework re-render cannot erase what the kit
+- **Kit-owned regions.** `.fdy-board__count`, `.fdy-board__add`, `.fdy-board__collapse` and, in a board
+  with lanes, `.fdy-board__lane-picker` and `.fdy-board__lane-count` are rendered **empty** by you and
+  filled by the kit (so is the title of the unassigned lane). Never put children in them, so a framework re-render cannot erase what the kit
   wrote. Everything else the kit writes on your elements is an attribute or a class: `aria-label`
   on the menu button (only if absent), `aria-haspopup` and `aria-expanded` on it,
   `data-fdy-sort-grab` on the open button, `is-over-limit` on a header, `data-fdy-board-ready` on
-  the board and `data-fdy-board-add-ready` on an add region (plus Sortable's own marks and its
-  handle label). The "Move to…" menu, the announcements (a visually hidden live region; Board and
+  the board and `data-fdy-board-add-ready` on an add region, `data-fdy-board-picker-ready` on the lane
+  picker, `data-lane-hidden` on a lane row the phone picker hides, `data-label` on a lane cell that has
+  none, `data-collapsed` on the parts of a collapsed column, and `--fdy-board-cols` on a board with
+  lanes (plus Sortable's own marks and its handle label). The "Move to…" menu, the announcements (a visually hidden live region; Board and
   Sortable each keep their own) and the refusal reason (the pill shown while dragging) go in
   `<body>`, or in the open modal `<dialog>` around the board, since a modal makes everything outside
   it inert. Never inside the board's own markup.
@@ -3051,15 +3065,16 @@ travel, so a click keeps its focus and its `click`.
   off screen.
 - The grip keeps its Sortable behaviour: an immediate drag, lift-and-carry from the keyboard.
   Keyboard and screen-reader users lift with the grip (Space or Enter, ←/→ between columns, ↑/↓
-  within one) or use the menu; neither needs a pointer.
+  within one, and past a cell's edge into the next lane) or use the menu; neither needs a pointer.
 
 **Events**, all bubbling:
 
 | Event | On | `detail` | Notes |
 |---|---|---|---|
-| `fdy-board-move` | the destination cell | `FdyBoardMoveDetail {key, from, to, order, fromOrder}`; `from` and `to` are `FdyBoardPlace {column, lane, index}` | **Cancelable.** Cancel it and move the card in your state. `lane` is `null` until swimlanes exist. |
+| `fdy-board-move` | the destination cell | `FdyBoardMoveDetail {key, from, to, order, fromOrder}`; `from` and `to` are `FdyBoardPlace {column, lane, index}` | **Cancelable.** Cancel it and move the card in your state. `lane` is the cell's `data-lane`, or `null` for the unassigned lane and on a board without lanes. |
+| `fdy-board-collapse` | the column header | `FdyBoardCollapseDetail {column, collapsed}` | **Cancelable.** `collapsed` is the state asked for. Not cancelled, the kit toggles `data-collapsed` on the header. See "Collapsible columns". |
 | `fdy-board-open` | the card | `FdyBoardOpenDetail {key, column, lane}` | The open button was clicked or activated with Enter or Space. Never after a drag. |
-| `fdy-board-add` | the add region | `FdyBoardAddDetail {column, lane, title}` | `title` is the trimmed, non-empty quick-add text, or **`null`** for "More…": open your form. |
+| `fdy-board-add` | the add region | `FdyBoardAddDetail {column, lane, title}` | `title` is the trimmed, non-empty quick-add text, or **`null`** for "More…": open your form. `lane` is the region's `data-lane`, or `null`. |
 
 - `fdy-board-move` is dispatched from inside the board's own `fdy-sort-change` listener, so
   cancelling it cancels the sort change in the same turn: the kit does not move the element, you
@@ -3102,12 +3117,14 @@ column keys a card may go to: `data-transitions='{"antre":["dikerjakan"],"dikerj
   {to}.`
 - **Order.** The board's rules run before any listener an app adds on the board or inside it,
   whatever order the listeners were added in (a capture listener on an ancestor of the board still
-  runs first): your `data-fdy-sort-refuse`, then transitions, then the strict limit, then your
-  own `fdy-sort-check` listeners. The first reason is the one shown.
+  runs first): your `data-fdy-sort-refuse`, then transitions, then the lane lock, then the strict
+  limit, then your own `fdy-sort-check` listeners. The first reason is the one shown.
 
 **"Move to…" menu.** The menu button opens one `.fdy-menu` (one menu at a time) with one `.fdy-menu__item` per
 column, in header order, placed against the button. It is the drag-free way to move a card
-(WCAG 2.5.7).
+(WCAG 2.5.7). On a board with two or more lane rows that is not `data-lane-locked`, a separator and a
+*Move to lane* group follow, with one item per lane in the card's own column. The columns are the
+card's own lane's cells; each group marks the card's current place.
 - Keyboard: ↓, Enter or Space on the button opens it on the first item, ↑ on the last; ↑/↓/Home/End
   move; Esc closes it and returns to the button; Tab or Shift+Tab closes it and carries on from
   the button, in the page's own order.
@@ -3135,6 +3152,100 @@ button *More…*.
 - The kit never makes a card. Add it to your state; your render puts it in the cell, and the count
   follows.
 
+**Swimlanes.** Add `fdy-board--lanes` to the board and lay it out as a grid: a row of headers, then one
+row per lane, with a slot for every column in every row. The headers are not repeated per lane, and
+`.fdy-board__col` is not used.
+
+```html
+<div class="fdy-board fdy-board--lanes" data-fdy-board="servis">
+  <div class="fdy-board__lane-picker"></div>                  <!-- kit-owned: render it EMPTY -->
+  <div class="fdy-board__heads">
+    <span class="fdy-board__corner"></span>
+    <header class="fdy-board__head" data-column="antre" data-label="Antre">
+      <span class="fdy-board__title">Antre</span><span class="fdy-board__count"></span>
+      <span class="fdy-board__collapse"></span>               <!-- optional, kit-owned: render it EMPTY -->
+    </header>
+    <!-- one header per column -->
+  </div>
+  <div class="fdy-board__lane fdy-board__lane--unassigned">    <!-- no data-lane: the unassigned lane -->
+    <div class="fdy-board__lane-head">
+      <span class="fdy-board__title"></span><span class="fdy-board__lane-count"></span>
+    </div>
+    <div class="fdy-board__slot" data-column="antre">
+      <ul class="fdy-board__cell fdy-sortable" data-fdy-sortable="servis" data-fdy-sort-whole
+          data-key="antre/-" data-column="antre">…cards…</ul>
+      <div class="fdy-board__add" data-column="antre"></div>
+    </div>
+    <!-- one slot per column -->
+  </div>
+  <div class="fdy-board__lane" data-lane="budi" data-label="Budi">
+    <div class="fdy-board__lane-head">
+      <span class="fdy-board__title">Budi</span><span class="fdy-board__lane-count"></span>
+    </div>
+    <div class="fdy-board__slot" data-column="antre">
+      <ul class="fdy-board__cell fdy-sortable" data-fdy-sortable="servis" data-fdy-sort-whole
+          data-key="antre/budi" data-column="antre" data-lane="budi">…cards…</ul>
+      <div class="fdy-board__add" data-column="antre" data-lane="budi"></div>
+    </div>
+  </div>
+</div>
+```
+
+- Lane row: `.fdy-board__lane` with `data-lane` (the lane's key, unique in the board) and `data-label`. A
+  row without `data-lane` is the unassigned lane; give it `fdy-board__lane--unassigned`. Its head holds
+  `.fdy-board__title` and `.fdy-board__lane-count`.
+- A lane's name, in the cell labels, the picker and the menu, is its `data-label` when that is not
+  empty, else its `data-lane` key, and for the unassigned row the kit's `unassigned` text.
+- Cell: as before, plus `data-lane` (the same key as its row; none in the unassigned row). Every cell
+  needs its own `data-key`, so build it from column and lane. The add region carries `data-lane` too.
+  `fdy-board-move`, `-open` and `-add` report that lane, or `null` for the unassigned row. A cell
+  that has no `data-label` gets *{column}, {lane}* from the kit (the `cellLabel` string); one you
+  wrote is never overwritten.
+- Counts: a header's count and limit sum over all its cells in every lane. `.fdy-board__lane-count`
+  is the number of cards in that row. The kit fills both.
+- Layout: one scroller. The headers row and every lane row share the same column tracks, so they line
+  up. The kit writes `--fdy-board-cols` on the board (a track per column; a collapsed one is
+  `--fdy-board-col-collapsed` wide): do not set it. You can set `--fdy-board-corner` (the lane-name
+  column, `10rem`) and `--fdy-board-col` (a column, `min(18rem, 85vw)`) on the board.
+- **Lane lock.** `data-lane-locked` on the board refuses every move that changes lane, with
+  `{label} cannot change lane.` (the `laneLocked` string). A column change inside a lane still works,
+  and the menu leaves out its lane group. The rule goes through `fdy-sort-check`, like the others.
+- Keyboard, during a lift: ←/→ stay in the card's lane. ↑/↓ past the top or bottom of a cell go to the
+  same column in the next lane that is shown, at its start or end; a collapsed cell counts as top and
+  bottom at once, so ↑/↓ there cross lanes. A lane the phone picker hides is skipped, and so is a
+  cell set to `display:none`, with or without lanes (this also changes ←/→ on a board without lanes).
+- **Phone (below 960px).** The lane heads and the corner are hidden and the lane picker, a labelled
+  select (the `lanePicker` string), shows one lane at a time; the kit marks the other rows
+  `data-lane-hidden`. It lists the lanes in document order and the first is shown until the user
+  picks. With fewer than two lane rows the picker stays empty and every row shows. From 960px up the
+  picker is hidden and every row shows. The kit never remembers the choice. A menu move into a lane
+  the picker hides leaves the button in a hidden row, so focus goes to the picker and the kit
+  announces the cell it landed in (*{column}, {lane}*). Under the typed wrappers the move is cancelled
+  and the card arrives on your next render; the kit then does the same, but only if focus is still on
+  the page or inside the board when the card arrives, and within about 1.5 seconds. Any other press or
+  key in the board cancels it.
+
+**Collapsible columns.** Put an empty `<span class="fdy-board__collapse"></span>` in a header and the
+kit fills it with a button (`.fdy-board__collapse-btn`, a chevron, `aria-expanded`), named *Collapse
+{column}* or *Expand {column}*.
+- A press dispatches `fdy-board-collapse` on the header with `{column, collapsed}`, where `collapsed`
+  is the state asked for. It is cancelable. Not cancelled, the kit toggles `data-collapsed` on the
+  header. Cancel it and set the attribute yourself to own the state: the wrappers do.
+- `data-collapsed` belongs on the **header**. The kit mirrors it onto that column's cells, slots and
+  add regions, and onto `.fdy-board__col`. A collapsed column is a narrow strip with its title on end,
+  its count and the button. Its cards are hidden and its add region is gone, but its cells stay
+  drop targets: an arriving card lands at the end and the landing mark shows on the cell.
+- A `data-collapsed` an app writes on a cell itself is the app's (it is Sortable's closed list), and
+  the kit leaves it. The kit removes only the marks it added: a mirror that was already rendered with
+  `data-collapsed` is not cleared when the header expands, so keep a mirror you render in step with
+  the header.
+- Focus. Collapsing a column whose card holds focus moves focus to that column's collapse button; a
+  card lifted in it is cancelled and announced, as when focus leaves any lifted card. After a keyboard
+  drop or a menu move into a collapsed column, the card's controls are gone, so focus goes to that
+  column's button, but only when focus fell to the page. Known limit: a collapse made from script
+  after the user has left the board can still move focus to the button once.
+- The kit never persists which columns are collapsed. Keep the list yourself.
+
 **Strings**, as `data-fdy-text-*` on the board (kebab-case; `{…}` is filled in):
 
 | Attribute | Default |
@@ -3149,6 +3260,13 @@ button *More…*.
 | `data-fdy-text-add-more` | `More…` |
 | `data-fdy-text-add-placeholder` | `Card title` |
 | `data-fdy-text-transition-refused` | `{label} cannot go from {from} to {to}.` |
+| `data-fdy-text-unassigned` | `Unassigned` |
+| `data-fdy-text-lane-locked` | `{label} cannot change lane.` |
+| `data-fdy-text-collapse` | `Collapse {column}` |
+| `data-fdy-text-expand` | `Expand {column}` |
+| `data-fdy-text-lane-picker` | `Lane` |
+| `data-fdy-text-menu-lanes` | `Move to lane` |
+| `data-fdy-text-cell-label` | `{column}, {lane}` |
 
 The messages of a drag (*lifted*, *moved to*, *refused*…) are Sortable's, set on the cell or, for the whole board at once, on the board root.
 
@@ -3213,7 +3331,10 @@ cannot follow it. Blazor: hydrate with `FreedayBlazor.initAll`, then
 `fdy-board-move` in the same turn (the answer from .NET would come too late) and hands your three
 `[JSInvokable]` methods the records `FdyBoardMove`, `FdyBoardOpen` and `FdyBoardAdd` (with
 `FdyBoardPlace`). A name missing from the object throws a `TypeError` naming it (`methods.move`,
-`methods.open` or `methods.add`). Render cards with `@key`.
+`methods.open` or `methods.add`). Add `collapse = "OnCollapse"` to cancel `fdy-board-collapse` the
+same way and receive `FdyBoardCollapse(Column, Collapsed)`: then you set `data-collapsed` through your
+render. Leave `collapse` out, or pass `null`, and the kit toggles the column itself; a `collapse` that
+is not a non-empty string throws a `TypeError` naming `methods.collapse`. Render cards with `@key`.
 
 ## Kanban (typed) — `FdyKanban`
 The board above, rendered from props: hand it `columns` and `cards` and it draws the columns, the
@@ -3236,14 +3357,14 @@ the board renders the result. Your array is the only truth.
 | `columnOf` | `(card: T) => string` | The key of the column the card is in. |
 | `label` | `(card: T) => string` | The card's title: the text of its open button, and the name read out when it moves. |
 | `transitions?` | `Readonly<Record<string, ReadonlyArray<string>>>` | Allowed moves between columns, written as `data-transitions` on the board. Shape and rules are under "Allowed moves" in the board section above. |
-| `canMove?` | `(card: T, toColumn: string, toLane: string \| null) => string \| null` | A per-card rule: return the reason to refuse, or `null` to allow. A rule that throws fails closed: the move is refused with the kit's `refused` text and the error is reported once per instance (`reportError`). Vue and React only; it must answer synchronously, so Blazor has none. |
+| `canMove?` | `(card: T, toColumn: string, toLane: string \| null) => string \| null` | A per-card rule: return the reason to refuse, or `null` to allow. `toLane` is `null` for the unassigned lane and on a board without lanes. A rule that throws fails closed: the move is refused with the kit's `refused` text and the error is reported once per instance (`reportError`). Vue and React only; it must answer synchronously, so Blazor has none. |
 | `addable?` | `boolean` | Draw the quick-add under each column. |
-| `lanes?` | `ReadonlyArray<FdyKanbanLane>` | Swimlane rows, top to bottom: `{ key, label }`. Giving it turns on the lane grid (`fdy-board--lanes`). A repeated key is reported once and only its first lane is shown. |
-| `laneOf?` | `(card: T) => string \| null` | The key of the card's lane; `null`, or no `laneOf`, is the unassigned lane. A key not in `lanes` is reported once and the card is not shown. |
+| `lanes?` | `ReadonlyArray<FdyKanbanLane>` | Swimlane rows, top to bottom: `{ key, label }`. Giving it turns on the lane grid (`fdy-board--lanes`), an empty list too: then the board has only the unassigned row. A lane with an empty `label` is called by its key. A repeated key is reported once and only its first lane is shown. Blazor: `Lanes` (`FdyKanbanLane(Key, Label)`), `null` for no lanes; a repeated key throws an `ArgumentException` naming it. |
+| `laneOf?` | `(card: T) => string \| null` | The key of the card's lane; `null`, or no `laneOf`, is the unassigned lane, which the kit names *Unassigned* (`data-fdy-text-unassigned`). A key not in `lanes` is reported once and the card is not shown (Blazor: a logged warning). |
 | `laneLocked?` | `boolean` | Refuse any lane change (`data-lane-locked` on the board); a column change inside a lane still works. |
-| `showUnassigned?` | `boolean` | Show the unassigned row even when no card is in it. Otherwise it appears when a shown card has no lane. |
-| `collapsible?` | `boolean` | Give each column header a collapse button. Vue: `v-model:collapsed` holds the list of collapsed column keys. React: `collapsed` and `onCollapsedChange`; leave `collapsed` out to let the wrapper keep the state. |
-| `collapsed?` | `ReadonlyArray<string>` | React only: the collapsed column keys. Vue uses `v-model:collapsed`. |
+| `showUnassigned?` | `boolean` | Show the unassigned row even when no card is in it. Otherwise it appears when a shown card has no lane; it is the first row. |
+| `collapsible?` | `boolean` | Give each column header a collapse button. It only draws the button: a column whose key is in the collapsed list is collapsed either way. Vue: `v-model:collapsed` holds the list of collapsed column keys. React: `collapsed` and `onCollapsedChange`; leave `collapsed` out to let the wrapper keep the state. Blazor: `Collapsible`, `Collapsed` and `CollapsedChanged`. |
+| `collapsed?` | `ReadonlyArray<string>` | React only: the collapsed column keys. Vue uses `v-model:collapsed`, Blazor `@bind-Collapsed` (`IReadOnlyList<string>?`). |
 | `onCollapsedChange?` | `(next: string[]) => void` | React only: the toggle was asked for; `next` is the new list. |
 | `renderCard?` | `(card: T) => ReactNode` | React only: extra content in each card, after the title. Vue uses the `card` slot, Blazor `CardTemplate`. |
 | `onMove?` | `(detail: FdyBoardMoveDetail) => void` | React only: a move was asked for. Vue emits `move`, Blazor has `OnMove` (`FdyBoardMove`). |
@@ -3252,6 +3373,20 @@ the board renders the result. Your array is the only truth.
 | `aria-label` | `string` | The board's accessible name; required. Vue takes it as an attribute that falls through to the root. Blazor: `AriaLabel`. |
 | `id?` | `string` | React only: the board root's `id`. |
 
+- **Swimlanes.** With `lanes` the wrapper draws the lane grid above, with the picker, the heads row, a
+  row per lane and a slot per column. Cards are placed by `laneOf`, and the kit names the unassigned row
+  and every cell. `move`, `open` and `add` carry the lane (`null` for the unassigned row), and
+  `canMove` gets it as `toLane`. Turn a move into your array with `applyBoardMove` and `laneOf` plus
+  `withLane`, below.
+- **Collapsing.** The wrapper cancels `fdy-board-collapse` and reports the list the user asked for
+  (the next list of collapsed keys): Vue `v-model:collapsed`, React `onCollapsedChange(next)` with
+  `collapsed`, Blazor `@bind-Collapsed` and `CollapsedChanged`. It writes `data-collapsed` from the
+  list it holds. *Controlled* (Vue bound, React `collapsed` given, Blazor `Collapsed` not null): the
+  board follows the value you pass back, so a parent that does not update it refuses the change, and
+  the next toggle starts from that value, not from the refused one. Two toggles fired from script in
+  the same task both start from the last rendered value. *Uncontrolled* (Vue not bound, React
+  `collapsed` undefined, Blazor `Collapsed` null): the wrapper keeps its own list, starting empty, and
+  still reports each change. The kit never stores the list for you.
 - **Strings.** Any `data-fdy-text-*` attribute on `FdyKanban` reaches the board root: Vue passes
   it through, React types it (`data-fdy-text-${string}`), Blazor takes it as an unmatched
   attribute. One place translates everything, the board's own strings and Sortable's (the grip
@@ -3277,6 +3412,24 @@ yours untouched. `withColumn(card, column)` is called only when the column chang
 card in its new column. The card lands before the card that is at `to.index` among the other cards
 of the column, or at the end of the array when the index is past the column's end. It throws a
 `TypeError` when no card has `move.key`.
+
+**With swimlanes** also pass `laneOf(card)` and `withLane(card, lane)` (`null` is the unassigned
+lane). `to.index` is then the position among the cards of the destination **cell** (column and lane),
+and the card's own lane, from `laneOf`, decides whether the lane changes. `withLane` is called only on
+a lane change, after `withColumn`. It throws a `TypeError` when the lane changes and `withLane` is
+missing (the message names the card and both lanes), and when `withLane` is given without `laneOf`.
+So a call written for 3.30 on a board with lanes throws on the first move that changes lane. Without
+`laneOf` the event's `from.lane` is taken as the card's lane.
+
+```ts
+jobs.value = applyBoardMove(jobs.value, move, {
+  cardKey: (j) => j.id,
+  columnOf: (j) => j.status,
+  withColumn: (j, status) => ({ ...j, status }),
+  laneOf: (j) => j.owner,
+  withLane: (j, owner) => ({ ...j, owner }),
+});
+```
 
 Move now (the card moves as soon as it is dropped):
 
@@ -3329,7 +3482,9 @@ your save finishes; when the save fails, say so yourself (an alert, a toast), be
 already been announced.
 
 Blazor: `FdyBoard.ApplyMove(cards, move, cardKey, columnOf, withColumn)` is the same function, and
-an unknown key throws an `ArgumentException`.
+an unknown key throws an `ArgumentException`. For a board with lanes use the overload that adds
+`laneOf` and `withLane` at the end (`Func<T, string?>` and `Func<T, string?, T>`); the overload
+without them throws an `ArgumentException` when the move changes lane.
 
 ```razor
 <FdyKanban TCard="Job" Columns="_columns" Cards="_jobs" CardKey="j => j.Id" ColumnOf="j => j.Status"
@@ -3350,12 +3505,13 @@ an unknown key throws an `ArgumentException`.
 ```
 
 ### Which rule refuses first
-A move can meet four rules. They are asked in this order, and the first reason wins:
+A move can meet five rules. They are asked in this order, and the first reason wins:
 
 1. your `data-fdy-sort-refuse` on a cell (raw markup only);
 2. `transitions`;
-3. a strict WIP limit;
-4. `canMove` (Vue and React).
+3. the lane lock (`laneLocked`);
+4. a strict WIP limit;
+5. `canMove` (Vue and React).
 
 The pointer drag, the keyboard lift, `FreedaySortable.move()` and the "Move to…" menu all ask the
 same question, so none of them can disagree. One rule alone behaves exactly as before.
