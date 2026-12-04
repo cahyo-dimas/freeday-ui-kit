@@ -555,6 +555,11 @@ test('the enhancers ship exactly these strings (#006)', () => {
       transitionRefused: '{label} cannot go from {from} to {to}.',
       moveTo: 'Move {label} to…',
       menuCurrent: '{column} (current)',
+      unassigned: 'Unassigned',
+      laneLocked: '{label} cannot change lane.',
+      lanePicker: 'Lane',
+      menuLanes: 'Move to lane',
+      cellLabel: '{column}, {lane}',
       add: 'Add card',
       addMore: 'More…',
       addPlaceholder: 'Card title',
@@ -904,6 +909,7 @@ test('every hook flag an enhancer stamps is in the un-hydrated warning table (CA
     ['fdyKitBound', 'a [data-fdy-required] root inside a [data-fdy-validate] form, bound by the form'],
     ['fdyFieldBound', 'a native control inside a [data-fdy-validate] form, bound by the form'],
     ['fdyBoardAddReady', 'a .fdy-board__add region inside a [data-fdy-board], filled by the board'],
+    ['fdyBoardPickerReady', 'a .fdy-board__lane-picker region inside a [data-fdy-board], filled by the board'],
   ]);
   const table = [...read('src/freeday-unhydrated.js').matchAll(/\['([^']+)', '(fdy\w+)', '(Freeday\w+)'\]/g)]
     .map(m => ({ selector: m[1], flag: m[2], ns: m[3] }));

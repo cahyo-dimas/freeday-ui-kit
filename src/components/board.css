@@ -28,3 +28,21 @@
 
 /* The quick-add input takes the row; its buttons wrap under it on a narrow column. */
 .fdy-board__add-input{flex:1 1 100%;min-width:0;}
+
+/* Swimlanes: one scroller; the heads row and every lane row share fixed tracks, so they line up without
+ * subgrid. freeday-board.js writes --fdy-board-cols (one track per column, collapsed ones narrow). */
+.fdy-board--lanes{--fdy-board-corner:10rem;--fdy-board-col:min(18rem,85vw);flex-direction:column;align-items:flex-start;gap:var(--space-3);scroll-snap-type:none;}
+.fdy-board__heads,.fdy-board__lane{display:grid;grid-template-columns:var(--fdy-board-corner) var(--fdy-board-cols,var(--fdy-board-col));grid-auto-flow:column;grid-auto-columns:var(--fdy-board-col);gap:var(--space-4);width:max-content;}
+.fdy-board__lane{padding:var(--space-3) 0;border-top:var(--bw) solid var(--color-border-muted);}
+.fdy-board__lane-head{display:flex;flex-direction:column;gap:var(--space-1);font-size:var(--text-sm);font-weight:var(--weight-semibold);color:var(--color-text);}
+.fdy-board__lane-count{font-weight:var(--weight-medium);color:var(--color-text-muted);font-variant-numeric:tabular-nums;}
+.fdy-board__slot{display:flex;flex-direction:column;gap:var(--space-2);padding:var(--space-3);border-radius:var(--radius-lg);background:var(--color-surface-2);}
+.fdy-board__lane-picker{display:flex;flex-direction:column;gap:var(--space-1);}
+.fdy-board__menu-heading{padding:var(--space-1) var(--space-3);font-size:var(--text-xs);color:var(--color-text-muted);}
+.fdy-board__move-menu [role="group"]{margin:0;padding:0;list-style:none;}
+@media (max-width:959.98px){
+  .fdy-board__heads,.fdy-board__lane{grid-template-columns:var(--fdy-board-cols,var(--fdy-board-col));}
+  .fdy-board__corner,.fdy-board__lane-head{display:none;}
+  .fdy-board__lane[data-lane-hidden]{display:none;}
+}
+@media (min-width:960px){.fdy-board__lane-picker{display:none;}}

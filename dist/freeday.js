@@ -436,9 +436,11 @@
 /* Freeday, kanban board enhancer (optional, zero-dependency beyond the kit).
  * A board of columns whose cells are sortable lists in one group (freeday-sortable.js): dragging,
  * lift-and-carry, refusal, move(), auto-scroll and focus all come from sortable. The board adds
- * counts and WIP limits, one fdy-board-move event in columns, fdy-board-open, a "Move to…" menu and
- * an add-card region. It never creates a card and never writes inside app DOM except the two
- * kit-owned regions (.fdy-board__count, .fdy-board__add), which the app renders empty.
+ * counts and WIP limits, one fdy-board-move event in columns (and lanes), fdy-board-open, a "Move to…"
+ * menu and an add-card region. It never creates a card and never writes inside app DOM except the
+ * kit-owned regions, which the app renders empty: .fdy-board__count, .fdy-board__add, in a board with
+ * lanes also .fdy-board__lane-picker, .fdy-board__lane-count and the title of the unassigned lane.
+ * A board with lanes also gets data-label on a lane cell when the app wrote none ("Column, Lane").
  *
  * Markup contract (spec docs/superpowers/specs/2026-11-27-kanban-board-design.md §3):
  *  <div class="fdy-board" data-fdy-board="servis">
@@ -452,8 +454,15 @@
  *        <button class="fdy-board__menu" type="button">…</button></li></ul>
  *    <div class="fdy-board__add" data-column="dikerjakan"></div></div>
  *
- * Events: fdy-board-move (cancelable; cancelling it cancels the sort change), fdy-board-open,
- * fdy-board-add. Needs freeday-sortable.js and freeday-popover.js, looked up when used: in the
+ * With lanes the board is class fdy-board--lanes: a .fdy-board__lane-picker, a .fdy-board__heads row
+ * (a .fdy-board__corner and the headers), then one .fdy-board__lane row per lane (data-lane,
+ * data-label; no data-lane = the unassigned lane, class fdy-board__lane--unassigned) holding a
+ * .fdy-board__lane-head (.fdy-board__title, .fdy-board__lane-count) and one .fdy-board__slot per
+ * column around that column's cell (data-column, data-lane) and add region. data-lane-locked on the
+ * board refuses every move that changes lane.
+ *
+ * Events: fdy-board-move (cancelable; cancelling it cancels the sort change; from and to carry
+ * column, lane and index, lane null for the unassigned lane), fdy-board-open, fdy-board-add. Needs freeday-sortable.js and freeday-popover.js, looked up when used: in the
  * bundle this file runs before both. Exposes window.FreedayBoard { init, initAll }.
  */
 (function () {
@@ -467,6 +476,11 @@
     transitionRefused: '{label} cannot go from {from} to {to}.',
     moveTo: 'Move {label} to…',
     menuCurrent: '{column} (current)',
+    unassigned: 'Unassigned',
+    laneLocked: '{label} cannot change lane.',
+    lanePicker: 'Lane',
+    menuLanes: 'Move to lane',
+    cellLabel: '{column}, {lane}',
     add: 'Add card',
     addMore: 'More…',
     addPlaceholder: 'Card title'
@@ -489,6 +503,8 @@
   var CELL = '.fdy-board__cell[data-column]';
   var OPEN = '.fdy-board__open';
   var MENU_BUTTON = '.fdy-board__menu';
+  var LANE = '.fdy-board__lane';
+  var PICKER = '.fdy-board__lane-picker';
 
   /* In the open modal <dialog> that holds `near` (everything outside it is inert), else in <body>. */
   function announce(message, near) {
@@ -530,6 +546,13 @@
     return n >= 1 ? n : null;
   }
   function laneOf(el) { return el.getAttribute('data-lane'); }
+  /* The board's own lane rows, in document order. */
+  function lanesOf(board) { return slice(board.querySelectorAll(LANE)).filter(own(board)); }
+  function laneKey(row) { return row.getAttribute('data-lane'); }
+  function laneLabel(board, row) {
+    var label = row.getAttribute('data-label');
+    return label !== null ? label : textOf(board, 'unassigned', {});
+  }
   function columnLabel(head) { return head.getAttribute('data-label') || head.getAttribute('data-column'); }
   function cardLabel(card) {
     var label = card.getAttribute('data-label');
@@ -582,6 +605,69 @@
   /* The aria-label the kit wrote on each menu button. A card's data-label that changes rewrites only
      that one; a label the app wrote, or rewrote, is the app's and stays. */
   var kitLabels = new WeakMap();
+  /* The same for what the kit wrote as an unassigned lane's title and as a lane cell's data-label. */
+  var kitTexts = new WeakMap();
+  var kitCellLabels = new WeakMap();
+  var pickerSeq = 0;
+
+  /* Write `text` as a kit-owned value: when the element holds none, or holds what the kit wrote last. */
+  function writeKit(el, memory, current, text, write) {
+    if (current !== null && current !== '' && current !== memory.get(el)) return;
+    if (current !== text) write(text);
+    memory.set(el, text);
+  }
+
+  /* One lane at a time on a phone: a select over the lane rows. Built once, its options rebuilt only
+     when the list of lanes changes, so a focused select keeps its focus. */
+  function syncPicker(board) {
+    var picker = slice(board.querySelectorAll(PICKER)).filter(own(board))[0] || null;
+    if (picker === null) return;
+    var rows = lanesOf(board);
+    if (rows.length < 2) {
+      if (picker.firstChild !== null) { picker.textContent = ''; delete picker.dataset.fdyBoardPickerReady; }
+      rows.forEach(function (row) { if (row.hasAttribute('data-lane-hidden')) row.removeAttribute('data-lane-hidden'); });
+      return;
+    }
+    var select;
+    if (picker.dataset.fdyBoardPickerReady !== '1') {
+      picker.dataset.fdyBoardPickerReady = '1';
+      var id = 'fdy-board-lane-' + (++pickerSeq);
+      var label = document.createElement('label');
+      label.className = 'fdy-label';
+      label.setAttribute('for', id);
+      select = document.createElement('select');
+      select.className = 'fdy-select';
+      select.id = id;
+      select.addEventListener('change', function () {
+        board._fdyLane = select.value;
+        syncPicker(board);
+      });
+      picker.appendChild(label);
+      picker.appendChild(select);
+    }
+    select = picker.querySelector('select');
+    var caption = picker.querySelector('label');
+    var captionText = textOf(board, 'lanePicker', {});
+    if (caption.textContent !== captionText) caption.textContent = captionText;
+    var entries = rows.map(function (row) { var k = laneKey(row); return { value: k === null ? '' : k, text: laneLabel(board, row) }; });
+    var signature = JSON.stringify(entries);
+    if (select.getAttribute('data-signature') !== signature) {
+      select.setAttribute('data-signature', signature);
+      select.textContent = '';
+      entries.forEach(function (entry) {
+        var option = document.createElement('option');
+        option.value = entry.value;
+        option.textContent = entry.text;
+        select.appendChild(option);
+      });
+    }
+    var chosen = entries.filter(function (entry) { return entry.value === board._fdyLane; })[0] || entries[0];
+    if (select.value !== chosen.value) select.value = chosen.value;
+    rows.forEach(function (row, i) {
+      var hidden = entries[i].value !== chosen.value;
+      if (row.hasAttribute('data-lane-hidden') !== hidden) row.toggleAttribute('data-lane-hidden', hidden);
+    });
+  }
 
   /* Counts, limits, and the attributes the kit puts on app elements. Writes only what differs, so
      its own writes settle the observer that called it. */
@@ -598,6 +684,28 @@
       if (slot !== null && slot.textContent !== text) slot.textContent = text;
       if (head.classList.contains('is-over-limit') !== over) head.classList.toggle('is-over-limit', over);
     });
+    lanesOf(board).forEach(function (row) {
+      var total = cells(board).filter(function (c) { return c.closest(LANE) === row; }).reduce(function (n, c) { return n + c.children.length; }, 0);
+      var tally = row.querySelector('.fdy-board__lane-count');
+      var tallyText = textOf(board, 'count', { count: String(total) });
+      if (tally !== null && tally.textContent !== tallyText) tally.textContent = tallyText;
+      if (laneKey(row) === null) {
+        var title = row.querySelector('.fdy-board__lane-head .fdy-board__title');
+        if (title !== null) writeKit(title, kitTexts, title.textContent, textOf(board, 'unassigned', {}), function (t) { title.textContent = t; });
+      }
+    });
+    cells(board).forEach(function (cell) {
+      var row = cell.closest(LANE);
+      var head = headOf(board, cell.getAttribute('data-column'));
+      if (row === null || head === null) return;
+      var text = textOf(board, 'cellLabel', { column: columnLabel(head), lane: laneLabel(board, row) });
+      writeKit(cell, kitCellLabels, cell.getAttribute('data-label'), text, function (t) { cell.setAttribute('data-label', t); });
+    });
+    if (board.classList.contains('fdy-board--lanes')) {
+      var cols = heads(board).map(function () { return 'var(--fdy-board-col)'; }).join(' ');
+      if (board.style.getPropertyValue('--fdy-board-cols') !== cols) board.style.setProperty('--fdy-board-cols', cols);
+    }
+    syncPicker(board);
     cells(board).forEach(function (cell) {
       slice(cell.children).forEach(function (card) {
         var open = card.querySelector(OPEN);
@@ -648,10 +756,44 @@
     if (openMenu !== null && !openMenu.panel.contains(e.target) && !openMenu.trigger.contains(e.target)) closeMenu(false);
   }
 
-  /* The menu lists every column in header order, in the card's own lane. The card's column is marked
+  /* The menu lists every column in header order, in the card's own lane, then (with two or more lanes,
+     unless the board is data-lane-locked) every lane, in the card's own column. The card's column is marked
      current; a column that would refuse stays focusable with aria-disabled, so its reason is heard,
      and the reason is shown under it. The answer is FreedaySortable.refusal(): the menu refuses for
      exactly the reasons a drag would. */
+  /* One menu item moving `card` to `cell`, appended to `parent`. The current place is marked and
+     disabled; one that would refuse stays focusable with aria-disabled and shows its reason. */
+  function menuItem(board, parent, sortable, card, label, cell, isCurrent) {
+    var li = document.createElement('li');
+    li.setAttribute('role', 'none');
+    var item = document.createElement('button');
+    item.type = 'button';
+    item.className = 'fdy-menu__item';
+    item.setAttribute('role', 'menuitem');
+    item.tabIndex = -1;
+    var reason = null;
+    if (isCurrent) {
+      item.textContent = textOf(board, 'menuCurrent', { column: label });
+      item.setAttribute('aria-current', 'true');
+      item.setAttribute('aria-disabled', 'true');
+    } else {
+      item.textContent = label;
+      reason = sortable.refusal(card, cell);
+      if (reason !== null) item.setAttribute('aria-disabled', 'true');
+    }
+    li.appendChild(item);
+    if (reason !== null) {
+      var why = document.createElement('span');
+      why.className = 'fdy-board__menu-reason';
+      why.setAttribute('aria-hidden', 'true');
+      why.id = 'fdy-board-reason-' + (++menuSeq);
+      why.textContent = reason;
+      item.setAttribute('aria-describedby', why.id);
+      li.appendChild(why);
+    }
+    parent.appendChild(li);
+    return { item: item, cell: cell, reason: reason };
+  }
   /* focusIndex: the item that takes focus, 0 for the first, -1 for the last. */
   function toggleMenu(board, card, trigger, focusIndex) {
     if (openMenu !== null && openMenu.trigger === trigger) {
@@ -674,36 +816,33 @@
       var column = head.getAttribute('data-column');
       var cell = cellsOf(board, column).filter(function (c) { return laneOf(c) === lane; })[0];
       if (!cell) return;
-      var li = document.createElement('li');
-      li.setAttribute('role', 'none');
-      var item = document.createElement('button');
-      item.type = 'button';
-      item.className = 'fdy-menu__item';
-      item.setAttribute('role', 'menuitem');
-      item.tabIndex = -1;
-      var reason = null;
-      if (column === current) {
-        item.textContent = textOf(board, 'menuCurrent', { column: columnLabel(head) });
-        item.setAttribute('aria-current', 'true');
-        item.setAttribute('aria-disabled', 'true');
-      } else {
-        item.textContent = columnLabel(head);
-        reason = sortable.refusal(card, cell);
-        if (reason !== null) item.setAttribute('aria-disabled', 'true');
-      }
-      li.appendChild(item);
-      if (reason !== null) {
-        var why = document.createElement('span');
-        why.className = 'fdy-board__menu-reason';
-        why.setAttribute('aria-hidden', 'true');
-        why.id = 'fdy-board-reason-' + (++menuSeq);
-        why.textContent = reason;
-        item.setAttribute('aria-describedby', why.id);
-        li.appendChild(why);
-      }
-      panel.appendChild(li);
-      targets.push({ item: item, cell: cell, reason: reason });
+      targets.push(menuItem(board, panel, sortable, card, columnLabel(head), cell, column === current));
     });
+    var rows = lanesOf(board);
+    if (rows.length >= 2 && !board.hasAttribute('data-lane-locked')) {
+      var sep = document.createElement('li');
+      sep.setAttribute('role', 'separator');
+      sep.className = 'fdy-menu__sep';
+      panel.appendChild(sep);
+      var wrap = document.createElement('li');
+      wrap.setAttribute('role', 'none');
+      var group = document.createElement('ul');
+      group.setAttribute('role', 'group');
+      group.setAttribute('aria-label', textOf(board, 'menuLanes', {}));
+      var heading = document.createElement('li');
+      heading.setAttribute('role', 'presentation');
+      heading.setAttribute('aria-hidden', 'true');
+      heading.className = 'fdy-board__menu-heading';
+      heading.textContent = textOf(board, 'menuLanes', {});
+      group.appendChild(heading);
+      rows.forEach(function (row) {
+        var cell = cellsOf(board, current).filter(function (c) { return c.closest(LANE) === row; })[0];
+        if (!cell) return;
+        targets.push(menuItem(board, group, sortable, card, laneLabel(board, row), cell, cell === source));
+      });
+      wrap.appendChild(group);
+      panel.appendChild(wrap);
+    }
     /* Inside an open modal <dialog> everything outside it is inert, so the menu goes in the dialog. */
     (trigger.closest('dialog[open]') || document.body).appendChild(panel);
     var placement = { matchWidth: false, align: 'end' };
@@ -838,9 +977,11 @@
     if (board.closest('[data-fdy-ignore]')) return;
     board.dataset.fdyBoardReady = '1';
     sync(board);
-    /* sync() writes none of the watched attributes, so its own writes never call it back. */
+    /* sync() writes data-label on lane cells it names and --fdy-board-cols, which calls it back once;
+       that second pass finds nothing to change, so the observer settles. */
     new MutationObserver(function () { sync(board); }).observe(board, {
-      childList: true, subtree: true, attributes: true, attributeFilter: ['data-limit', 'data-limit-strict', 'data-column', 'data-label']
+      childList: true, subtree: true, attributes: true,
+      attributeFilter: ['data-limit', 'data-limit-strict', 'data-column', 'data-label', 'data-lane', 'data-lane-locked', 'data-collapsed', 'data-fdy-text-unassigned', 'data-fdy-text-cell-label']
     });
 
     /* One event in columns. Dispatched from inside sortable's, so cancelling it cancels the move in
@@ -868,8 +1009,8 @@
     });
 
     /* Board rules, in the capture phase so they run before any listener an app or wrapper adds on
-       or above the board, whatever order they were added in: transitions first, then the strict
-       WIP limit. refuse() keeps the first reason. Through sortable's own question, so pointer,
+       or above the board, whatever order they were added in: transitions first, then the lane
+       lock, then the strict WIP limit. refuse() keeps the first reason. Through sortable's own question, so pointer,
        keyboard, move() and the menu all meet them, and it never touches data-fdy-sort-refuse,
        which stays the app's. */
     board.addEventListener('fdy-sort-check', function (e) {
@@ -877,21 +1018,31 @@
       if (!to.matches || !to.matches(CELL) || to.closest(BOARD) !== board) return;
       var column = to.getAttribute('data-column');
       var from = cellByKey(board, e.detail.fromList);
-      if (from !== null && from.getAttribute('data-column') === column) return;
-      /* A source outside this board (a same-group list elsewhere on the page) has no column here,
-         so only the limit below applies to it. */
-      var fromColumn = from !== null ? from.getAttribute('data-column') : null;
-      var allowedTo = fromColumn !== null ? transitionsOf(board) : null;
-      if (allowedTo === BROKEN || (allowedTo !== null && Object.prototype.hasOwnProperty.call(allowedTo, fromColumn) && allowedTo[fromColumn].indexOf(column) === -1)) {
-        var fromHead = headOf(board, fromColumn), toHead = headOf(board, column);
-        var card = cardByKey(board, e.detail.key);
-        e.detail.refuse(textOf(board, 'transitionRefused', {
-          label: card !== null ? cardLabel(card) : e.detail.key,
-          from: fromHead !== null ? columnLabel(fromHead) : (from.getAttribute('data-label') || fromColumn),
-          to: toHead !== null ? columnLabel(toHead) : (to.getAttribute('data-label') || column)
-        }));
+      var sameColumn = from !== null && from.getAttribute('data-column') === column;
+      var laneMoves = from !== null && laneOf(from) !== laneOf(to);
+      if (from !== null && sameColumn && !laneMoves) return;
+      if (!sameColumn) {
+        /* A source outside this board (a same-group list elsewhere on the page) has no column here,
+           so only the limit below applies to it. */
+        var fromColumn = from !== null ? from.getAttribute('data-column') : null;
+        var allowedTo = fromColumn !== null ? transitionsOf(board) : null;
+        if (allowedTo === BROKEN || (allowedTo !== null && Object.prototype.hasOwnProperty.call(allowedTo, fromColumn) && allowedTo[fromColumn].indexOf(column) === -1)) {
+          var fromHead = headOf(board, fromColumn), toHead = headOf(board, column);
+          var card = cardByKey(board, e.detail.key);
+          e.detail.refuse(textOf(board, 'transitionRefused', {
+            label: card !== null ? cardLabel(card) : e.detail.key,
+            from: fromHead !== null ? columnLabel(fromHead) : (from.getAttribute('data-label') || fromColumn),
+            to: toHead !== null ? columnLabel(toHead) : (to.getAttribute('data-label') || column)
+          }));
+          return;
+        }
+      }
+      if (laneMoves && board.hasAttribute('data-lane-locked')) {
+        var moving = cardByKey(board, e.detail.key);
+        e.detail.refuse(textOf(board, 'laneLocked', { label: moving !== null ? cardLabel(moving) : e.detail.key }));
         return;
       }
+      if (sameColumn) return;
       var head = headOf(board, column);
       if (head === null || !head.hasAttribute('data-limit-strict')) return;
       var limit = limitOf(head);
