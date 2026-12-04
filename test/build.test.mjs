@@ -326,3 +326,20 @@ test('a palette whose onDeep differs from the default gets its own deep ink bloc
   }
   assert.ok(!css.includes('[data-primary="plain"][data-primary-fill="deep"]'), 'a palette that agrees with the default adds no block');
 });
+
+/* Noir's dark primary-soft (#128). The generic dark soft is 20% of primary-600 over the surface, and
+   noir's dark 600 is neutral-50, nearly white: the wash came out light enough that muted text on a
+   current list row or a selected CFL row measured 4.05:1. A palette may name its own dark soft. */
+test('a palette with softDark states it in both dark scopes and restates the light soft', () => {
+  const css = buildTokensCss(TOKENS);
+  assert.equal(neutralBlock(css, '[data-theme="dark"][data-primary="noir"]')['--color-primary-soft'], 'var(--neutral-800)');
+  const system = css.match(/:root:not\(\[data-theme="light"\]\)\[data-primary="noir"\]\s*\{([\s\S]*?)\}/);
+  assert.ok(system !== null && system[1].includes('--color-primary-soft: var(--neutral-800);'),
+    'the system-dark twin carries it too, or an OS in dark mode keeps the light wash');
+  assert.equal(neutralBlock(css, '[data-theme="light"][data-primary="noir"]')['--color-primary-soft'], 'var(--primary-50)',
+    'an explicit light region inside a dark page gets the light soft back');
+  assert.equal(neutralBlock(css, '[data-primary="noir"]')['--color-primary-soft'], undefined, 'light needs nothing: primary-50 already is the light soft');
+  for (const name of Object.keys(TOKENS.$primaries).filter(k => !k.startsWith('_') && k !== 'noir')) {
+    assert.equal(neutralBlock(css, `[data-theme="dark"][data-primary="${name}"]`)['--color-primary-soft'], undefined, `${name} keeps the generic dark soft`);
+  }
+});

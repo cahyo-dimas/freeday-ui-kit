@@ -33,14 +33,20 @@ for (const style of ['soft', 'glass']) {
   }
 }
 
+/* Owner-approved value changes since 3.20.0, one line each. Noir's dark primary-soft is neutral-800
+   since #128: 20% of neutral-50 measured 4.05:1 for muted text on a current or selected row. */
+const changedSince320 = { noir: { dark: { '--color-primary-soft': '#262b38' } } };
+
 for (const palette of Object.keys(expected.palettes)) {
   test(`3.20.0 values hold: palette ${palette}`, () => {
     /* --primary-700-rgb: added in 3.22.0 for data-primary-fill="deep"; nothing reads it without
        that attribute. Owner-approved exception; no other key may be added. */
     const strip = (m) => Object.fromEntries(Object.entries(m).filter(([k]) => k !== '--primary-700-rgb'));
+    const want = expected.palettes[palette];
+    const changed = changedSince320[palette] ?? {};
     assert.deepEqual(
       { light: strip(actual.palettes[palette].light), dark: strip(actual.palettes[palette].dark) },
-      expected.palettes[palette],
+      { light: { ...want.light, ...changed.light }, dark: { ...want.dark, ...changed.dark } },
     );
   });
 }

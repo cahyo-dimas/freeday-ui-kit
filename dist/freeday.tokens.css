@@ -1585,6 +1585,7 @@
   --primary-700-rgb: var(--neutral-200-rgb);
   --color-on-primary: var(--neutral-950);
   --color-on-primary-rgb: var(--neutral-950-rgb);
+  --color-primary-soft: var(--neutral-800);
   }
 }
 [data-theme="dark"][data-primary="noir"] {
@@ -1602,6 +1603,7 @@
   --primary-700-rgb: var(--neutral-200-rgb);
   --color-on-primary: var(--neutral-950);
   --color-on-primary-rgb: var(--neutral-950-rgb);
+  --color-primary-soft: var(--neutral-800);
 }
 [data-theme="light"][data-primary="noir"] {
   --primary-50: var(--neutral-100);
@@ -1618,6 +1620,7 @@
   --primary-700-rgb: var(--neutral-800-rgb);
   --color-on-primary: var(--neutral-0);
   --color-on-primary-rgb: var(--neutral-0-rgb);
+  --color-primary-soft: var(--primary-50);
 }
 /* Primary fill sub-axis, see $primaryFill in tokens.json. */
 [data-primary-fill="deep"] {

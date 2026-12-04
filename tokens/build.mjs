@@ -462,6 +462,9 @@ export function buildPrimariesCss(tokens) {
      its own light and dark inks agree; otherwise every OS in dark mode shows the base ink on this
      palette's fill. */
   const baseDarkOn = tokens.color['on-primary'].$dark;
+  /* softDark: a palette whose dark 600 is too light for the generic wash names its own dark soft.
+     The light soft is restated in the [data-theme="light"] twin, as the ink is. */
+  const lightSoft = tokens.color['primary-soft'].$value;
   /* Which shades need a channel triple is read off the tokens, not listed here: a semantic that
      starts asking for {primary.300.rgb} gains its triple in all 18 palettes without this function
      being touched, and one that stops asking loses it. */
@@ -493,12 +496,14 @@ export function buildPrimariesCss(tokens) {
       ...(dark === null ? [] : SHADES.filter(s => dark[s] !== light[s]).map(s => decl(`primary-${s}`, dark[s]))),
       ...(dark === null ? [] : rgbShades.filter(s => dark[s] !== light[s]).map(s => decl(`primary-${s}-rgb`, triple(dark[s])))),
       ...(darkInk ? [decl('color-on-primary', p.onDark), decl('color-on-primary-rgb', p.onDark.replace(/\}$/, '.rgb}'))] : []),
+      ...(p.softDark === undefined ? [] : [decl('color-primary-soft', p.softDark)]),
     ];
     if (darkDecls.length === 0) continue;
     const backLight = [
       ...(dark === null ? [] : SHADES.filter(s => dark[s] !== light[s]).map(s => decl(`primary-${s}`, light[s]))),
       ...(dark === null ? [] : rgbShades.filter(s => dark[s] !== light[s]).map(s => decl(`primary-${s}-rgb`, triple(light[s])))),
       ...(darkInk ? [decl('color-on-primary', p.on), decl('color-on-primary-rgb', p.on.replace(/\}$/, '.rgb}'))] : []),
+      ...(p.softDark === undefined ? [] : [decl('color-primary-soft', lightSoft)]),
     ].join('\n');
     out.push(
       `@media (prefers-color-scheme: dark) {\n  :root:not([data-theme="light"])${sel} {\n${darkDecls.join('\n')}\n  }\n}`,

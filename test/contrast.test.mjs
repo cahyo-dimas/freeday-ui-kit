@@ -232,6 +232,11 @@ const paletteFails = (theme) => {
     check('--color-primary-strong', { soft: '--color-primary-soft', on: s }, AA_TEXT,
       `primary-strong on primary-soft/${s.replace('--color-surface', 'surf')}`);
   }
+  /* The current row of a master-detail list (`.fdy-list__row[aria-current]`, #128) and a selected
+     CFL row paint primary-soft over the list surface, and a row carries secondary text in the muted
+     role. Noir is why this is here: its dark soft came out light enough to fail it. */
+  check('--color-text-muted', { soft: '--color-primary-soft', on: '--color-surface' }, AA_TEXT, 'muted text on the current list row');
+  check('--color-text', { soft: '--color-primary-soft', on: '--color-surface' }, AA_TEXT, 'text on the current list row');
   return fails;
 };
 
