@@ -9,7 +9,7 @@ benar. Perubahan seperti itu ditulis di bawah `### Changed: BREAKING (types)` �
 lama → tipe baru, dan cara menyempitkannya — bukan di bawah `### Added`, betapapun aditifnya dari
 sisi kit.
 
-## [Unreleased]
+## [3.32.0] - 2026-12-04
 
 **Catatan dari approval-web** (Blazor WebAssembly .NET 10, diverifikasi di 3.31.0). App mengirimnya
 sebagai #103–#109, nomor yang sudah terpakai, jadi di sini menjadi `#127`–`#133`. Semua tujuh catatan
