@@ -298,11 +298,12 @@
       if (collapsed && button !== null) {
         var active = document.activeElement;
         var inside = function (node) { return node !== null && node !== undefined && mirrors.some(function (el) { return el.contains(node); }); };
-        var last = board._fdyLastFocus;
+        var key = board._fdyLastFocus;
         if (previous === false && inside(active)) button.focus();
-        /* Rescue only from a card that went away (moved into the strip, or re-rendered): never from the
-           header's own controls, where the user may simply have clicked away. */
-        else if (active === document.body && last && !head.contains(last) && inside(last) && (!last.isConnected || last.getClientRects().length === 0)) {
+        /* Rescue only for a card that went away (moved into the strip, or re-created by a wrapper under
+           its new parent): found again by its key, now inside this column's collapsed parts. Never from
+           the header's own controls, where the user may simply have clicked away. */
+        else if (active === document.body && key && inside(cardByKey(board, key))) {
           button.focus();
           board._fdyLastFocus = null;
         }
@@ -747,7 +748,12 @@
       toggleMenu(board, owner, trigger, e.key === 'ArrowDown' ? 0 : -1);
     });
 
-    board.addEventListener('focusin', function (e) { board._fdyLastFocus = e.target; });
+    /* The key of the card that holds focus, never the element: a wrapper re-creates a moved card, and
+       a reference would keep the removed subtree alive. */
+    board.addEventListener('focusin', function (e) {
+      var card = cardOf(board, e.target);
+      board._fdyLastFocus = card === null ? null : card.getAttribute('data-key');
+    });
     /* Any other gesture on the board ends a pending menu landing: it must not fire out of context. */
     ['pointerdown', 'keydown', 'fdy-sort-change'].forEach(function (type) {
       board.addEventListener(type, function () { clearLanding(board); }, true);

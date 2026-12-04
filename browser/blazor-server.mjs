@@ -210,6 +210,12 @@ test('a lane board moves a card to another lane through the menu and collapses a
     assert.ok(await p.waitFor(`document.getElementById('kl-collapsed').textContent === 'kerja'`), 'the bound list never showed the column');
     assert.ok(await p.waitFor(`document.querySelector('#kl .fdy-board__head[data-column="kerja"]').hasAttribute('data-collapsed')`));
     assert.equal(await p.evalJS(`document.querySelector('#kl .fdy-board__head[data-column="antre"]').hasAttribute('data-collapsed')`), false);
+    /* A card moved into the collapsed column is re-created under its new parent; focus ends on the column's button. */
+    await p.clickCenter('#kl li[data-key="la"] .fdy-board__menu');
+    await p.waitFor(`!!document.querySelector('.fdy-board__move-menu:not([hidden])')`);
+    await p.evalJS(`Array.from(document.querySelectorAll('.fdy-board__move-menu [role="menuitem"]')).find(i => i.firstChild && i.firstChild.textContent.trim() === 'Kerja').click()`);
+    assert.ok(await p.waitFor(`(() => { const li = document.querySelector('#kl li[data-key="la"]'); const c = li && li.closest('.fdy-board__cell'); return !!c && c.dataset.column === 'kerja'; })()`), 'the card never reached kerja');
+    assert.ok(await p.waitFor(`document.activeElement === document.querySelector('#kl .fdy-board__head[data-column="kerja"] .fdy-board__collapse-btn')`), 'focus did not land on the collapse button');
     await p.clickCenter('#kl .fdy-board__head[data-column="kerja"] .fdy-board__collapse-btn');
     assert.ok(await p.waitFor(`document.getElementById('kl-collapsed').textContent === ''`));
     assert.ok(await p.waitFor(`!document.querySelector('#kl .fdy-board__head[data-column="kerja"]').hasAttribute('data-collapsed')`));

@@ -180,6 +180,37 @@ export function kanbanLanesSuite(stack, file) {
     });
   });
 
+  const KERJA_BTN = '#vl .fdy-board__head[data-column="kerja"] .fdy-board__collapse-btn';
+  const collapseKerja = async (p) => {
+    await p.clickCenter(KERJA_BTN);
+    await p.waitFor(`document.querySelector('#vl .fdy-board__cell[data-column="kerja"][data-lane="budi"]').hasAttribute('data-collapsed')`);
+  };
+  const onKerjaButton = (p) => p.waitFor(`document.activeElement === document.querySelector(${JSON.stringify(KERJA_BTN)})`);
+
+  test(`${stack}: a keyboard drop into a collapsed column leaves focus on its collapse button`, { skip }, async () => {
+    await withPage(fixture(file), async (p) => {
+      await ready(p);
+      await collapseKerja(p);
+      await p.evalJS(`document.querySelector('#vl li[data-key="a"] .fdy-sortable__handle').focus()`);
+      await p.pressEnter();
+      await p.pressKey('ArrowRight');
+      await p.pressEnter();
+      await p.waitFor(`window.kanban.grid().includes('kerja/budi:a')`);
+      await onKerjaButton(p);
+    });
+  });
+
+  test(`${stack}: a menu move into a collapsed column leaves focus on its collapse button`, { skip }, async () => {
+    await withPage(fixture(file), async (p) => {
+      await ready(p);
+      await collapseKerja(p);
+      await openMenu(p, 'a');
+      await p.evalJS(`${item('Kerja')}.click()`);
+      await p.waitFor(`window.kanban.grid().includes('kerja/budi:a')`);
+      await onKerjaButton(p);
+    });
+  });
+
   test(`${stack}: a parent that ignores the collapse update keeps the column open`, { skip }, async () => {
     await withPage(fixture(file), async (p) => {
       await ready(p);
