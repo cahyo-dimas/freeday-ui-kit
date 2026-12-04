@@ -1062,6 +1062,8 @@ test('Blazor: boardOn forwards collapse when asked, and leaves it to the kit whe
     assert.equal(await p.evalJS('window.calls.length'), 1);
     const msg = await p.evalJS(`(function () { try { FreedayBlazor.boardOn(document.getElementById('board'), ref, { move: 'a', open: 'b', add: 'c', collapse: '' }); return 'no throw'; } catch (e) { return e.name + ': ' + e.message; } })()`);
     assert.match(msg, /^TypeError: .*methods\.collapse/);
+    await p.evalJS(`window.token = FreedayBlazor.boardOn(document.getElementById('board'), ref, { move: 'OnMove', open: 'OnOpen', add: 'OnAdd', collapse: null })`);
+    assert.equal(await p.evalJS(fire), false, 'a null collapse (an unset C# string) means absent');
   });
 });
 

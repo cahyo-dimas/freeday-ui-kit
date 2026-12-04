@@ -102,7 +102,7 @@
         throw new TypeError('FreedayBlazor.boardOn: methods.' + k + ' must name a [JSInvokable] method');
       }
     });
-    if (methods.collapse !== undefined && (typeof methods.collapse !== 'string' || methods.collapse === '')) {
+    if (methods.collapse != null && (typeof methods.collapse !== 'string' || methods.collapse === '')) {
       throw new TypeError('FreedayBlazor.boardOn: methods.collapse must name a [JSInvokable] method');
     }
     var forward = function (method) {
@@ -118,7 +118,7 @@
     board.addEventListener('fdy-board-open', onOpen);
     board.addEventListener('fdy-board-add', onAdd);
     var extra = [['fdy-board-open', onOpen], ['fdy-board-add', onAdd]];
-    if (methods.collapse !== undefined) {
+    if (methods.collapse != null) {
       var onCollapse = function (e) {
         e.preventDefault();
         dotNetRef.invokeMethodAsync(methods.collapse, safeDetail(e.detail));

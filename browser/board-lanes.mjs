@@ -30,8 +30,8 @@ const lift = async (p, id) => {
 };
 /* Every element carrying an is-drop-* class, as "id-or-key:class" strings. */
 const marks = (p) => json(p, `Array.from(document.querySelectorAll('[class*="is-drop-"]')).map(e => (e.id || e.dataset.key) + ':' + Array.from(e.classList).filter(c => c.startsWith('is-drop-')).join(','))`);
-/* A collapsed cell: Task 4 owns the real CSS, so the test hides its cards itself. */
-const collapse = (p, id) => p.evalJS(`(() => { document.getElementById(${JSON.stringify(id)}).setAttribute('data-collapsed', ''); const s = document.createElement('style'); s.textContent = '#${id} > li { display: none }'; document.head.appendChild(s); })()`);
+/* A collapsed cell: the attribute alone; the kit's CSS hides its cards. */
+const collapse = (p, id) => p.evalJS(`document.getElementById(${JSON.stringify(id)}).setAttribute('data-collapsed', '')`);
 
 test('lanes: keyboard ←/→ stay in the card\'s lane', { skip }, async () => {
   await withPage(LANES, async (p) => {
@@ -378,5 +378,33 @@ test('collapse: a collapsed strip still takes cards, by pointer (end, is-drop-in
     await p.evalJS(`${item}.click()`);
     await p.waitFor(`window.grid().includes('kerja/budi:dab')`);
     assert.equal(await grid(p), 'antre/-:u kerja/-: selesai/-: antre/budi: kerja/budi:dab selesai/budi: antre/sari:c kerja/sari:e selesai/sari:', 'b landed at the end');
+  });
+});
+
+test('collapse: a keyboard drop into a collapsed column leaves focus on its expand button, and the move is announced', { skip }, async () => {
+  await withPage(LANES, async (p) => {
+    await ready(p);
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(KERJA_BTN)})`);
+    await p.clickCenter(KERJA_BTN);
+    await p.waitFor(`document.getElementById('bKerja').hasAttribute('data-collapsed')`);
+    await lift(p, 'hA');
+    await p.pressKey('ArrowRight');
+    await p.pressEnter();
+    await p.waitFor(`window.grid().includes('kerja/budi:da')`);
+    await p.waitFor(`document.activeElement === document.querySelector(${JSON.stringify(KERJA_BTN)})`);
+    assert.match(await p.evalJS('window.live()'), /Alpha/, 'the move is still announced');
+  });
+});
+
+test('collapse: a menu move into a collapsed column leaves focus on its expand button', { skip }, async () => {
+  await withPage(LANES, async (p) => {
+    await ready(p);
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(KERJA_BTN)})`);
+    await p.clickCenter(KERJA_BTN);
+    await p.waitFor(`document.getElementById('bKerja').hasAttribute('data-collapsed')`);
+    await openMenu(p, 'uB');
+    await p.evalJS(`Array.from(document.querySelectorAll('.fdy-board__move-menu [role="menuitem"]')).find(i => i.textContent === 'Kerja').click()`);
+    await p.waitFor(`window.grid().includes('kerja/budi:db')`);
+    await p.waitFor(`document.activeElement === document.querySelector(${JSON.stringify(KERJA_BTN)})`);
   });
 });

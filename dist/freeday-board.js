@@ -34,7 +34,7 @@
  * taking cards (they land at its end) and hides its own. Focus inside a column that collapses moves to
  * its button. The kit never remembers the state.
  *
- * Events: fdy-board-move (cancelable; cancelling it cancels the sort change; from and to carry
+ * Events: fdy-board-collapse (cancelable, see above), fdy-board-move (cancelable; cancelling it cancels the sort change; from and to carry
  * column, lane and index, lane null for the unassigned lane), fdy-board-open, fdy-board-add. Needs freeday-sortable.js and freeday-popover.js, looked up when used: in the
  * bundle this file runs before both. Exposes window.FreedayBoard { init, initAll }.
  */
@@ -268,7 +268,8 @@
 
   /* The expand/collapse button in each header's .fdy-board__collapse region, and data-collapsed on the
      header mirrored onto the column's other parts. A mirrored attribute the app set itself is the app's:
-     the kit removes only what it wrote. Focus inside a column that has just collapsed goes to its button. */
+     the kit removes only what it wrote. Focus inside a column that has just collapsed, or lost to <body> inside one (a card dropped
+     into it), goes to its button. */
   function syncCollapse(board) {
     heads(board).forEach(function (head) {
       var collapsed = head.hasAttribute('data-collapsed');
@@ -294,10 +295,10 @@
       }
       var previous = wasCollapsed.get(head);
       wasCollapsed.set(head, collapsed);
-      if (collapsed && previous === false && button !== null) {
+      if (collapsed && button !== null) {
         var active = document.activeElement;
         var inside = function (node) { return node !== null && node !== undefined && mirrors.some(function (el) { return el.contains(node); }); };
-        if (inside(active) || (active === document.body && inside(board._fdyLastFocus))) button.focus();
+        if ((previous === false && inside(active)) || (active === document.body && inside(board._fdyLastFocus))) button.focus();
       }
     });
   }
@@ -706,12 +707,12 @@
 
     board.addEventListener('click', function (e) {
       var toggle = e.target.closest ? e.target.closest(COLLAPSE_BUTTON) : null;
-      var owner = toggle !== null ? toggle.closest(HEAD) : null;
-      if (owner !== null && own(board)(owner)) {
-        var asked = !owner.hasAttribute('data-collapsed');
-        var ask = new CustomEvent('fdy-board-collapse', { bubbles: true, cancelable: true, detail: { column: owner.getAttribute('data-column'), collapsed: asked } });
-        owner.dispatchEvent(ask);
-        if (!ask.defaultPrevented) owner.toggleAttribute('data-collapsed', asked);
+      var head = toggle !== null ? toggle.closest(HEAD) : null;
+      if (head !== null && own(board)(head)) {
+        var asked = !head.hasAttribute('data-collapsed');
+        var ask = new CustomEvent('fdy-board-collapse', { bubbles: true, cancelable: true, detail: { column: head.getAttribute('data-column'), collapsed: asked } });
+        head.dispatchEvent(ask);
+        if (!ask.defaultPrevented) head.toggleAttribute('data-collapsed', asked);
         return;
       }
       var trigger = e.target.closest ? e.target.closest(MENU_BUTTON) : null;
