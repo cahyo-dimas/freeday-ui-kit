@@ -1802,6 +1802,7 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
   function localToday() { var d = new Date(); return pad(d.getFullYear(), 4) + '-' + pad(d.getMonth() + 1, 2) + '-' + pad(d.getDate(), 2); }
   function setText(node, s) { if (node.textContent !== s) node.textContent = s; }
   function setAttr(node, name, value) { if (node.getAttribute(name) !== value) node.setAttribute(name, value); }
+  function esc(v) { return CSS.escape(v); }
   function ensureId(node) { if (!node.id) node.id = 'fdy-calendar-' + (++seq); return node.id; }
   function el(tag, cls, attrs) {
     var n = document.createElement(tag);
@@ -1939,7 +1940,8 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
     };
     if (o.view !== 'month' && o.view !== 'agenda') throw new RangeError('FreedayCalendar.render: view must be month or agenda, got ' + JSON.stringify(o.view) + '.');
     var layout = need('FreedayCalendarLayout');
-    var byKey = {};
+    need('FreedayPopover');
+    var byKey = Object.create(null);
     var entries = events.map(function (e) {
       byKey[e.key] = e;
       return { key: e.key, start: e.start, end: e.end == null ? null : e.end, allDay: e.allDay == null ? String(e.start).indexOf('T') === -1 : !!e.allDay };
@@ -1960,7 +1962,7 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
     while (root.firstChild) root.removeChild(root.firstChild);
     root.appendChild(bar);
     root.appendChild(body);
-    store.set(root, { events: events, opts: o });
+    store.set(root, { events: events, opts: o, todayGiven: opts.today != null });
     init(root);
     paint(root);
     /* A keyboard step into another month already chose where focus goes; the old mark must not undo it. */
@@ -1995,6 +1997,10 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
       if (!abbr) { abbr = document.createElement('abbr'); h.appendChild(abbr); }
       setAttr(abbr, 'title', fmtWeekdayLong.format(d));
       setText(abbr, fmtWeekdayShort.format(d));
+    });
+    q(root, '.fdy-calendar__rows .fdy-calendar__event[data-span]').forEach(function (li) {
+      var span = li.getAttribute('data-span');
+      if (li.style.getPropertyValue('--fdy-calendar-span') !== span) li.style.setProperty('--fdy-calendar-span', span);
     });
     q(root, '.fdy-calendar__day[data-date]').forEach(function (cell) {
       var iso = cell.getAttribute('data-date');
@@ -2046,7 +2052,7 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
     if (dates.length === 0) return;
     var s = state.get(root);
     var pick = null;
-    if (s && s.active) pick = root.querySelector('.fdy-calendar__day[data-date="' + s.active + '"] .fdy-calendar__date');
+    if (s && s.active) pick = root.querySelector('.fdy-calendar__day[data-date="' + esc(s.active) + '"] .fdy-calendar__date');
     if (!pick) pick = root.querySelector('.fdy-calendar__day[data-today]:not([data-outside]) .fdy-calendar__date');
     if (!pick) pick = root.querySelector('.fdy-calendar__day:not([data-outside]) .fdy-calendar__date');
     dates.forEach(function (b) { setAttr(b, 'tabindex', b === pick ? '0' : '-1'); });
@@ -2059,7 +2065,7 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
   function markOf(node, root) {
     if (!node || node === document.body || !root.contains(node)) return null;
     var view = node.closest('.fdy-calendar__views [data-view]');
-    if (view) return { control: '.fdy-calendar__views [data-view="' + view.getAttribute('data-view') + '"]' };
+    if (view) return { control: '.fdy-calendar__views [data-view="' + esc(view.getAttribute('data-view')) + '"]' };
     for (var i = 0; i < CONTROLS.length; i++) if (node.closest(CONTROLS[i])) return { control: CONTROLS[i] };
     var dated = node.closest('[data-date]');
     var li = node.closest('.fdy-calendar__event[data-key]');
@@ -2071,10 +2077,10 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
     var target = null;
     if (mark.control) target = root.querySelector(mark.control);
     if (!target && mark.key) {
-      var li = root.querySelector('.fdy-calendar__agenda .fdy-calendar__event[data-key="' + mark.key + '"], .fdy-calendar__rows .fdy-calendar__event[data-key="' + mark.key + '"]');
+      var li = root.querySelector('.fdy-calendar__agenda .fdy-calendar__event[data-key="' + esc(mark.key) + '"], .fdy-calendar__rows .fdy-calendar__event[data-key="' + esc(mark.key) + '"]');
       if (li) target = li.querySelector('.fdy-calendar__open');
     }
-    if (!target && mark.date) target = root.querySelector('.fdy-calendar__day[data-date="' + mark.date + '"] .fdy-calendar__date');
+    if (!target && mark.date) target = root.querySelector('.fdy-calendar__day[data-date="' + esc(mark.date) + '"] .fdy-calendar__date');
     if (!target) target = root.querySelector('.fdy-calendar__date[tabindex="0"]') || root.querySelector('.fdy-calendar__open');
     if (target) target.focus();
   }
@@ -2083,7 +2089,7 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
   function applyPending(root) {
     var s = state.get(root);
     if (!s || !s.pending) return false;
-    var btn = root.querySelector('.fdy-calendar__day[data-date="' + s.pending + '"] .fdy-calendar__date');
+    var btn = root.querySelector('.fdy-calendar__day[data-date="' + esc(s.pending) + '"] .fdy-calendar__date');
     if (!btn) return false;
     s.active = s.pending;
     s.pending = null;
@@ -2104,6 +2110,7 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
     if (!drawn) return; // markup another stack drew: that stack renders the answer
     var next = {};
     for (var k in drawn.opts) if (Object.prototype.hasOwnProperty.call(drawn.opts, k)) next[k] = drawn.opts[k];
+    if (!drawn.todayGiven) delete next.today; // the viewer's date moves on; an explicit today stays
     next.month = month;
     next.view = view;
     render(root, drawn.events, next);
@@ -2125,7 +2132,7 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
       if (s.inside && s.mark && !root.contains(document.activeElement)) restoreFocus(root, s.mark);
     }).observe(root, {
       childList: true, subtree: true, attributes: true,
-      attributeFilter: ['data-month', 'data-view', 'data-count', 'data-today', 'data-date', 'data-part', 'data-parts', 'datetime',
+      attributeFilter: ['data-month', 'data-view', 'data-count', 'data-today', 'data-date', 'data-part', 'data-parts', 'data-span', 'style', 'datetime',
         'data-fdy-text-previous', 'data-fdy-text-next', 'data-fdy-text-today', 'data-fdy-text-views', 'data-fdy-text-month',
         'data-fdy-text-agenda', 'data-fdy-text-more', 'data-fdy-text-date-one', 'data-fdy-text-date-many', 'data-fdy-text-part',
         'data-fdy-text-empty']

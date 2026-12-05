@@ -131,3 +131,36 @@ test('render: on a phone each day shows up to three level dots and no rows', { s
     assert.equal(await p.evalJS(`document.documentElement.scrollWidth <= document.documentElement.clientWidth`), true, 'no horizontal scroll at 390px');
   });
 });
+
+test('render: missing popover helper throws before the DOM is touched', { skip }, async () => {
+  await withPage(fixture('vanilla-calendar.html'), async (p) => {
+    await open(p);
+    const msg = await p.evalJS(`(() => { const keep = window.FreedayPopover; delete window.FreedayPopover; try { FreedayCalendar.render(document.getElementById('cal'), window.EVENTS, { month: '2027-01' }); return 'no throw'; } catch (e) { return e.constructor.name + ': ' + e.message; } finally { window.FreedayPopover = keep; } })()`);
+    assert.match(msg, /^TypeError: .*FreedayPopover/);
+    assert.equal(await text(p, '#cal .fdy-calendar__title'), 'December 2026');
+    assert.equal(await p.evalJS('document.querySelectorAll("#cal .fdy-calendar__week").length'), 5);
+  });
+});
+
+test('render: an event key with a quote and a backslash renders and keeps focus across a render', { skip }, async () => {
+  await withPage(fixture('vanilla-calendar.html'), async (p) => {
+    await open(p);
+    await p.evalJS(`window.WEIRD = [{ key: 'a"b\\c', title: 'Odd', start: '2026-12-02' }]; FreedayCalendar.render(document.getElementById('cal'), window.WEIRD, { month: '2026-12', today: '2026-12-05' })`);
+    const sel = '#cal .fdy-calendar__rows .fdy-calendar__event .fdy-calendar__open';
+    assert.equal(await p.evalJS(`document.querySelectorAll('${sel}').length`), 1);
+    await p.evalJS(`document.querySelector('${sel}').focus()`);
+    await p.evalJS(`FreedayCalendar.render(document.getElementById('cal'), window.WEIRD, { month: '2026-12', today: '2026-12-05' })`);
+    assert.equal(await p.evalJS(`document.activeElement === document.querySelector('${sel}')`), true);
+  });
+});
+
+test('render: paint restores the bar width from data-span alone', { skip }, async () => {
+  await withPage(fixture('vanilla-calendar.html'), async (p) => {
+    await open(p);
+    const bar = cell('2026-12-03') + ' .fdy-calendar__rows [data-key="cuti"]';
+    await p.evalJS(`document.querySelector('${bar}').style.removeProperty('--fdy-calendar-span')`);
+    await p.waitFor(`document.querySelector('${bar}').style.getPropertyValue('--fdy-calendar-span') === '3'`);
+    const ok = await p.evalJS(`(() => { const b = document.querySelector('${bar}').getBoundingClientRect(); const c = document.querySelector('${cell('2026-12-03')}').getBoundingClientRect(); return b.width > 2.5 * c.width; })()`);
+    assert.equal(ok, true);
+  });
+});
