@@ -71,6 +71,10 @@
       "types": "./adapters/core/board-move.d.ts",
       "default": "./adapters/core/board-move.js"
     },
+    "./calendar-layout": {
+      "types": "./adapters/core/calendar-layout.d.ts",
+      "default": "./adapters/core/calendar-layout.js"
+    },
     "./enhancers/*": {
       "types": "./dist/asset.d.ts",
       "default": "./dist/freeday-*.js"

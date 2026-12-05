@@ -1,0 +1,3010 @@
+{
+  "december-monday": {
+    "weeks": [
+      {
+        "days": [
+          {
+            "date": "2026-11-30",
+            "inMonth": false,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-01",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-02",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-03",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "event",
+                "key": "cuti",
+                "span": 3,
+                "continuesBefore": false,
+                "continuesAfter": false
+              },
+              {
+                "kind": "event",
+                "key": "rapat",
+                "span": 1,
+                "continuesBefore": false,
+                "continuesAfter": false
+              }
+            ],
+            "hidden": [
+              "audit",
+              "demo"
+            ],
+            "all": [
+              "cuti",
+              "rapat",
+              "audit",
+              "demo"
+            ]
+          },
+          {
+            "date": "2026-12-04",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "spacer"
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "cuti"
+            ]
+          },
+          {
+            "date": "2026-12-05",
+            "inMonth": true,
+            "today": true,
+            "rows": [
+              {
+                "kind": "spacer"
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "cuti"
+            ]
+          },
+          {
+            "date": "2026-12-06",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "event",
+                "key": "proyek",
+                "span": 1,
+                "continuesBefore": false,
+                "continuesAfter": true
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "proyek"
+            ]
+          }
+        ]
+      },
+      {
+        "days": [
+          {
+            "date": "2026-12-07",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "event",
+                "key": "proyek",
+                "span": 3,
+                "continuesBefore": true,
+                "continuesAfter": false
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "proyek"
+            ]
+          },
+          {
+            "date": "2026-12-08",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "spacer"
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "proyek"
+            ]
+          },
+          {
+            "date": "2026-12-09",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "spacer"
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "proyek"
+            ]
+          },
+          {
+            "date": "2026-12-10",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "event",
+                "key": "malam",
+                "span": 2,
+                "continuesBefore": false,
+                "continuesAfter": false
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "malam"
+            ]
+          },
+          {
+            "date": "2026-12-11",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "spacer"
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "malam"
+            ]
+          },
+          {
+            "date": "2026-12-12",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-13",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          }
+        ]
+      },
+      {
+        "days": [
+          {
+            "date": "2026-12-14",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-15",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-16",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-17",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-18",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-19",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-20",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          }
+        ]
+      },
+      {
+        "days": [
+          {
+            "date": "2026-12-21",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-22",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-23",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-24",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-25",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "event",
+                "key": "libur",
+                "span": 1,
+                "continuesBefore": false,
+                "continuesAfter": false
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "libur"
+            ]
+          },
+          {
+            "date": "2026-12-26",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-27",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          }
+        ]
+      },
+      {
+        "days": [
+          {
+            "date": "2026-12-28",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-29",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-30",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-31",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "event",
+                "key": "tahun",
+                "span": 2,
+                "continuesBefore": false,
+                "continuesAfter": false
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "tahun"
+            ]
+          },
+          {
+            "date": "2027-01-01",
+            "inMonth": false,
+            "today": false,
+            "rows": [
+              {
+                "kind": "spacer"
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "tahun"
+            ]
+          },
+          {
+            "date": "2027-01-02",
+            "inMonth": false,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2027-01-03",
+            "inMonth": false,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          }
+        ]
+      }
+    ]
+  },
+  "december-sunday": {
+    "weeks": [
+      {
+        "days": [
+          {
+            "date": "2026-11-29",
+            "inMonth": false,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-11-30",
+            "inMonth": false,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-01",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-02",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-03",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "event",
+                "key": "cuti",
+                "span": 3,
+                "continuesBefore": false,
+                "continuesAfter": false
+              },
+              {
+                "kind": "event",
+                "key": "rapat",
+                "span": 1,
+                "continuesBefore": false,
+                "continuesAfter": false
+              }
+            ],
+            "hidden": [
+              "audit",
+              "demo"
+            ],
+            "all": [
+              "cuti",
+              "rapat",
+              "audit",
+              "demo"
+            ]
+          },
+          {
+            "date": "2026-12-04",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "spacer"
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "cuti"
+            ]
+          },
+          {
+            "date": "2026-12-05",
+            "inMonth": true,
+            "today": true,
+            "rows": [
+              {
+                "kind": "spacer"
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "cuti"
+            ]
+          }
+        ]
+      },
+      {
+        "days": [
+          {
+            "date": "2026-12-06",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "event",
+                "key": "proyek",
+                "span": 4,
+                "continuesBefore": false,
+                "continuesAfter": false
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "proyek"
+            ]
+          },
+          {
+            "date": "2026-12-07",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "spacer"
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "proyek"
+            ]
+          },
+          {
+            "date": "2026-12-08",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "spacer"
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "proyek"
+            ]
+          },
+          {
+            "date": "2026-12-09",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "spacer"
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "proyek"
+            ]
+          },
+          {
+            "date": "2026-12-10",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "event",
+                "key": "malam",
+                "span": 2,
+                "continuesBefore": false,
+                "continuesAfter": false
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "malam"
+            ]
+          },
+          {
+            "date": "2026-12-11",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "spacer"
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "malam"
+            ]
+          },
+          {
+            "date": "2026-12-12",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          }
+        ]
+      },
+      {
+        "days": [
+          {
+            "date": "2026-12-13",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-14",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-15",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-16",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-17",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-18",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-19",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          }
+        ]
+      },
+      {
+        "days": [
+          {
+            "date": "2026-12-20",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-21",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-22",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-23",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-24",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-25",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "event",
+                "key": "libur",
+                "span": 1,
+                "continuesBefore": false,
+                "continuesAfter": false
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "libur"
+            ]
+          },
+          {
+            "date": "2026-12-26",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          }
+        ]
+      },
+      {
+        "days": [
+          {
+            "date": "2026-12-27",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-28",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-29",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-30",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-31",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "event",
+                "key": "tahun",
+                "span": 2,
+                "continuesBefore": false,
+                "continuesAfter": false
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "tahun"
+            ]
+          },
+          {
+            "date": "2027-01-01",
+            "inMonth": false,
+            "today": false,
+            "rows": [
+              {
+                "kind": "spacer"
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "tahun"
+            ]
+          },
+          {
+            "date": "2027-01-02",
+            "inMonth": false,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          }
+        ]
+      }
+    ]
+  },
+  "december-max-2": {
+    "weeks": [
+      {
+        "days": [
+          {
+            "date": "2026-11-30",
+            "inMonth": false,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-01",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-02",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-03",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "event",
+                "key": "cuti",
+                "span": 3,
+                "continuesBefore": false,
+                "continuesAfter": false
+              }
+            ],
+            "hidden": [
+              "rapat",
+              "audit",
+              "demo"
+            ],
+            "all": [
+              "cuti",
+              "rapat",
+              "audit",
+              "demo"
+            ]
+          },
+          {
+            "date": "2026-12-04",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "spacer"
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "cuti"
+            ]
+          },
+          {
+            "date": "2026-12-05",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "spacer"
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "cuti"
+            ]
+          },
+          {
+            "date": "2026-12-06",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          }
+        ]
+      },
+      {
+        "days": [
+          {
+            "date": "2026-12-07",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-08",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-09",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-10",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-11",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-12",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-13",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          }
+        ]
+      },
+      {
+        "days": [
+          {
+            "date": "2026-12-14",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-15",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-16",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-17",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-18",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-19",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-20",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          }
+        ]
+      },
+      {
+        "days": [
+          {
+            "date": "2026-12-21",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-22",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-23",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-24",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-25",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-26",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-27",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          }
+        ]
+      },
+      {
+        "days": [
+          {
+            "date": "2026-12-28",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-29",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-30",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-31",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2027-01-01",
+            "inMonth": false,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2027-01-02",
+            "inMonth": false,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2027-01-03",
+            "inMonth": false,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          }
+        ]
+      }
+    ]
+  },
+  "runs": {
+    "weeks": [
+      {
+        "days": [
+          {
+            "date": "2026-11-30",
+            "inMonth": false,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-01",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-02",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-03",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-04",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-05",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-06",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          }
+        ]
+      },
+      {
+        "days": [
+          {
+            "date": "2026-12-07",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-08",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-09",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-10",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-11",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-12",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-13",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          }
+        ]
+      },
+      {
+        "days": [
+          {
+            "date": "2026-12-14",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "event",
+                "key": "p",
+                "span": 3,
+                "continuesBefore": false,
+                "continuesAfter": false
+              },
+              {
+                "kind": "event",
+                "key": "q",
+                "span": 3,
+                "continuesBefore": false,
+                "continuesAfter": false
+              },
+              {
+                "kind": "event",
+                "key": "x",
+                "span": 1,
+                "continuesBefore": false,
+                "continuesAfter": true
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "p",
+              "q",
+              "x"
+            ]
+          },
+          {
+            "date": "2026-12-15",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "spacer"
+              },
+              {
+                "kind": "spacer"
+              }
+            ],
+            "hidden": [
+              "x",
+              "s1"
+            ],
+            "all": [
+              "p",
+              "q",
+              "x",
+              "s1"
+            ]
+          },
+          {
+            "date": "2026-12-16",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "spacer"
+              },
+              {
+                "kind": "spacer"
+              },
+              {
+                "kind": "event",
+                "key": "x",
+                "span": 1,
+                "continuesBefore": true,
+                "continuesAfter": false
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "p",
+              "q",
+              "x"
+            ]
+          },
+          {
+            "date": "2026-12-17",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-18",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-19",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-20",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          }
+        ]
+      },
+      {
+        "days": [
+          {
+            "date": "2026-12-21",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-22",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-23",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-24",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-25",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-26",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-27",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          }
+        ]
+      },
+      {
+        "days": [
+          {
+            "date": "2026-12-28",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-29",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-30",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-31",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2027-01-01",
+            "inMonth": false,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2027-01-02",
+            "inMonth": false,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2027-01-03",
+            "inMonth": false,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          }
+        ]
+      }
+    ]
+  },
+  "lanes-gap": {
+    "weeks": [
+      {
+        "days": [
+          {
+            "date": "2026-11-30",
+            "inMonth": false,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-01",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-02",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-03",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-04",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-05",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-06",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          }
+        ]
+      },
+      {
+        "days": [
+          {
+            "date": "2026-12-07",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "event",
+                "key": "A",
+                "span": 3,
+                "continuesBefore": false,
+                "continuesAfter": false
+              },
+              {
+                "kind": "event",
+                "key": "B",
+                "span": 2,
+                "continuesBefore": false,
+                "continuesAfter": false
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "A",
+              "B"
+            ]
+          },
+          {
+            "date": "2026-12-08",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "spacer"
+              },
+              {
+                "kind": "spacer"
+              },
+              {
+                "kind": "event",
+                "key": "C",
+                "span": 2,
+                "continuesBefore": false,
+                "continuesAfter": false
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "A",
+              "B",
+              "C"
+            ]
+          },
+          {
+            "date": "2026-12-09",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "spacer"
+              },
+              {
+                "kind": "event",
+                "key": "S",
+                "span": 1,
+                "continuesBefore": false,
+                "continuesAfter": false
+              },
+              {
+                "kind": "spacer"
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "A",
+              "C",
+              "S"
+            ]
+          },
+          {
+            "date": "2026-12-10",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-11",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-12",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-13",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          }
+        ]
+      },
+      {
+        "days": [
+          {
+            "date": "2026-12-14",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-15",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-16",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-17",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-18",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-19",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-20",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          }
+        ]
+      },
+      {
+        "days": [
+          {
+            "date": "2026-12-21",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-22",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-23",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-24",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-25",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-26",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-27",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          }
+        ]
+      },
+      {
+        "days": [
+          {
+            "date": "2026-12-28",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-29",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-30",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-31",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2027-01-01",
+            "inMonth": false,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2027-01-02",
+            "inMonth": false,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2027-01-03",
+            "inMonth": false,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          }
+        ]
+      }
+    ]
+  },
+  "timed-edges": {
+    "weeks": [
+      {
+        "days": [
+          {
+            "date": "2026-11-30",
+            "inMonth": false,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-01",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-02",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-03",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-04",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-05",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-06",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          }
+        ]
+      },
+      {
+        "days": [
+          {
+            "date": "2026-12-07",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "event",
+                "key": "e2",
+                "span": 2,
+                "continuesBefore": false,
+                "continuesAfter": false
+              },
+              {
+                "kind": "event",
+                "key": "e1",
+                "span": 1,
+                "continuesBefore": false,
+                "continuesAfter": false
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "e1",
+              "e2"
+            ]
+          },
+          {
+            "date": "2026-12-08",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "spacer"
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "e2"
+            ]
+          },
+          {
+            "date": "2026-12-09",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "event",
+                "key": "e3",
+                "span": 1,
+                "continuesBefore": false,
+                "continuesAfter": false
+              },
+              {
+                "kind": "event",
+                "key": "e4",
+                "span": 1,
+                "continuesBefore": false,
+                "continuesAfter": false
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "e3",
+              "e4"
+            ]
+          },
+          {
+            "date": "2026-12-10",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "event",
+                "key": "e6",
+                "span": 1,
+                "continuesBefore": false,
+                "continuesAfter": false
+              },
+              {
+                "kind": "event",
+                "key": "e5",
+                "span": 1,
+                "continuesBefore": false,
+                "continuesAfter": false
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "e6",
+              "e5"
+            ]
+          },
+          {
+            "date": "2026-12-11",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-12",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-13",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          }
+        ]
+      },
+      {
+        "days": [
+          {
+            "date": "2026-12-14",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-15",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-16",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-17",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-18",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-19",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-20",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          }
+        ]
+      },
+      {
+        "days": [
+          {
+            "date": "2026-12-21",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-22",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-23",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-24",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-25",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-26",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-27",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          }
+        ]
+      },
+      {
+        "days": [
+          {
+            "date": "2026-12-28",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-29",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-30",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-12-31",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2027-01-01",
+            "inMonth": false,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2027-01-02",
+            "inMonth": false,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2027-01-03",
+            "inMonth": false,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          }
+        ]
+      }
+    ]
+  },
+  "february-2027": {
+    "weeks": [
+      {
+        "days": [
+          {
+            "date": "2027-02-01",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2027-02-02",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2027-02-03",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2027-02-04",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2027-02-05",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2027-02-06",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2027-02-07",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          }
+        ]
+      },
+      {
+        "days": [
+          {
+            "date": "2027-02-08",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2027-02-09",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2027-02-10",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2027-02-11",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2027-02-12",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2027-02-13",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2027-02-14",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          }
+        ]
+      },
+      {
+        "days": [
+          {
+            "date": "2027-02-15",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2027-02-16",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2027-02-17",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2027-02-18",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2027-02-19",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2027-02-20",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2027-02-21",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          }
+        ]
+      },
+      {
+        "days": [
+          {
+            "date": "2027-02-22",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2027-02-23",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2027-02-24",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2027-02-25",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2027-02-26",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2027-02-27",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2027-02-28",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          }
+        ]
+      }
+    ]
+  },
+  "dst-berlin": {
+    "weeks": [
+      {
+        "days": [
+          {
+            "date": "2026-02-23",
+            "inMonth": false,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-02-24",
+            "inMonth": false,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-02-25",
+            "inMonth": false,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-02-26",
+            "inMonth": false,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-02-27",
+            "inMonth": false,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-02-28",
+            "inMonth": false,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-03-01",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          }
+        ]
+      },
+      {
+        "days": [
+          {
+            "date": "2026-03-02",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-03-03",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-03-04",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-03-05",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-03-06",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-03-07",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-03-08",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          }
+        ]
+      },
+      {
+        "days": [
+          {
+            "date": "2026-03-09",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-03-10",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-03-11",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-03-12",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-03-13",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-03-14",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-03-15",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          }
+        ]
+      },
+      {
+        "days": [
+          {
+            "date": "2026-03-16",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-03-17",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-03-18",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-03-19",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-03-20",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-03-21",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-03-22",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          }
+        ]
+      },
+      {
+        "days": [
+          {
+            "date": "2026-03-23",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-03-24",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-03-25",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-03-26",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-03-27",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-03-28",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "event",
+                "key": "d3",
+                "span": 2,
+                "continuesBefore": false,
+                "continuesAfter": false
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "d3"
+            ]
+          },
+          {
+            "date": "2026-03-29",
+            "inMonth": true,
+            "today": true,
+            "rows": [
+              {
+                "kind": "spacer"
+              },
+              {
+                "kind": "event",
+                "key": "d2",
+                "span": 1,
+                "continuesBefore": false,
+                "continuesAfter": false
+              },
+              {
+                "kind": "event",
+                "key": "d1",
+                "span": 1,
+                "continuesBefore": false,
+                "continuesAfter": false
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "d3",
+              "d2",
+              "d1"
+            ]
+          }
+        ]
+      },
+      {
+        "days": [
+          {
+            "date": "2026-03-30",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-03-31",
+            "inMonth": true,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-04-01",
+            "inMonth": false,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-04-02",
+            "inMonth": false,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-04-03",
+            "inMonth": false,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-04-04",
+            "inMonth": false,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          },
+          {
+            "date": "2026-04-05",
+            "inMonth": false,
+            "today": false,
+            "rows": [],
+            "hidden": [],
+            "all": []
+          }
+        ]
+      }
+    ]
+  },
+  "agenda-december": [
+    {
+      "date": "2026-12-03",
+      "items": [
+        {
+          "key": "cuti",
+          "part": 1,
+          "parts": 3
+        },
+        {
+          "key": "rapat",
+          "part": 1,
+          "parts": 1
+        },
+        {
+          "key": "audit",
+          "part": 1,
+          "parts": 1
+        },
+        {
+          "key": "demo",
+          "part": 1,
+          "parts": 1
+        }
+      ]
+    },
+    {
+      "date": "2026-12-04",
+      "items": [
+        {
+          "key": "cuti",
+          "part": 2,
+          "parts": 3
+        }
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "items": [
+        {
+          "key": "cuti",
+          "part": 3,
+          "parts": 3
+        }
+      ]
+    },
+    {
+      "date": "2026-12-06",
+      "items": [
+        {
+          "key": "proyek",
+          "part": 1,
+          "parts": 4
+        }
+      ]
+    },
+    {
+      "date": "2026-12-07",
+      "items": [
+        {
+          "key": "proyek",
+          "part": 2,
+          "parts": 4
+        }
+      ]
+    },
+    {
+      "date": "2026-12-08",
+      "items": [
+        {
+          "key": "proyek",
+          "part": 3,
+          "parts": 4
+        }
+      ]
+    },
+    {
+      "date": "2026-12-09",
+      "items": [
+        {
+          "key": "proyek",
+          "part": 4,
+          "parts": 4
+        }
+      ]
+    },
+    {
+      "date": "2026-12-10",
+      "items": [
+        {
+          "key": "malam",
+          "part": 1,
+          "parts": 2
+        }
+      ]
+    },
+    {
+      "date": "2026-12-11",
+      "items": [
+        {
+          "key": "malam",
+          "part": 2,
+          "parts": 2
+        }
+      ]
+    },
+    {
+      "date": "2026-12-25",
+      "items": [
+        {
+          "key": "libur",
+          "part": 1,
+          "parts": 1
+        }
+      ]
+    },
+    {
+      "date": "2026-12-31",
+      "items": [
+        {
+          "key": "tahun",
+          "part": 1,
+          "parts": 2
+        }
+      ]
+    }
+  ],
+  "agenda-empty": []
+}
