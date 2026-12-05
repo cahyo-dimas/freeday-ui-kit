@@ -591,10 +591,12 @@
     q(scope, '[data-fdy-calendar]').forEach(init);
   }
 
+  /* In the freeday.js bundle this file is concatenated before freeday-popover.js, so a page that loads the
+   * bundle with `defer` (readyState already 'interactive') must not init until the whole bundle has run. */
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', function () { initAll(); });
   } else {
-    initAll();
+    Promise.resolve().then(function () { initAll(); });
   }
 
   window.FreedayCalendar = {

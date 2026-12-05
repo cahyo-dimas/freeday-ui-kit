@@ -1,0 +1,106 @@
+/* Browser regression spec, the event calendar on markup another stack drew, and its Blazor bridge
+ * (spec docs/superpowers/specs/2026-12-05-event-calendar-design.md §6). Run via `npm run test:browser`. */
+import test, { before } from 'node:test';
+import assert from 'node:assert/strict';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { buildEntries, findChrome, withPage } from './harness.mjs';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const fixture = (name) => 'file://' + join(HERE, 'fixtures', name);
+const skip = findChrome() === null ? 'no Chrome binary (set CHROME_BIN to run browser tests)' : false;
+const json = async (p, expr) => JSON.parse(await p.evalJS(`JSON.stringify(${expr})`));
+before(async () => {
+  if (skip === false) await buildEntries();
+});
+const ready = async (p) => {
+  await p.setViewport(1280, 800);
+  await p.waitFor('window.ready === true && document.querySelector("#cal[data-fdy-calendar-ready]")');
+};
+const D9 = '#cal .fdy-calendar__day[data-date="2026-12-09"]';
+
+test('foreign markup: init fills the kit strings and leaves the structure alone', { skip }, async () => {
+  await withPage(fixture('blazor-calendar.html'), async (p) => {
+    await ready(p);
+    assert.equal(await p.evalJS('document.querySelector("#cal .fdy-calendar__title").textContent'), 'December 2026');
+    assert.equal(await p.evalJS(`document.querySelector('${D9} .fdy-calendar__more').textContent`), '+1 more');
+    assert.equal(await p.evalJS(`document.querySelector('${D9} .fdy-calendar__date').getAttribute('aria-label')`), 'Wednesday, December 9, 2026, 2 events');
+    assert.equal(await p.evalJS(`document.querySelector('${D9} .fdy-calendar__rows time').textContent`), '01:30 PM');
+    assert.equal(await p.evalJS('document.querySelectorAll("#cal .fdy-calendar__week").length'), 1);
+    assert.equal(await p.evalJS(`document.querySelector('${D9} .fdy-calendar__date').getAttribute('tabindex')`), '0');
+  });
+});
+
+test('foreign markup: navigation has no default; the stack renders the answer', { skip }, async () => {
+  await withPage(fixture('blazor-calendar.html'), async (p) => {
+    await ready(p);
+    await p.evalJS(`window.nav = []; document.getElementById('cal').addEventListener('fdy-calendar-navigate', e => window.nav.push(e.detail))`);
+    await p.clickCenter('#cal .fdy-calendar__next');
+    assert.deepEqual(await json(p, 'window.nav'), [{ month: '2027-01', view: 'month', reason: 'next' }]);
+    assert.equal(await p.evalJS('document.querySelector("#cal .fdy-calendar__title").textContent'), 'December 2026');
+    await p.evalJS(`document.getElementById('cal').setAttribute('data-month', '2027-01')`);
+    await p.waitFor('document.querySelector("#cal .fdy-calendar__title").textContent === "January 2027"');
+  });
+});
+
+test('foreign markup: a re-render that replaces the focused date gives focus back to the same date', { skip }, async () => {
+  await withPage(fixture('blazor-calendar.html'), async (p) => {
+    await ready(p);
+    await p.evalJS(`document.querySelector('#cal [data-date="2026-12-10"] .fdy-calendar__date').focus()`);
+    await p.evalJS(`(() => { const w = document.getElementById('week'); w.replaceWith(w.cloneNode(true)); })()`);
+    await p.waitFor(`document.activeElement && document.activeElement.closest('[data-date]') && document.activeElement.closest('[data-date]').dataset.date === '2026-12-10'`);
+    await p.clickAt(5, 790);
+    await p.evalJS(`(() => { const w = document.getElementById('week'); w.replaceWith(w.cloneNode(true)); })()`);
+    await new Promise((r) => setTimeout(r, 100));
+    assert.equal(await p.evalJS(`document.activeElement === document.body`), true, 'focus that left on purpose is not pulled back');
+  });
+});
+
+test('calendarOn: navigate is cancelled and forwarded, open forwarded, the kit opens the panel when day is not named', { skip }, async () => {
+  await withPage(fixture('blazor-calendar.html'), async (p) => {
+    await ready(p);
+    await p.evalJS(`window.token = FreedayBlazor.calendarOn(document.getElementById('cal'), window.ref, { navigate: 'OnNavigate', open: 'OnOpen' })`);
+    await p.clickCenter('#cal .fdy-calendar__prev');
+    await p.clickCenter('#oAudit');
+    await p.clickCenter(`${D9} .fdy-calendar__date`);
+    await p.waitFor(`!document.querySelector('${D9} .fdy-calendar__panel').hidden`);
+    assert.deepEqual(await json(p, 'window.calls'), [
+      { method: 'OnNavigate', detail: { month: '2026-11', view: 'month', reason: 'prev' } },
+      { method: 'OnOpen', detail: { key: 'audit' } },
+    ]);
+  });
+});
+
+test('calendarOn with day: the day click is cancelled and forwarded; .NET opens the panel with openDay', { skip }, async () => {
+  await withPage(fixture('blazor-calendar.html'), async (p) => {
+    await ready(p);
+    await p.evalJS(`window.token = FreedayBlazor.calendarOn(document.getElementById('cal'), window.ref, { navigate: 'OnNavigate', open: 'OnOpen', day: 'OnDay' })`);
+    await p.clickCenter(`${D9} .fdy-calendar__date`);
+    assert.equal(await p.evalJS(`document.querySelector('${D9} .fdy-calendar__panel').hidden`), true);
+    assert.deepEqual(await json(p, 'window.calls'), [{ method: 'OnDay', detail: { date: '2026-12-09' } }]);
+    assert.equal(await p.evalJS(`FreedayCalendar.openDay(document.getElementById('cal'), '2026-12-09')`), true);
+    assert.equal(await p.evalJS(`document.querySelector('${D9} .fdy-calendar__panel').hidden`), false);
+  });
+});
+
+test('calendarOn: off() removes every listener; bad method names throw', { skip }, async () => {
+  await withPage(fixture('blazor-calendar.html'), async (p) => {
+    await ready(p);
+    await p.evalJS(`window.token = FreedayBlazor.calendarOn(document.getElementById('cal'), window.ref, { navigate: 'OnNavigate', open: 'OnOpen', day: 'OnDay' })`);
+    await p.evalJS('FreedayBlazor.off(window.token)');
+    await p.clickCenter('#cal .fdy-calendar__next');
+    await p.clickCenter('#oAudit');
+    assert.deepEqual(await json(p, 'window.calls'), []);
+    const msg = await p.evalJS(`(() => { try { FreedayBlazor.calendarOn(document.getElementById('cal'), window.ref, { open: 'OnOpen' }); return 'no throw'; } catch (e) { return e.constructor.name + ': ' + e.message; } })()`);
+    assert.match(msg, /^TypeError: FreedayBlazor\.calendarOn: methods\.navigate/);
+  });
+});
+
+test('today: the browser\'s own local date', { skip }, async () => {
+  await withPage(fixture('blazor-calendar.html'), async (p) => {
+    await ready(p);
+    const got = await json(p, `(() => { const d = new Date(); const pad = (n) => String(n).padStart(2, '0');
+      return { kit: FreedayBlazor.today(), page: d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) }; })()`);
+    assert.equal(got.kit, got.page);
+  });
+});

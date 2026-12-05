@@ -131,6 +131,48 @@
     return token;
   }
 
+  // A calendar's events to .NET. fdy-calendar-navigate is CANCELLED in the same turn: the markup is Blazor's, and
+  // .NET answers by rendering the month and view it accepts. open is forwarded as it is. When `day` is named,
+  // fdy-calendar-day is cancelled too and { date } forwarded, and .NET opens the panel with FreedayCalendar.openDay;
+  // without it the kit opens the panel itself. methods: { navigate, open, day? }. Returns one token for off().
+  function calendarOn(root, dotNetRef, methods) {
+    ['navigate', 'open'].forEach(function (k) {
+      if (!methods || typeof methods[k] !== 'string' || methods[k] === '') {
+        throw new TypeError('FreedayBlazor.calendarOn: methods.' + k + ' must name a [JSInvokable] method');
+      }
+    });
+    if (methods.day != null && (typeof methods.day !== 'string' || methods.day === '')) {
+      throw new TypeError('FreedayBlazor.calendarOn: methods.day must name a [JSInvokable] method');
+    }
+    var onNavigate = function (e) {
+      e.preventDefault();
+      dotNetRef.invokeMethodAsync(methods.navigate, safeDetail(e.detail));
+    };
+    var onOpen = function (e) { dotNetRef.invokeMethodAsync(methods.open, safeDetail(e.detail)); };
+    root.addEventListener('fdy-calendar-navigate', onNavigate);
+    root.addEventListener('fdy-calendar-open', onOpen);
+    var extra = [['fdy-calendar-open', onOpen]];
+    if (methods.day != null) {
+      var onDay = function (e) {
+        e.preventDefault();
+        dotNetRef.invokeMethodAsync(methods.day, safeDetail(e.detail));
+      };
+      root.addEventListener('fdy-calendar-day', onDay);
+      extra.push(['fdy-calendar-day', onDay]);
+    }
+    var token = ++seq;
+    subs[token] = { el: root, type: 'fdy-calendar-navigate', fn: onNavigate, extra: extra };
+    return token;
+  }
+
+  // The browser's own local date as YYYY-MM-DD. The calendar's "today" comes from here: on Blazor Server,
+  // DateTime.Today is the server's date, which is a different day for a user far enough away.
+  function today() {
+    var d = new Date();
+    var pad = function (n) { return n < 10 ? '0' + n : String(n); };
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  }
+
   // A popover's open/close requests to .NET. Both are CANCELLED in the same turn (.NET answers too
   // late to cancel), and .NET applies its answer through FreedayPopover.open/close. methodName is a
   // [JSInvokable] method taking the requested bool. Returns one token for off().
@@ -291,7 +333,7 @@
   window.FreedayBlazor = {
     initAll: initAll, on: on, off: off, onOutside: onOutside, toast: toast, toggleTheme: toggleTheme,
     setTheme: setTheme, getTheme: getTheme, getResolvedTheme: getResolvedTheme,
-    comboSetValue: comboSetValue, dateRangeOn: dateRangeOn, sortOn: sortOn, boardOn: boardOn, popoverOn: popoverOn, popoverOff: popoverOff, chartUpdate: chartUpdate,
+    comboSetValue: comboSetValue, dateRangeOn: dateRangeOn, sortOn: sortOn, boardOn: boardOn, calendarOn: calendarOn, today: today, popoverOn: popoverOn, popoverOff: popoverOff, chartUpdate: chartUpdate,
     setIndeterminate: setIndeterminate,
     dialogInit: dialogInit, dialogShow: dialogShow, dialogClose: dialogClose, dialogDispose: dialogDispose,
   };
