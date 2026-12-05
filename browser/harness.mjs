@@ -18,7 +18,8 @@ import { inflateSync } from 'node:zlib';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { existsSync, mkdirSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, extname, join, normalize, sep } from 'node:path';
+import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import * as esbuild from 'esbuild';
 import { parse, compileScript } from 'vue/compiler-sfc';
@@ -26,6 +27,31 @@ import { parse, compileScript } from 'vue/compiler-sfc';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = dirname(HERE);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
+
+/** Serve the repository over http://127.0.0.1 on a free port, for specs whose behaviour depends on a
+ *  real origin. A file:// page in Chrome on Linux does not reliably keep one localStorage area across a
+ *  reload: measured on the CI runner, 4 to 8 of 30 reloads opened an empty area and the next reload went
+ *  back to the old one. Returns { url(pathFromRepoRoot), close() }. Only GET of files inside the repo. */
+export async function serveRepo() {
+  const server = createServer(async (req, res) => {
+    try {
+      const path = normalize(join(REPO, decodeURIComponent(new URL(req.url, 'http://x').pathname)));
+      if (path !== REPO && !path.startsWith(REPO + sep)) { res.writeHead(403).end(); return; }
+      const body = await readFile(path);
+      res.writeHead(200, { 'content-type': MIME[extname(path)] || 'application/octet-stream' }).end(body);
+    } catch (e) {
+      res.writeHead(e.code === 'ENOENT' ? 404 : 500).end(String(e.code || e));
+    }
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const { port } = server.address();
+  return {
+    url: (rel) => `http://127.0.0.1:${port}/${rel.replace(/^\/+/, '')}`,
+    close: () => new Promise((r) => server.close(() => r())),
+  };
+}
 
 /** Locate a headless Chrome binary, or null when none is available (→ tests skip). */
 export function findChrome() {

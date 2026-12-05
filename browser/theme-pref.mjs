@@ -6,19 +6,24 @@
  * a card is actually painted in, matched against a light and a dark reference card. The OS setting
  * is the real media feature, emulated over CDP, not a stubbed matchMedia.
  */
-import test, { before } from 'node:test';
+import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { buildEntries, findChrome, withPage } from './harness.mjs';
+import { buildEntries, findChrome, serveRepo, withPage } from './harness.mjs';
 
-const HERE = dirname(fileURLToPath(import.meta.url));
-const fixture = (name) => 'file://' + join(HERE, 'fixtures', name);
+/* Served over http, not file://. The stored choice lives in localStorage, and a file:// page in Chrome on
+   Linux does not keep one storage area across a reload: on the CI runner 12 of 90 reloads opened an empty
+   area (any wait before the reload made no difference), the same 90 over http missed none. That was this
+   file's intermittent "survives a reload" failure. */
+let server = null;
+const fixture = (name) => server.url('browser/fixtures/' + name);
 const skip = findChrome() === null ? 'no Chrome binary (set CHROME_BIN to run browser tests)' : false;
 const json = async (p, expr) => JSON.parse(await p.evalJS(`JSON.stringify(${expr})`));
 const state = (p) => json(p, 'window.state()');
 before(async () => {
-  if (skip === false) await buildEntries();
+  if (skip === false) { await buildEntries(); server = await serveRepo(); }
+});
+after(async () => {
+  if (server !== null) await server.close();
 });
 
 const reload = async (p) => {
