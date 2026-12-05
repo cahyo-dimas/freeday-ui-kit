@@ -3360,7 +3360,7 @@ the board renders the result. Your array is the only truth.
 | `canMove?` | `(card: T, toColumn: string, toLane: string \| null) => string \| null` | A per-card rule: return the reason to refuse, or `null` to allow. `toLane` is `null` for the unassigned lane and on a board without lanes. A rule that throws fails closed: the move is refused with the kit's `refused` text and the error is reported once per instance (`reportError`). Vue and React only; it must answer synchronously, so Blazor has none. |
 | `addable?` | `boolean` | Draw the quick-add under each column. |
 | `lanes?` | `ReadonlyArray<FdyKanbanLane>` | Swimlane rows, top to bottom: `{ key, label }`. Giving it turns on the lane grid (`fdy-board--lanes`), an empty list too: then the board has only the unassigned row, when that row is shown (see `showUnassigned`). A lane with an empty `label` is called by its key. A repeated key is reported once and only its first lane is shown. Blazor: `Lanes` (`FdyKanbanLane(Key, Label)`), `null` for no lanes; a repeated key throws an `ArgumentException` naming it. |
-| `laneOf?` | `(card: T) => string \| null` | Pass it, and `withLane` in `applyBoardMove`, only while the board renders lanes (`lanes` given): with no lanes every card reads as unassigned. The key of the card's lane; `null`, or no `laneOf`, is the unassigned lane, which the kit names *Unassigned* (`data-fdy-text-unassigned`). A key not in `lanes` is reported once and the card is not shown (Blazor: a logged warning). |
+| `laneOf?` | `(card: T) => string \| null` | Pass it, and `withLane` in `applyBoardMove`, only while the board renders lanes (`lanes` given): with no lanes every move calls `withLane(card, null)` and clears the card's lane. The key of the card's lane; `null`, or no `laneOf`, is the unassigned lane, which the kit names *Unassigned* (`data-fdy-text-unassigned`). A key not in `lanes` is reported once and the card is not shown (Blazor: a logged warning). |
 | `laneLocked?` | `boolean` | Refuse any lane change (`data-lane-locked` on the board); a column change inside a lane still works. |
 | `showUnassigned?` | `boolean` | Show the unassigned row even when no card is in it. Otherwise it appears when a shown card has no lane; it is the first row. |
 | `collapsible?` | `boolean` | Give each column header a collapse button. It only draws the button: a column whose key is in the collapsed list is collapsed either way. Vue: `v-model:collapsed` holds the list of collapsed column keys. React: `collapsed` and `onCollapsedChange`; leave `collapsed` out to let the wrapper keep the state. Blazor: `Collapsible`, `Collapsed` and `CollapsedChanged`. |
@@ -3421,8 +3421,8 @@ missing (the message names the card and both lanes), and when `withLane` is give
 So a call written for 3.30 on a board with lanes throws on the first move. Without `laneOf` it throws
 a `TypeError` (naming the card) for any move whose `from.lane` or `to.lane` is not `null`, because the
 cell-relative index could not be placed; a board without lanes sends `null` lanes and is unaffected.
-Pass `laneOf` and `withLane` only while the board renders lanes: with them but no `lanes` prop every
-card reads as unassigned.
+Pass `laneOf` and `withLane` only while the board renders lanes: with them but no `lanes` prop, every
+move calls `withLane(card, null)` and clears the card's lane.
 
 ```ts
 jobs.value = applyBoardMove(jobs.value, move, {

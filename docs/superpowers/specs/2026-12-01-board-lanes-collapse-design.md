@@ -44,6 +44,8 @@
   expose it. A lane row's `.fdy-board__slot` holds one column's cell and its optional add region.
 - Kit-written text: the unassigned lane's `.fdy-board__title` (string `unassigned`), and a lane cell's `data-label`
   when the app renders none (string `cellLabel`, `{column}, {lane}`). A label the app writes is never touched.
+  `{lane}` is the lane's `data-label` when it is not empty, else its `data-lane` key, so a named lane is never
+  called by the unassigned text.
 - A board without `.fdy-board--lanes` is exactly the 3.29/3.30 board.
 - Add regions: one per slot, `.fdy-board__add[data-column][data-lane?]` after the cell. `fdy-board-add` carries
   `lane` (`null` for the unassigned row).

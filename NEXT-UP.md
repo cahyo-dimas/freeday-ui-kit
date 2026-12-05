@@ -20,7 +20,7 @@ didahulukan dari fitur.
 
 | # | Pekerjaan | Kenapa sekarang | Selesai bila |
 |---|---|---|---|
-| 1 | **Fitur yang diminta owner (2026-11-20).** Lihat §5. Fitur 0 terkirim di 3.28.0, papan di 3.29.0, wrapper `FdyKanban` di 3.30.0; berikutnya **3.34, swimlane dan lipat kolom** (cabang `feat/board-lanes`, spec dan rencana bertanggal 2026-12-01, Task 1 selesai; nomornya bergeser tiga kali, karena 3.31.0, 3.32.0, dan 3.33.0 dipakai rilis catatan) | Diminta, dan urutannya sudah disepakati | Per fitur: brainstorm, spec, rencana, lalu rilis |
+| 1 | **Fitur yang diminta owner (2026-11-20).** Lihat §5. Fitur 0 terkirim di 3.28.0, papan di 3.29.0, wrapper `FdyKanban` di 3.30.0, swimlane dan lipat kolom di 3.34.0; berikutnya **fitur 2, kalender acara** | Diminta, dan urutannya sudah disepakati | Per fitur: brainstorm, spec, rencana, lalu rilis |
 
 ---
 
@@ -42,6 +42,8 @@ Jangan dikerjakan sebelum pemicunya datang. Nomor `#` merujuk ke §10.
 | Data grid virtualisasi (spec §7), `data-style` selain `soft`/`glass` (spec §6) | project nyata yang butuh |
 | `FdyKanban` di dalam `FdyDrawer` Vue/React tidak pernah terhidrasi: akar drawer membawa `data-fdy-ignore`, dan atribut itu menghentikan semua enhancer mentah di badannya | app pertama yang butuh |
 | `FdyChart` React belum bisa meneruskan `data-fdy-text-*` ke akarnya | app pertama yang butuh |
+| Papan berlajur, sisa kecil dari review 3.34.0: lipatan dari script atas kolom tujuan lift yang sedang berjalan mempertahankan indeks lama; pemilih lajur dikosongkan saat `<select>`-nya difokus; `@key` header di dalam RenderFragment pada papan berlajur Blazor; pengumuman pendaratan di pemilih hanya menyebut label sel; script yang memindah kartu yang terakhir difokus ke kolom terlipat setelah pengguna meninggalkan papan memindah fokus ke tombolnya | app pertama yang tersandung salah satunya |
+| Flake `browser/theme-pref.mjs` "survives a reload" (`beforeKit` terbaca `null` setelah reload): dua kali menggagalkan job publish (3.22.0, 3.33.0), lulus saat diulang | sekali lagi muncul, atau ada waktu luang |
 | Noir terang: wash terpilih (`primary-50` = `neutral.100`) sama persis dengan `surface-3`, latar highlight opsi listbox, menu, dan chip, jadi opsi terpilih dan yang di-highlight hanya dibedakan tebal huruf. Sudah begitu sejak noir ada; noir gelap dibetulkan di `#128` | owner memutuskan; memperbaikinya mengubah warna noir terang di setiap komponen dan snapshot 3.20.0 |
 | `.fdy-popover` tanpa `max-height`: panel lebih tinggi dari viewport (HP mendatar, teks besar) tidak bisa digulir; `max-height` + `overflow:auto` memotong picker absolut di dalamnya pada jalur tanpa Popover API (iOS 15) | app pertama yang panelnya melebihi layar |
 | Judul `FdyPopover` selalu `<h2>`: di avatar app bar bisa merusak urutan heading halaman | app pertama yang butuh level lain (prop level atau judul non-heading) |
@@ -78,7 +80,7 @@ memegang data dan aturan bisnis. Pembungkus Vue, React dan Blazor ikut di tiap f
 | # | Fitur | Isi |
 |---|---|---|
 | 0 | Kontrak "pindah" bersama | **Terkirim 3.28.0.** Grup `data-fdy-sortable="…"`, veto sebelum dijatuhkan, angkat-lalu-jatuhkan, `move()`, gulir otomatis, `FreedayBlazor.sortOn`. Kanban memakainya |
-| 1 | Papan kanban | **Papan 3.29.0, `FdyKanban` 3.30.0.** Sisanya 3.34: swimlane dan lipat kolom (spec `2026-11-27-kanban-board-design.md` §10). Untuk lajur, `applyBoardMove` perlu `laneOf`/`withLane` opsional dan `canMove` argumen ketiga `toLane`, keduanya aditif |
+| 1 | Papan kanban | **Selesai: papan 3.29.0, `FdyKanban` 3.30.0, swimlane dan lipat kolom 3.34.0.** Catatan awal: swimlane dan lipat kolom (spec `2026-11-27-kanban-board-design.md` §10). Untuk lajur, `applyBoardMove` perlu `laneOf`/`withLane` opsional dan `canMove` argumen ketiga `toLane`, keduanya aditif |
 | 2 | Kalender acara | Tampilan Bulan dan Agenda, acara seharian, "+N more", klik tanggal membuka hari, klik acara membuka detail |
 | 3 | Penjadwal sumber daya | Baris sumber daya berkelompok lawan kolom jam, baris kapasitas, lajur "Not assigned", strip 7 hari, klik sel kosong membuat entri (yang penuh, lampau, atau libur ditolak dengan alasan), seret untuk pindah atau ubah ukuran dengan veto app, jalur papan ketik. Ditambah mode Gantt |
 | 4 | Timeline aktivitas | `.fdy-timeline` dengan pengelompokan tanggal, butir yang dapat dibuka, saringan jenis event, dan muat lebih banyak |

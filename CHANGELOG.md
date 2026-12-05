@@ -9,6 +9,46 @@ benar. Perubahan seperti itu ditulis di bawah `### Changed: BREAKING (types)` �
 lama → tipe baru, dan cara menyempitkannya — bukan di bawah `### Added`, betapapun aditifnya dari
 sisi kit.
 
+## [3.34.0] - 2026-12-05
+
+**Swimlane dan kolom yang bisa dilipat di papan kanban.** Fitur 1 dari daftar owner (2026-11-20) kini
+lengkap: papan di 3.29.0, `FdyKanban` di 3.30.0, lajur dan lipatan di sini, di keempat stack.
+
+### Added
+- **Swimlane** (`.fdy-board--lanes`): baris sel per kolom, satu baris per lajur, ditambah baris "Unassigned"
+  untuk kartu tanpa lajur. Kit menulis judul baris itu, label setiap sel (`{kolom}, {lajur}`), dan hitungan
+  per lajur. Nama lajur adalah `data-label`-nya, atau kunci `data-lane` bila labelnya kosong.
+  `data-lane-locked` mengunci kartu di lajurnya. Menu pindah memuat grup lajur, dan panah kiri/kanan tetap
+  di lajur sementara atas/bawah menyeberang ke lajur berikutnya. Di HP (di bawah 960px) pemilih lajur
+  menampilkan satu lajur; pindah lewat menu ke lajur yang tersembunyi memindahkan fokus ke pemilih dan
+  mengumumkan tujuannya, juga di bawah wrapper.
+- **Kolom yang bisa dilipat** (`.fdy-board__collapse`): tombol dengan `aria-expanded`, event
+  `fdy-board-collapse` yang bisa dibatalkan (`{column, collapsed}`), dan `data-collapsed` di header yang
+  dicerminkan kit ke sel kolom itu. Kolom terlipat tetap menerima kartu (di ujungnya). Bila kartu yang
+  difokus ikut terlipat atau dipindah ke kolom terlipat, fokus pindah ke tombol kolom itu.
+- **`FdyKanban`** di Vue, React, dan Blazor: `lanes`, `laneOf`, `laneLocked`, `showUnassigned`,
+  `collapsible`, dan daftar kolom terlipat yang dikendalikan app (`v-model:collapsed`, `collapsed` +
+  `onCollapsedChange`, `@bind-Collapsed`). App yang tidak memperbarui daftar itu menolak lipatannya.
+  `canMove` menerima argumen ketiga `toLane`. `FreedayBlazor.boardOn` meneruskan `collapse` bila
+  diberi nama method.
+- **`applyBoardMove` / `FdyBoard.ApplyMove` dengan lajur**: `laneOf` dan `withLane`; indeks tujuan
+  dihitung di dalam sel, dan `withLane` hanya dipanggil saat lajur berubah.
+
+### Changed
+- **`applyBoardMove` / `FdyBoard.ApplyMove` kini melempar error** untuk perpindahan yang membawa lajur
+  bila `laneOf` tidak diberikan (JS `TypeError`, C# `ArgumentException`), dan untuk perubahan lajur tanpa
+  `withLane`. Papan mentah 3.29 sampai 3.33 yang sudah punya sel `data-lane` dulu salah menaruh kartu tanpa
+  pesan apa pun: indeks sel diterapkan ke seluruh kolom. Papan tanpa lajur tidak terpengaruh, karena
+  lajurnya selalu `null`.
+- **Navigasi panah sortable** kini berjalan per grid untuk setiap daftar ber-`data-column`. Di papan tanpa
+  lajur, sel yang `display:none` dilewati oleh panah kiri/kanan.
+
+### Untuk app
+- Papan dengan lajur: berikan `laneOf` dan `withLane` ke `applyBoardMove` hanya selama papan merender
+  lajur. Tanpa lajur yang dirender, setiap perpindahan memanggil `withLane(card, null)` dan mengosongkan
+  lajur kartu.
+- `data-collapsed` milik header kolom. Atribut yang app tulis sendiri di sebuah sel tetap milik app.
+
 ## [3.33.0] - 2026-12-04
 
 **Tiga catatan lagi dari approval-web**, diverifikasi di 3.32.0. App menomorinya 111 sampai 113 di indeksnya sendiri, jadi di
