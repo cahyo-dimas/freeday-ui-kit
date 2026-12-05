@@ -439,11 +439,11 @@ const utc = (wallClock, timeZone) => {
 utc('2026-12-05T09:00', 'Asia/Jakarta'); // '2026-12-05T02:00:00.000Z'
 ```
 
-A wall time that falls in a spring-forward gap does not exist: the JS function returns the instant one hour earlier
-than the gap's end (New York `2026-03-08T02:30` gives `06:30Z`), while the C# `ConvertTimeToUtc` throws an
-`ArgumentException`. A time in a fall-back overlap occurs twice: JS returns the first occurrence (New York
-`2026-11-01T01:30` gives `05:30Z`), and C# reads it as standard time (`06:30Z`). Reject or resolve these two cases in
-the app before saving.
+A wall time in a spring-forward gap does not exist, and one in a fall-back overlap occurs twice. What the JS function
+returns for them depends on the zone. In New York, `2026-03-08T02:30` gives `06:30Z` (01:30 local) and
+`2026-11-01T01:30` gives `05:30Z`, the first occurrence. In Berlin, `2026-03-29T02:30` gives `01:30Z` (03:30 local) and
+`2026-10-25T02:30` gives `01:30Z`, the second occurrence. The C# `ConvertTimeToUtc` throws an `ArgumentException` in a
+gap and reads an overlap as standard time. Reject or resolve these two cases in the app before saving.
 
 ```csharp
 // UTC instant -> wall-clock string in the user's zone; and back for saving a move

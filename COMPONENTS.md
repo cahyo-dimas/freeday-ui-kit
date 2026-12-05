@@ -2987,8 +2987,8 @@ filled by the enhancer, so a framework re-render cannot erase what the kit wrote
 
 **Interaction.**
 - Toolbar: Previous, Today and Next change the month; Month and Agenda switch the view (`aria-pressed`). A polite live
-  region announces the new month's title after a navigation that changes the month (a view switch stays silent), and, on markup another stack
-  drew, when that stack redraws with a new `data-month` after a cancelled navigate. The region is shared per page,
+  region announces the new month's title after a navigation that changes the month (a view switch stays silent),
+  and, on markup another stack drew, when that stack redraws with a new `data-month` after a cancelled navigate. The region is shared per page,
   like the board's: a child of `<body>`, or of the open modal `<dialog>` that holds the calendar, created on first use
   (`data-fdy-live="calendar"`). Nothing is added inside the calendar's own markup.
 - Month view is a `role="grid"` labelled by the title, with a roving `tabindex` on the date buttons. Events in cells
