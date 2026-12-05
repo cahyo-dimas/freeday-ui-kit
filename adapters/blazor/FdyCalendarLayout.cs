@@ -212,7 +212,7 @@ public static class FdyCalendarLayout
 
     /// <summary>The weeks of one month, laid out.</summary>
     /// <exception cref="ArgumentException">An event does not parse; the message names its key.</exception>
-    /// <exception cref="ArgumentOutOfRangeException">A malformed month or today, or maxPerDay below 2.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">A malformed month or today, or maxPerDay below 2. Month 9999-12 overflows <see cref="DateOnly"/> and throws too.</exception>
     public static FdyCalendarMonth LayoutMonth(IReadOnlyList<FdyCalendarEntry> entries, string month, FdyWeekStart weekStart, int maxPerDay, string? today)
     {
         if (!Enum.IsDefined(weekStart)) throw new ArgumentOutOfRangeException(nameof(weekStart), weekStart, "layoutMonth: weekStart must be monday or sunday.");

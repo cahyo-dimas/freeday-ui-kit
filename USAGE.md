@@ -428,6 +428,14 @@ const wall = (iso, timeZone) => {
   return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`;
 };
 wall('2026-12-05T02:00:00Z', 'Asia/Jakarta'); // '2026-12-05T09:00'
+
+// Wall-clock string in the user's zone -> UTC instant, for saving a move
+const utc = (wallClock, timeZone) => {
+  const asUtc = Date.parse(wallClock + ':00Z'); // the wall time read as if it were UTC
+  const offset = Date.parse(wall(new Date(asUtc).toISOString(), timeZone) + ':00Z') - asUtc; // the zone's offset near that moment
+  return new Date(asUtc - offset).toISOString();
+};
+utc('2026-12-05T09:00', 'Asia/Jakarta'); // '2026-12-05T02:00:00.000Z'
 ```
 
 ```csharp

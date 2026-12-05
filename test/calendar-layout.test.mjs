@@ -56,6 +56,12 @@ test('bars: one run per week, cut at the week edge, and "+N more" keeps a row fo
   assert.deepEqual(day(two, '2026-12-03').hidden, ['rapat', 'audit', 'demo']);
 });
 
+test('bars: an event that starts before the grid and ends after it is cut at both ends of every week', () => {
+  const r = run(byName('both-ends-cut'));
+  assert.deepEqual(day(r, '2026-11-30').rows, [ev('long', 7, true, true)]);
+  assert.deepEqual(day(r, '2026-12-28').rows, [ev('long', 7, true, true)]);
+});
+
 test('runs: a bar whose lane is hidden on a crowded day splits into runs around it', () => {
   const r = run(byName('runs'));
   assert.deepEqual(day(r, '2026-12-14').rows, [ev('p', 3, false, false), ev('q', 3, false, false), ev('x', 1, false, true)]);

@@ -2912,9 +2912,9 @@ filled by the enhancer, so a framework re-render cannot erase what the kit wrote
 ```html
 <div class="fdy-calendar" data-fdy-calendar data-month="2026-12" data-view="month" data-today="2026-12-05">
   <div class="fdy-calendar__toolbar">
-    <button class="fdy-calendar__prev" type="button"></button>        <!-- kit-owned: render it EMPTY -->
-    <button class="fdy-calendar__today" type="button"></button>
-    <button class="fdy-calendar__next" type="button"></button>
+    <button class="fdy-btn fdy-btn--ghost fdy-btn--icon fdy-calendar__prev" type="button"></button>        <!-- kit-owned: render it EMPTY -->
+    <button class="fdy-btn fdy-calendar__today" type="button"></button>
+    <button class="fdy-btn fdy-btn--ghost fdy-btn--icon fdy-calendar__next" type="button"></button>
     <h2 class="fdy-calendar__title"></h2>                               <!-- kit-owned: "December 2026" -->
     <div class="fdy-btn-group fdy-calendar__views" role="group">
       <button class="fdy-btn" type="button" data-view="month" aria-pressed="true"></button>
@@ -2924,7 +2924,7 @@ filled by the enhancer, so a framework re-render cannot erase what the kit wrote
 
   <div class="fdy-calendar__month" role="grid">
     <div class="fdy-calendar__weekdays" role="row">
-      <div role="columnheader" data-weekday="1"></div>                  <!-- x7, ISO 1 = Monday to 7 = Sunday -->
+      <div class="fdy-calendar__weekday" role="columnheader" data-weekday="1"></div>                  <!-- x7, ISO 1 = Monday to 7 = Sunday -->
     </div>
     <div class="fdy-calendar__week" role="row">
       <div class="fdy-calendar__day" role="gridcell" data-date="2026-12-03">   <!-- data-outside, data-today -->
@@ -2932,7 +2932,7 @@ filled by the enhancer, so a framework re-render cannot erase what the kit wrote
         <ul class="fdy-calendar__rows">
           <li class="fdy-calendar__event fdy-calendar__event--warning" data-key="cuti-ani"
               data-all-day data-span="3" data-continues-after>
-            <button class="fdy-calendar__open" type="button" tabindex="-1">Ani on leave</button>  <!-- app content -->
+            <button class="fdy-calendar__open" type="button" tabindex="-1"><span class="fdy-calendar__label">Ani on leave</span></button>  <!-- app content -->
           </li>
           <li class="fdy-calendar__spacer" aria-hidden="true"></li>
         </ul>
@@ -2942,7 +2942,7 @@ filled by the enhancer, so a framework re-render cannot erase what the kit wrote
           <h3 class="fdy-calendar__panel-title"></h3>                    <!-- kit-owned: the full date -->
           <ul class="fdy-calendar__list">
             <li class="fdy-calendar__event fdy-calendar__event--warning" data-key="cuti-ani">
-              <button class="fdy-calendar__open" type="button">Ani on leave</button>
+              <button class="fdy-calendar__open" type="button"><span class="fdy-calendar__label">Ani on leave</span></button>
             </li>
           </ul>
         </div>
@@ -2950,12 +2950,12 @@ filled by the enhancer, so a framework re-render cannot erase what the kit wrote
     </div>
   </div>
 
-  <div class="fdy-calendar__agenda" hidden>
+  <div class="fdy-calendar__agenda">
     <section class="fdy-calendar__agenda-day" data-date="2026-12-03">
       <h3 class="fdy-calendar__agenda-date"></h3>                        <!-- kit-owned: the full date -->
       <ul class="fdy-calendar__list">
         <li class="fdy-calendar__event fdy-calendar__event--warning" data-key="cuti-ani" data-part="1" data-parts="3">
-          <button class="fdy-calendar__open" type="button">Ani on leave<span class="fdy-calendar__part"></span></button>
+          <button class="fdy-calendar__open" type="button"><span class="fdy-calendar__label">Ani on leave</span><span class="fdy-calendar__part"></span></button>
         </li>
       </ul>
     </section>
@@ -2963,8 +2963,9 @@ filled by the enhancer, so a framework re-render cannot erase what the kit wrote
 </div>
 ```
 
-- Only the rendered view's body is in the DOM; the other is absent. A month with no events in Agenda renders a
-  `.fdy-state` empty state with an empty `.fdy-state__title`.
+- Only the rendered view's body is in the DOM; the other is absent. A month with no events in Agenda renders
+  `<div class="fdy-state fdy-calendar__empty"><p class="fdy-state__title"></p></div>` inside `.fdy-calendar__agenda`;
+  the kit fills the title.
 - **Kit-owned, rendered empty:** `__prev`, `__today`, `__next`, `__title`, the two view buttons, each weekday header,
   `__more`, `__dots`, `__panel-title`, `__agenda-date`, the `__part` span, and each timed event's
   `<time class="fdy-calendar__time" datetime="09:00"></time>` (the time is filled from `datetime`). The date button's
@@ -2985,7 +2986,10 @@ filled by the enhancer, so a framework re-render cannot erase what the kit wrote
 
 **Interaction.**
 - Toolbar: Previous, Today and Next change the month; Month and Agenda switch the view (`aria-pressed`). A polite live
-  region announces the new month.
+  region announces the new month's title after a navigation that was not cancelled, and, on markup another stack
+  drew, when that stack redraws with a new `data-month` after a cancelled navigate. The region is shared per page,
+  like the board's: a child of `<body>`, or of the open modal `<dialog>` that holds the calendar, created on first use
+  (`data-fdy-live="calendar"`). Nothing is added inside the calendar's own markup.
 - Month view is a `role="grid"` labelled by the title, with a roving `tabindex` on the date buttons. Events in cells
   take `tabindex="-1"`: the keyboard reaches an event through the day panel, so Tab never walks dozens of them.
 - A day click opens the day panel. On desktop it is a click on `.fdy-calendar__date` or `.fdy-calendar__more`, or
@@ -3042,7 +3046,8 @@ height) and `--fdy-calendar-panel-w` (the day panel's width, default 18rem).
 `navigate` and `day` are cancelled in the same turn, because the markup is Blazor's: .NET answers by rendering the
 month it accepts, and opens a panel with `FreedayCalendar.openDay`. Without `day`, the kit opens the panel itself.
 `FreedayBlazor.today()` returns the browser's local date; use it instead of `DateTime.Today`, which on Blazor Server is
-the server's date. The typed `FdyCalendar` wrappers arrive in 3.37.0 and rescheduling in 3.38.0.
+the server's date. The C# layout mirror throws `ArgumentException` where the JS throws `TypeError` and
+`ArgumentOutOfRangeException` where the JS throws `RangeError`. The typed `FdyCalendar` wrappers arrive in 3.37.0 and rescheduling in 3.38.0.
 
 ## Avatar — `.fdy-avatar`
 Initials or image. Sizes `--sm` / default / `--lg`; `.fdy-avatar-group` stacks them (label the

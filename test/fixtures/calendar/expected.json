@@ -3006,5 +3006,539 @@
       ]
     }
   ],
-  "agenda-empty": []
+  "agenda-empty": [],
+  "both-ends-cut": {
+    "weeks": [
+      {
+        "days": [
+          {
+            "date": "2026-11-30",
+            "inMonth": false,
+            "today": false,
+            "rows": [
+              {
+                "kind": "event",
+                "key": "long",
+                "span": 7,
+                "continuesBefore": true,
+                "continuesAfter": true
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "long"
+            ]
+          },
+          {
+            "date": "2026-12-01",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "spacer"
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "long"
+            ]
+          },
+          {
+            "date": "2026-12-02",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "spacer"
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "long"
+            ]
+          },
+          {
+            "date": "2026-12-03",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "spacer"
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "long"
+            ]
+          },
+          {
+            "date": "2026-12-04",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "spacer"
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "long"
+            ]
+          },
+          {
+            "date": "2026-12-05",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "spacer"
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "long"
+            ]
+          },
+          {
+            "date": "2026-12-06",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "spacer"
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "long"
+            ]
+          }
+        ]
+      },
+      {
+        "days": [
+          {
+            "date": "2026-12-07",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "event",
+                "key": "long",
+                "span": 7,
+                "continuesBefore": true,
+                "continuesAfter": true
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "long"
+            ]
+          },
+          {
+            "date": "2026-12-08",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "spacer"
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "long"
+            ]
+          },
+          {
+            "date": "2026-12-09",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "spacer"
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "long"
+            ]
+          },
+          {
+            "date": "2026-12-10",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "spacer"
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "long"
+            ]
+          },
+          {
+            "date": "2026-12-11",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "spacer"
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "long"
+            ]
+          },
+          {
+            "date": "2026-12-12",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "spacer"
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "long"
+            ]
+          },
+          {
+            "date": "2026-12-13",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "spacer"
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "long"
+            ]
+          }
+        ]
+      },
+      {
+        "days": [
+          {
+            "date": "2026-12-14",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "event",
+                "key": "long",
+                "span": 7,
+                "continuesBefore": true,
+                "continuesAfter": true
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "long"
+            ]
+          },
+          {
+            "date": "2026-12-15",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "spacer"
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "long"
+            ]
+          },
+          {
+            "date": "2026-12-16",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "spacer"
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "long"
+            ]
+          },
+          {
+            "date": "2026-12-17",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "spacer"
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "long"
+            ]
+          },
+          {
+            "date": "2026-12-18",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "spacer"
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "long"
+            ]
+          },
+          {
+            "date": "2026-12-19",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "spacer"
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "long"
+            ]
+          },
+          {
+            "date": "2026-12-20",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "spacer"
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "long"
+            ]
+          }
+        ]
+      },
+      {
+        "days": [
+          {
+            "date": "2026-12-21",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "event",
+                "key": "long",
+                "span": 7,
+                "continuesBefore": true,
+                "continuesAfter": true
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "long"
+            ]
+          },
+          {
+            "date": "2026-12-22",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "spacer"
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "long"
+            ]
+          },
+          {
+            "date": "2026-12-23",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "spacer"
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "long"
+            ]
+          },
+          {
+            "date": "2026-12-24",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "spacer"
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "long"
+            ]
+          },
+          {
+            "date": "2026-12-25",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "spacer"
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "long"
+            ]
+          },
+          {
+            "date": "2026-12-26",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "spacer"
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "long"
+            ]
+          },
+          {
+            "date": "2026-12-27",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "spacer"
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "long"
+            ]
+          }
+        ]
+      },
+      {
+        "days": [
+          {
+            "date": "2026-12-28",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "event",
+                "key": "long",
+                "span": 7,
+                "continuesBefore": true,
+                "continuesAfter": true
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "long"
+            ]
+          },
+          {
+            "date": "2026-12-29",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "spacer"
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "long"
+            ]
+          },
+          {
+            "date": "2026-12-30",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "spacer"
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "long"
+            ]
+          },
+          {
+            "date": "2026-12-31",
+            "inMonth": true,
+            "today": false,
+            "rows": [
+              {
+                "kind": "spacer"
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "long"
+            ]
+          },
+          {
+            "date": "2027-01-01",
+            "inMonth": false,
+            "today": false,
+            "rows": [
+              {
+                "kind": "spacer"
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "long"
+            ]
+          },
+          {
+            "date": "2027-01-02",
+            "inMonth": false,
+            "today": false,
+            "rows": [
+              {
+                "kind": "spacer"
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "long"
+            ]
+          },
+          {
+            "date": "2027-01-03",
+            "inMonth": false,
+            "today": false,
+            "rows": [
+              {
+                "kind": "spacer"
+              }
+            ],
+            "hidden": [],
+            "all": [
+              "long"
+            ]
+          }
+        ]
+      }
+    ]
+  }
 }

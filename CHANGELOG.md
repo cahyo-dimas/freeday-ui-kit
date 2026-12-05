@@ -33,15 +33,15 @@ yang punya tanggal (cuti, servis, pengiriman, tenggat). Wrapper bertipe menyusul
   musim panas tidak menggeser acara.
 - **Blazor: `FreedayBlazor.calendarOn(root, ref, { navigate, open, day? })` dan `FreedayBlazor.today()`.**
   `calendarOn` mengembalikan token yang dilepas oleh `FreedayBlazor.off(token)`. `today()` mengembalikan tanggal
-  browser, bukan tanggal server seperti `DateTime.Today` di Blazor Server.
+  browser, yang di Blazor Server berbeda dari `DateTime.Today` karena itu tanggal server.
 - **Token:** `--fdy-calendar-row-h`, `--fdy-calendar-day-h`, `--fdy-calendar-panel-w`. Semua string kit bisa
   diganti lewat `data-fdy-text-*` di root.
 
 ### Untuk app
 - Wrapper `FdyCalendar` (Vue, React, Blazor) datang di 3.37.0, dan memindah acara lewat seret atau papan ketik di
   3.38.0. Sampai itu, pakai `FreedayCalendar.render` atau markup sendiri lalu `init`.
-- Ubah zona waktu di tepi app, bukan di kit: ubah instan UTC dari API jadi string jam dinding sebelum masuk
-  kalender (`USAGE.md`, "Dates and time", memuat konversinya di JS dan C#).
+- Ubah zona waktu di tepi app: ubah instan UTC dari API jadi string jam dinding sebelum masuk
+  kalender (`USAGE.md`, "Dates and time", memuat konversinya di JS dan C#, ke dua arah).
 - Konten acara dari `renderEvent(event, el)` tidak boleh memuat `id`: fungsi itu jalan sekali di tiap tempat acara
   muncul (sel, panel hari, agenda).
 

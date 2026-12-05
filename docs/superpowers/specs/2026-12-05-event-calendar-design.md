@@ -131,9 +131,9 @@ every stack.
 ```html
 <div class="fdy-calendar" data-fdy-calendar data-month="2026-12" data-view="month" data-today="2026-12-05">
   <div class="fdy-calendar__toolbar">
-    <button class="fdy-calendar__prev" type="button"></button>        <!-- kit: icon + aria-label -->
-    <button class="fdy-calendar__today" type="button"></button>
-    <button class="fdy-calendar__next" type="button"></button>
+    <button class="fdy-btn fdy-btn--ghost fdy-btn--icon fdy-calendar__prev" type="button"></button>        <!-- kit: icon + aria-label -->
+    <button class="fdy-btn fdy-calendar__today" type="button"></button>
+    <button class="fdy-btn fdy-btn--ghost fdy-btn--icon fdy-calendar__next" type="button"></button>
     <h2 class="fdy-calendar__title"></h2>                               <!-- kit: "December 2026" -->
     <div class="fdy-btn-group fdy-calendar__views" role="group">        <!-- kit: aria-label "View" -->
       <button class="fdy-btn" type="button" data-view="month" aria-pressed="true"></button>
@@ -143,7 +143,7 @@ every stack.
 
   <div class="fdy-calendar__month" role="grid">
     <div class="fdy-calendar__weekdays" role="row">
-      <div role="columnheader" data-weekday="1"></div>   <!-- ×7, ISO 1 = Monday to 7 = Sunday; kit: <abbr title="Monday">Mon</abbr> -->
+      <div class="fdy-calendar__weekday" role="columnheader" data-weekday="1"></div>   <!-- ×7, ISO 1 = Monday to 7 = Sunday; kit: <abbr title="Monday">Mon</abbr> -->
     </div>
     <div class="fdy-calendar__week" role="row">
       <div class="fdy-calendar__day" role="gridcell" data-date="2026-12-03">   <!-- data-outside, data-today -->
@@ -151,7 +151,7 @@ every stack.
         <ul class="fdy-calendar__rows">
           <li class="fdy-calendar__event fdy-calendar__event--warning" data-key="cuti-ani"
               data-all-day style="--fdy-calendar-span:3" data-continues-after>
-            <button class="fdy-calendar__open" type="button" tabindex="-1">Ani on leave</button>  <!-- app content -->
+            <button class="fdy-calendar__open" type="button" tabindex="-1"><span class="fdy-calendar__label">Ani on leave</span></button>  <!-- app content -->
           </li>
           <li class="fdy-calendar__spacer" aria-hidden="true"></li>
         </ul>
@@ -160,19 +160,19 @@ every stack.
         <div class="fdy-popover fdy-calendar__panel" role="dialog" hidden>   <!-- the day panel -->
           <h3 class="fdy-calendar__panel-title"></h3>
           <ul class="fdy-calendar__list">
-            <li class="fdy-calendar__event …" data-key="…"><button class="fdy-calendar__open" type="button">…</button></li>
+            <li class="fdy-calendar__event …" data-key="…"><button class="fdy-calendar__open" type="button"><span class="fdy-calendar__label">…</span></button></li>
           </ul>
         </div>
       </div>
     </div>
   </div>
 
-  <div class="fdy-calendar__agenda" hidden>
+  <div class="fdy-calendar__agenda">
     <section class="fdy-calendar__agenda-day" data-date="2026-12-03">
       <h3 class="fdy-calendar__agenda-date"></h3>
       <ul class="fdy-calendar__list">
         <li class="fdy-calendar__event …" data-key="…" data-part="1" data-parts="3">
-          <button class="fdy-calendar__open" type="button">…<span class="fdy-calendar__part"></span></button>  <!-- kit: "Day 2 of 3" -->
+          <button class="fdy-calendar__open" type="button"><span class="fdy-calendar__label">…</span><span class="fdy-calendar__part"></span></button>  <!-- kit: "Day 2 of 3" -->
         </li>
       </ul>
     </section>
@@ -192,7 +192,8 @@ every stack.
   in each day cell (the phone dots, filled from the panel's levels) and `<span class="fdy-calendar__part">` inside the
   `__open` of an agenda event that has `data-parts`. A wrapper renders only `data-span` on a multi-day bar; the kit
   sets `--fdy-calendar-span` from it.
-- Only the rendered view's body is in the DOM; the other is absent. `hidden` above marks where it goes.
+- Only the rendered view's body is in the DOM; the other is absent. A month with no events in Agenda renders
+  `<div class="fdy-state fdy-calendar__empty"><p class="fdy-state__title"></p></div>` inside the agenda wrapper.
 - **Bars overlap the next cells, so painting is part of the contract.** Day cells are `position:relative` (the
   panel's fallback anchor) and never create a stacking context (no `z-index`, `transform`, `opacity` below 1 or
   `filter`); an event row with a span above 1 is positioned with `z-index:1`, so later cells' backgrounds never

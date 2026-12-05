@@ -52,6 +52,15 @@ export interface FdyAgendaDay {
   items: { key: string; part: number; parts: number }[];
 }
 
+/** One day in milliseconds. */
+export declare const DAY_MS: number;
+
+/** A day number (days since 1970-01-01) as YYYY-MM-DD. */
+export declare function isoOf(day: number): string;
+
+/** YYYY-MM-DD as a day number, or null when it is not a valid date. */
+export declare function dayNumber(iso: string): number | null;
+
 export declare function layoutMonth(entries: readonly FdyCalendarEntry[], opts: FdyCalendarMonthOptions): FdyCalendarMonth;
 
 export declare function agendaDays(entries: readonly FdyCalendarEntry[], opts: { from: string; to: string }): FdyAgendaDay[];
