@@ -92,4 +92,18 @@ public class FdyCalendarLayoutTests
         Assert.Contains("\"z\"", e.Message);
         Assert.Contains("time zone", e.Message);
     }
+
+    [Fact]
+    public void An_undefined_week_start_is_refused()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => FdyCalendarLayout.LayoutMonth(
+            new FdyCalendarEntry[0], "2026-12", (FdyWeekStart)5, 3, null));
+    }
+
+    [Fact]
+    public void A_null_start_is_an_argument_error()
+    {
+        Assert.Throws<ArgumentException>(() => FdyCalendarLayout.LayoutMonth(
+            new[] { new FdyCalendarEntry("k", null!, null, false) }, "2026-12", FdyWeekStart.Monday, 3, null));
+    }
 }

@@ -113,5 +113,11 @@
   { "name": "week-start-tuesday", "fn": "layoutMonth", "error": "RangeError", "jsOnly": true,
     "opts": { "month": "2026-12", "weekStart": "tuesday", "maxPerDay": 3, "today": null }, "entries": [] },
   { "name": "agenda-reversed", "fn": "agendaDays", "error": "RangeError",
-    "opts": { "from": "2026-12-31", "to": "2026-12-01" }, "entries": [] }
+    "opts": { "from": "2026-12-31", "to": "2026-12-01" }, "entries": [] },
+  { "name": "trailing-newline-date", "fn": "agendaDays", "error": "TypeError",
+    "opts": { "from": "2026-12-01", "to": "2026-12-31" },
+    "entries": [ { "key": "n", "start": "2026-12-03\n", "end": null, "allDay": true } ] },
+  { "name": "trailing-newline-month", "fn": "layoutMonth", "error": "RangeError",
+    "opts": { "month": "2026-12\n", "weekStart": "monday", "maxPerDay": 3, "today": null },
+    "entries": [] }
 ]

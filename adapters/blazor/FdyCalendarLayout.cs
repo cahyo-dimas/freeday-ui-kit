@@ -39,10 +39,10 @@ public sealed record FdyAgendaDay(string Date, IReadOnlyList<FdyAgendaItem> Item
 public static class FdyCalendarLayout
 {
     private const long DayMs = 86_400_000L;
-    private static readonly Regex DateRe = new("^([0-9]{4})-([0-9]{2})-([0-9]{2})$", RegexOptions.CultureInvariant);
-    private static readonly Regex WallRe = new("^([0-9]{4})-([0-9]{2})-([0-9]{2})T([0-9]{2}):([0-9]{2})(?::([0-9]{2})(?:\\.([0-9]{1,9}))?)?$", RegexOptions.CultureInvariant);
-    private static readonly Regex ZoneRe = new("T[0-9]{2}:[0-9]{2}(?::[0-9]{2}(?:\\.[0-9]+)?)?(?:Z|[+-][0-9]{2}:?[0-9]{2})$", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
-    private static readonly Regex MonthRe = new("^([0-9]{4})-([0-9]{2})$", RegexOptions.CultureInvariant);
+    private static readonly Regex DateRe = new("^([0-9]{4})-([0-9]{2})-([0-9]{2})\\z", RegexOptions.CultureInvariant);
+    private static readonly Regex WallRe = new("^([0-9]{4})-([0-9]{2})-([0-9]{2})T([0-9]{2}):([0-9]{2})(?::([0-9]{2})(?:\\.([0-9]{1,9}))?)?\\z", RegexOptions.CultureInvariant);
+    private static readonly Regex ZoneRe = new("T[0-9]{2}:[0-9]{2}(?::[0-9]{2}(?:\\.[0-9]+)?)?(?:Z|[+-][0-9]{2}:?[0-9]{2})\\z", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
+    private static readonly Regex MonthRe = new("^([0-9]{4})-([0-9]{2})\\z", RegexOptions.CultureInvariant);
     private static readonly FdyCalendarRow Spacer = new(FdyCalendarRowKind.Spacer, null, 0, false, false);
 
     private sealed record Item(string Key, bool AllDay, long StartDay, long LastDay, long At);
@@ -88,7 +88,9 @@ public static class FdyCalendarLayout
 
     private static Item ReadEntry(FdyCalendarEntry e)
     {
+        if (e is null) throw new ArgumentException("calendar: every event must be an object.");
         if (string.IsNullOrEmpty(e.Key)) throw new ArgumentException("calendar: every event needs a non-empty string key.");
+        if (e.Start is null) throw Refuse(e.Key, "start", "", "must be a string.");
         if (e.AllDay)
         {
             var startDay = ReadDay(e.Key, "start", e.Start);
@@ -213,6 +215,7 @@ public static class FdyCalendarLayout
     /// <exception cref="ArgumentOutOfRangeException">A malformed month or today, or maxPerDay below 2.</exception>
     public static FdyCalendarMonth LayoutMonth(IReadOnlyList<FdyCalendarEntry> entries, string month, FdyWeekStart weekStart, int maxPerDay, string? today)
     {
+        if (!Enum.IsDefined(weekStart)) throw new ArgumentOutOfRangeException(nameof(weekStart), weekStart, "layoutMonth: weekStart must be monday or sunday.");
         var m = MonthRe.Match(month ?? "");
         var first = m.Success ? DayOf(Num(m.Groups[1]), Num(m.Groups[2]), 1) : null;
         if (first is null) throw new ArgumentOutOfRangeException(nameof(month), month, $"layoutMonth: month must be YYYY-MM, got \"{month}\".");
