@@ -820,6 +820,122 @@ a { color: var(--color-primary-strong); }
 .fdy-fab--danger{background:var(--color-danger-btn) linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.12));color:var(--color-on-danger);}
 .fdy-fab--accent{background:var(--color-accent) linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.1));color:var(--color-on-accent);}
 
+/* Freeday. Event calendar (spec docs/superpowers/specs/2026-12-05-event-calendar-design.md). A month grid whose
+ * multi-day bars overlap the next cells, so two rules hold here: a day cell never forms a stacking context (no
+ * z-index, transform, opacity or filter) and nothing clips (overflow stays visible). A bar is a positioned row with
+ * z-index 1, as wide as `span` cells plus the borders between them; every cell carries the same start border so
+ * that arithmetic is exact. freeday-calendar.js renders and drives it. */
+.fdy-calendar{
+  --_fdy-calendar-row:var(--fdy-calendar-row-h,var(--space-5));
+  display:flex;flex-direction:column;gap:var(--space-3);color:var(--color-text);
+}
+.fdy-calendar__toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2);}
+.fdy-calendar__title{order:-1;flex:1 1 12rem;margin:0;font-size:var(--text-lg);font-weight:var(--weight-semibold);}
+
+/* Month grid */
+.fdy-calendar__month{border:var(--bw) solid var(--color-border);border-inline-start:0;border-radius:var(--radius-lg);}
+.fdy-calendar__weekdays,.fdy-calendar__week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));}
+.fdy-calendar__weekday{
+  padding:var(--space-2) var(--space-1);border-inline-start:var(--bw) solid var(--color-border);
+  font-size:var(--text-xs);font-weight:var(--weight-semibold);color:var(--color-text-muted);text-align:center;
+}
+.fdy-calendar__weekday abbr{text-decoration:none;}
+.fdy-calendar__weekday:first-child{border-start-start-radius:var(--radius-lg);}
+.fdy-calendar__weekday:last-child{border-start-end-radius:var(--radius-lg);}
+.fdy-calendar__week{border-top:var(--bw) solid var(--color-border);}
+.fdy-calendar__day{
+  position:relative;min-width:0;box-sizing:border-box;
+  min-height:var(--fdy-calendar-day-h,calc(var(--space-6) + 3 * var(--_fdy-calendar-row) + 2 * var(--space-2)));
+  padding-block:var(--space-1);border-inline-start:var(--bw) solid var(--color-border);
+}
+.fdy-calendar__week:last-child .fdy-calendar__day:first-child{border-end-start-radius:var(--radius-lg);}
+.fdy-calendar__week:last-child .fdy-calendar__day:last-child{border-end-end-radius:var(--radius-lg);}
+.fdy-calendar__day[data-outside]{background:var(--color-surface-2);color:var(--color-text-muted);}
+.fdy-calendar__date{
+  display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;
+  min-width:var(--space-6);height:var(--space-6);margin-inline-start:var(--space-1);padding:0 var(--space-1);
+  border:0;border-radius:var(--radius-full);background:transparent;color:inherit;
+  font:inherit;font-size:var(--text-sm);font-variant-numeric:tabular-nums;cursor:pointer;
+}
+.fdy-calendar__date:hover{background:var(--color-surface-3);}
+.fdy-calendar__day[data-today] .fdy-calendar__date{background:var(--color-primary);color:var(--color-on-primary);font-weight:var(--weight-semibold);}
+
+/* Rows: one lane per row, bars across cells */
+.fdy-calendar__rows{display:grid;grid-auto-rows:var(--_fdy-calendar-row);row-gap:calc(2 * var(--bw));margin:var(--space-1) 0 0;padding:0;list-style:none;}
+.fdy-calendar__spacer{min-width:0;}
+.fdy-calendar__event{
+  --_fdy-calendar-soft:var(--color-surface-3);--_fdy-calendar-strong:var(--color-text);--_fdy-calendar-dot:var(--color-text-subtle);
+  position:relative;min-width:0;
+}
+.fdy-calendar__event--success{--_fdy-calendar-soft:var(--color-success-soft);--_fdy-calendar-strong:var(--color-success-strong);--_fdy-calendar-dot:var(--color-success);}
+.fdy-calendar__event--warning{--_fdy-calendar-soft:var(--color-warning-soft);--_fdy-calendar-strong:var(--color-warning-strong);--_fdy-calendar-dot:var(--color-warning);}
+.fdy-calendar__event--danger{--_fdy-calendar-soft:var(--color-danger-soft);--_fdy-calendar-strong:var(--color-danger-strong);--_fdy-calendar-dot:var(--color-danger);}
+.fdy-calendar__event--info{--_fdy-calendar-soft:var(--color-info-soft);--_fdy-calendar-strong:var(--color-info-strong);--_fdy-calendar-dot:var(--color-info);}
+.fdy-calendar__rows .fdy-calendar__event{--_fdy-calendar-s:var(--space-1);--_fdy-calendar-e:var(--space-1);}
+.fdy-calendar__rows .fdy-calendar__event[data-span]{z-index:1;width:calc(var(--fdy-calendar-span) * 100% + (var(--fdy-calendar-span) - 1) * var(--bw));}
+.fdy-calendar__rows [data-continues-before]{--_fdy-calendar-s:calc(0 * var(--space-1));}
+.fdy-calendar__rows [data-continues-after]{--_fdy-calendar-e:calc(0 * var(--space-1));}
+.fdy-calendar__open{
+  display:flex;align-items:center;gap:var(--space-1);box-sizing:border-box;width:100%;min-width:0;margin:0;
+  padding:0 var(--space-1);border:0;border-radius:var(--radius-sm);background:transparent;color:var(--color-text);
+  font:inherit;font-size:var(--text-xs);text-align:start;cursor:pointer;
+}
+.fdy-calendar__rows .fdy-calendar__open{
+  width:calc(100% - var(--_fdy-calendar-s) - var(--_fdy-calendar-e));height:100%;
+  margin-inline:var(--_fdy-calendar-s) var(--_fdy-calendar-e);
+}
+.fdy-calendar__rows .fdy-calendar__open:hover{background:var(--color-surface-3);}
+/* All-day events and every run of a multi-date event: a soft fill with strong text. */
+.fdy-calendar__rows [data-all-day] > .fdy-calendar__open,
+.fdy-calendar__rows [data-span] > .fdy-calendar__open,
+.fdy-calendar__rows [data-continues-before] > .fdy-calendar__open,
+.fdy-calendar__rows [data-continues-after] > .fdy-calendar__open{background:var(--_fdy-calendar-soft);color:var(--_fdy-calendar-strong);font-weight:var(--weight-medium);}
+.fdy-calendar__rows [data-continues-before] > .fdy-calendar__open{border-start-start-radius:0;border-end-start-radius:0;}
+.fdy-calendar__rows [data-continues-after] > .fdy-calendar__open{border-start-end-radius:0;border-end-end-radius:0;}
+/* A timed event on one date: dot, time, title. */
+.fdy-calendar__rows .fdy-calendar__event:not([data-all-day]):not([data-span]):not([data-continues-before]):not([data-continues-after]) > .fdy-calendar__open::before,
+.fdy-calendar__list .fdy-calendar__open::before{
+  content:"";flex:none;width:var(--space-2);height:var(--space-2);border-radius:var(--radius-full);background:var(--_fdy-calendar-dot);
+}
+.fdy-calendar__time{flex:none;font-variant-numeric:tabular-nums;font-weight:var(--weight-semibold);}
+.fdy-calendar__label{position:relative;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.fdy-calendar__more{
+  display:block;box-sizing:border-box;height:var(--_fdy-calendar-row);margin:calc(2 * var(--bw)) var(--space-1) 0;padding:0 var(--space-1);
+  border:0;border-radius:var(--radius-sm);background:transparent;color:var(--color-text-muted);
+  font:inherit;font-size:var(--text-xs);font-weight:var(--weight-semibold);cursor:pointer;
+}
+.fdy-calendar__more:hover{background:var(--color-surface-3);color:var(--color-text);}
+.fdy-calendar__dots{display:none;}
+
+/* Day panel (placed by FreedayPopover.attach; .fdy-popover paints the surface) */
+.fdy-calendar__panel{position:absolute;width:min(var(--fdy-calendar-panel-w,18rem),calc(100vw - 2 * var(--space-4)));max-height:min(24rem,70vh);overflow:auto;padding:var(--space-3);}
+.fdy-calendar__panel-title{margin:0 0 var(--space-2);font-size:var(--text-sm);font-weight:var(--weight-semibold);}
+
+/* Lists: the day panel and the agenda */
+.fdy-calendar__list{display:grid;gap:var(--space-1);margin:0;padding:0;list-style:none;}
+.fdy-calendar__list .fdy-calendar__open{min-height:var(--control-h);padding:var(--space-1) var(--space-2);border-radius:var(--radius-md);font-size:var(--text-sm);}
+.fdy-calendar__list .fdy-calendar__open:hover{background:var(--color-surface-3);}
+.fdy-calendar__list .fdy-calendar__time{color:var(--color-text-muted);font-weight:var(--weight-regular);}
+.fdy-calendar__part{flex:none;margin-inline-start:auto;color:var(--color-text-muted);font-size:var(--text-xs);}
+
+/* Agenda */
+.fdy-calendar__agenda{display:grid;gap:var(--space-4);}
+.fdy-calendar__agenda-date{margin:0 0 var(--space-2);font-size:var(--text-sm);font-weight:var(--weight-semibold);color:var(--color-text-muted);}
+
+/* Phone: dates and level dots; the whole cell opens the day panel. */
+@media (max-width:599.98px){
+  .fdy-calendar__day{min-height:var(--fdy-calendar-day-h,calc(var(--space-6) + var(--space-5)));cursor:pointer;}
+  .fdy-calendar__rows,.fdy-calendar__more{display:none;}
+  .fdy-calendar__dots{display:flex;justify-content:center;gap:calc(2 * var(--bw));margin-top:var(--space-1);}
+  .fdy-calendar__date{display:flex;margin-inline:auto;}
+  .fdy-calendar__weekday{padding-inline:0;}
+}
+.fdy-calendar__dot{width:calc(var(--space-1) + 2 * var(--bw));height:calc(var(--space-1) + 2 * var(--bw));border-radius:var(--radius-full);background:var(--color-text-subtle);}
+.fdy-calendar__dot--success{background:var(--color-success);}
+.fdy-calendar__dot--warning{background:var(--color-warning);}
+.fdy-calendar__dot--danger{background:var(--color-danger);}
+.fdy-calendar__dot--info{background:var(--color-info);}
+
 /* Freeday. Card */
 /* position:relative, containing block for out-of-flow card content (see base.css); it also gives
    consumers the anchor a corner ribbon/badge needs. */

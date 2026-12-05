@@ -1,0 +1,444 @@
+/* Freeday, event calendar (optional, zero-dependency; spec docs/superpowers/specs/2026-12-05-event-calendar-design.md).
+ *
+ * FreedayCalendar.render(el, events, opts) draws a month or an agenda from the layout core
+ * (window.FreedayCalendarLayout, generated from adapters/core/calendar-layout.js). init(el) adds behaviour to markup
+ * any stack drew: it fills every kit string (title, weekday names, date labels, "+N more", times, parts, phone dots)
+ * and drives the keyboard grid, the day panel, navigation and opening an event. The kit never changes events: an app
+ * that loads per month listens to fdy-calendar-navigate and calls render again.
+ *
+ * Dates are YYYY-MM-DD strings handled as day numbers, and times are formatted from dates built in UTC with
+ * timeZone 'utc', so the browser's zone never moves anything. The one exception is the default "today", which is the
+ * viewer's own date on purpose.
+ *
+ * Needs freeday-popover.js (the day panel) and, for render, freeday-calendar-layout.js.
+ * Exposes window.FreedayCalendar { render, init, initAll, openDay, closeDay }.
+ */
+(function () {
+  'use strict';
+
+  /* User-facing strings. English by default; every one overridable on the calendar root with
+   * data-fdy-text-<key> (kebab-case), so an app in another language never forks this file. */
+  var TEXT = {
+    previous: 'Previous month',
+    next: 'Next month',
+    today: 'Today',
+    views: 'View',
+    month: 'Month',
+    agenda: 'Agenda',
+    more: '+{count} more',
+    dateOne: '{date}, 1 event',
+    dateMany: '{date}, {count} events',
+    part: 'Day {part} of {parts}',
+    empty: 'No events this month'
+  };
+  /* Kebab-cased for the lookup, see the note in freeday-upload.js. */
+  function textAttr(root, key) {
+    if (!root || !root.getAttribute) return null;
+    var kebab = root.getAttribute('data-fdy-text-' + key.replace(/[A-Z]/g, function (c) { return '-' + c.toLowerCase(); }));
+    return kebab != null && kebab !== '' ? kebab : root.getAttribute('data-fdy-text-' + key);
+  }
+  function textOf(root, key, vars) {
+    var custom = textAttr(root, key);
+    var s = custom != null && custom !== '' ? custom : TEXT[key];
+    for (var k in vars) if (Object.prototype.hasOwnProperty.call(vars, k)) s = s.split('{' + k + '}').join(vars[k]);
+    return s;
+  }
+
+  var ROOT = '[data-fdy-calendar]';
+  var LEVELS = ['success', 'warning', 'danger', 'info'];
+  var LOCALE = document.documentElement.getAttribute('lang') || 'en';
+  var DAY_MS = 86400000;
+  var fmtTitle = new Intl.DateTimeFormat(LOCALE, { month: 'long', year: 'numeric', timeZone: 'utc' });
+  var fmtFull = new Intl.DateTimeFormat(LOCALE, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'utc' });
+  var fmtWeekdayShort = new Intl.DateTimeFormat(LOCALE, { weekday: 'short', timeZone: 'utc' });
+  var fmtWeekdayLong = new Intl.DateTimeFormat(LOCALE, { weekday: 'long', timeZone: 'utc' });
+  var fmtTime = new Intl.DateTimeFormat(LOCALE, { hour: '2-digit', minute: '2-digit', timeZone: 'utc' });
+  var MONDAY = Date.UTC(2024, 0, 1) / DAY_MS; // a known Monday
+
+  var state = new WeakMap();
+  var store = new WeakMap();
+  var seq = 0;
+
+  function need(name) {
+    var api = window[name];
+    if (!api) throw new TypeError('FreedayCalendar needs ' + name + ': load freeday.js, or freeday-calendar-layout.js and freeday-popover.js.');
+    return api;
+  }
+  function q(root, sel) { return Array.prototype.slice.call(root.querySelectorAll(sel)); }
+  function pad(n, w) { var s = String(n); while (s.length < w) s = '0' + s; return s; }
+  function dayNum(iso) { return Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) / DAY_MS; }
+  function isoDay(n) { var c = new Date(n * DAY_MS); return pad(c.getUTCFullYear(), 4) + '-' + pad(c.getUTCMonth() + 1, 2) + '-' + pad(c.getUTCDate(), 2); }
+  function utc(iso) { return new Date(dayNum(iso) * DAY_MS); }
+  function addMonths(month, n) {
+    var c = new Date(Date.UTC(+month.slice(0, 4), +month.slice(5, 7) - 1 + n, 1));
+    return pad(c.getUTCFullYear(), 4) + '-' + pad(c.getUTCMonth() + 1, 2);
+  }
+  function lastOfMonth(month) { return isoDay(Date.UTC(+month.slice(0, 4), +month.slice(5, 7), 1) / DAY_MS - 1); }
+  /* The viewer's own date: the only place the browser's zone is read, deliberately. */
+  function localToday() { var d = new Date(); return pad(d.getFullYear(), 4) + '-' + pad(d.getMonth() + 1, 2) + '-' + pad(d.getDate(), 2); }
+  function setText(node, s) { if (node.textContent !== s) node.textContent = s; }
+  function setAttr(node, name, value) { if (node.getAttribute(name) !== value) node.setAttribute(name, value); }
+  function ensureId(node) { if (!node.id) node.id = 'fdy-calendar-' + (++seq); return node.id; }
+  function el(tag, cls, attrs) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    for (var k in attrs) if (Object.prototype.hasOwnProperty.call(attrs, k)) n.setAttribute(k, attrs[k]);
+    return n;
+  }
+  function chevron(points) {
+    var NS = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('width', '16'); svg.setAttribute('height', '16');
+    svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('fill', 'none'); svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '2'); svg.setAttribute('stroke-linecap', 'round'); svg.setAttribute('stroke-linejoin', 'round');
+    var path = document.createElementNS(NS, 'polyline');
+    path.setAttribute('points', points);
+    svg.appendChild(path);
+    return svg;
+  }
+
+  /* ---------- render: markup from the layout core ---------- */
+
+  function eventItem(ev, o, tabbable) {
+    var level = ev.level == null ? null : ev.level;
+    if (level !== null && LEVELS.indexOf(level) === -1) throw new TypeError('FreedayCalendar.render: event "' + ev.key + '" has level ' + JSON.stringify(level) + '; use success, warning, danger, info or none.');
+    var allDay = ev.allDay == null ? String(ev.start).indexOf('T') === -1 : !!ev.allDay;
+    var li = el('li', 'fdy-calendar__event' + (level ? ' fdy-calendar__event--' + level : ''), { 'data-key': ev.key });
+    if (allDay) li.setAttribute('data-all-day', '');
+    if (ev.locked) li.setAttribute('data-locked', '');
+    var btn = el('button', 'fdy-calendar__open', { type: 'button' });
+    if (!tabbable) btn.setAttribute('tabindex', '-1');
+    if (!allDay) btn.appendChild(el('time', 'fdy-calendar__time', { datetime: String(ev.start).slice(11, 16) }));
+    var label = el('span', 'fdy-calendar__label');
+    if (o.renderEvent) o.renderEvent(ev, label);
+    else label.textContent = ev.title == null ? ev.key : String(ev.title);
+    btn.appendChild(label);
+    li.appendChild(btn);
+    return li;
+  }
+
+  function toolbar(view) {
+    var bar = el('div', 'fdy-calendar__toolbar');
+    bar.appendChild(el('button', 'fdy-btn fdy-btn--ghost fdy-btn--icon fdy-calendar__prev', { type: 'button' }));
+    bar.appendChild(el('button', 'fdy-btn fdy-calendar__today', { type: 'button' }));
+    bar.appendChild(el('button', 'fdy-btn fdy-btn--ghost fdy-btn--icon fdy-calendar__next', { type: 'button' }));
+    bar.appendChild(el('h2', 'fdy-calendar__title'));
+    var views = el('div', 'fdy-btn-group fdy-calendar__views', { role: 'group' });
+    ['month', 'agenda'].forEach(function (v) {
+      views.appendChild(el('button', 'fdy-btn', { type: 'button', 'data-view': v, 'aria-pressed': String(v === view) }));
+    });
+    bar.appendChild(views);
+    return bar;
+  }
+
+  function monthView(result, byKey, o) {
+    var grid = el('div', 'fdy-calendar__month', { role: 'grid' });
+    var head = el('div', 'fdy-calendar__weekdays', { role: 'row' });
+    (o.weekStart === 'monday' ? [1, 2, 3, 4, 5, 6, 7] : [7, 1, 2, 3, 4, 5, 6]).forEach(function (w) {
+      head.appendChild(el('div', 'fdy-calendar__weekday', { role: 'columnheader', 'data-weekday': String(w) }));
+    });
+    grid.appendChild(head);
+    result.weeks.forEach(function (week) {
+      var row = el('div', 'fdy-calendar__week', { role: 'row' });
+      week.days.forEach(function (day) {
+        var cell = el('div', 'fdy-calendar__day', { role: 'gridcell', 'data-date': day.date });
+        if (!day.inMonth) cell.setAttribute('data-outside', '');
+        if (day.today) cell.setAttribute('data-today', '');
+        var date = el('button', 'fdy-calendar__date', { type: 'button', tabindex: '-1', 'data-count': String(day.all.length) });
+        date.textContent = String(+day.date.slice(8, 10));
+        cell.appendChild(date);
+        var rows = el('ul', 'fdy-calendar__rows');
+        day.rows.forEach(function (r) {
+          if (r.kind === 'spacer') { rows.appendChild(el('li', 'fdy-calendar__spacer', { 'aria-hidden': 'true' })); return; }
+          var li = eventItem(byKey[r.key], o, false);
+          if (r.span > 1) { li.setAttribute('data-span', String(r.span)); li.style.setProperty('--fdy-calendar-span', String(r.span)); }
+          if (r.continuesBefore) li.setAttribute('data-continues-before', '');
+          if (r.continuesAfter) li.setAttribute('data-continues-after', '');
+          rows.appendChild(li);
+        });
+        cell.appendChild(rows);
+        if (day.hidden.length > 0) cell.appendChild(el('button', 'fdy-calendar__more', { type: 'button', tabindex: '-1', 'data-count': String(day.hidden.length) }));
+        cell.appendChild(el('span', 'fdy-calendar__dots', { 'aria-hidden': 'true' }));
+        if (day.all.length > 0) {
+          var panel = el('div', 'fdy-popover fdy-calendar__panel', { role: 'dialog', hidden: '' });
+          panel.appendChild(el('h3', 'fdy-calendar__panel-title'));
+          var list = el('ul', 'fdy-calendar__list');
+          day.all.forEach(function (k) { list.appendChild(eventItem(byKey[k], o, true)); });
+          panel.appendChild(list);
+          cell.appendChild(panel);
+        }
+        row.appendChild(cell);
+      });
+      grid.appendChild(row);
+    });
+    return grid;
+  }
+
+  function agendaView(days, byKey, o) {
+    var wrap = el('div', 'fdy-calendar__agenda');
+    if (days.length === 0) {
+      var st = el('div', 'fdy-state fdy-calendar__empty');
+      st.appendChild(el('p', 'fdy-state__title'));
+      wrap.appendChild(st);
+      return wrap;
+    }
+    days.forEach(function (d) {
+      var sec = el('section', 'fdy-calendar__agenda-day', { 'data-date': d.date });
+      sec.appendChild(el('h3', 'fdy-calendar__agenda-date'));
+      var list = el('ul', 'fdy-calendar__list');
+      d.items.forEach(function (it) {
+        var li = eventItem(byKey[it.key], o, true);
+        if (it.parts > 1) {
+          li.setAttribute('data-part', String(it.part));
+          li.setAttribute('data-parts', String(it.parts));
+          li.querySelector('.fdy-calendar__open').appendChild(el('span', 'fdy-calendar__part'));
+        }
+        list.appendChild(li);
+      });
+      sec.appendChild(list);
+      wrap.appendChild(sec);
+    });
+    return wrap;
+  }
+
+  function render(root, events, opts) {
+    if (!root || root.nodeType !== 1) throw new TypeError('FreedayCalendar.render: el must be an element.');
+    if (!Array.isArray(events)) throw new TypeError('FreedayCalendar.render: events must be an array.');
+    if (!opts || typeof opts.month !== 'string') throw new TypeError('FreedayCalendar.render: opts.month (YYYY-MM) is required.');
+    var o = {
+      month: opts.month,
+      view: opts.view == null ? 'month' : opts.view,
+      weekStart: opts.weekStart == null ? 'monday' : opts.weekStart,
+      maxPerDay: opts.maxPerDay == null ? 3 : opts.maxPerDay,
+      today: opts.today == null ? localToday() : opts.today,
+      renderEvent: typeof opts.renderEvent === 'function' ? opts.renderEvent : null
+    };
+    if (o.view !== 'month' && o.view !== 'agenda') throw new RangeError('FreedayCalendar.render: view must be month or agenda, got ' + JSON.stringify(o.view) + '.');
+    var layout = need('FreedayCalendarLayout');
+    var byKey = {};
+    var entries = events.map(function (e) {
+      byKey[e.key] = e;
+      return { key: e.key, start: e.start, end: e.end == null ? null : e.end, allDay: e.allDay == null ? String(e.start).indexOf('T') === -1 : !!e.allDay };
+    });
+    /* Everything that can throw runs before the old content is touched. */
+    var body = o.view === 'month'
+      ? monthView(layout.layoutMonth(entries, { month: o.month, weekStart: o.weekStart, maxPerDay: o.maxPerDay, today: o.today }), byKey, o)
+      : agendaView(layout.agendaDays(entries, { from: o.month + '-01', to: lastOfMonth(o.month) }), byKey, o);
+    var bar = toolbar(o.view);
+    var mark = markOf(document.activeElement, root);
+    var s = state.get(root);
+    if (s && s.open) hideDay(root);
+    root.classList.add('fdy-calendar');
+    root.setAttribute('data-fdy-calendar', '');
+    root.setAttribute('data-month', o.month);
+    root.setAttribute('data-view', o.view);
+    root.setAttribute('data-today', o.today);
+    while (root.firstChild) root.removeChild(root.firstChild);
+    root.appendChild(bar);
+    root.appendChild(body);
+    store.set(root, { events: events, opts: o });
+    init(root);
+    paint(root);
+    /* A keyboard step into another month already chose where focus goes; the old mark must not undo it. */
+    if (!applyPending(root) && mark) restoreFocus(root, mark);
+  }
+
+  /* ---------- paint: every kit string, idempotent (writes only what differs) ---------- */
+
+  function dateLabel(root, iso, count) {
+    var date = fmtFull.format(utc(iso));
+    if (count === 0) return date;
+    return count === 1 ? textOf(root, 'dateOne', { date: date }) : textOf(root, 'dateMany', { date: date, count: String(count) });
+  }
+
+  function paint(root) {
+    var month = root.getAttribute('data-month');
+    var title = root.querySelector('.fdy-calendar__title');
+    if (title && month) { ensureId(title); setText(title, fmtTitle.format(utc(month + '-01'))); }
+    q(root, '.fdy-calendar__prev').forEach(function (b) { setAttr(b, 'aria-label', textOf(root, 'previous')); if (!b.firstChild) b.appendChild(chevron('15 18 9 12 15 6')); });
+    q(root, '.fdy-calendar__next').forEach(function (b) { setAttr(b, 'aria-label', textOf(root, 'next')); if (!b.firstChild) b.appendChild(chevron('9 18 15 12 9 6')); });
+    q(root, '.fdy-calendar__today').forEach(function (b) { setText(b, textOf(root, 'today')); });
+    q(root, '.fdy-calendar__views').forEach(function (g) { setAttr(g, 'aria-label', textOf(root, 'views')); });
+    q(root, '.fdy-calendar__views [data-view]').forEach(function (b) {
+      var v = b.getAttribute('data-view');
+      setText(b, textOf(root, v === 'agenda' ? 'agenda' : 'month'));
+      setAttr(b, 'aria-pressed', String(v === root.getAttribute('data-view')));
+    });
+    q(root, '.fdy-calendar__month').forEach(function (g) { if (title) setAttr(g, 'aria-labelledby', title.id); });
+    q(root, '.fdy-calendar__weekdays [data-weekday]').forEach(function (h) {
+      var d = new Date((MONDAY + (+h.getAttribute('data-weekday')) - 1) * DAY_MS);
+      var abbr = h.querySelector('abbr');
+      if (!abbr) { abbr = document.createElement('abbr'); h.appendChild(abbr); }
+      setAttr(abbr, 'title', fmtWeekdayLong.format(d));
+      setText(abbr, fmtWeekdayShort.format(d));
+    });
+    q(root, '.fdy-calendar__day[data-date]').forEach(function (cell) {
+      var iso = cell.getAttribute('data-date');
+      var btn = cell.querySelector('.fdy-calendar__date');
+      if (btn) {
+        setAttr(btn, 'aria-label', dateLabel(root, iso, +(btn.getAttribute('data-count') || 0)));
+        if (cell.hasAttribute('data-today')) setAttr(btn, 'aria-current', 'date');
+        else if (btn.hasAttribute('aria-current')) btn.removeAttribute('aria-current');
+      }
+      var more = cell.querySelector('.fdy-calendar__more');
+      if (more) setText(more, textOf(root, 'more', { count: more.getAttribute('data-count') || '0' }));
+      var panel = cell.querySelector('.fdy-calendar__panel');
+      if (panel) {
+        var pt = panel.querySelector('.fdy-calendar__panel-title');
+        if (pt) { setAttr(panel, 'aria-labelledby', ensureId(pt)); setText(pt, fmtFull.format(utc(iso))); }
+      }
+      var dots = cell.querySelector('.fdy-calendar__dots');
+      if (dots) {
+        var want = q(cell, '.fdy-calendar__panel [data-key]').slice(0, 3).map(function (li) {
+          for (var i = 0; i < LEVELS.length; i++) if (li.classList.contains('fdy-calendar__event--' + LEVELS[i])) return 'fdy-calendar__dot fdy-calendar__dot--' + LEVELS[i];
+          return 'fdy-calendar__dot';
+        });
+        var have = q(dots, '.fdy-calendar__dot').map(function (d) { return d.className; });
+        if (want.join('|') !== have.join('|')) {
+          while (dots.firstChild) dots.removeChild(dots.firstChild);
+          want.forEach(function (cls) { dots.appendChild(el('span', cls)); });
+        }
+      }
+    });
+    q(root, '.fdy-calendar__agenda-day[data-date]').forEach(function (sec) {
+      var h = sec.querySelector('.fdy-calendar__agenda-date');
+      if (h) setText(h, fmtFull.format(utc(sec.getAttribute('data-date'))));
+    });
+    q(root, '.fdy-calendar__time[datetime]').forEach(function (t) {
+      var v = t.getAttribute('datetime');
+      setText(t, fmtTime.format(new Date(Date.UTC(2000, 0, 1, +v.slice(0, 2), +v.slice(3, 5)))));
+    });
+    q(root, '[data-parts] .fdy-calendar__part').forEach(function (p) {
+      var li = p.closest('[data-parts]');
+      setText(p, textOf(root, 'part', { part: li.getAttribute('data-part'), parts: li.getAttribute('data-parts') }));
+    });
+    q(root, '.fdy-calendar__empty .fdy-state__title').forEach(function (t) { setText(t, textOf(root, 'empty')); });
+    rove(root);
+  }
+
+  /* One date button holds tabindex 0: the active date, else today in this month, else the month's first date. */
+  function rove(root) {
+    var dates = q(root, '.fdy-calendar__day[data-date] .fdy-calendar__date');
+    if (dates.length === 0) return;
+    var s = state.get(root);
+    var pick = null;
+    if (s && s.active) pick = root.querySelector('.fdy-calendar__day[data-date="' + s.active + '"] .fdy-calendar__date');
+    if (!pick) pick = root.querySelector('.fdy-calendar__day[data-today]:not([data-outside]) .fdy-calendar__date');
+    if (!pick) pick = root.querySelector('.fdy-calendar__day:not([data-outside]) .fdy-calendar__date');
+    dates.forEach(function (b) { setAttr(b, 'tabindex', b === pick ? '0' : '-1'); });
+  }
+
+  /* ---------- focus by identity across renders ---------- */
+
+  var CONTROLS = ['.fdy-calendar__prev', '.fdy-calendar__next', '.fdy-calendar__today'];
+
+  function markOf(node, root) {
+    if (!node || node === document.body || !root.contains(node)) return null;
+    var view = node.closest('.fdy-calendar__views [data-view]');
+    if (view) return { control: '.fdy-calendar__views [data-view="' + view.getAttribute('data-view') + '"]' };
+    for (var i = 0; i < CONTROLS.length; i++) if (node.closest(CONTROLS[i])) return { control: CONTROLS[i] };
+    var dated = node.closest('[data-date]');
+    var li = node.closest('.fdy-calendar__event[data-key]');
+    var inPanel = !!node.closest('.fdy-calendar__panel');
+    return { key: li && !inPanel ? li.getAttribute('data-key') : null, date: dated ? dated.getAttribute('data-date') : null };
+  }
+
+  function restoreFocus(root, mark) {
+    var target = null;
+    if (mark.control) target = root.querySelector(mark.control);
+    if (!target && mark.key) {
+      var li = root.querySelector('.fdy-calendar__agenda .fdy-calendar__event[data-key="' + mark.key + '"], .fdy-calendar__rows .fdy-calendar__event[data-key="' + mark.key + '"]');
+      if (li) target = li.querySelector('.fdy-calendar__open');
+    }
+    if (!target && mark.date) target = root.querySelector('.fdy-calendar__day[data-date="' + mark.date + '"] .fdy-calendar__date');
+    if (!target) target = root.querySelector('.fdy-calendar__date[tabindex="0"]') || root.querySelector('.fdy-calendar__open');
+    if (target) target.focus();
+  }
+
+  /* Focus the date a keyboard step asked for once a render shows it. True when it did. */
+  function applyPending(root) {
+    var s = state.get(root);
+    if (!s || !s.pending) return false;
+    var btn = root.querySelector('.fdy-calendar__day[data-date="' + s.pending + '"] .fdy-calendar__date');
+    if (!btn) return false;
+    s.active = s.pending;
+    s.pending = null;
+    rove(root);
+    btn.focus();
+    return true;
+  }
+
+  /* ---------- navigation ---------- */
+
+  function navigate(root, month, view, reason) {
+    var s = state.get(root);
+    var ok = root.dispatchEvent(new CustomEvent('fdy-calendar-navigate', {
+      bubbles: true, cancelable: true, detail: { month: month, view: view, reason: reason }
+    }));
+    if (!ok) { if (s) s.pending = null; return; }
+    var drawn = store.get(root);
+    if (!drawn) return; // markup another stack drew: that stack renders the answer
+    var next = {};
+    for (var k in drawn.opts) if (Object.prototype.hasOwnProperty.call(drawn.opts, k)) next[k] = drawn.opts[k];
+    next.month = month;
+    next.view = view;
+    render(root, drawn.events, next);
+  }
+
+  /* ---------- init ---------- */
+
+  function init(root) {
+    if (root.dataset.fdyCalendarReady === '1') return;
+    if (root.closest('[data-fdy-ignore]')) return;
+    need('FreedayPopover');
+    root.dataset.fdyCalendarReady = '1';
+    state.set(root, { active: null, pending: null, open: null, inside: false, mark: null });
+    paint(root);
+    new MutationObserver(function () {
+      paint(root);
+      applyPending(root);
+      var s = state.get(root);
+      if (s.inside && s.mark && !root.contains(document.activeElement)) restoreFocus(root, s.mark);
+    }).observe(root, {
+      childList: true, subtree: true, attributes: true,
+      attributeFilter: ['data-month', 'data-view', 'data-count', 'data-today', 'data-date', 'data-part', 'data-parts', 'datetime',
+        'data-fdy-text-previous', 'data-fdy-text-next', 'data-fdy-text-today', 'data-fdy-text-views', 'data-fdy-text-month',
+        'data-fdy-text-agenda', 'data-fdy-text-more', 'data-fdy-text-date-one', 'data-fdy-text-date-many', 'data-fdy-text-part',
+        'data-fdy-text-empty']
+    });
+    wire(root);
+  }
+
+  /* Interaction. Task 5 fills this in. */
+  function wire(root) {
+    root.addEventListener('focusin', function (e) {
+      var s = state.get(root);
+      s.inside = true;
+      s.mark = markOf(e.target, root);
+    });
+  }
+
+  function openDay(root, iso) { return false; }
+  function hideDay(root) {}
+  function closeDay(root) {}
+
+  function initAll(ctx) {
+    var scope = ctx && ctx.querySelectorAll ? ctx : document;
+    if (scope.matches && scope.matches(ROOT)) init(scope);
+    q(scope, '[data-fdy-calendar]').forEach(init);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { initAll(); });
+  } else {
+    initAll();
+  }
+
+  window.FreedayCalendar = {
+    render: render,
+    init: init,
+    initAll: initAll,
+    openDay: openDay,
+    closeDay: closeDay
+  };
+})();

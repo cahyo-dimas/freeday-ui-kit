@@ -2866,6 +2866,9 @@ those words once and use it as the suffix everywhere: `fdy-status--${level}`, `f
 </div>
 ```
 
+## Event calendar — `.fdy-calendar`
+`calendar.css` and `freeday-calendar.js`. Full contract below.
+
 ## Avatar — `.fdy-avatar`
 Initials or image. Sizes `--sm` / default / `--lg`; `.fdy-avatar-group` stacks them (label the
 group). `--tone-1`…`--tone-8` are decorative tints (WCAG AA in both themes) to distinguish

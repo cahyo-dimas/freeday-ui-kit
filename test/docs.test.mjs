@@ -569,6 +569,19 @@ test('the enhancers ship exactly these strings (#006)', () => {
     'freeday-busy.js': {
       caption: 'Working…',
     },
+    'freeday-calendar.js': {
+      previous: 'Previous month',
+      next: 'Next month',
+      today: 'Today',
+      views: 'View',
+      month: 'Month',
+      agenda: 'Agenda',
+      more: '+{count} more',
+      dateOne: '{date}, 1 event',
+      dateMany: '{date}, {count} events',
+      part: 'Day {part} of {parts}',
+      empty: 'No events this month',
+    },
     'freeday-carousel.js': {
       position: '{n} of {total}',
       slide: 'Slide {n}',

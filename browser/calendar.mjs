@@ -1,0 +1,133 @@
+/* Browser regression spec, the event calendar (spec docs/superpowers/specs/2026-12-05-event-calendar-design.md).
+ * Run via `npm run test:browser`; NOT part of the default `node --test` gate. Auto-skips without Chrome. */
+import test, { before } from 'node:test';
+import assert from 'node:assert/strict';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { buildEntries, findChrome, withPage } from './harness.mjs';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const fixture = (name) => 'file://' + join(HERE, 'fixtures', name);
+const skip = findChrome() === null ? 'no Chrome binary (set CHROME_BIN to run browser tests)' : false;
+const json = async (p, expr) => JSON.parse(await p.evalJS(`JSON.stringify(${expr})`));
+before(async () => {
+  if (skip === false) await buildEntries();
+});
+
+const open = async (p, width) => {
+  await p.setViewport(width || 1280, 900);
+  await p.waitFor('window.ready === true && document.querySelector("#cal[data-fdy-calendar-ready]")');
+};
+const cell = (iso) => `#cal .fdy-calendar__day[data-date="${iso}"]`;
+const text = (p, sel) => p.evalJS(`document.querySelector(${JSON.stringify(sel)}).textContent`);
+const attr = (p, sel, name) => p.evalJS(`document.querySelector(${JSON.stringify(sel)}).getAttribute(${JSON.stringify(name)})`);
+
+test('render: five Monday-first weeks, weekday abbreviations, and the kit strings', { skip }, async () => {
+  await withPage(fixture('vanilla-calendar.html'), async (p) => {
+    await open(p);
+    assert.equal(await p.evalJS('document.querySelectorAll("#cal .fdy-calendar__week").length'), 5);
+    assert.deepEqual(await json(p, '[...document.querySelectorAll("#cal .fdy-calendar__week")].map(w => w.querySelectorAll(".fdy-calendar__day").length)'), [7, 7, 7, 7, 7]);
+    assert.deepEqual(await json(p, '[...document.querySelectorAll("#cal [role=columnheader] abbr")].map(a => a.title + "/" + a.textContent)'),
+      ['Monday/Mon', 'Tuesday/Tue', 'Wednesday/Wed', 'Thursday/Thu', 'Friday/Fri', 'Saturday/Sat', 'Sunday/Sun']);
+    assert.equal(await text(p, '#cal .fdy-calendar__title'), 'December 2026');
+    assert.equal(await attr(p, '#cal .fdy-calendar__prev', 'aria-label'), 'Previous month');
+    assert.equal(await attr(p, '#cal .fdy-calendar__next', 'aria-label'), 'Next month');
+    assert.equal(await text(p, '#cal .fdy-calendar__today'), 'Today');
+    assert.equal(await attr(p, '#cal .fdy-calendar__views', 'aria-label'), 'View');
+    assert.deepEqual(await json(p, '[...document.querySelectorAll("#cal .fdy-calendar__views button")].map(b => b.textContent + ":" + b.getAttribute("aria-pressed"))'), ['Month:true', 'Agenda:false']);
+    assert.equal(await p.axName('#cal .fdy-calendar__month'), 'December 2026', 'the grid is labelled by the title');
+  });
+});
+
+test('render: date labels state the count; today is marked; outside days are flagged', { skip }, async () => {
+  await withPage(fixture('vanilla-calendar.html'), async (p) => {
+    await open(p);
+    assert.equal(await attr(p, cell('2026-12-03') + ' .fdy-calendar__date', 'aria-label'), 'Thursday, December 3, 2026, 4 events');
+    assert.equal(await attr(p, cell('2026-12-04') + ' .fdy-calendar__date', 'aria-label'), 'Friday, December 4, 2026, 1 event');
+    assert.equal(await attr(p, cell('2026-12-01') + ' .fdy-calendar__date', 'aria-label'), 'Tuesday, December 1, 2026');
+    assert.equal(await attr(p, cell('2026-12-05') + ' .fdy-calendar__date', 'aria-current'), 'date');
+    assert.equal(await p.evalJS('document.querySelectorAll("#cal [aria-current=date]").length'), 1);
+    assert.equal(await p.evalJS(`document.querySelector('${cell('2026-11-30')}').hasAttribute('data-outside')`), true);
+  });
+});
+
+test('render: bars span their days, cut at the week edge, and stay above the next cells', { skip }, async () => {
+  await withPage(fixture('vanilla-calendar.html'), async (p) => {
+    await open(p);
+    const bar = cell('2026-12-03') + ' .fdy-calendar__rows [data-key="cuti"]';
+    assert.equal(await attr(p, bar, 'data-span'), '3');
+    const edges = await json(p, `(() => {
+      const b = document.querySelector('${bar}').getBoundingClientRect();
+      const s = document.querySelector('${cell('2026-12-03')}').getBoundingClientRect();
+      const e = document.querySelector('${cell('2026-12-05')}').getBoundingClientRect();
+      return { left: Math.round(b.left - s.left), right: Math.round(e.right - b.right) };
+    })()`);
+    assert.ok(edges.left >= -1 && edges.left <= 8, 'starts inside its first cell: ' + JSON.stringify(edges));
+    assert.ok(edges.right >= -1 && edges.right <= 8, 'ends inside its last cell: ' + JSON.stringify(edges));
+    const hit = await p.evalJS(`(() => {
+      const b = document.querySelector('${bar}').getBoundingClientRect();
+      const mid = document.querySelector('${cell('2026-12-04')}').getBoundingClientRect();
+      const el = document.elementFromPoint(mid.left + mid.width / 2, b.top + b.height / 2);
+      return el && el.closest('[data-key]') ? el.closest('[data-key]').getAttribute('data-key') : null;
+    })()`);
+    assert.equal(hit, 'cuti', 'the next cell does not paint over the bar');
+    assert.equal(await p.evalJS(`document.querySelector('${cell('2026-12-06')} [data-key="proyek"]').hasAttribute('data-continues-after')`), true);
+    assert.equal(await p.evalJS(`document.querySelector('${cell('2026-12-07')} [data-key="proyek"]').hasAttribute('data-continues-before')`), true);
+  });
+});
+
+test('render: a crowded day keeps a row for "+N more", and the panel lists every event', { skip }, async () => {
+  await withPage(fixture('vanilla-calendar.html'), async (p) => {
+    await open(p);
+    assert.deepEqual(await json(p, `[...document.querySelectorAll('${cell('2026-12-03')} .fdy-calendar__rows > li')].map(li => li.getAttribute('data-key') || 'spacer')`), ['cuti', 'rapat']);
+    assert.equal(await text(p, cell('2026-12-03') + ' .fdy-calendar__more'), '+2 more');
+    assert.deepEqual(await json(p, `[...document.querySelectorAll('${cell('2026-12-03')} .fdy-calendar__panel [data-key]')].map(li => li.getAttribute('data-key'))`), ['cuti', 'rapat', 'audit', 'demo']);
+    assert.equal(await p.evalJS(`document.querySelector('${cell('2026-12-03')} .fdy-calendar__panel').hidden`), true);
+    assert.equal(await p.evalJS(`document.querySelector('${cell('2026-12-01')} .fdy-calendar__panel')`), null, 'an empty day has no panel');
+    assert.equal(await text(p, cell('2026-12-03') + ' .fdy-calendar__panel-title'), 'Thursday, December 3, 2026');
+    assert.equal(await text(p, cell('2026-12-03') + ' .fdy-calendar__rows [data-key="rapat"] time'), '09:00 AM');
+    assert.equal(await text(p, cell('2026-12-03') + ' .fdy-calendar__rows [data-key="cuti"] .fdy-calendar__label'), 'Ani on leave');
+  });
+});
+
+test('render: data-fdy-text-* on the root overrides a kit string', { skip }, async () => {
+  await withPage(fixture('vanilla-calendar.html'), async (p) => {
+    await open(p);
+    await p.evalJS(`document.getElementById('cal').setAttribute('data-fdy-text-more', '{count} lagi')`);
+    await p.waitFor(`document.querySelector('${cell('2026-12-03')} .fdy-calendar__more').textContent === '2 lagi'`);
+  });
+});
+
+test('render: agenda view lists dates with events, parts, and an empty state', { skip }, async () => {
+  await withPage(fixture('vanilla-calendar.html'), async (p) => {
+    await open(p);
+    await p.evalJS(`FreedayCalendar.render(document.getElementById('cal'), window.EVENTS, { month: '2026-12', view: 'agenda', today: '2026-12-05' })`);
+    assert.equal(await p.evalJS('document.querySelector("#cal .fdy-calendar__month")'), null);
+    assert.equal(await p.evalJS('document.querySelectorAll("#cal .fdy-calendar__agenda-day").length'), 11);
+    assert.equal(await text(p, '#cal .fdy-calendar__agenda-day[data-date="2026-12-07"] .fdy-calendar__agenda-date'), 'Monday, December 7, 2026');
+    assert.equal(await text(p, '#cal .fdy-calendar__agenda-day[data-date="2026-12-07"] [data-key="proyek"] .fdy-calendar__part'), 'Day 2 of 4');
+    assert.equal(await attr(p, '#cal .fdy-calendar__views [data-view="agenda"]', 'aria-pressed'), 'true');
+    await p.evalJS(`FreedayCalendar.render(document.getElementById('cal'), window.EVENTS, { month: '2027-02', view: 'agenda', today: '2026-12-05' })`);
+    assert.equal(await text(p, '#cal .fdy-calendar__empty .fdy-state__title'), 'No events this month');
+  });
+});
+
+test('render: a zone in an event throws, names it, and leaves the calendar as it was', { skip }, async () => {
+  await withPage(fixture('vanilla-calendar.html'), async (p) => {
+    await open(p);
+    const msg = await p.evalJS(`(() => { try { FreedayCalendar.render(document.getElementById('cal'), [{ key: 'z', title: 'Z', start: '2026-12-03T09:00Z' }], { month: '2026-12' }); return 'no throw'; } catch (e) { return e.constructor.name + ': ' + e.message; } })()`);
+    assert.match(msg, /^TypeError: .*"z".*time zone/);
+    assert.equal(await text(p, '#cal .fdy-calendar__title'), 'December 2026');
+    assert.equal(await p.evalJS('document.querySelectorAll("#cal .fdy-calendar__week").length'), 5);
+  });
+});
+
+test('render: on a phone each day shows up to three level dots and no rows', { skip }, async () => {
+  await withPage(fixture('vanilla-calendar.html'), async (p) => {
+    await open(p, 390);
+    assert.deepEqual(await json(p, `[...document.querySelectorAll('${cell('2026-12-03')} .fdy-calendar__dot')].map(d => d.className)`),
+      ['fdy-calendar__dot fdy-calendar__dot--warning', 'fdy-calendar__dot', 'fdy-calendar__dot fdy-calendar__dot--danger']);
+    assert.equal(await p.evalJS(`getComputedStyle(document.querySelector('${cell('2026-12-03')} .fdy-calendar__rows')).display`), 'none');
+    assert.equal(await p.evalJS(`document.documentElement.scrollWidth <= document.documentElement.clientWidth`), true, 'no horizontal scroll at 390px');
+  });
+});
