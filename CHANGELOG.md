@@ -9,6 +9,42 @@ benar. Perubahan seperti itu ditulis di bawah `### Changed: BREAKING (types)` �
 lama → tipe baru, dan cara menyempitkannya — bukan di bawah `### Added`, betapapun aditifnya dari
 sisi kit.
 
+## [Unreleased]
+
+**Kalender acara, jalur vanilla.** Fitur 2 dari daftar owner: grid bulan dan daftar agenda untuk pekerjaan
+yang punya tanggal (cuti, servis, pengiriman, tenggat). Wrapper bertipe menyusul di 3.37.0.
+
+### Added
+- **Kalender acara: `.fdy-calendar`, `FreedayCalendar.render` dan `init`.** Tampilan Bulan dan Agenda. Acara
+  beberapa hari digambar sebagai satu bar yang terpotong di tepi minggu, hari yang penuh jadi "+N lagi" dengan
+  panel hari yang memuat semua acaranya, dan grid bisa dijelajahi dengan papan ketik (panah, Home, End, PageUp,
+  PageDown). Di layar HP sel hanya menampilkan tanggal dan titik level, dan satu ketukan membuka panel.
+  `render(el, events, opts)` menggambar dari array acara; `init(el)` menambah perilaku ke markup yang digambar
+  stack lain. Kit tidak pernah mengubah acara: ia mengirim `fdy-calendar-navigate`, `fdy-calendar-day` dan
+  `fdy-calendar-open`, dan app yang memuat per bulan memanggil `render` lagi. `FreedayCalendar.openDay` membuka
+  panel (mengembalikan `false` untuk hari tanpa acara). Butuh `freeday-popover.js`; `FreedayPopover` dicari saat
+  dipakai, jadi urutan script tidak masalah.
+- **Inti layout `@cahyo-dimas/freeday/calendar-layout`** dengan cermin C# `FdyCalendarLayout`: fungsi murni
+  `layoutMonth` dan `agendaDays`, dijalankan atas fixture JSON yang sama di JS dan C#, termasuk di bawah beberapa
+  zona waktu.
+- **Aturan jam dinding.** Tanggal seluruh hari memakai `YYYY-MM-DD` (akhir inklusif), acara berjam memakai
+  `YYYY-MM-DDTHH:mm` (akhir eksklusif), tanpa zona. Nilai ber-`Z` atau offset ditolak dengan `TypeError` yang
+  menyebut key acaranya. Tidak ada hitungan tanggal lokal di dalam kit, jadi zona browser, zona server dan jam
+  musim panas tidak menggeser acara.
+- **Blazor: `FreedayBlazor.calendarOn(root, ref, { navigate, open, day? })` dan `FreedayBlazor.today()`.**
+  `calendarOn` mengembalikan token yang dilepas oleh `FreedayBlazor.off(token)`. `today()` mengembalikan tanggal
+  browser, bukan tanggal server seperti `DateTime.Today` di Blazor Server.
+- **Token:** `--fdy-calendar-row-h`, `--fdy-calendar-day-h`, `--fdy-calendar-panel-w`. Semua string kit bisa
+  diganti lewat `data-fdy-text-*` di root.
+
+### Untuk app
+- Wrapper `FdyCalendar` (Vue, React, Blazor) datang di 3.37.0, dan memindah acara lewat seret atau papan ketik di
+  3.38.0. Sampai itu, pakai `FreedayCalendar.render` atau markup sendiri lalu `init`.
+- Ubah zona waktu di tepi app, bukan di kit: ubah instan UTC dari API jadi string jam dinding sebelum masuk
+  kalender (`USAGE.md`, "Dates and time", memuat konversinya di JS dan C#).
+- Konten acara dari `renderEvent(event, el)` tidak boleh memuat `id`: fungsi itu jalan sekali di tiap tempat acara
+  muncul (sel, panel hari, agenda).
+
 ## [3.35.0] - 2026-12-05
 
 **Kosakata level untuk layar keputusan.** Titik status, chip ikon, dan meter bertumpuk memakai nama

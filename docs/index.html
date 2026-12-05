@@ -286,6 +286,7 @@
           <a class="fdy-nav__item" href="#sec-list">List (baris rata)</a>
           <a class="fdy-nav__item" href="#sec-sortable">Daftar terurut</a>
           <a class="fdy-nav__item" href="#sec-board">Papan kanban</a>
+          <a class="fdy-nav__item" href="#sec-calendar">Kalender acara</a>
           <a class="fdy-nav__item" href="#sec-dl">Detail (key-value)</a>
           <a class="fdy-nav__item" href="#sec-progress">Progress · Spinner</a>
           <a class="fdy-nav__item" href="#sec-busy">Busy overlay</a>
@@ -1995,6 +1996,14 @@
       </script>
     </section>
 
+    <section class="doc-section" id="sec-calendar">
+      <h2>Kalender acara</h2>
+      <p class="doc-desc">Grid bulan dan daftar agenda untuk pekerjaan yang punya tanggal. Acara beberapa hari jadi satu bar yang terpotong di tepi minggu, hari yang penuh menyisakan "+N lagi", dan klik pada tanggal atau "+N lagi" membuka panel berisi semua acara hari itu. Panah, <kbd class="fdy-kbd">Home</kbd>, <kbd class="fdy-kbd">End</kbd>, <kbd class="fdy-kbd">PageUp</kbd> dan <kbd class="fdy-kbd">PageDown</kbd> menjelajahi grid; di bawah 600px sel hanya menampilkan tanggal dan titik level, dan satu ketukan membuka panel. Kit tidak mengubah acara: ia mengirim <code>fdy-calendar-navigate</code>, <code>fdy-calendar-day</code> dan <code>fdy-calendar-open</code>. Waktu selalu jam dinding tanpa zona. Butuh <code>freeday-calendar.js</code>, <code>freeday-calendar-layout.js</code> dan <code>freeday-popover.js</code>.</p>
+      <div class="doc-demo doc-demo--block">
+        <div id="demo-calendar"></div>
+      </div>
+    </section>
+
     <section class="doc-section" id="sec-dl">
       <h2>Detail (key-value)</h2>
       <p class="doc-desc">Tampilan ringkas untuk halaman detail faktur / pelanggan. Nilai yang dibawa pembaca ke tempat lain (nomor dokumen, ID event) diberi tombol salin: <code>data-fdy-copy="&lt;nilai&gt;"</code> menyalin nilainya lalu memberi toast, termasuk saat clipboard tidak tersedia (http).</p>
@@ -2493,6 +2502,8 @@
 <script src="../dist/freeday-stepper.js"></script>
 <script src="../dist/freeday-slider.js"></script>
 <script src="../dist/freeday-board.js"></script>
+<script src="../dist/freeday-calendar-layout.js"></script>
+<script src="../dist/freeday-calendar.js"></script>
 <script src="../dist/freeday-sortable.js"></script>
 <script src="../dist/freeday-rating.js"></script>
 <script src="../dist/freeday-autocomplete.js"></script>
@@ -2505,6 +2516,54 @@
 <script src="../dist/freeday-search.js"></script>
 <script src="../dist/freeday-copy.js"></script>
 <script src="../dist/freeday-confirm.js"></script>
+<script>
+  /* Event calendar demo. The events are this month's, built as wall-clock strings from local date parts, so the page
+   * always shows the current month. The kit's strings come from data-fdy-text-* on the root (Indonesian here, removed
+   * by the EN toggle); month and weekday names follow <html lang> read when freeday-calendar.js loaded. */
+  (function () {
+    var host = document.getElementById('demo-calendar');
+    var pad = function (n) { return n < 10 ? '0' + n : String(n); };
+    var now = new Date();
+    var year = now.getFullYear();
+    var month = now.getMonth() + 1;
+    var ym = year + '-' + pad(month);
+    var date = function (d) { return ym + '-' + pad(d); };
+    var at = function (d, time) { return date(d) + 'T' + time; };
+    /* The first Monday on or after the 3rd: a bar that ends two days after it crosses a week edge in any month. */
+    var firstDow = new Date(year, month - 1, 1).getDay();
+    var monday = 1 + ((8 - firstDow) % 7);
+    if (monday < 3) monday += 7;
+    var TEXT_ID = {
+      previous: 'Bulan sebelumnya', next: 'Bulan berikutnya', today: 'Hari ini', views: 'Tampilan', month: 'Bulan',
+      agenda: 'Agenda', more: '+{count} lagi', 'date-one': '{date}, 1 acara', 'date-many': '{date}, {count} acara',
+      part: 'Hari {part} dari {parts}', empty: 'Tidak ada acara bulan ini'
+    };
+    var EVENTS = [
+      { key: 'cuti-ani', title: 'Cuti Ani', start: date(monday - 2), end: date(monday + 1), level: 'warning' },
+      { key: 'pengiriman', title: 'Pengiriman unit baru', start: at(8, '09:00'), end: at(8, '11:00'), level: 'info' },
+      { key: 'rapat-bengkel', title: 'Rapat bengkel', start: at(15, '08:30'), end: at(15, '09:30') },
+      { key: 'servis-rem', title: 'Servis rem B 1234 CD', start: at(15, '10:00'), end: at(15, '12:00'), level: 'success' },
+      { key: 'ganti-oli', title: 'Ganti oli B 5678 EF', start: at(15, '13:00'), end: at(15, '14:00') },
+      { key: 'tune-up', title: 'Tune up B 9012 GH', start: at(15, '14:30'), end: at(15, '16:30') },
+      { key: 'suku-cadang', title: 'Suku cadang datang', start: date(15), level: 'info' },
+      { key: 'tenggat-laporan', title: 'Tenggat laporan bulanan', start: date(20), level: 'danger' },
+      { key: 'pelatihan', title: 'Pelatihan teknisi', start: date(22), end: date(23), level: 'success' },
+      { key: 'audit-stok', title: 'Audit stok gudang', start: at(26, '09:00'), end: at(26, '15:00'), level: 'warning' },
+      { key: 'servis-berkala', title: 'Servis berkala armada', start: at(27, '08:00'), end: at(28, '17:00') },
+      { key: 'libur', title: 'Libur bengkel', start: date(28), level: 'danger' }
+    ];
+    /* tr turns an Indonesian title into the page language: the identity, or the TXT lookup of the EN toggle. */
+    var draw = function (en, tr) {
+      Object.keys(TEXT_ID).forEach(function (k) {
+        if (en) host.removeAttribute('data-fdy-text-' + k); else host.setAttribute('data-fdy-text-' + k, TEXT_ID[k]);
+      });
+      var events = EVENTS.map(function (e) { return Object.assign({}, e, { title: tr(e.title) }); });
+      FreedayCalendar.render(host, events, { month: host.getAttribute('data-month') || ym, view: host.getAttribute('data-view') || 'month' });
+    };
+    window.demoCalendar = { draw: draw };
+    draw(false, function (t) { return t; });
+  })();
+</script>
 <script>
   const root = document.documentElement;
   const themeBtn = document.getElementById('theme');
@@ -2597,6 +2656,7 @@
     'sec-list': { h2: 'List (flat rows)', desc: 'The FLAT row container: one bordered surface, hairline dividers, no shadow. This is what a .fdy-datatable should become below md, not a stack of .fdy-card, which carries --shadow-lift and turns ten rows into ten floating objects. A row can BE the control: render it as a &lt;button&gt; plus --button. Zero JS.' },
     'sec-sortable': { h2: 'Sortable list', desc: 'Reorder by dragging the handle, or focus the handle and press <kbd class="fdy-kbd">↑</kbd> / <kbd class="fdy-kbd">↓</kbd>. A line shows where the row will land, and nothing moves until the button is released; Escape cancels. <code>fdy-sort-change</code> is cancelable: a static page lets it through and the kit moves the element, a framework cancels it and reorders its own state. A <code>data-fdy-sort-fixed</code> row cannot be passed. Needs <code>freeday-sortable.js</code>.' },
     'sec-board': { h2: 'Kanban board', desc: 'Columns of cards that move by dragging the card itself (a mouse after a few pixels, a touch screen after a short hold), by the grip from the keyboard (<kbd class="fdy-kbd">Space</kbd> lifts, <kbd class="fdy-kbd">←</kbd> <kbd class="fdy-kbd">→</kbd> change column, <kbd class="fdy-kbd">Space</kbd> drops), or by the ⋮ <em>Move to…</em> menu. The title opens the card. <code>data-limit</code> only warns (QC: limit 1), <code>data-limit-strict</code> refuses (Dikerjakan: limit 2), and the reason shows in the menu and while dragging. Ganti oli is refused by Dikerjakan through <code>fdy-sort-check</code>. <code>fdy-board-move</code> is cancelable; this static page lets it through and the kit moves the element. Needs <code>freeday-board.js</code>, <code>freeday-sortable.js</code> and <code>freeday-popover.js</code>.' },
+    'sec-calendar': { h2: 'Event calendar', desc: 'A month grid and an agenda list for dated work. A multi-day event is one bar that breaks at the week edge, a crowded day keeps a "+N more", and clicking a date or "+N more" opens a panel with every event of that day. Arrow keys, <kbd class="fdy-kbd">Home</kbd>, <kbd class="fdy-kbd">End</kbd>, <kbd class="fdy-kbd">PageUp</kbd> and <kbd class="fdy-kbd">PageDown</kbd> move through the grid; below 600px a cell shows only its date and level dots, and one tap opens the panel. The kit never changes events: it dispatches <code>fdy-calendar-navigate</code>, <code>fdy-calendar-day</code> and <code>fdy-calendar-open</code>. Time is always wall-clock, with no zone. Needs <code>freeday-calendar.js</code>, <code>freeday-calendar-layout.js</code> and <code>freeday-popover.js</code>.' },
     'sec-dl': { h2: 'Detail (key-value)', desc: 'A compact view for invoice / customer detail pages. A value the reader takes elsewhere (a document number, an event ID) gets a copy button: <code>data-fdy-copy="&lt;value&gt;"</code> copies it and says so with a toast, including when the clipboard is unavailable (http).' },
     'sec-progress': { h2: 'Progress &amp; Spinner' },
     'sec-skeleton': { h2: 'Skeleton', desc: '<code>--title</code>/<code>--text</code> for text, <code>--circle</code> for round shapes, and <strong><code>--avatar</code></strong> (+<code>--avatar-sm</code>/<code>--avatar-lg</code>) which are <strong>size-matched to <code>.fdy-avatar</code></strong>, so the placeholder reserves the exact same box and data landing causes no layout shift.' },
@@ -2612,7 +2672,7 @@
     'sec-breakpoint': { h2: 'Breakpoint', desc: 'Responsive display utilities + a JS provider. Scale (min-width): <code>sm</code> 600 · <code>md</code> 960 · <code>lg</code> 1280 · <code>xl</code> 1920. <code>.fdy-hide-below-*</code> / <code>.fdy-hide-above-*</code> hide per range. <code>freeday-breakpoint.js</code> stamps <code>&lt;html data-breakpoint&gt;</code> + emits <code>fdy-breakpoint-change</code>. Resize the window to see it.' },
     'sec-a11y': { h2: 'Accessibility', desc: 'A contract every component keeps, not an afterthought.' },
   };
-  const NAV = { '#sec-ikhtisar': 'Overview', '#sec-integrasi': 'Framework integration', '#sec-playground': 'Playground', '#sec-prinsip': 'Principles', '#sec-warna': 'Colour', '#sec-tipografi': 'Typography', '#sec-spasi': 'Spacing', '#sec-radius': 'Radius &amp; Elevation', '#sec-motion': 'Motion', '#sec-tombol': 'Button', '#sec-input': 'Input', '#sec-select': 'Select', '#sec-pilihan': 'Checkbox · Radio · Switch', '#sec-inputgroup': 'Input group', '#sec-cfl': 'Choose-from-list', '#sec-datepicker': 'Date picker', '#sec-timepicker': 'Time picker', '#sec-datetimepicker': 'Datetime picker', '#sec-upload': 'File upload', '#sec-menu': 'Menu &amp; split', '#sec-popover': 'Popover', '#sec-stepper': 'Stepper', '#sec-slider': 'Slider', '#sec-rating': 'Rating', '#sec-autocomplete': 'Autocomplete', '#sec-cascade': 'Cascade select', '#sec-mask': 'Password &amp; mask', '#sec-form': 'Form validation', '#sec-filterbar': 'Filter bar', '#sec-alert': 'Alert', '#sec-toast': 'Toast', '#sec-tooltip': 'Tooltip', '#sec-tabs': 'Tabs', '#sec-breadcrumb': 'Breadcrumb', '#sec-pagination': 'Pagination', '#sec-table': 'Table', '#sec-datatable': 'Data table', '#sec-states': 'States', '#sec-charts': 'Charts', '#sec-tree': 'Tree view', '#sec-card': 'Card', '#sec-badge': 'Badge', '#sec-level': 'Level', '#sec-avatar': 'Avatar', '#sec-chip': 'Chip', '#sec-list': 'List (flat rows)', '#sec-sortable': 'Sortable list', '#sec-board': 'Kanban board', '#sec-dl': 'Detail (key-value)', '#sec-progress': 'Progress · Spinner', '#sec-skeleton': 'Skeleton', '#sec-carousel': 'Carousel', '#sec-timeline': 'Timeline', '#sec-appbar': 'App bar', '#sec-sidenav': 'Sidebar menu', '#sec-drawer': 'Drawer', '#sec-accordion': 'Accordion', '#sec-modal': 'Modal', '#sec-screen': 'Business screen', '#sec-util': 'Divider · Kbd', '#sec-breakpoint': 'Breakpoint', '#sec-a11y': 'Accessibility' };
+  const NAV = { '#sec-ikhtisar': 'Overview', '#sec-integrasi': 'Framework integration', '#sec-playground': 'Playground', '#sec-prinsip': 'Principles', '#sec-warna': 'Colour', '#sec-tipografi': 'Typography', '#sec-spasi': 'Spacing', '#sec-radius': 'Radius &amp; Elevation', '#sec-motion': 'Motion', '#sec-tombol': 'Button', '#sec-input': 'Input', '#sec-select': 'Select', '#sec-pilihan': 'Checkbox · Radio · Switch', '#sec-inputgroup': 'Input group', '#sec-cfl': 'Choose-from-list', '#sec-datepicker': 'Date picker', '#sec-timepicker': 'Time picker', '#sec-datetimepicker': 'Datetime picker', '#sec-upload': 'File upload', '#sec-menu': 'Menu &amp; split', '#sec-popover': 'Popover', '#sec-stepper': 'Stepper', '#sec-slider': 'Slider', '#sec-rating': 'Rating', '#sec-autocomplete': 'Autocomplete', '#sec-cascade': 'Cascade select', '#sec-mask': 'Password &amp; mask', '#sec-form': 'Form validation', '#sec-filterbar': 'Filter bar', '#sec-alert': 'Alert', '#sec-toast': 'Toast', '#sec-tooltip': 'Tooltip', '#sec-tabs': 'Tabs', '#sec-breadcrumb': 'Breadcrumb', '#sec-pagination': 'Pagination', '#sec-table': 'Table', '#sec-datatable': 'Data table', '#sec-states': 'States', '#sec-charts': 'Charts', '#sec-tree': 'Tree view', '#sec-card': 'Card', '#sec-badge': 'Badge', '#sec-level': 'Level', '#sec-avatar': 'Avatar', '#sec-chip': 'Chip', '#sec-list': 'List (flat rows)', '#sec-sortable': 'Sortable list', '#sec-board': 'Kanban board', '#sec-calendar': 'Event calendar', '#sec-dl': 'Detail (key-value)', '#sec-progress': 'Progress · Spinner', '#sec-skeleton': 'Skeleton', '#sec-carousel': 'Carousel', '#sec-timeline': 'Timeline', '#sec-appbar': 'App bar', '#sec-sidenav': 'Sidebar menu', '#sec-drawer': 'Drawer', '#sec-accordion': 'Accordion', '#sec-modal': 'Modal', '#sec-screen': 'Business screen', '#sec-util': 'Divider · Kbd', '#sec-breakpoint': 'Breakpoint', '#sec-a11y': 'Accessibility' };
   const GROUPS = { 'Fondasi': 'Foundation', 'Aksi & Form': 'Action & Form', 'Feedback': 'Feedback', 'Navigasi': 'Navigation', 'Data': 'Data', 'Tampilan': 'Display', 'Layout': 'Layout', 'Utilitas': 'Utilities', 'Tentang': 'About' };
   const UI = { title: 'Components', density: 'Density' };
 
@@ -2641,6 +2701,7 @@
     'Komponen': 'Component', 'Varian': 'Variant', 'Ukuran': 'Size', 'State': 'State', 'Teks bantuan': 'Helper text', 'Tombol tutup': 'Close button', 'Footer aksi': 'Action footer', 'Ikon': 'Icon', 'Nonaktif': 'Disabled', 'Salin HTML': 'Copy HTML', 'Tersalin': 'Copied',
     'Teks': 'Text', 'Bisa dihapus': 'Removable', 'Addon': 'Addon', 'Tipe': 'Type', 'Warna': 'Color', 'Jumlah': 'Count',
     'Bentuk': 'Shape', 'Mode': 'Mode', 'Nilai': 'Value', 'Level': 'Levels', 'Terbuka': 'Open',
+    'Cuti Ani': 'Ani on leave', 'Pengiriman unit baru': 'New unit delivery', 'Rapat bengkel': 'Workshop meeting', 'Servis rem B 1234 CD': 'Brake service B 1234 CD', 'Ganti oli B 5678 EF': 'Oil change B 5678 EF', 'Tune up B 9012 GH': 'Tune-up B 9012 GH', 'Suku cadang datang': 'Spare parts arrive', 'Tenggat laporan bulanan': 'Monthly report due', 'Pelatihan teknisi': 'Technician training', 'Audit stok gudang': 'Warehouse stock audit', 'Servis berkala armada': 'Fleet scheduled service', 'Libur bengkel': 'Workshop closed',
     'Cari': 'Search', 'Periode': 'Period', 'Kategori': 'Category', 'Semua': 'All',
     'Preferensi': 'Preferences', 'Bahasa': 'Language', 'Tema': 'Theme', 'Terang': 'Light', 'Gelap': 'Dark', 'Selesai': 'Done',
   };
@@ -2700,6 +2761,7 @@
     if (titleEl) { const o = cap(titleEl); titleEl.innerHTML = en ? UI.title : o; }
     root.lang = l;
     paintDensity();
+    window.demoCalendar.draw(en, (t) => (en && TXT[t] != null ? TXT[t] : t));
     langBtn.textContent = l === 'id' ? 'EN' : 'ID';
     langBtn.setAttribute('aria-label', l === 'id' ? 'Switch to English' : 'Ganti ke Bahasa Indonesia');
   };

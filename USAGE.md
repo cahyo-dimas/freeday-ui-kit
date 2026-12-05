@@ -176,7 +176,7 @@ point, everything around it quiet.
 - **A level shown in several places** (a dot in a stat, a chip on each point, a meter segment): map the
   app's level to one word of the badge vocabulary, `success`, `warning`, `danger` or `info` (none for
   neutral), and use it as the modifier suffix on `.fdy-status`, `.fdy-icon-chip` and `.fdy-meter__part`
-  alike.
+  alike. The event calendar's `level` takes the same four words (`fdy-calendar__event--warning`).
 - **Surfaces:** most backgrounds are `--color-surface`; `--color-surface-2`/`-3` for a recessed area;
   `--color-primary-soft` only when you want a tinted callout, not as a default panel colour.
 
@@ -356,7 +356,7 @@ the work for 15 common web-app archetypes:
 | 4 | **Feed / timeline** | `.fdy-timeline` (event feed) · `.fdy-card` (items) · `.fdy-avatar` · `.fdy-skeleton` while loading | the column widths |
 | 5 | **Chat / messaging** | conversation list = `.fdy-nav`; unread = `.fdy-badge-ov`; composer = `.fdy-textarea` + `.fdy-btn`; `.fdy-avatar` | the bubbles and the scroll-to-bottom behaviour |
 | 6 | **Canvas / whiteboard** | chrome only: `.fdy-appbar` · `.fdy-btn-group` · `.fdy-fab` · `.fdy-menu` · `.fdy-tooltip` | the canvas itself |
-| 7 | **Calendar / scheduler** | range filter = `.fdy-daterange`; events = `.fdy-chip` / `.fdy-badge`; day detail = `.fdy-drawer` | the month grid: there is **no** calendar-view component (`.fdy-cal__grid` / `.fdy-cal__day` are datepicker internals, not public layout) |
+| 7 | **Calendar / scheduler** | month grid and agenda = `.fdy-calendar` (`FreedayCalendar.render`): multi-day bars, "+N more", a day panel, keyboard grid; range filter = `.fdy-daterange`; event detail = `.fdy-drawer` or `.fdy-modal` | the event detail, and the data per month. Week and Day views with a time axis do not exist yet (`.fdy-cal__grid` / `.fdy-cal__day` are datepicker internals, not public layout) |
 | 8 | **Document editor** | `.fdy-app` shell · outline = `.fdy-tree` · `.fdy-toolbar` + `.fdy-btn-group` · `.fdy-kbd` for shortcuts | the editing surface |
 | 9 | **Media / streaming** | tiles = `.fdy-card` · rails = `.fdy-carousel` · `.fdy-skeleton` · playback = `.fdy-progress` | the poster grid |
 | 10 | **E-commerce account** | `.fdy-page-section` · `.fdy-dl` · orders = `.fdy-table` · status = `.fdy-badge` · `.fdy-accordion` | nothing much, mostly covered |
@@ -401,5 +401,44 @@ here because apps miss them.
   current one as a chip in the topbar, with the switch beside it.
 - **Size targets for the way the app is held.** An app used standing up or on the move sets
   `data-density="touch"` (§6), per app or per shell.
+
+---
+
+## Dates and time
+
+Every date the kit shows or accepts is **wall-clock time**: a calendar date (`2026-12-05`) or a date with a time and
+no zone (`2026-12-05T09:00`). The event calendar refuses a value with `Z` or an offset and throws a `TypeError` that
+names the event. All-day events are dates, never midnight UTC; an all-day leave on the 5th stays on the 5th for a
+viewer in any zone.
+
+On Blazor Server the code runs in the server's zone, so a conversion inside the kit would
+move events by however far the server sits from the user. JavaScript and C# ship different time zone databases
+and would disagree on the same instant. And SAP Business One's `DocDate` plus `DocTime` is already wall-clock time, so
+nothing needs converting on that path at all.
+
+Convert once, at the app's edge: the UTC instant your API returns becomes a wall-clock string in the user's zone before
+it reaches the calendar, and a moved event goes back the other way before it is saved.
+
+```js
+// UTC instant from the API -> wall-clock string in the user's zone, for the calendar
+const wall = (iso, timeZone) => {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {
+    timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).formatToParts(new Date(iso)).map((p) => [p.type, p.value]));
+  return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`;
+};
+wall('2026-12-05T02:00:00Z', 'Asia/Jakarta'); // '2026-12-05T09:00'
+```
+
+```csharp
+// UTC instant -> wall-clock string in the user's zone; and back for saving a move
+var zone = TimeZoneInfo.FindSystemTimeZoneById("Asia/Jakarta");
+string Wall(DateTimeOffset utc) => TimeZoneInfo.ConvertTime(utc, zone).ToString("yyyy-MM-dd'T'HH:mm", CultureInfo.InvariantCulture);
+DateTimeOffset Utc(string wall) => new(TimeZoneInfo.ConvertTimeToUtc(
+    DateTime.ParseExact(wall, "yyyy-MM-dd'T'HH:mm", CultureInfo.InvariantCulture), zone), TimeSpan.Zero);
+```
+
+"Today" is also an input. The raw path defaults it to the browser's own date; a Blazor app reads it with
+`FreedayBlazor.today()` rather than `DateTime.Today`, which on Blazor Server is the server's date.
 
 ---
