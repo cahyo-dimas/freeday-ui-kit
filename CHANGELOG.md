@@ -22,7 +22,7 @@ sisi kit.
 ### Untuk app
 - approval-web bisa membuang `.lvl--*`, `.lvl-chip`, `.stat__status::before` dan `.bar__part` dari `app.css`:
   petakan level ke `success`, `warning`, `danger` atau tanpa modifier, lalu pakai sebagai akhiran di ketiga
-  komponen. Chip bawaan 24px; pakai `--fdy-icon-chip-size: 22px` bila desainnya memang 22px.
+  komponen. Chip bawaan 24px (20px di compact); pakai `--fdy-icon-chip-size: 22px` bila desainnya memang 22px.
 
 ## [3.34.0] - 2026-12-05
 

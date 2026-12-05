@@ -176,7 +176,7 @@ point, everything around it quiet.
 - **A level shown in several places** (a dot in a stat, a chip on each point, a meter segment): map the
   app's level to one word of the badge vocabulary, `success`, `warning`, `danger` or `info` (none for
   neutral), and use it as the modifier suffix on `.fdy-status`, `.fdy-icon-chip` and `.fdy-meter__part`
-  alike. One mapping, three components, no app colours.
+  alike.
 - **Surfaces:** most backgrounds are `--color-surface`; `--color-surface-2`/`-3` for a recessed area;
   `--color-primary-soft` only when you want a tinted callout, not as a default panel colour.
 

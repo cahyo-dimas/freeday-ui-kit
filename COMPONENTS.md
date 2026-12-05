@@ -314,7 +314,7 @@ carry the doctrine in markup.
   It is `align-items:center`, so it is for **bare** controls. A `.fdy-field` with a *visible* label
   sits half a label-height low in it, so labelled fields belong in `.fdy-filterbar`
   (`align-items:flex-end`). In a toolbar, hide the label with `.fdy-visually-hidden`.
-- `.fdy-stats` is a KPI grid of `.fdy-stat` (`__label` `__value` `__meta`). Deliberately **not**
+- `.fdy-stats` is a KPI grid of `.fdy-stat` (`__label` `__value` `__meta` `__status` `__meter`). Deliberately **not**
   cards. `.fdy-stats--boxed` for one shared surface with dividers; `.fdy-stats--inline` for a strip
   that **hugs its numbers** instead of spanning the row, which is what a page header wants.
   `__meta` is a line of text and wraps like one, so it may mix plain text, `<span>`s, a badge and an
@@ -2837,10 +2837,11 @@ those words once and use it as the suffix everywhere: `fdy-status--${level}`, `f
 
 - **`.fdy-status`** is a dot and text: `<span class="fdy-status fdy-status--danger">Blocks release (R1)</span>`.
   The text keeps its parent's colour and always says the state; the dot repeats it in colour.
-- **`.fdy-icon-chip`** is a glyph in a soft circle, 24px, `--sm` 20px, `--lg` 32px, all from the spacing
-  scale so they follow `data-density`; `--fdy-icon-chip-size` sets the default size. Use a glyph that differs
-  by shape per level (✕ ! ✓). Mark it `aria-hidden="true"` when text beside it names the level; otherwise
-  give it `role="img"` and an `aria-label`.
+- **`.fdy-icon-chip`** is a glyph in a soft circle, 24px, `--sm` 20px, `--lg` 32px, from the spacing
+  scale; the default and `--sm` follow `data-density` (compact redefines `--space-5` and `--space-6`), `--lg`
+  stays 32px. `--fdy-icon-chip-size` sets the default size. Use a glyph that differs
+  by shape per level (✕ ! ✓). Mark it `aria-hidden="true"` when text beside it names the level, as the
+  visually hidden "Blocks: " does below; otherwise give it `role="img"` and an `aria-label`.
 - **`.fdy-meter`** is a thin stacked bar of `.fdy-meter__part`, each sized inline with `--fdy-meter-part`
   (a percentage); parts should sum to at most 100%, the rest shows the track and anything past 100% is
   clipped. `--fdy-meter-h` sets the height (default `--space-1`). Give the meter `role="img"` and an
@@ -2849,7 +2850,7 @@ those words once and use it as the suffix everywhere: `fdy-status--${level}`, `f
   few pixels at the end of the last part.
 
 ```html
-<span class="fdy-icon-chip fdy-icon-chip--danger" aria-hidden="true"><svg …></svg></span> Missing PO
+<span class="fdy-icon-chip fdy-icon-chip--danger" aria-hidden="true"><svg …></svg></span><span class="fdy-visually-hidden">Blocks: </span> Missing PO
 
 <div class="fdy-stats fdy-stats--boxed">
   <div class="fdy-stat">

@@ -3508,7 +3508,8 @@ a { color: var(--color-primary-strong); }
  * apart by shape; the strong-on-soft pairs are gated at 4.5:1. Mark it aria-hidden when text beside it
  * names the level, otherwise give it role="img" and an aria-label. Levels use the badge's modifier names;
  * no modifier is neutral. --fdy-icon-chip-size sets the default size; --sm and --lg are fixed steps of the
- * spacing scale, so all three follow data-density. */
+ * spacing scale; the default and --sm follow data-density (compact redefines --space-5/--space-6), --lg
+ * stays 32px. */
 .fdy-icon-chip{--_fdy-icon-chip-size:var(--fdy-icon-chip-size,var(--space-6));display:inline-flex;align-items:center;justify-content:center;flex:none;box-sizing:border-box;width:var(--_fdy-icon-chip-size);height:var(--_fdy-icon-chip-size);border-radius:var(--radius-full);background:var(--color-surface-3);color:var(--color-text-muted);vertical-align:middle;}
 .fdy-icon-chip--sm{--_fdy-icon-chip-size:var(--space-5);}
 .fdy-icon-chip--lg{--_fdy-icon-chip-size:var(--space-8);}
