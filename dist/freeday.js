@@ -2076,6 +2076,13 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
     return { key: li && !inPanel ? li.getAttribute('data-key') : null, date: dated ? dated.getAttribute('data-date') : null };
   }
 
+  /* Focus the kit itself asks for: its focusin must not count as the user moving on (see wire). */
+  function kitFocus(root, node) {
+    var s = state.get(root);
+    s.kitFocusing = true;
+    try { node.focus(); } finally { s.kitFocusing = false; }
+  }
+
   function restoreFocus(root, mark) {
     var target = null;
     if (mark.control) target = root.querySelector(mark.control);
@@ -2085,7 +2092,7 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
     }
     if (!target && mark.date) target = root.querySelector('.fdy-calendar__day[data-date="' + esc(mark.date) + '"] .fdy-calendar__date');
     if (!target) target = root.querySelector('.fdy-calendar__date[tabindex="0"]') || root.querySelector('.fdy-calendar__open');
-    if (target) target.focus();
+    if (target) kitFocus(root, target);
   }
 
   /* Focus the date a keyboard step asked for once a render shows it. True when it did. */
@@ -2097,7 +2104,7 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
     s.active = s.pending;
     s.pending = null;
     rove(root);
-    btn.focus();
+    kitFocus(root, btn);
     return true;
   }
 
@@ -2125,6 +2132,8 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
 
   function navigate(root, month, view, reason) {
     var s = state.get(root);
+    /* Only a keyboard step wants its date focused later; any other navigation forgets it. */
+    if (s && reason !== 'keyboard') s.pending = null;
     var ok = root.dispatchEvent(new CustomEvent('fdy-calendar-navigate', {
       bubbles: true, cancelable: true, detail: { month: month, view: view, reason: reason }
     }));
@@ -2156,7 +2165,7 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
     if (root.dataset.fdyCalendarReady === '1') return;
     if (root.closest('[data-fdy-ignore]')) return;
     root.dataset.fdyCalendarReady = '1';
-    state.set(root, { active: null, pending: null, open: null, inside: false, mark: null, awaitMonth: false, month: root.getAttribute('data-month') });
+    state.set(root, { active: null, pending: null, open: null, inside: false, mark: null, awaitMonth: false, kitFocusing: false, month: root.getAttribute('data-month') });
     paint(root);
     new MutationObserver(function (records) {
       /* FreedayPopover.attach rewrites the panel's inline style on show, scroll and resize: only a bar's own
@@ -2251,7 +2260,7 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
     if (btn && !viaNavigation) {
       s.active = iso;
       rove(root);
-      btn.focus();
+      kitFocus(root, btn);
       return;
     }
     s.pending = iso;
@@ -2301,6 +2310,8 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
       var s = state.get(root);
       s.inside = true;
       s.mark = markOf(e.target, root);
+      /* The user moved focus on their own: a date a keyboard step was waiting for is no longer wanted. */
+      if (!s.kitFocusing) s.pending = null;
     });
     /* Focus that leaves for something outside clears the rescue. Focus lost because its element was removed (a
        framework re-render) keeps it, so the observer can put focus back on the same event or date. */

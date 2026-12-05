@@ -150,7 +150,7 @@ every stack.
         <button class="fdy-calendar__date" type="button" tabindex="-1" data-count="4">3</button>
         <ul class="fdy-calendar__rows">
           <li class="fdy-calendar__event fdy-calendar__event--warning" data-key="cuti-ani"
-              data-all-day style="--fdy-calendar-span:3" data-continues-after>
+              data-all-day data-span="3" data-continues-after>
             <button class="fdy-calendar__open" type="button" tabindex="-1"><span class="fdy-calendar__label">Ani on leave</span></button>  <!-- app content -->
           </li>
           <li class="fdy-calendar__spacer" aria-hidden="true"></li>
@@ -167,6 +167,7 @@ every stack.
     </div>
   </div>
 
+  <!-- Agenda view: this body replaces the __month body above; only one view is in the DOM. -->
   <div class="fdy-calendar__agenda">
     <section class="fdy-calendar__agenda-day" data-date="2026-12-03">
       <h3 class="fdy-calendar__agenda-date"></h3>
@@ -205,7 +206,7 @@ every stack.
 ## 6. Views and interaction (3.36.0)
 
 **Toolbar.** Previous, Today and Next change the month; Month / Agenda switch the view (`aria-pressed`). The title is
-an `h2` the kit fills; a polite live region announces the new month.
+an `h2` the kit fills; a polite live region announces the new month after a navigation that changes it (a view switch stays silent).
 
 **Month view.** A `role="grid"` labelled by the title.
 - Roving `tabindex` on the date buttons: ←/→ ±1 day, ↑/↓ ±1 week, Home/End the week's edges, PageUp/PageDown

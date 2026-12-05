@@ -141,3 +141,19 @@ test('live region: after a cancelled navigate, the redrawn month is announced', 
     await p.waitFor(`document.querySelector('[data-fdy-live="calendar"]') && document.querySelector('[data-fdy-live="calendar"]').textContent.trim() === 'January 2027'`);
   });
 });
+
+test('calendarOn: a keyboard step the stack never draws is forgotten once the user moves on', { skip }, async () => {
+  await withPage(fixture('blazor-calendar.html'), async (p) => {
+    await ready(p);
+    await p.evalJS(`window.token = FreedayBlazor.calendarOn(document.getElementById('cal'), window.ref, { navigate: 'OnNavigate', open: 'OnOpen', day: 'OnDay' })`);
+    await p.evalJS(`document.querySelector('#cal [data-date="2026-12-13"] .fdy-calendar__date').focus()`);
+    await p.pressKey('ArrowRight');
+    await p.clickCenter('#cal [data-date="2026-12-10"] .fdy-calendar__date');
+    await p.clickCenter('#cal .fdy-calendar__next');
+    await p.evalJS(`(() => { const w = document.getElementById('week'); const n = w.cloneNode(true);
+      [...n.querySelectorAll('.fdy-calendar__day')].forEach((d, i) => { d.setAttribute('data-date', '2026-12-' + (14 + i)); d.querySelector('.fdy-calendar__date').textContent = String(14 + i); });
+      w.replaceWith(n); })()`);
+    await p.evalJS('new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 0))))');
+    assert.equal(await p.evalJS('document.activeElement.classList.contains("fdy-calendar__next")'), true, 'focus stays on the toolbar control');
+  });
+});
