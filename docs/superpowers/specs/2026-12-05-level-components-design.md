@@ -76,7 +76,7 @@ in its own CSS.
 - Create `src/components/status.css`, `src/components/icon-chip.css`, `src/components/meter.css` (one file per
   component; the build reads the folder).
 - Modify `src/components/composition.css` (the two stat slots).
-- `test/contrast.test.mjs`: add text-muted on surface-3 at the text threshold (the neutral chip's glyph).
+- No new contrast pair: text-muted on surface-3 (the neutral chip's glyph) is already gated at 4.5:1.
 - `browser/level.mjs` + `browser/fixtures/vanilla-level.html`, registered in `package.json` `test:browser`.
 - `COMPONENTS.md`: a "Level: status, icon chip, meter" section (shared vocabulary, markup, a11y contract) and
   the two slots under Stats. `USAGE.md`: one sentence on mapping an app's level to one suffix.
@@ -84,7 +84,6 @@ in its own CSS.
   `#134`, with "Untuk app" naming approval-web's `.lvl-*`, `.lvl-chip`, `.stat__status` and `.bar__part`.
 
 ## 5. Tests
-- Contrast gate: text-muted on surface-3 ≥ 4.5:1 in both themes, all neutrals.
 - Browser (`browser/level.mjs`), light and dark: each level paints the dot, the chip (background and glyph)
   and a meter part in its token colour, compared against reference elements painted with the token; neutral
   likewise; status text inherits its parent's colour; an `aria-hidden` chip has no accessible node, a
