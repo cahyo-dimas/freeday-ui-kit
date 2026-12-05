@@ -63,6 +63,16 @@ picking a date (`freeday-datepicker.js`, `adapters/core/month-grid.js`) but noth
 Pure, zero dependencies, with types in `calendar-layout.d.ts` and a C# mirror `FdyCalendarLayout` in
 `adapters/blazor/`. Both run the **same JSON fixtures** (`test/fixtures/calendar/*.json`), so parity is tested.
 
+- **One source for the raw path too.** The module is ESM; the raw enhancer is a classic script. `tokens/build.mjs`
+  generates `src/freeday-calendar-layout.js` from it (the `export` keywords removed, wrapped in an IIFE that sets
+  `window.FreedayCalendarLayout`, headed "generated, do not edit") before it copies `src/*.js` to `dist/` and
+  bundles them. A test fails when the generated file differs from what the build would write, so a forgotten build
+  cannot ship. The module may therefore use only syntax that runs in a classic script once `export` is removed.
+- Exported as `@cahyo-dimas/freeday/calendar-layout` (`package.json` `exports`, like `./board-move`) and
+  re-exported from the Vue and React entries.
+- `maxPerDay` below 2 or not an integer, `weekStart` outside the two values, and a malformed `month` or `today`
+  throw a `RangeError`.
+
 ```ts
 type FdyCalendarLevel = 'success' | 'warning' | 'danger' | 'info';
 interface FdyCalendarEntry { key: string; start: string; end: string | null; allDay: boolean }
@@ -79,7 +89,7 @@ interface FdyCalendarDay {
   date: string; inMonth: boolean; today: boolean;
   rows: FdyCalendarRow[];   // visible rows, top to bottom
   hidden: string[];         // keys covering this date that no visible row shows
-  all: string[];            // every key covering this date, in display order (the day panel's list)
+  all: string[];            // every key covering this date, in the Agenda's order (the day panel's list)
 }
 type FdyCalendarRow =
   | { kind: 'event'; key: string; span: number; continuesBefore: boolean; continuesAfter: boolean }
@@ -124,15 +134,15 @@ every stack.
     <button class="fdy-calendar__today" type="button"></button>
     <button class="fdy-calendar__next" type="button"></button>
     <h2 class="fdy-calendar__title"></h2>                               <!-- kit: "December 2026" -->
-    <div class="fdy-calendar__views" role="group">
-      <button type="button" data-view="month" aria-pressed="true"></button>
-      <button type="button" data-view="agenda" aria-pressed="false"></button>
+    <div class="fdy-btn-group fdy-calendar__views" role="group">        <!-- kit: aria-label "View" -->
+      <button class="fdy-btn" type="button" data-view="month" aria-pressed="true"></button>
+      <button class="fdy-btn" type="button" data-view="agenda" aria-pressed="false"></button>
     </div>
   </div>
 
   <div class="fdy-calendar__month" role="grid">
     <div class="fdy-calendar__weekdays" role="row">
-      <div role="columnheader" data-weekday="1"></div>                  <!-- ×7, kit: <abbr title="Monday">Mon</abbr> -->
+      <div role="columnheader" data-weekday="1"></div>   <!-- ×7, ISO 1 = Monday to 7 = Sunday; kit: <abbr title="Monday">Mon</abbr> -->
     </div>
     <div class="fdy-calendar__week" role="row">
       <div class="fdy-calendar__day" role="gridcell" data-date="2026-12-03">   <!-- data-outside, data-today -->
@@ -145,7 +155,7 @@ every stack.
           <li class="fdy-calendar__spacer" aria-hidden="true"></li>
         </ul>
         <button class="fdy-calendar__more" type="button" tabindex="-1" data-count="2"></button>
-        <div class="fdy-calendar__panel" role="dialog" hidden>               <!-- the day panel -->
+        <div class="fdy-popover fdy-calendar__panel" role="dialog" hidden>   <!-- the day panel -->
           <h3 class="fdy-calendar__panel-title"></h3>
           <ul class="fdy-calendar__list">
             <li class="fdy-calendar__event …" data-key="…"><button class="fdy-calendar__open" type="button">…</button></li>
@@ -176,6 +186,12 @@ every stack.
 - **Each day carries its own panel**, rendered hidden, listing `day.all`. The kit only shows, positions and dismisses
   it, so the panel's content stays owned by the stack that rendered it (slots included) and no node is cloned.
 - Only the rendered view's body is in the DOM; the other is absent. `hidden` above marks where it goes.
+- **Bars overlap the next cells, so painting is part of the contract.** Day cells are `position:relative` (the
+  panel's fallback anchor) and never create a stacking context (no `z-index`, `transform`, `opacity` below 1 or
+  `filter`); an event row with a span above 1 is positioned with `z-index:1`, so later cells' backgrounds never
+  cover it. The rows sit edge to edge across a week (no column gap, no horizontal padding around `__rows`), so a
+  bar's width is `span × 100%` of its cell plus the borders between cells. No calendar element clips (`overflow`
+  stays visible), which also keeps the fallback panel visible.
 - Every `id` the kit needs (title, panel labels) is generated per calendar.
 
 ## 6. Views and interaction (3.36.0)
@@ -193,9 +209,13 @@ an `h2` the kit fills; a polite live region announces the new month.
 - **Enter or Space on a date, a click on a date, or a click on "+N more"** dispatches `fdy-calendar-day`; unless
   cancelled, the day panel opens.
 
-**Day panel.** `role="dialog"`, labelled by its title (the full date), styled like a `.fdy-popover` panel, anchored to
-its cell, kept inside the viewport, with a `max-height` and its own scroll. Focus moves to the first event. Escape, a
-press outside, or Tab past its last element closes it and returns focus to the date. One panel is open at a time.
+**Day panel.** `role="dialog"`, labelled by its title (the full date), painted by `.fdy-popover`. It is placed with
+`FreedayPopover.attach(panel, dateButton, { matchWidth: false })`, which puts it in the top layer, flips it above
+when there is no room below and keeps it in the viewport (on iOS 15 it stays absolutely positioned in its cell). The
+calendar therefore needs `freeday-popover.js` and throws a `TypeError` naming it when it is missing, as the board
+does. The panel has a `max-height` and its own scroll (it holds no absolutely positioned picker, so the scroll clips
+nothing). Focus moves to the first event. Escape, a press outside, or Tab past its last element closes it and
+returns focus to the date. One panel is open at a time.
 
 **Agenda view.** The month's dates that have events, each a `section` with an `h3` date. Events are buttons in the Tab
 order. A multi-date event shows "Day 2 of 3". A month without events shows a `.fdy-state` empty state.
@@ -211,13 +231,16 @@ starts on is the app's choice.
 
 | Event | Detail | Cancelable | Default |
 |---|---|---|---|
-| `fdy-calendar-navigate` | `{ month, view, reason }`, reason `prev`, `next`, `today`, `view`, `keyboard`, `drag` | yes | the raw renderer re-renders; wrappers ask the app (§9) |
+| `fdy-calendar-navigate` | `{ month, view, reason }`, reason `prev`, `next`, `today`, `view`, `keyboard`, `drag` | yes | on a calendar `render` drew, re-render; on markup another stack drew, none (that stack re-renders, §9) |
 | `fdy-calendar-day` | `{ date }` | yes | opens the day panel |
 | `fdy-calendar-open` | `{ key }` | no | none |
 
 **Focus across re-renders.** After any render (navigation, new data), the kit restores focus by identity: an event by
 its `data-key`, else a date by its `data-date`, else the first date of the month, and only when focus was inside the
-calendar before the render.
+calendar before the render. A keyboard step past the visible weeks records the date reached as a pending target, and
+the kit focuses it when a render shows it; on wrapper markup it notices renders by observing the root (a
+`MutationObserver`, as the board does), which also re-fills kit strings whose inputs (`data-count`, `data-month`)
+changed.
 
 **Raw API.**
 - `FreedayCalendar.render(el, events, opts)`: `events` are `{ key, title, start, end?, allDay?, level?, locked? }`;
@@ -226,8 +249,9 @@ calendar before the render.
   el)` may fill an event's content instead (the app owns those nodes). A cancelled `fdy-calendar-navigate` leaves the
   month as it was; an uncancelled one re-renders with the last events, and the app that loads per month calls
   `render` again with the new ones.
-- `FreedayCalendar.bind(el)`: interaction only, on markup some other stack rendered. Idempotent. `render` calls it.
-  `initAll` binds every `[data-fdy-calendar]`.
+- `FreedayCalendar.init(el)`: interaction only, on markup some other stack rendered. Idempotent through the ready
+  flag `data-fdy-calendar-ready` (`dataset.fdyCalendarReady`). `render` calls it. `FreedayCalendar.initAll(ctx)`
+  inits every `[data-fdy-calendar]`, and the selector joins the registry in `freeday-unhydrated.js`.
 - Blazor: `FreedayBlazor.calendarOn(el, dotnetRef, methods)` forwards `day`, `open`, `navigate` (and `moveCheck`,
   `move` in 3.38.0) to named .NET methods, as `boardOn` does; `FreedayBlazor.calendarOff(el)` unbinds.
 
@@ -250,8 +274,8 @@ calendar before the render.
 - **Pointer, Month view:** press and move past `SLOP_PX` (6px) starts a drag; on touch, press and hold `HOLD_MS`
   (250ms), the sortable's values. A click without travel still opens the event. A multi-date bar is held by the date
   under the pointer: a bar from the 3rd to the 5th grabbed on the 4th and dropped on the 10th becomes 9th to 11th.
-  The target cell is highlighted and a ghost follows the pointer. Holding over Previous or Next for 700ms changes the
-  month (`fdy-calendar-navigate`, reason `drag`).
+  The target cell is highlighted and a ghost follows the pointer. Holding over Previous or Next for `FLIP_MS`
+  (700ms) changes the month (`fdy-calendar-navigate`, reason `drag`).
 - **Keyboard and touch without drag:** the day panel and the Agenda give each movable event a "Move" button
   (`.fdy-calendar__move`, rendered by the stack). It closes the panel (from Agenda, switches to Month first) and
   **lifts** the event: arrows and PageUp/PageDown pick the target date, a tap on a date picks it too, Enter or a
@@ -289,11 +313,13 @@ Generic in `T`, following `FdyKanban`:
 ## 10. Files
 
 **3.36.0:** create `adapters/core/calendar-layout.js` + `.d.ts`, `adapters/blazor/FdyCalendarLayout.cs`,
-`src/components/calendar.css`, `src/freeday-calendar.js` (copied to `dist/`), `test/calendar-layout.test.mjs`,
-`test/fixtures/calendar/*.json`, `test/blazor/FdyCalendarLayoutTests.cs` (reads the same fixtures),
-`browser/calendar.mjs` + `browser/fixtures/vanilla-calendar.html` (registered in `test:browser`); modify the Blazor
-bridge (`calendarOn` / `calendarOff`), the Vue and React `.d.ts` for `FreedayCalendar`, `COMPONENTS.md`, `USAGE.md`
-(the wall-clock doctrine with both conversions), `docs/index.html` (a demo with its English entries), `CHANGELOG.md`.
+`src/components/calendar.css`, `src/freeday-calendar.js`, the generated `src/freeday-calendar-layout.js` (both copied
+to `dist/` and bundled into `dist/freeday.js`), `test/calendar-layout.test.mjs`, `test/fixtures/calendar/*.json`,
+`test/blazor/FdyCalendarLayoutTests.cs` (reads the same fixtures), `browser/calendar.mjs` +
+`browser/fixtures/vanilla-calendar.html` (registered in `test:browser`); modify `tokens/build.mjs` (the generation
+step), `package.json` (`exports`, `files`, `test:browser`), the Vue and React entries (re-export), the Blazor bridge
+(`calendarOn` / `calendarOff`), `freeday-unhydrated.js` (registry), `COMPONENTS.md`, `USAGE.md` (the wall-clock
+doctrine with both conversions), `docs/index.html` (a demo with its English entries), `CHANGELOG.md`.
 **3.37.0:** the three `FdyCalendar` wrappers, their exports and tests, docs. **3.38.0:** the move layer in the
 enhancer, `applyCalendarMove` / `FdyCalendar.ApplyMove`, the wrappers' `movable` / `canMove` / `move`, a WebKit tap
 spec, docs.
