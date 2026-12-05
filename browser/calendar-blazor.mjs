@@ -46,6 +46,9 @@ test('foreign markup: navigation has no default; the stack renders the answer', 
 test('foreign markup: a re-render that replaces the focused date gives focus back to the same date', { skip }, async () => {
   await withPage(fixture('blazor-calendar.html'), async (p) => {
     await ready(p);
+    /* A real click first: under --headless=new (Chrome 158 in CI) a page that has had no input is not focused, and
+       a scripted focus() there fires no focusin, so the calendar never learns focus was inside. */
+    await p.clickAt(5, 790);
     await p.evalJS(`document.querySelector('#cal [data-date="2026-12-10"] .fdy-calendar__date').focus()`);
     await p.evalJS(`(() => { const w = document.getElementById('week'); w.replaceWith(w.cloneNode(true)); })()`);
     await p.waitFor(`document.activeElement && document.activeElement.closest('[data-date]') && document.activeElement.closest('[data-date]').dataset.date === '2026-12-10'`);
