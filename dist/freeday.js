@@ -2125,7 +2125,13 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
     root.dataset.fdyCalendarReady = '1';
     state.set(root, { active: null, pending: null, open: null, inside: false, mark: null });
     paint(root);
-    new MutationObserver(function () {
+    new MutationObserver(function (records) {
+      /* FreedayPopover.attach rewrites the panel's inline style on show, scroll and resize: only a bar's own
+         style (its span) is worth a repaint. */
+      var relevant = records.some(function (r) {
+        return r.type !== 'attributes' || r.attributeName !== 'style' || r.target.matches('.fdy-calendar__rows .fdy-calendar__event[data-span]');
+      });
+      if (!relevant) return;
       paint(root);
       applyPending(root);
       var s = state.get(root);
@@ -2140,18 +2146,159 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
     wire(root);
   }
 
-  /* Interaction. Task 5 fills this in. */
+  /* ---------- day panel ---------- */
+
+  function cellOf(root, iso) { return root.querySelector('.fdy-calendar__day[data-date="' + esc(iso) + '"]'); }
+
+  /* Shows the day's panel, placed by FreedayPopover.attach. False when the day has no events. */
+  function openDay(root, iso) {
+    var s = state.get(root);
+    var cell = cellOf(root, iso);
+    var panel = cell && cell.querySelector('.fdy-calendar__panel');
+    if (!s || !panel) return false;
+    if (s.open && s.open.panel === panel) return true;
+    if (s.open) hideDay(root);
+    var date = cell.querySelector('.fdy-calendar__date');
+    var ctl = need('FreedayPopover').attach(panel, date, { matchWidth: false });
+    ctl.show();
+    s.open = { iso: iso, panel: panel, ctl: ctl };
+    s.active = iso;
+    rove(root);
+    var first = panel.querySelector('.fdy-calendar__open');
+    if (first) first.focus();
+    return true;
+  }
+
+  /* Hide without touching focus: the right close for a press outside, which already put focus where it wanted. */
+  function hideDay(root) {
+    var s = state.get(root);
+    if (!s || !s.open) return;
+    s.open.ctl.hide();
+    s.open = null;
+  }
+
+  /* Close and give focus back to the day's date. */
+  function closeDay(root) {
+    var s = state.get(root);
+    if (!s || !s.open) return;
+    var iso = s.open.iso;
+    hideDay(root);
+    var date = root.querySelector('.fdy-calendar__day[data-date="' + esc(iso) + '"] .fdy-calendar__date');
+    if (date) date.focus();
+  }
+
+  function requestDay(root, iso) {
+    var ok = root.dispatchEvent(new CustomEvent('fdy-calendar-day', { bubbles: true, cancelable: true, detail: { date: iso } }));
+    if (ok) openDay(root, iso);
+  }
+
+  /* ---------- keyboard grid ---------- */
+
+  /* Focus a date's button, or, when it is not on screen (or a month step was asked for), remember it and navigate. */
+  function focusDate(root, iso, viaNavigation) {
+    var s = state.get(root);
+    var btn = root.querySelector('.fdy-calendar__day[data-date="' + esc(iso) + '"] .fdy-calendar__date');
+    if (btn && !viaNavigation) {
+      s.active = iso;
+      rove(root);
+      btn.focus();
+      return;
+    }
+    s.pending = iso;
+    navigate(root, iso.slice(0, 7), 'month', 'keyboard');
+  }
+
+  function shiftMonthDay(iso, n) {
+    var y = +iso.slice(0, 4);
+    var m = +iso.slice(5, 7) - 1 + n;
+    var d = +iso.slice(8, 10);
+    var last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+    return isoDay(Date.UTC(y, m, Math.min(d, last)) / DAY_MS);
+  }
+
+  function onGridKey(root, e) {
+    if (e.target.closest('.fdy-calendar__panel')) return;
+    var btn = e.target.closest('.fdy-calendar__date');
+    if (!btn) return;
+    var iso = btn.closest('[data-date]').getAttribute('data-date');
+    var n = dayNum(iso);
+    var head = root.querySelector('.fdy-calendar__weekdays [data-weekday]');
+    var sundayFirst = head !== null && head.getAttribute('data-weekday') === '7';
+    var wd = new Date(n * DAY_MS).getUTCDay();
+    var col = sundayFirst ? wd : (wd + 6) % 7;
+    var target = null;
+    var paged = false;
+    switch (e.key) {
+      case 'ArrowLeft': target = isoDay(n - 1); break;
+      case 'ArrowRight': target = isoDay(n + 1); break;
+      case 'ArrowUp': target = isoDay(n - 7); break;
+      case 'ArrowDown': target = isoDay(n + 7); break;
+      case 'Home': target = isoDay(n - col); break;
+      case 'End': target = isoDay(n + 6 - col); break;
+      case 'PageUp': target = shiftMonthDay(iso, -1); paged = true; break;
+      case 'PageDown': target = shiftMonthDay(iso, 1); paged = true; break;
+      default: return;
+    }
+    e.preventDefault();
+    focusDate(root, target, paged);
+  }
+
+  /* ---------- wiring ---------- */
+
   function wire(root) {
     root.addEventListener('focusin', function (e) {
       var s = state.get(root);
       s.inside = true;
       s.mark = markOf(e.target, root);
     });
-  }
+    /* Focus that leaves for something outside clears the rescue. Focus lost because its element was removed (a
+       framework re-render) keeps it, so the observer can put focus back on the same event or date. */
+    root.addEventListener('focusout', function (e) {
+      if (e.relatedTarget && root.contains(e.relatedTarget)) return;
+      var left = e.target;
+      setTimeout(function () { if (left.isConnected) state.get(root).inside = false; }, 0);
+    });
 
-  function openDay(root, iso) { return false; }
-  function hideDay(root) {}
-  function closeDay(root) {}
+    root.addEventListener('click', function (e) {
+      var t = e.target;
+      if (t.closest('.fdy-calendar__prev')) { navigate(root, addMonths(root.getAttribute('data-month'), -1), root.getAttribute('data-view'), 'prev'); return; }
+      if (t.closest('.fdy-calendar__next')) { navigate(root, addMonths(root.getAttribute('data-month'), 1), root.getAttribute('data-view'), 'next'); return; }
+      if (t.closest('.fdy-calendar__today')) { navigate(root, (root.getAttribute('data-today') || localToday()).slice(0, 7), root.getAttribute('data-view'), 'today'); return; }
+      var view = t.closest('.fdy-calendar__views [data-view]');
+      if (view) {
+        if (view.getAttribute('data-view') !== root.getAttribute('data-view')) navigate(root, root.getAttribute('data-month'), view.getAttribute('data-view'), 'view');
+        return;
+      }
+      var openBtn = t.closest('.fdy-calendar__open');
+      if (openBtn) {
+        var li = openBtn.closest('[data-key]');
+        root.dispatchEvent(new CustomEvent('fdy-calendar-open', { bubbles: true, cancelable: false, detail: { key: li.getAttribute('data-key') } }));
+        return;
+      }
+      if (t.closest('.fdy-calendar__panel')) return;
+      var cell = t.closest('.fdy-calendar__day[data-date]');
+      if (cell) requestDay(root, cell.getAttribute('data-date'));
+    });
+
+    root.addEventListener('keydown', function (e) {
+      var s = state.get(root);
+      if (s.open && e.target.closest('.fdy-calendar__panel')) {
+        if (e.key === 'Escape') { e.preventDefault(); closeDay(root); return; }
+        if (e.key === 'Tab') {
+          var items = q(s.open.panel, 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
+          var edge = e.shiftKey ? items[0] : items[items.length - 1];
+          if (e.target === edge) { e.preventDefault(); closeDay(root); }
+        }
+        return;
+      }
+      onGridKey(root, e);
+    });
+
+    document.addEventListener('pointerdown', function (e) {
+      var s = state.get(root);
+      if (s && s.open && !s.open.panel.contains(e.target) && !e.target.closest('.fdy-calendar__day[data-date="' + esc(s.open.iso) + '"]')) hideDay(root);
+    }, true);
+  }
 
   function initAll(ctx) {
     var scope = ctx && ctx.querySelectorAll ? ctx : document;

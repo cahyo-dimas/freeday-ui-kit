@@ -164,3 +164,184 @@ test('render: paint restores the bar width from data-span alone', { skip }, asyn
     assert.equal(ok, true);
   });
 });
+
+const focused = (p) => p.evalJS(`(() => { const a = document.activeElement; const d = a && a.closest('[data-date]'); return (a ? a.className : '') + '@' + (d ? d.getAttribute('data-date') : ''); })()`);
+const logOf = (p, type) => json(p, `window.log.filter(e => e.type === ${JSON.stringify(type)}).map(e => e.detail)`);
+
+test('keyboard: one tab stop on today; arrows, Home and End walk the grid', { skip }, async () => {
+  await withPage(fixture('vanilla-calendar.html'), async (p) => {
+    await open(p);
+    assert.deepEqual(await json(p, '[...document.querySelectorAll("#cal .fdy-calendar__date[tabindex=\'0\']")].map(b => b.closest("[data-date]").dataset.date)'), ['2026-12-05']);
+    await p.evalJS(`document.querySelector('${cell('2026-12-05')} .fdy-calendar__date').focus()`);
+    await p.pressKey('ArrowRight');
+    assert.equal(await focused(p), 'fdy-calendar__date@2026-12-06');
+    await p.pressKey('ArrowDown');
+    assert.equal(await focused(p), 'fdy-calendar__date@2026-12-13');
+    await p.pressKey('Home');
+    assert.equal(await focused(p), 'fdy-calendar__date@2026-12-07');
+    await p.pressKey('End');
+    assert.equal(await focused(p), 'fdy-calendar__date@2026-12-13');
+    await p.pressKey('ArrowLeft');
+    assert.equal(await p.evalJS('document.querySelectorAll("#cal .fdy-calendar__date[tabindex=\'0\']").length'), 1);
+    assert.deepEqual(await logOf(p, 'fdy-calendar-navigate'), [], 'moving inside the grid changes no month');
+  });
+});
+
+test('keyboard: stepping past the grid or PageUp changes the month and keeps focus on the date reached', { skip }, async () => {
+  await withPage(fixture('vanilla-calendar.html'), async (p) => {
+    await open(p);
+    await p.evalJS(`document.querySelector('${cell('2026-12-31')} .fdy-calendar__date').focus()`);
+    await p.pressKey('ArrowDown');
+    await p.waitFor('document.querySelector("#cal .fdy-calendar__title").textContent === "January 2027"');
+    assert.equal(await focused(p), 'fdy-calendar__date@2027-01-07');
+    await p.pressKey('PageUp');
+    await p.waitFor('document.querySelector("#cal .fdy-calendar__title").textContent === "December 2026"');
+    assert.equal(await focused(p), 'fdy-calendar__date@2026-12-07');
+    assert.deepEqual(await logOf(p, 'fdy-calendar-navigate'), [
+      { month: '2027-01', view: 'month', reason: 'keyboard' },
+      { month: '2026-12', view: 'month', reason: 'keyboard' },
+    ]);
+  });
+});
+
+test('toolbar: Next and Today navigate and keep focus on the button; a cancelled navigate changes nothing', { skip }, async () => {
+  await withPage(fixture('vanilla-calendar.html'), async (p) => {
+    await open(p);
+    await p.clickCenter('#cal .fdy-calendar__next');
+    assert.equal(await text(p, '#cal .fdy-calendar__title'), 'January 2027');
+    assert.equal(await p.evalJS('document.activeElement.classList.contains("fdy-calendar__next")'), true);
+    await p.clickCenter('#cal .fdy-calendar__today');
+    assert.equal(await text(p, '#cal .fdy-calendar__title'), 'December 2026');
+    await p.evalJS(`document.getElementById('cal').addEventListener('fdy-calendar-navigate', e => e.preventDefault())`);
+    await p.clickCenter('#cal .fdy-calendar__prev');
+    assert.equal(await text(p, '#cal .fdy-calendar__title'), 'December 2026');
+    assert.deepEqual(await logOf(p, 'fdy-calendar-navigate'), [
+      { month: '2027-01', view: 'month', reason: 'next' },
+      { month: '2026-12', view: 'month', reason: 'today' },
+      { month: '2026-11', view: 'month', reason: 'prev' },
+    ]);
+  });
+});
+
+test('toolbar: the view switch renders the agenda and keeps focus on its button', { skip }, async () => {
+  await withPage(fixture('vanilla-calendar.html'), async (p) => {
+    await open(p);
+    await p.clickCenter('#cal .fdy-calendar__views [data-view="agenda"]');
+    assert.equal(await p.evalJS('document.querySelectorAll("#cal .fdy-calendar__agenda-day").length'), 11);
+    assert.equal(await p.evalJS('document.activeElement.getAttribute("data-view")'), 'agenda');
+    assert.deepEqual(await logOf(p, 'fdy-calendar-navigate'), [{ month: '2026-12', view: 'agenda', reason: 'view' }]);
+  });
+});
+
+test('day panel: Enter opens it labelled by the date with focus on its first event; Escape returns to the date', { skip }, async () => {
+  await withPage(fixture('vanilla-calendar.html'), async (p) => {
+    await open(p);
+    await p.evalJS(`document.querySelector('${cell('2026-12-03')} .fdy-calendar__date').focus()`);
+    await p.pressEnter();
+    const panel = cell('2026-12-03') + ' .fdy-calendar__panel';
+    await p.waitFor(`!document.querySelector('${panel}').hidden`);
+    assert.equal(await p.axName(panel), 'Thursday, December 3, 2026');
+    assert.equal(await p.evalJS('document.activeElement.closest("[data-key]").dataset.key'), 'cuti');
+    assert.deepEqual(await logOf(p, 'fdy-calendar-day'), [{ date: '2026-12-03' }]);
+    await p.pressKey('Escape');
+    assert.equal(await p.evalJS(`document.querySelector('${panel}').hidden`), true);
+    assert.equal(await focused(p), 'fdy-calendar__date@2026-12-03');
+  });
+});
+
+test('day panel: "+N more" opens it, Tab past the last event closes it, one panel at a time', { skip }, async () => {
+  await withPage(fixture('vanilla-calendar.html'), async (p) => {
+    await open(p);
+    await p.clickCenter(cell('2026-12-03') + ' .fdy-calendar__more');
+    const panel = cell('2026-12-03') + ' .fdy-calendar__panel';
+    await p.waitFor(`!document.querySelector('${panel}').hidden`);
+    for (let i = 0; i < 4; i++) await p.pressKey('Tab');
+    assert.equal(await p.evalJS(`document.querySelector('${panel}').hidden`), true);
+    assert.equal(await focused(p), 'fdy-calendar__date@2026-12-03');
+    await p.clickCenter(cell('2026-12-04') + ' .fdy-calendar__date');
+    await p.waitFor(`!document.querySelector('${cell('2026-12-04')} .fdy-calendar__panel').hidden`);
+    await p.clickCenter(cell('2026-12-10') + ' .fdy-calendar__date');
+    await p.waitFor(`!document.querySelector('${cell('2026-12-10')} .fdy-calendar__panel').hidden`);
+    assert.equal(await p.evalJS('[...document.querySelectorAll("#cal .fdy-calendar__panel")].filter(x => !x.hidden).length'), 1);
+  });
+});
+
+test('day panel: a press outside closes it without moving focus back; a cancelled fdy-calendar-day opens nothing', { skip }, async () => {
+  await withPage(fixture('vanilla-calendar.html'), async (p) => {
+    await open(p);
+    await p.clickCenter(cell('2026-12-04') + ' .fdy-calendar__date');
+    const panel = cell('2026-12-04') + ' .fdy-calendar__panel';
+    await p.waitFor(`!document.querySelector('${panel}').hidden`);
+    await p.clickAt(5, 890);
+    assert.equal(await p.evalJS(`document.querySelector('${panel}').hidden`), true);
+    assert.notEqual(await focused(p), 'fdy-calendar__date@2026-12-04');
+    await p.evalJS(`document.getElementById('cal').addEventListener('fdy-calendar-day', e => e.preventDefault())`);
+    await p.clickCenter(cell('2026-12-04') + ' .fdy-calendar__date');
+    assert.equal(await p.evalJS(`document.querySelector('${panel}').hidden`), true);
+    assert.equal(await p.evalJS('FreedayCalendar.openDay(document.getElementById("cal"), "2026-12-04")'), true, 'openDay still opens it');
+    assert.equal(await p.evalJS('FreedayCalendar.openDay(document.getElementById("cal"), "2026-12-01")'), false, 'a day without events has no panel');
+  });
+});
+
+test('open: a click on an event in a cell, Enter on one in the panel, a click in the agenda', { skip }, async () => {
+  await withPage(fixture('vanilla-calendar.html'), async (p) => {
+    await open(p);
+    await p.clickCenter(cell('2026-12-03') + ' .fdy-calendar__rows [data-key="rapat"] .fdy-calendar__open');
+    await p.clickCenter(cell('2026-12-03') + ' .fdy-calendar__more');
+    await p.waitFor(`!document.querySelector('${cell('2026-12-03')} .fdy-calendar__panel').hidden`);
+    await p.evalJS(`document.querySelector('${cell('2026-12-03')} .fdy-calendar__panel [data-key="audit"] .fdy-calendar__open').focus()`);
+    await p.pressEnter();
+    assert.deepEqual(await logOf(p, 'fdy-calendar-open'), [{ key: 'rapat' }, { key: 'audit' }]);
+    assert.deepEqual(await logOf(p, 'fdy-calendar-day'), [{ date: '2026-12-03' }], 'an event click is not a day click');
+  });
+});
+
+test('phone: a tap anywhere in a day cell opens its panel', { skip }, async () => {
+  await withPage(fixture('vanilla-calendar.html'), async (p) => {
+    await open(p, 390);
+    const r = await json(p, `(() => { const b = document.querySelector('${cell('2026-12-03')}').getBoundingClientRect(); return { x: Math.round(b.left + b.width / 2), y: Math.round(b.bottom - 4) }; })()`);
+    await p.clickAt(r.x, r.y);
+    await p.waitFor(`!document.querySelector('${cell('2026-12-03')} .fdy-calendar__panel').hidden`);
+    const box = await json(p, `(() => { const b = document.querySelector('${cell('2026-12-03')} .fdy-calendar__panel').getBoundingClientRect(); return { left: b.left, right: b.right }; })()`);
+    assert.ok(box.left >= 0 && box.right <= 390, 'the panel stays inside a phone viewport: ' + JSON.stringify(box));
+  });
+});
+
+test('no Popover API: the panel still opens in its cell', { skip }, async () => {
+  await withPage(fixture('vanilla-calendar.html') + '?nopopover', async (p) => {
+    await open(p);
+    await p.clickCenter(cell('2026-12-04') + ' .fdy-calendar__date');
+    await p.waitFor(`!document.querySelector('${cell('2026-12-04')} .fdy-calendar__panel').hidden`);
+    assert.equal(await p.evalJS('document.activeElement.closest("[data-key]").dataset.key'), 'cuti');
+  });
+});
+
+test('init throws a TypeError naming freeday-popover.js when it is missing', { skip }, async () => {
+  await withPage(fixture('vanilla-calendar.html'), async (p) => {
+    await open(p);
+    const msg = await p.evalJS(`(() => { const keep = window.FreedayPopover; delete window.FreedayPopover;
+      const el = document.createElement('div'); el.setAttribute('data-fdy-calendar', ''); document.body.appendChild(el);
+      try { FreedayCalendar.init(el); return 'no throw'; } catch (e) { return e.constructor.name + ': ' + e.message; } finally { window.FreedayPopover = keep; } })()`);
+    assert.match(msg, /^TypeError: .*FreedayPopover.*freeday-popover\.js/);
+  });
+});
+
+test('panel placement writes do not repaint, a watched attribute does', { skip }, async () => {
+  await withPage(fixture('vanilla-calendar.html'), async (p) => {
+    await open(p);
+    await p.clickCenter(cell('2026-12-03') + ' .fdy-calendar__more');
+    const panel = cell('2026-12-03') + ' .fdy-calendar__panel';
+    await p.waitFor(`!document.querySelector('${panel}').hidden`);
+    // paint() restores this label; nothing else does, and aria-label is not an attribute the observer watches.
+    const date = cell('2026-12-04') + ' .fdy-calendar__date';
+    await p.evalJS(`document.querySelector('${date}').setAttribute('aria-label', 'tampered')`);
+    // Placement writes: the popover helper rewrites the panel's inline style on resize and scroll.
+    await p.setViewport(1180, 900);
+    await p.evalJS(`document.querySelector('${panel}').style.top = '12px'; window.dispatchEvent(new Event('scroll'))`);
+    await new Promise((r) => setTimeout(r, 300));
+    assert.equal(await attr(p, date, 'aria-label'), 'tampered', 'a panel style write ran no paint');
+    await p.evalJS(`document.querySelector('${date}').setAttribute('data-count', '1')`);
+    await p.waitFor(`document.querySelector('${date}').getAttribute('aria-label') === 'Friday, December 4, 2026, 1 event'`);
+  });
+});
+
