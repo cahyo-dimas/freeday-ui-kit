@@ -60,6 +60,7 @@ test('calendarOn: navigate is cancelled and forwarded, open forwarded, the kit o
   await withPage(fixture('blazor-calendar.html'), async (p) => {
     await ready(p);
     await p.evalJS(`window.token = FreedayBlazor.calendarOn(document.getElementById('cal'), window.ref, { navigate: 'OnNavigate', open: 'OnOpen' })`);
+    await p.evalJS(`window.dayPrevented = []; document.addEventListener('fdy-calendar-day', e => window.dayPrevented.push(e.defaultPrevented))`);
     await p.clickCenter('#cal .fdy-calendar__prev');
     await p.clickCenter('#oAudit');
     await p.clickCenter(`${D9} .fdy-calendar__date`);
@@ -68,6 +69,7 @@ test('calendarOn: navigate is cancelled and forwarded, open forwarded, the kit o
       { method: 'OnNavigate', detail: { month: '2026-11', view: 'month', reason: 'prev' } },
       { method: 'OnOpen', detail: { key: 'audit' } },
     ]);
+    assert.deepEqual(await json(p, 'window.dayPrevented'), [false]);
   });
 });
 
@@ -110,5 +112,6 @@ test('load order: calendar-layout, calendar, popover as separate script tags sti
     await ready(p);
     await p.clickCenter(`${D9} .fdy-calendar__date`);
     await p.waitFor(`!document.querySelector('${D9} .fdy-calendar__panel').hidden`);
+    assert.deepEqual(await json(p, 'window.errs'), []);
   });
 });

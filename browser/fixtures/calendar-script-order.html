@@ -52,9 +52,25 @@
     </div>
   </div>
 </div>
-<script src="../../dist/freeday-calendar-layout.js"></script>
-<script src="../../dist/freeday-calendar.js"></script>
-<script src="../../dist/freeday-popover.js"></script>
-<script>window.ready = true;</script>
+<script>
+  /* The enhancers are injected after the page is interactive, calendar before popover, so the calendar's
+     load-time init runs while the popover does not exist yet. */
+  window.errs = [];
+  window.addEventListener('error', function (e) { window.errs.push(e.message); });
+  function load(src, next) {
+    var s = document.createElement('script');
+    s.src = src;
+    s.onload = next;
+    s.onerror = function () { window.errs.push('failed to load ' + src); };
+    document.head.appendChild(s);
+  }
+  document.addEventListener('DOMContentLoaded', function () {
+    load('../../dist/freeday-calendar-layout.js', function () {
+      load('../../dist/freeday-calendar.js', function () {
+        load('../../dist/freeday-popover.js', function () { window.ready = true; });
+      });
+    });
+  });
+</script>
 </body>
 </html>
