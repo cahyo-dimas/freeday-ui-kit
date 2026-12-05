@@ -338,10 +338,53 @@ test('panel placement writes do not repaint, a watched attribute does', { skip }
     // Placement writes: the popover helper rewrites the panel's inline style on resize and scroll.
     await p.setViewport(1180, 900);
     await p.evalJS(`document.querySelector('${panel}').style.top = '12px'; window.dispatchEvent(new Event('scroll'))`);
-    await new Promise((r) => setTimeout(r, 300));
+    await p.evalJS('new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => Promise.resolve().then(r))))');
     assert.equal(await attr(p, date, 'aria-label'), 'tampered', 'a panel style write ran no paint');
     await p.evalJS(`document.querySelector('${date}').setAttribute('data-count', '1')`);
     await p.waitFor(`document.querySelector('${date}').getAttribute('aria-label') === 'Friday, December 4, 2026, 1 event'`);
   });
 });
 
+
+test('day click on desktop: blank cell space is no day click; the date of an open day does nothing more', { skip }, async () => {
+  await withPage(fixture('vanilla-calendar.html'), async (p) => {
+    await open(p);
+    const r = await json(p, `(() => { const b = document.querySelector('${cell('2026-12-04')}').getBoundingClientRect(); return { x: Math.round(b.left + b.width / 2), y: Math.round(b.bottom - 4) }; })()`);
+    await p.clickAt(r.x, r.y);
+    assert.deepEqual(await logOf(p, 'fdy-calendar-day'), []);
+    assert.equal(await p.evalJS(`document.querySelector('${cell('2026-12-04')} .fdy-calendar__panel').hidden`), true);
+    await p.clickCenter(cell('2026-12-04') + ' .fdy-calendar__date');
+    await p.waitFor(`!document.querySelector('${cell('2026-12-04')} .fdy-calendar__panel').hidden`);
+    await p.evalJS(`document.querySelector('${cell('2026-12-04')} .fdy-calendar__date').click()`);
+    assert.deepEqual(await logOf(p, 'fdy-calendar-day'), [{ date: '2026-12-04' }], 'the second click dispatched nothing');
+    assert.equal(await p.evalJS(`document.querySelector('${cell('2026-12-04')} .fdy-calendar__panel').hidden`), false);
+  });
+});
+
+test('day panel: the document pointerdown listener exists only while a panel is open', { skip }, async () => {
+  await withPage(fixture('vanilla-calendar.html'), async (p) => {
+    await open(p);
+    // Count document pointerdown registrations in the capture phase by wrapping add/removeEventListener.
+    await p.evalJS(`(() => { window.live = 0; const a = document.addEventListener.bind(document), r = document.removeEventListener.bind(document);
+      document.addEventListener = (t, f, c) => { if (t === 'pointerdown') window.live++; return a(t, f, c); };
+      document.removeEventListener = (t, f, c) => { if (t === 'pointerdown') window.live--; return r(t, f, c); }; })()`);
+    await p.clickCenter(cell('2026-12-04') + ' .fdy-calendar__date');
+    await p.waitFor(`!document.querySelector('${cell('2026-12-04')} .fdy-calendar__panel').hidden`);
+    assert.equal(await p.evalJS('window.live'), 1);
+    await p.pressKey('Escape');
+    assert.equal(await p.evalJS('window.live'), 0, 'closing removes it');
+    await p.clickAt(5, 890);
+    assert.equal(await p.evalJS('window.live'), 0);
+  });
+});
+
+test('keyboard: Alt, Ctrl and Meta with an arrow are left to the browser', { skip }, async () => {
+  await withPage(fixture('vanilla-calendar.html'), async (p) => {
+    await open(p);
+    const res = await json(p, `(() => { const b = document.querySelector('${cell('2026-12-05')} .fdy-calendar__date'); b.focus();
+      return ['altKey', 'ctrlKey', 'metaKey'].map((m) => { const e = new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true, [m]: true });
+        b.dispatchEvent(e); return e.defaultPrevented; }); })()`);
+    assert.deepEqual(res, [false, false, false]);
+    assert.equal(await focused(p), 'fdy-calendar__date@2026-12-05');
+  });
+});

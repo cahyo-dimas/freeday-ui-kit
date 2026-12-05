@@ -45,6 +45,7 @@
   }
 
   var ROOT = '[data-fdy-calendar]';
+  var PHONE = '(max-width: 599.98px)';
   var LEVELS = ['success', 'warning', 'danger', 'info'];
   var LOCALE = document.documentElement.getAttribute('lang') || 'en';
   var DAY_MS = 86400000;
@@ -407,6 +408,8 @@
       var relevant = records.some(function (r) {
         return r.type !== 'attributes' || r.attributeName !== 'style' || r.target.matches('.fdy-calendar__rows .fdy-calendar__event[data-span]');
       });
+      var cur = state.get(root);
+      if (cur.open && !cur.open.panel.isConnected) hideDay(root);
       if (!relevant) return;
       paint(root);
       applyPending(root);
@@ -438,6 +441,10 @@
     var ctl = need('FreedayPopover').attach(panel, date, { matchWidth: false });
     ctl.show();
     s.open = { iso: iso, panel: panel, ctl: ctl };
+    s.onPress = function (e) {
+      if (s.open && !s.open.panel.contains(e.target) && !e.target.closest('.fdy-calendar__day[data-date="' + esc(s.open.iso) + '"]')) hideDay(root);
+    };
+    document.addEventListener('pointerdown', s.onPress, true);
     s.active = iso;
     rove(root);
     var first = panel.querySelector('.fdy-calendar__open');
@@ -450,6 +457,8 @@
     var s = state.get(root);
     if (!s || !s.open) return;
     s.open.ctl.hide();
+    document.removeEventListener('pointerdown', s.onPress, true);
+    s.onPress = null;
     s.open = null;
   }
 
@@ -464,6 +473,8 @@
   }
 
   function requestDay(root, iso) {
+    var open = state.get(root).open;
+    if (open && open.iso === iso) return;
     var ok = root.dispatchEvent(new CustomEvent('fdy-calendar-day', { bubbles: true, cancelable: true, detail: { date: iso } }));
     if (ok) openDay(root, iso);
   }
@@ -493,6 +504,7 @@
   }
 
   function onGridKey(root, e) {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.target.closest('.fdy-calendar__panel')) return;
     var btn = e.target.closest('.fdy-calendar__date');
     if (!btn) return;
@@ -532,7 +544,7 @@
     root.addEventListener('focusout', function (e) {
       if (e.relatedTarget && root.contains(e.relatedTarget)) return;
       var left = e.target;
-      setTimeout(function () { if (left.isConnected) state.get(root).inside = false; }, 0);
+      setTimeout(function () { if (left.isConnected) { var st = state.get(root); st.inside = false; st.pending = null; } }, 0);
     });
 
     root.addEventListener('click', function (e) {
@@ -553,15 +565,17 @@
       }
       if (t.closest('.fdy-calendar__panel')) return;
       var cell = t.closest('.fdy-calendar__day[data-date]');
-      if (cell) requestDay(root, cell.getAttribute('data-date'));
+      if (!cell) return;
+      /* Spec section 6: on desktop only the date and "+N more" are day clicks; on a phone the whole cell is. */
+      if (t.closest('.fdy-calendar__date, .fdy-calendar__more') || window.matchMedia(PHONE).matches) requestDay(root, cell.getAttribute('data-date'));
     });
 
     root.addEventListener('keydown', function (e) {
       var s = state.get(root);
       if (s.open && e.target.closest('.fdy-calendar__panel')) {
-        if (e.key === 'Escape') { e.preventDefault(); closeDay(root); return; }
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeDay(root); return; }
         if (e.key === 'Tab') {
-          var items = q(s.open.panel, 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
+          var items = q(s.open.panel, 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])').filter(function (n) { return !n.disabled && n.getClientRects().length > 0; });
           var edge = e.shiftKey ? items[0] : items[items.length - 1];
           if (e.target === edge) { e.preventDefault(); closeDay(root); }
         }
@@ -569,11 +583,6 @@
       }
       onGridKey(root, e);
     });
-
-    document.addEventListener('pointerdown', function (e) {
-      var s = state.get(root);
-      if (s && s.open && !s.open.panel.contains(e.target) && !e.target.closest('.fdy-calendar__day[data-date="' + esc(s.open.iso) + '"]')) hideDay(root);
-    }, true);
   }
 
   function initAll(ctx) {
