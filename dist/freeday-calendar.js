@@ -398,7 +398,6 @@
   function init(root) {
     if (root.dataset.fdyCalendarReady === '1') return;
     if (root.closest('[data-fdy-ignore]')) return;
-    need('FreedayPopover');
     root.dataset.fdyCalendarReady = '1';
     state.set(root, { active: null, pending: null, open: null, inside: false, mark: null });
     paint(root);
@@ -591,12 +590,10 @@
     q(scope, '[data-fdy-calendar]').forEach(init);
   }
 
-  /* In the freeday.js bundle this file is concatenated before freeday-popover.js, so a page that loads the
-   * bundle with `defer` (readyState already 'interactive') must not init until the whole bundle has run. */
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', function () { initAll(); });
   } else {
-    Promise.resolve().then(function () { initAll(); });
+    initAll();
   }
 
   window.FreedayCalendar = {

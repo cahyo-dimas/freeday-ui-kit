@@ -316,12 +316,16 @@ test('no Popover API: the panel still opens in its cell', { skip }, async () => 
   });
 });
 
-test('init throws a TypeError naming freeday-popover.js when it is missing', { skip }, async () => {
+test('init works without the popover; openDay throws a TypeError naming freeday-popover.js', { skip }, async () => {
   await withPage(fixture('vanilla-calendar.html'), async (p) => {
     await open(p);
     const msg = await p.evalJS(`(() => { const keep = window.FreedayPopover; delete window.FreedayPopover;
-      const el = document.createElement('div'); el.setAttribute('data-fdy-calendar', ''); document.body.appendChild(el);
-      try { FreedayCalendar.init(el); return 'no throw'; } catch (e) { return e.constructor.name + ': ' + e.message; } finally { window.FreedayPopover = keep; } })()`);
+      try {
+        const el = document.createElement('div'); el.setAttribute('data-fdy-calendar', ''); document.body.appendChild(el);
+        FreedayCalendar.init(el);
+        if (el.dataset.fdyCalendarReady !== '1') return 'not stamped';
+        FreedayCalendar.openDay(document.querySelector('[data-fdy-calendar]'), '2026-12-03'); return 'no throw';
+      } catch (e) { return e.constructor.name + ': ' + e.message; } finally { window.FreedayPopover = keep; } })()`);
     assert.match(msg, /^TypeError: .*FreedayPopover.*freeday-popover\.js/);
   });
 });

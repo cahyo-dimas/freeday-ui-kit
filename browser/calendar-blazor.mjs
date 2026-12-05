@@ -104,3 +104,11 @@ test('today: the browser\'s own local date', { skip }, async () => {
     assert.equal(got.kit, got.page);
   });
 });
+
+test('load order: calendar-layout, calendar, popover as separate script tags still hydrate and open a panel', { skip }, async () => {
+  await withPage(fixture('calendar-script-order.html'), async (p) => {
+    await ready(p);
+    await p.clickCenter(`${D9} .fdy-calendar__date`);
+    await p.waitFor(`!document.querySelector('${D9} .fdy-calendar__panel').hidden`);
+  });
+});
