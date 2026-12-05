@@ -9,7 +9,7 @@ benar. Perubahan seperti itu ditulis di bawah `### Changed: BREAKING (types)` �
 lama → tipe baru, dan cara menyempitkannya — bukan di bawah `### Added`, betapapun aditifnya dari
 sisi kit.
 
-## [Unreleased]
+## [3.36.0] - 2026-12-05
 
 **Kalender acara, jalur vanilla.** Fitur 2 dari daftar owner: grid bulan dan daftar agenda untuk pekerjaan
 yang punya tanggal (cuti, servis, pengiriman, tenggat). Wrapper bertipe menyusul di 3.37.0.

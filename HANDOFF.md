@@ -11,6 +11,12 @@ ada di [`docs/superpowers/specs/2026-07-21-freeday-ui-kit-design.md`](docs/super
 
 ## Di mana kita sekarang
 
+**`3.36.0`, kalender acara, jalur vanilla** (2026-12-05). Fitur 2 dari daftar owner, bagian pertama dari tiga.
+`.fdy-calendar` dengan tampilan Bulan dan Agenda, `FreedayCalendar.render`/`init`/`openDay`, inti layout
+`@cahyo-dimas/freeday/calendar-layout` dengan cermin C# `FdyCalendarLayout` di atas fixture yang sama, dan
+`FreedayBlazor.calendarOn`/`today()`. Semua tanggal berupa jam dinding tanpa zona. Berikutnya wrapper
+`FdyCalendar` (3.37.0), lalu memindah acara (3.38.0).
+
 **`3.35.0`, kosakata level** (2026-12-05), `#134` dari approval-web. `.fdy-status` (titik dan teks),
 `.fdy-icon-chip` (glyph di lingkaran soft), `.fdy-meter` (bar bertumpuk), serta slot `.fdy-stat__status` dan
 `.fdy-stat__meter`. Ketiganya memakai modifier badge (`--success`, `--warning`, `--danger`, `--info`, tanpa
