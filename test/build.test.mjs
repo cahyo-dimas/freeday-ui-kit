@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { flatten, resolveValue, buildTokensCss, bundleCss, bundleJs, bundleFullCss, buildMediaCss, buildNeutralsCss, buildPrimaryFillCss, hexToTriple, hexOfName, valueIndex, neutralDarkKeys, NEUTRAL_SHADES, evalMix, flattenMixes } from '../tokens/build.mjs';
+import { flatten, resolveValue, buildTokensCss, bundleCss, bundleJs, bundleFullCss, buildMediaCss, buildNeutralsCss, buildPrimaryFillCss, hexToTriple, hexOfName, valueIndex, neutralDarkKeys, NEUTRAL_SHADES, evalMix, flattenMixes, calendarLayoutScript } from '../tokens/build.mjs';
 
 test('bundleFullCss: tokens then components, both present', () => {
   const out = bundleFullCss('/* tok */\n:root{--a:1}', '/* comp */\n.fdy-x{color:var(--a)}');
@@ -345,4 +345,24 @@ test('a palette with softDark states it in both dark scopes and restates the lig
   for (const name of Object.keys(TOKENS.$primaries).filter(k => !k.startsWith('_') && k !== 'noir')) {
     assert.equal(neutralBlock(css, `[data-theme="dark"][data-primary="${name}"]`)['--color-primary-soft'], undefined, `${name} keeps the generic dark soft`);
   }
+});
+
+test('src/freeday-calendar-layout.js is the current build of adapters/core/calendar-layout.js', () => {
+  const module = readFileSync(new URL('../adapters/core/calendar-layout.js', import.meta.url), 'utf8');
+  const generated = readFileSync(new URL('../src/freeday-calendar-layout.js', import.meta.url), 'utf8');
+  assert.equal(generated, calendarLayoutScript(module), 'run `node tokens/build.mjs` after changing the core');
+});
+
+test('calendarLayoutScript refuses a module the classic copy cannot hold', () => {
+  assert.throws(() => calendarLayoutScript("import x from './x.js';\nexport function a() {}\n"), /import/);
+  assert.throws(() => calendarLayoutScript('export { a };\n'), /export/);
+});
+
+test('the classic copy runs as a script and exposes the core', async () => {
+  const { runInNewContext } = await import('node:vm');
+  const window = {};
+  runInNewContext(readFileSync(new URL('../src/freeday-calendar-layout.js', import.meta.url), 'utf8'), { window });
+  assert.deepEqual(Object.keys(window.FreedayCalendarLayout).sort(), ['DAY_MS', 'agendaDays', 'dayNumber', 'isoOf', 'layoutMonth']);
+  const r = window.FreedayCalendarLayout.layoutMonth([], { month: '2027-02', weekStart: 'monday', maxPerDay: 3, today: null });
+  assert.equal(r.weeks.length, 4);
 });
