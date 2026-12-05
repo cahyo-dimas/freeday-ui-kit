@@ -9,7 +9,10 @@ benar. Perubahan seperti itu ditulis di bawah `### Changed: BREAKING (types)` �
 lama → tipe baru, dan cara menyempitkannya — bukan di bawah `### Added`, betapapun aditifnya dari
 sisi kit.
 
-## [Unreleased]
+## [3.35.0] - 2026-12-05
+
+**Kosakata level untuk layar keputusan.** Titik status, chip ikon, dan meter bertumpuk memakai nama
+modifier yang sama, jadi app memetakan level-nya sekali. Hanya CSS, markup-nya sama di keempat stack.
 
 ### Added
 - **Kosakata level: `.fdy-status`, `.fdy-icon-chip`, `.fdy-meter`** (`#134`): satu level ditampilkan di tiga

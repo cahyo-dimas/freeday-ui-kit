@@ -11,6 +11,11 @@ ada di [`docs/superpowers/specs/2026-07-21-freeday-ui-kit-design.md`](docs/super
 
 ## Di mana kita sekarang
 
+**`3.35.0`, kosakata level** (2026-12-05), `#134` dari approval-web. `.fdy-status` (titik dan teks),
+`.fdy-icon-chip` (glyph di lingkaran soft), `.fdy-meter` (bar bertumpuk), serta slot `.fdy-stat__status` dan
+`.fdy-stat__meter`. Ketiganya memakai modifier badge (`--success`, `--warning`, `--danger`, `--info`, tanpa
+modifier berarti netral). Hanya CSS, tanpa wrapper.
+
 **`3.34.0`, swimlane dan kolom yang bisa dilipat** (2026-12-05). Papan kanban kini punya lajur (baris
 "Unassigned", kunci lajur, grup lajur di menu, pemilih lajur di HP) dan kolom yang bisa dilipat, di
 keempat stack. `applyBoardMove` kini melempar error untuk perpindahan berlajur tanpa `laneOf`. Fitur 1 dari
@@ -19,7 +24,7 @@ daftar owner selesai; berikutnya fitur 2, kalender acara.
 **`3.33.0`, tiga catatan lagi dari approval-web** (2026-12-04), `#135`–`#137`. Token
 `--fdy-stat-value-size` untuk ukuran nilai stat, `.fdy-link` pada `<button>`, dan koreksi dokumentasi
 `--fdy-frame-max` (lebar konten tanpa gutter; saran 92rem di 3.32.0 seharusnya 89rem). Catatan status dot
-dan chip ikon level masih menunggu desain.
+dan chip ikon level terkirim di 3.35.0.
 
 **`3.32.0`, catatan dari app approval-web** (2026-12-04). Tujuh catatan, `#127`–`#133`, dikirim app
 sebagai #103–#109. Ada panel popover baru (`.fdy-popover` dan `FdyPopover` di Vue, React, dan Blazor) yang
