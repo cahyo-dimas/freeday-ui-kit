@@ -29,4 +29,10 @@
     </PackageReference>
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The calendar layout fixtures test/calendar-layout.test.mjs pins the JS core to; FdyCalendarLayoutTests
+         runs the C# mirror on the same files. -->
+    <None Include="../fixtures/calendar/*.json" LinkBase="fixtures/calendar" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>
