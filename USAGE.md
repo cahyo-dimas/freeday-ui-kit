@@ -173,6 +173,10 @@ point, everything around it quiet.
   visually-distinct **non-semantic** colours: avatar tones, category chips, tags, legend swatches.
   Use the modifiers `.fdy-avatar--tone-N` / `.fdy-chip--tone-N` (both stay WCAG AA in light & dark),
   and hash a stable index off the full string so the same category always gets the same colour.
+- **A level shown in several places** (a dot in a stat, a chip on each point, a meter segment): map the
+  app's level to one word of the badge vocabulary, `success`, `warning`, `danger` or `info` (none for
+  neutral), and use it as the modifier suffix on `.fdy-status`, `.fdy-icon-chip` and `.fdy-meter__part`
+  alike. One mapping, three components, no app colours.
 - **Surfaces:** most backgrounds are `--color-surface`; `--color-surface-2`/`-3` for a recessed area;
   `--color-primary-soft` only when you want a tinted callout, not as a default panel colour.
 

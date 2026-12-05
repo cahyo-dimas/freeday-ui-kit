@@ -9,6 +9,21 @@ benar. Perubahan seperti itu ditulis di bawah `### Changed: BREAKING (types)` �
 lama → tipe baru, dan cara menyempitkannya — bukan di bawah `### Added`, betapapun aditifnya dari
 sisi kit.
 
+## [Unreleased]
+
+### Added
+- **Kosakata level: `.fdy-status`, `.fdy-icon-chip`, `.fdy-meter`** (`#134`): satu level ditampilkan di tiga
+  tempat dengan nama modifier yang sama seperti badge (`--success`, `--warning`, `--danger`, `--info`, tanpa
+  modifier berarti netral). `.fdy-status` adalah titik dan teks; teksnya mengikuti warna induk. `.fdy-icon-chip`
+  adalah glyph di lingkaran soft (24px, `--sm`, `--lg`, token `--fdy-icon-chip-size`). `.fdy-meter` adalah bar
+  bertumpuk dengan `.fdy-meter__part` selebar `--fdy-meter-part`. `.fdy-stat` mendapat slot `__status`, yang
+  duduk di dasar kotak di `.fdy-stats--boxed`, dan `__meter`.
+
+### Untuk app
+- approval-web bisa membuang `.lvl--*`, `.lvl-chip`, `.stat__status::before` dan `.bar__part` dari `app.css`:
+  petakan level ke `success`, `warning`, `danger` atau tanpa modifier, lalu pakai sebagai akhiran di ketiga
+  komponen. Chip bawaan 24px; pakai `--fdy-icon-chip-size: 22px` bila desainnya memang 22px.
+
 ## [3.34.0] - 2026-12-05
 
 **Swimlane dan kolom yang bisa dilipat di papan kanban.** Fitur 1 dari daftar owner (2026-11-20) kini

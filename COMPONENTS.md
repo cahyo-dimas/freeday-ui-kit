@@ -2845,7 +2845,8 @@ those words once and use it as the suffix everywhere: `fdy-status--${level}`, `f
   (a percentage); parts should sum to at most 100%, the rest shows the track and anything past 100% is
   clipped. `--fdy-meter-h` sets the height (default `--space-1`). Give the meter `role="img"` and an
   `aria-label` that states every part, and show the same values as text near it: the parts differ only by
-  colour.
+  colour. The 2-hairline gaps between parts come out of the track, so parts that sum to exactly 100% lose a
+  few pixels at the end of the last part.
 
 ```html
 <span class="fdy-icon-chip fdy-icon-chip--danger" aria-hidden="true"><svg …></svg></span> Missing PO
