@@ -115,3 +115,29 @@ test('load order: calendar-layout, calendar, popover as separate script tags sti
     assert.deepEqual(await json(p, 'window.errs'), []);
   });
 });
+
+test('calendarOn: a keyboard step past the drawn week lands on the date reached once the stack draws it', { skip }, async () => {
+  await withPage(fixture('blazor-calendar.html'), async (p) => {
+    await ready(p);
+    await p.evalJS(`window.token = FreedayBlazor.calendarOn(document.getElementById('cal'), window.ref, { navigate: 'OnNavigate', open: 'OnOpen' })`);
+    await p.evalJS(`document.querySelector('#cal [data-date="2026-12-13"] .fdy-calendar__date').focus()`);
+    await p.pressKey('ArrowRight');
+    assert.deepEqual(await json(p, 'window.calls'), [{ method: 'OnNavigate', detail: { month: '2026-12', view: 'month', reason: 'keyboard' } }]);
+    await p.evalJS(`(() => { const w = document.getElementById('week'); const n = w.cloneNode(true);
+      [...n.querySelectorAll('.fdy-calendar__day')].forEach((d, i) => { const iso = '2026-12-' + (14 + i); d.setAttribute('data-date', iso); d.querySelector('.fdy-calendar__date').textContent = String(14 + i); });
+      w.replaceWith(n); })()`);
+    await p.waitFor(`document.activeElement && document.activeElement.closest('[data-date]') && document.activeElement.closest('[data-date]').dataset.date === '2026-12-14'`);
+    assert.equal(await p.evalJS(`document.querySelector('#cal .fdy-calendar__date[tabindex="0"]').closest('[data-date]').dataset.date`), '2026-12-14');
+  });
+});
+
+test('live region: after a cancelled navigate, the redrawn month is announced', { skip }, async () => {
+  await withPage(fixture('blazor-calendar.html'), async (p) => {
+    await ready(p);
+    await p.evalJS(`window.token = FreedayBlazor.calendarOn(document.getElementById('cal'), window.ref, { navigate: 'OnNavigate', open: 'OnOpen' })`);
+    await p.clickCenter('#cal .fdy-calendar__next');
+    assert.equal(await p.evalJS('document.querySelector(\'[data-fdy-live="calendar"]\')'), null, 'nothing before the stack redraws');
+    await p.evalJS(`document.getElementById('cal').setAttribute('data-month', '2027-01')`);
+    await p.waitFor(`document.querySelector('[data-fdy-live="calendar"]') && document.querySelector('[data-fdy-live="calendar"]').textContent.trim() === 'January 2027'`);
+  });
+});

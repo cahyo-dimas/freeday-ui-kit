@@ -1947,9 +1947,11 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
       byKey[e.key] = e;
       return { key: e.key, start: e.start, end: e.end == null ? null : e.end, allDay: e.allDay == null ? String(e.start).indexOf('T') === -1 : !!e.allDay };
     });
-    /* Everything that can throw runs before the old content is touched. */
+    /* Everything that can throw runs before the old content is touched. The month layout runs in every view, so
+       a bad month, weekStart, maxPerDay or today throws here and not from a later click. */
+    var laid = layout.layoutMonth(entries, { month: o.month, weekStart: o.weekStart, maxPerDay: o.maxPerDay, today: o.today });
     var body = o.view === 'month'
-      ? monthView(layout.layoutMonth(entries, { month: o.month, weekStart: o.weekStart, maxPerDay: o.maxPerDay, today: o.today }), byKey, o)
+      ? monthView(laid, byKey, o)
       : agendaView(layout.agendaDays(entries, { from: o.month + '-01', to: lastOfMonth(o.month) }), byKey, o);
     var bar = toolbar(o.view);
     var mark = markOf(document.activeElement, root);
@@ -2101,20 +2103,51 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
 
   /* ---------- navigation ---------- */
 
+  /* Polite live region for the new month: in the open modal <dialog> that holds the calendar (everything outside it
+     is inert), else in <body>; created on first use, shared per page, like the board's. Nothing is added to the
+     calendar's own markup. */
+  function announceMonth(root) {
+    var title = root.querySelector('.fdy-calendar__title');
+    if (!title || title.textContent === '') return;
+    var message = title.textContent;
+    var host = root.closest('dialog[open]') || document.body;
+    var live = host.querySelector(':scope > .fdy-visually-hidden[aria-live][data-fdy-live="calendar"]');
+    if (live === null) {
+      live = document.createElement('div');
+      live.className = 'fdy-visually-hidden';
+      live.setAttribute('aria-live', 'polite');
+      live.setAttribute('data-fdy-live', 'calendar');
+      host.appendChild(live);
+    }
+    /* The same text twice in a row is no change, and a live region announces changes. */
+    live.textContent = live.textContent === message ? message + '\u00a0' : message;
+  }
+
   function navigate(root, month, view, reason) {
     var s = state.get(root);
     var ok = root.dispatchEvent(new CustomEvent('fdy-calendar-navigate', {
       bubbles: true, cancelable: true, detail: { month: month, view: view, reason: reason }
     }));
-    if (!ok) { if (s) s.pending = null; return; }
     var drawn = store.get(root);
-    if (!drawn) return; // markup another stack drew: that stack renders the answer
+    if (!ok) {
+      /* Only kit-rendered roots have a default to undo. On markup another stack draws, the date reached stays
+         pending until that stack draws it, and the redrawn month is announced then. */
+      if (s && drawn) s.pending = null;
+      else if (s && month !== root.getAttribute('data-month')) s.awaitMonth = true;
+      return;
+    }
+    if (!drawn) {
+      if (s && month !== root.getAttribute('data-month')) s.awaitMonth = true;
+      return; // markup another stack drew: that stack renders the answer
+    }
     var next = {};
     for (var k in drawn.opts) if (Object.prototype.hasOwnProperty.call(drawn.opts, k)) next[k] = drawn.opts[k];
     if (!drawn.todayGiven) delete next.today; // the viewer's date moves on; an explicit today stays
     next.month = month;
     next.view = view;
+    var before = root.getAttribute('data-month');
     render(root, drawn.events, next);
+    if (month !== before) announceMonth(root);
   }
 
   /* ---------- init ---------- */
@@ -2123,7 +2156,7 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
     if (root.dataset.fdyCalendarReady === '1') return;
     if (root.closest('[data-fdy-ignore]')) return;
     root.dataset.fdyCalendarReady = '1';
-    state.set(root, { active: null, pending: null, open: null, inside: false, mark: null });
+    state.set(root, { active: null, pending: null, open: null, inside: false, mark: null, awaitMonth: false, month: root.getAttribute('data-month') });
     paint(root);
     new MutationObserver(function (records) {
       /* FreedayPopover.attach rewrites the panel's inline style on show, scroll and resize: only a bar's own
@@ -2137,7 +2170,14 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
       paint(root);
       applyPending(root);
       var s = state.get(root);
-      if (s.inside && s.mark && !root.contains(document.activeElement)) restoreFocus(root, s.mark);
+      var month = root.getAttribute('data-month');
+      if (month !== s.month) {
+        s.month = month;
+        if (s.awaitMonth) { s.awaitMonth = false; announceMonth(root); }
+      }
+      /* Only focus lost with its removed node is rescued; focus the app put on another live element stays. */
+      var active = document.activeElement;
+      if (s.inside && s.mark && (active === null || active === document.body)) restoreFocus(root, s.mark);
     }).observe(root, {
       childList: true, subtree: true, attributes: true,
       attributeFilter: ['data-month', 'data-view', 'data-count', 'data-today', 'data-date', 'data-part', 'data-parts', 'data-span', 'style', 'datetime',
@@ -2266,6 +2306,12 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
        framework re-render) keeps it, so the observer can put focus back on the same event or date. */
     root.addEventListener('focusout', function (e) {
       if (e.relatedTarget && root.contains(e.relatedTarget)) return;
+      if (e.relatedTarget) {
+        var now = state.get(root);
+        now.inside = false;
+        now.pending = null;
+        return;
+      }
       var left = e.target;
       setTimeout(function () { if (left.isConnected) { var st = state.get(root); st.inside = false; st.pending = null; } }, 0);
     });
@@ -2303,6 +2349,10 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
           if (e.target === edge) { e.preventDefault(); closeDay(root); }
         }
         return;
+      }
+      var date = e.target.closest('.fdy-calendar__date');
+      if (e.key === 'Escape' && s.open && date && date.closest('[data-date]').getAttribute('data-date') === s.open.iso) {
+        e.preventDefault(); e.stopPropagation(); closeDay(root); return;
       }
       onGridKey(root, e);
     });
