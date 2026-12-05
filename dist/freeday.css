@@ -1307,6 +1307,12 @@ a { color: var(--color-primary-strong); }
 .fdy-stats--boxed{background:var(--color-surface);border:var(--bw) solid var(--color-border);border-radius:var(--radius-lg);box-shadow:var(--shadow-1);gap:0;}
 .fdy-stats--boxed .fdy-stat{padding:var(--space-5);border-right:var(--bw) solid var(--color-border-muted);}
 .fdy-stats--boxed .fdy-stat:last-child{border-right:0;}
+/* A stat's status line (#134), usually a .fdy-status. In a boxed strip it sits on the tile's floor, so the
+   status lines of a row line up whatever the content above them. */
+.fdy-stat__status{margin:0;font-size:var(--text-sm);}
+.fdy-stats--boxed .fdy-stat__status{margin-top:auto;}
+/* Put on the .fdy-meter itself: <div class="fdy-meter fdy-stat__meter" role="img" aria-label="…">. */
+.fdy-stat__meter{margin-top:var(--space-1);}
 
 /* Icon box (#001 §4). The kit ships no icons on purpose, but every icon slot it DOES ship
    (.fdy-btn__icon, .fdy-nav__icon, .fdy-state__icon) assumes something sensible inside, so a
@@ -1658,6 +1664,21 @@ a { color: var(--color-primary-strong); }
  * specificity keeps this independent of the order the build concatenates files in. */
 .fdy-appbar.fdy-appbar--framed{padding-inline:max(var(--_fdy-frame-gutter),calc((100% - var(--_fdy-frame-max)) / 2));}
 
+/* Freeday. Icon chip: a glyph in a soft circle (#134)
+ * One per point on a decision screen: ✕ blocks, ! needs attention, ✓ supports. The glyph tells the levels
+ * apart by shape; the strong-on-soft pairs are gated at 4.5:1. Mark it aria-hidden when text beside it
+ * names the level, otherwise give it role="img" and an aria-label. Levels use the badge's modifier names;
+ * no modifier is neutral. --fdy-icon-chip-size sets the default size; --sm and --lg are fixed steps of the
+ * spacing scale, so all three follow data-density. */
+.fdy-icon-chip{--_fdy-icon-chip-size:var(--fdy-icon-chip-size,var(--space-6));display:inline-flex;align-items:center;justify-content:center;flex:none;box-sizing:border-box;width:var(--_fdy-icon-chip-size);height:var(--_fdy-icon-chip-size);border-radius:var(--radius-full);background:var(--color-surface-3);color:var(--color-text-muted);vertical-align:middle;}
+.fdy-icon-chip--sm{--_fdy-icon-chip-size:var(--space-5);}
+.fdy-icon-chip--lg{--_fdy-icon-chip-size:var(--space-8);}
+.fdy-icon-chip > svg,.fdy-icon-chip > .fdy-icon{display:block;width:60%;height:60%;}
+.fdy-icon-chip--success{background:var(--color-success-soft);color:var(--color-success-strong);}
+.fdy-icon-chip--warning{background:var(--color-warning-soft);color:var(--color-warning-strong);}
+.fdy-icon-chip--danger{background:var(--color-danger-soft);color:var(--color-danger-strong);}
+.fdy-icon-chip--info{background:var(--color-info-soft);color:var(--color-info-strong);}
+
 /* Freeday. Input group (prefix/suffix addons, e.g. Rp / % / icon) */
 .fdy-input-group{display:flex;align-items:stretch;height:var(--control-h);max-width:22rem;background:var(--color-surface);border:1.5px solid var(--color-control-border);border-radius:var(--radius-md);box-shadow:inset 0 1px 2px rgba(16,14,30,.06);overflow:hidden;transition:border-color var(--dur-fast) var(--ease-standard),box-shadow var(--dur-fast) var(--ease-standard);}
 .fdy-input-group:hover{border-color:var(--color-text-muted);}
@@ -1860,6 +1881,19 @@ button.fdy-link:disabled{opacity:.5;cursor:not-allowed;}
 .fdy-btn-split:active{transform:translateY(1px);box-shadow:0 1px 4px -1px rgba(var(--color-primary-rgb),.46);}
 .fdy-btn-split__toggle:hover,.fdy-btn-split__toggle:focus-visible{z-index:1;}
 .fdy-btn-split__toggle svg{display:block;width:1rem;height:1rem;}
+
+/* Freeday. Meter: a thin stacked bar (#134)
+ * Aging buckets, exposure against a limit. Each part's width is its share, set inline with
+ * --fdy-meter-part; parts should sum to at most 100%: the rest shows the track and anything past 100% is
+ * clipped. The meter is an image: give it role="img" and an aria-label that states every part, and show
+ * the same values as text nearby, since the parts are told apart by colour. Levels use the badge's
+ * modifier names; no modifier is neutral. --fdy-meter-h sets the height. */
+.fdy-meter{position:relative;display:flex;gap:calc(2 * var(--bw));height:var(--fdy-meter-h,var(--space-1));border-radius:var(--radius-full);overflow:hidden;background:var(--color-surface-3);}
+.fdy-meter__part{flex:0 0 var(--fdy-meter-part,0%);min-width:0;background:var(--color-border-strong);}
+.fdy-meter__part--success{background:var(--color-success);}
+.fdy-meter__part--warning{background:var(--color-warning);}
+.fdy-meter__part--danger{background:var(--color-danger);}
+.fdy-meter__part--info{background:var(--color-info);}
 
 /* Freeday. Modal (native <dialog>) */
 /* 100vh then 100dvh: on iOS Safari 100vh is the LARGE viewport, as if the toolbar were gone, so a box sized by it runs under the toolbar. An engine without dvh keeps the first value. */
@@ -2076,6 +2110,19 @@ button.fdy-link:disabled{opacity:.5;cursor:not-allowed;}
 .fdy-state--compact .fdy-state__icon{width:1rem;height:1rem;flex:none;}
 .fdy-state--compact .fdy-state__text{font-size:var(--text-xs);max-width:none;}
 .fdy-state--compact .fdy-state__actions{margin:0 0 0 auto;}
+
+/* Freeday. Status: a dot and text (#134)
+ * A level shown in a sentence, a table row or a stat: "Blocks release (R1)". The text says it and the dot
+ * repeats it in colour, so the state is never colour alone. The text keeps its parent's colour: level
+ * colours on small text do not all reach AA, and a muted meta line should stay muted. The dot supplements
+ * the text, so the 3:1 rule for graphics does not apply to it. Levels use the badge's modifier names;
+ * no modifier is neutral. */
+.fdy-status{display:inline-flex;align-items:center;gap:var(--space-2);color:inherit;}
+.fdy-status::before{content:"";flex:none;width:var(--space-2);height:var(--space-2);border-radius:var(--radius-full);background:var(--color-text-subtle);}
+.fdy-status--success::before{background:var(--color-success);}
+.fdy-status--warning::before{background:var(--color-warning);}
+.fdy-status--danger::before{background:var(--color-danger);}
+.fdy-status--info::before{background:var(--color-info);}
 
 /* Freeday. Stepper / Wizard (progress header + optional panels).
  * Enhanced by freeday-stepper.js for prev/next navigation. */

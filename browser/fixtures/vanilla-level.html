@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Freeday: level components</title>
+<link rel="stylesheet" href="../../dist/freeday.bundle.css">
+<style>body{padding:24px;width:900px}.ref{display:inline-block;width:8px;height:8px}</style>
+</head>
+<body>
+  <!-- References painted straight from the tokens. -->
+  <span class="ref" id="r-subtle" style="background:var(--color-text-subtle)"></span>
+  <span class="ref" id="r-success" style="background:var(--color-success)"></span>
+  <span class="ref" id="r-warning" style="background:var(--color-warning)"></span>
+  <span class="ref" id="r-danger" style="background:var(--color-danger)"></span>
+  <span class="ref" id="r-info" style="background:var(--color-info)"></span>
+  <span class="ref" id="r-border-strong" style="background:var(--color-border-strong)"></span>
+  <span class="ref" id="r-surface-3" style="background:var(--color-surface-3);color:var(--color-text-muted)"></span>
+  <span class="ref" id="r-soft-success" style="background:var(--color-success-soft);color:var(--color-success-strong)"></span>
+  <span class="ref" id="r-soft-warning" style="background:var(--color-warning-soft);color:var(--color-warning-strong)"></span>
+  <span class="ref" id="r-soft-danger" style="background:var(--color-danger-soft);color:var(--color-danger-strong)"></span>
+  <span class="ref" id="r-soft-info" style="background:var(--color-info-soft);color:var(--color-info-strong)"></span>
+  <span class="ref" id="r-muted" style="color:var(--color-text-muted)"></span>
+
+  <p id="statuses">
+    <span class="fdy-status" id="s-neutral">Neutral</span>
+    <span class="fdy-status fdy-status--success" id="s-success">Supports</span>
+    <span class="fdy-status fdy-status--warning" id="s-warning">Needs attention</span>
+    <span class="fdy-status fdy-status--danger" id="s-danger">Blocks</span>
+    <span class="fdy-status fdy-status--info" id="s-info">Info</span>
+  </p>
+  <p style="color:var(--color-text-muted)"><span class="fdy-status fdy-status--danger" id="s-inherit">Inherits</span></p>
+
+  <p>
+    <span class="fdy-icon-chip" id="c-neutral" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 8h10" stroke="currentColor"/></svg></span>
+    <span class="fdy-icon-chip fdy-icon-chip--success" id="c-success" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 8l3 3 7-7" stroke="currentColor" fill="none"/></svg></span>
+    <span class="fdy-icon-chip fdy-icon-chip--warning" id="c-warning" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M8 3v6M8 12v1" stroke="currentColor"/></svg></span>
+    <span class="fdy-icon-chip fdy-icon-chip--danger" id="c-danger" role="img" aria-label="Blocks"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor"/></svg></span>
+    <span class="fdy-icon-chip fdy-icon-chip--info" id="c-info" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M8 7v5M8 4v1" stroke="currentColor"/></svg></span>
+    <span class="fdy-icon-chip fdy-icon-chip--sm" id="c-sm" aria-hidden="true"></span>
+    <span class="fdy-icon-chip fdy-icon-chip--lg" id="c-lg" aria-hidden="true"></span>
+    <span class="fdy-icon-chip" id="c-token" style="--fdy-icon-chip-size:22px" aria-hidden="true"></span>
+    <span data-density="compact"><span class="fdy-icon-chip" id="c-compact" aria-hidden="true"></span></span>
+  </p>
+
+  <div class="fdy-meter" id="m" role="img" aria-label="Current 50%, overdue 25%" style="width:200px">
+    <span class="fdy-meter__part" id="p-neutral" style="--fdy-meter-part:50%"></span>
+    <span class="fdy-meter__part fdy-meter__part--danger" id="p-danger" style="--fdy-meter-part:25%"></span>
+  </div>
+  <div class="fdy-meter" id="m2" role="img" aria-label="levels" style="width:200px">
+    <span class="fdy-meter__part fdy-meter__part--success" id="p-success" style="--fdy-meter-part:10%"></span>
+    <span class="fdy-meter__part fdy-meter__part--warning" id="p-warning" style="--fdy-meter-part:10%"></span>
+    <span class="fdy-meter__part fdy-meter__part--info" id="p-info" style="--fdy-meter-part:10%"></span>
+  </div>
+  <div class="fdy-meter" id="m3" role="img" aria-label="over" style="width:200px">
+    <span class="fdy-meter__part" id="p-a" style="--fdy-meter-part:80%"></span>
+    <span class="fdy-meter__part fdy-meter__part--danger" id="p-b" style="--fdy-meter-part:40%"></span>
+  </div>
+
+  <div class="fdy-stats fdy-stats--boxed" id="boxed" style="margin-top:24px">
+    <div class="fdy-stat">
+      <span class="fdy-stat__label">Exposure</span>
+      <span class="fdy-stat__value">189.6 M</span>
+      <span class="fdy-stat__meta">against 30 M</span>
+      <span class="fdy-stat__meta">over by 159.6 M</span>
+      <span class="fdy-stat__meta">three lines</span>
+      <div class="fdy-meter fdy-stat__meter" id="sm" role="img" aria-label="Within limit 16%, over 84%">
+        <span class="fdy-meter__part" style="--fdy-meter-part:16%"></span>
+        <span class="fdy-meter__part fdy-meter__part--danger" style="--fdy-meter-part:84%"></span>
+      </div>
+      <p class="fdy-stat__status" id="st-tall"><span class="fdy-status fdy-status--danger">Blocks release (R1)</span></p>
+    </div>
+    <div class="fdy-stat">
+      <span class="fdy-stat__label">Aging</span>
+      <span class="fdy-stat__value">12</span>
+      <p class="fdy-stat__status" id="st-short"><span class="fdy-status fdy-status--warning">Needs attention</span></p>
+    </div>
+  </div>
+</body>
+</html>

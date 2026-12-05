@@ -1,0 +1,12 @@
+/* Freeday. Status: a dot and text (#134)
+ * A level shown in a sentence, a table row or a stat: "Blocks release (R1)". The text says it and the dot
+ * repeats it in colour, so the state is never colour alone. The text keeps its parent's colour: level
+ * colours on small text do not all reach AA, and a muted meta line should stay muted. The dot supplements
+ * the text, so the 3:1 rule for graphics does not apply to it. Levels use the badge's modifier names;
+ * no modifier is neutral. */
+.fdy-status{display:inline-flex;align-items:center;gap:var(--space-2);color:inherit;}
+.fdy-status::before{content:"";flex:none;width:var(--space-2);height:var(--space-2);border-radius:var(--radius-full);background:var(--color-text-subtle);}
+.fdy-status--success::before{background:var(--color-success);}
+.fdy-status--warning::before{background:var(--color-warning);}
+.fdy-status--danger::before{background:var(--color-danger);}
+.fdy-status--info::before{background:var(--color-info);}

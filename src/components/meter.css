@@ -1,0 +1,12 @@
+/* Freeday. Meter: a thin stacked bar (#134)
+ * Aging buckets, exposure against a limit. Each part's width is its share, set inline with
+ * --fdy-meter-part; parts should sum to at most 100%: the rest shows the track and anything past 100% is
+ * clipped. The meter is an image: give it role="img" and an aria-label that states every part, and show
+ * the same values as text nearby, since the parts are told apart by colour. Levels use the badge's
+ * modifier names; no modifier is neutral. --fdy-meter-h sets the height. */
+.fdy-meter{position:relative;display:flex;gap:calc(2 * var(--bw));height:var(--fdy-meter-h,var(--space-1));border-radius:var(--radius-full);overflow:hidden;background:var(--color-surface-3);}
+.fdy-meter__part{flex:0 0 var(--fdy-meter-part,0%);min-width:0;background:var(--color-border-strong);}
+.fdy-meter__part--success{background:var(--color-success);}
+.fdy-meter__part--warning{background:var(--color-warning);}
+.fdy-meter__part--danger{background:var(--color-danger);}
+.fdy-meter__part--info{background:var(--color-info);}

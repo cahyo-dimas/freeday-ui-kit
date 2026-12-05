@@ -319,6 +319,9 @@ carry the doctrine in markup.
   that **hugs its numbers** instead of spanning the row, which is what a page header wants.
   `__meta` is a line of text and wraps like one, so it may mix plain text, `<span>`s, a badge and an
   inline `.fdy-icon`.
+  `__status` is a status line (usually a `.fdy-status`); in `.fdy-stats--boxed` it sits on the tile's
+  floor so a row's status lines line up. `__meter` goes on a `.fdy-meter` (see Level) and spaces it from
+  the lines above.
 - **The value's size is one token, `--fdy-stat-value-size`** (default `--text-3xl`). Set it on `.fdy-stats`
   or any ancestor, for a page where a heading above the stats must stay the largest text. In the default
   grid it is the largest the fluid value grows to (the value still shrinks in a narrow tile); on a
@@ -2825,6 +2828,41 @@ against what is behind it: a badge whose shape you cannot see. The semantic fill
 `.fdy-badge-wrap` and add `.fdy-badge-ov` (`--primary` `--danger` `--accent` `--info` `--success`
 `--warning`, `--dot` for a bare dot, `--top-left` / `--bottom-right` / `--bottom-left` to move it).
 Put the count in the wrapper's `aria-label` and mark the overlay `aria-hidden="true"`.
+
+## Level: status, icon chip, meter — `.fdy-status` · `.fdy-icon-chip` · `.fdy-meter`
+Three ways to show a level (blocks, needs attention, supports) with one vocabulary: the badge's modifier
+names `--success`, `--warning`, `--danger`, `--info`, and no modifier for neutral. Map your level to one of
+those words once and use it as the suffix everywhere: `fdy-status--${level}`, `fdy-icon-chip--${level}`,
+`fdy-meter__part--${level}`. CSS only; Vue, React and Blazor use the same markup.
+
+- **`.fdy-status`** is a dot and text: `<span class="fdy-status fdy-status--danger">Blocks release (R1)</span>`.
+  The text keeps its parent's colour and always says the state; the dot repeats it in colour.
+- **`.fdy-icon-chip`** is a glyph in a soft circle, 24px, `--sm` 20px, `--lg` 32px, all from the spacing
+  scale so they follow `data-density`; `--fdy-icon-chip-size` sets the default size. Use a glyph that differs
+  by shape per level (✕ ! ✓). Mark it `aria-hidden="true"` when text beside it names the level; otherwise
+  give it `role="img"` and an `aria-label`.
+- **`.fdy-meter`** is a thin stacked bar of `.fdy-meter__part`, each sized inline with `--fdy-meter-part`
+  (a percentage); parts should sum to at most 100%, the rest shows the track and anything past 100% is
+  clipped. `--fdy-meter-h` sets the height (default `--space-1`). Give the meter `role="img"` and an
+  `aria-label` that states every part, and show the same values as text near it: the parts differ only by
+  colour.
+
+```html
+<span class="fdy-icon-chip fdy-icon-chip--danger" aria-hidden="true"><svg …></svg></span> Missing PO
+
+<div class="fdy-stats fdy-stats--boxed">
+  <div class="fdy-stat">
+    <span class="fdy-stat__label">Exposure</span>
+    <span class="fdy-stat__value">189.6 M</span>
+    <span class="fdy-stat__meta">16% within the 30 M limit, 84% over</span>
+    <div class="fdy-meter fdy-stat__meter" role="img" aria-label="Within limit 16%, over limit 84%">
+      <span class="fdy-meter__part" style="--fdy-meter-part:16%"></span>
+      <span class="fdy-meter__part fdy-meter__part--danger" style="--fdy-meter-part:84%"></span>
+    </div>
+    <p class="fdy-stat__status"><span class="fdy-status fdy-status--danger">Blocks release (R1)</span></p>
+  </div>
+</div>
+```
 
 ## Avatar — `.fdy-avatar`
 Initials or image. Sizes `--sm` / default / `--lg`; `.fdy-avatar-group` stacks them (label the

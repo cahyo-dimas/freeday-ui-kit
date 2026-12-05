@@ -88,6 +88,12 @@
 .fdy-stats--boxed{background:var(--color-surface);border:var(--bw) solid var(--color-border);border-radius:var(--radius-lg);box-shadow:var(--shadow-1);gap:0;}
 .fdy-stats--boxed .fdy-stat{padding:var(--space-5);border-right:var(--bw) solid var(--color-border-muted);}
 .fdy-stats--boxed .fdy-stat:last-child{border-right:0;}
+/* A stat's status line (#134), usually a .fdy-status. In a boxed strip it sits on the tile's floor, so the
+   status lines of a row line up whatever the content above them. */
+.fdy-stat__status{margin:0;font-size:var(--text-sm);}
+.fdy-stats--boxed .fdy-stat__status{margin-top:auto;}
+/* Put on the .fdy-meter itself: <div class="fdy-meter fdy-stat__meter" role="img" aria-label="…">. */
+.fdy-stat__meter{margin-top:var(--space-1);}
 
 /* Icon box (#001 §4). The kit ships no icons on purpose, but every icon slot it DOES ship
    (.fdy-btn__icon, .fdy-nav__icon, .fdy-state__icon) assumes something sensible inside, so a
