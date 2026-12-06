@@ -221,3 +221,58 @@ test('a lane board moves a card to another lane through the menu and collapses a
     assert.ok(await p.waitFor(`!document.querySelector('#kl .fdy-board__head[data-column="kerja"]').hasAttribute('data-collapsed')`));
   });
 });
+
+/* FdyCalendar's "today" is the browser's date (spec §3), read through FreedayBlazor.today() after the first render.
+   On Blazor Server, DateTime.Today is the server's date, and for a user far enough away that is another day. The
+   browser's zone is moved with CDP to one whose date differs from the server's: two zones 25 hours apart never share
+   a date, so one of them always differs. */
+test('FdyCalendar under Server: "today" is the browser\'s date, never the server\'s (#calendar)', { skip }, async () => {
+  await withPage(URL, async (p) => {
+    await p.waitFor('window.__interactive === true');
+    const serverToday = await p.evalJS(`document.getElementById('server-today').textContent`);
+    const dateIn = (timeZone) => new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    const zone = ['Pacific/Kiritimati', 'Pacific/Pago_Pago'].find((z) => dateIn(z) !== serverToday);
+    const set = await p.cmd('Emulation.setTimezoneOverride', { timezoneId: zone });
+    assert.equal(set.error, undefined, `CDP refused the zone ${zone}: ${JSON.stringify(set.error)}`);
+    await p.evalJS('window.__stale = true');
+    await p.cmd('Page.reload', {});
+    await p.waitFor('window.__stale !== true && window.__interactive === true', { timeout: 10000 });
+    const browserToday = await p.evalJS('FreedayBlazor.today()');
+    assert.notEqual(browserToday, serverToday, `the zone ${zone} did not move the browser's date off the server's ${serverToday}`);
+    assert.ok(await p.waitFor(`document.getElementById('cal').getAttribute('data-today') === ${JSON.stringify(browserToday)}`),
+      `the calendar's today is not the browser's ${browserToday}`);
+  });
+});
+
+/* The round trip only Server can break: Next is cancelled in JS, crosses the circuit as HandleNavigate, comes back
+   through @bind-Month as a re-render, and the kit refills its strings on Blazor's new DOM. */
+test('FdyCalendar under Server: Next goes through @bind-Month and keeps focus; OnOpen, the kit\'s panel and a local view work (#calendar)', { skip }, async () => {
+  await withPage(URL, async (p) => {
+    await p.setViewport(1280, 900);
+    await p.waitFor('window.__interactive === true');
+    await p.waitFor(`!!document.querySelector('#cal[data-fdy-calendar-ready]') && document.querySelector('#cal .fdy-calendar__title').textContent === 'December 2026'`);
+    await p.evalJS(`window.navPrevented = []; document.addEventListener('fdy-calendar-navigate', (e) => window.navPrevented.push(e.defaultPrevented))`);
+
+    await p.clickCenter('#cal .fdy-calendar__next');
+    assert.ok(await p.waitFor(`document.getElementById('cal-month').textContent === '2027-01' && document.querySelector('#cal .fdy-calendar__title').textContent === 'January 2027'`),
+      'the month never came back through @bind-Month');
+    assert.equal(await p.evalJS('JSON.stringify(window.navPrevented)'), '[true]', 'the bridge cancelled the navigation');
+    assert.equal(await p.evalJS(`document.activeElement === document.querySelector('#cal .fdy-calendar__next')`), true, 'focus stays on Next');
+    assert.equal(await p.evalJS(`document.querySelectorAll('#cal .fdy-calendar__weekday abbr').length`), 7, 'the weekday names survived the re-render');
+
+    await p.clickCenter('#cal .fdy-calendar__prev');
+    await p.waitFor(`document.querySelector('#cal .fdy-calendar__title').textContent === 'December 2026'`);
+    await p.clickCenter('#cal [data-date="2026-12-03"] .fdy-calendar__rows [data-key="audit"] .fdy-calendar__open');
+    assert.ok(await p.waitFor(`document.getElementById('cal-opened').textContent === 'audit'`), 'the open never reached OnOpen');
+
+    await p.clickCenter('#cal [data-date="2026-12-03"] .fdy-calendar__date');
+    assert.ok(await p.waitFor(`!document.querySelector('#cal [data-date="2026-12-03"] .fdy-calendar__panel').hidden`),
+      'without OnDay the kit opens the panel itself');
+    await p.pressKey('Escape');
+    await p.waitFor(`document.querySelector('#cal [data-date="2026-12-03"] .fdy-calendar__panel').hidden`);
+
+    await p.clickCenter('#cal .fdy-calendar__views [data-view="agenda"]');
+    assert.ok(await p.waitFor(`!!document.querySelector('#cal .fdy-calendar__agenda-day[data-date="2026-12-03"]')`),
+      'an unbound view switches inside the component');
+  });
+});

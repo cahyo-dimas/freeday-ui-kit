@@ -31,6 +31,15 @@
             <span id="kl-collapsed">@string.Join(",", _collapsed)</span>
             <button class="fdy-btn fdy-btn--ghost" type="button" id="add-column" @onclick="AddColumn">Add column</button>
 
+            @* FdyCalendar: Month bound, View and Today left to the component, so "today" is read from the browser. *@
+            <FdyCalendar TEvent="CalEvent" Events="_calEvents" EventKey="e => e.Id" StartOf="e => e.Start" EndOf="e => e.End"
+                         @bind-Month="_calMonth" OnOpen="OpenCalendarEvent" id="cal">
+                <EventContent Context="ev">@ev.Title</EventContent>
+            </FdyCalendar>
+            <span id="cal-month">@_calMonth</span>
+            <span id="cal-opened">@_calOpened</span>
+            <span id="server-today">@DateTime.Today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)</span>
+
             <button class="fdy-btn fdy-btn--ghost" type="button" id="bp-toggle" @onclick="() => _popShown = !_popShown">Toggle popover</button>
             <button class="fdy-btn fdy-btn--ghost" type="button" id="bp-count" @onclick="() => _clicks++">Clicks</button>
             <span id="bp-clicks">@_clicks</span>
@@ -83,6 +92,18 @@
         c => c.Lane, (c, lane) => c with { Lane = lane }).ToList();
 
     private void AddColumn() => _columns = _columns.Append(new FdyKanbanColumn("arsip", "Arsip", null, false)).ToList();
+
+    private sealed record CalEvent(string Id, string Title, string Start, string? End);
+
+    private readonly List<CalEvent> _calEvents = new()
+    {
+        new("cuti", "Ani on leave", "2026-12-03", "2026-12-05"),
+        new("audit", "Stock audit", "2026-12-03T13:30", "2026-12-03T15:00"),
+    };
+    private string _calMonth = "2026-12";
+    private string _calOpened = "";
+
+    private void OpenCalendarEvent(string key) => _calOpened = key;
 
     private bool? _navOpen;
     private string? _pick;
