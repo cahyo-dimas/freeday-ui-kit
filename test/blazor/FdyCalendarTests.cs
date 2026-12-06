@@ -197,10 +197,16 @@ public class FdyCalendarTests : BunitContext
         await bound.InvokeAsync(() => bound.Instance.HandleNavigate(new FdyCalendarNavigate("2026-12", "agenda", "view")));
         Assert.Equal(new[] { FdyCalendarView.Agenda }, reported);
         Assert.NotEmpty(bound.FindAll(".fdy-calendar__month"));
+        bound.Render(p => p.Add(c => c.View, FdyCalendarView.Agenda));
+        Assert.Equal("agenda", bound.Find(".fdy-calendar").GetAttribute("data-view"));
+        Assert.NotEmpty(bound.FindAll(".fdy-calendar__agenda"));
+        Assert.Empty(bound.FindAll(".fdy-calendar__month"));
 
         var free = Calendar(December, "2026-12", p => p.Add(c => c.Today, "2026-12-05"));
         await free.InvokeAsync(() => free.Instance.HandleNavigate(new FdyCalendarNavigate("2026-12", "agenda", "view")));
         free.WaitForAssertion(() => Assert.NotEmpty(free.FindAll(".fdy-calendar__agenda")));
+        Assert.Equal("agenda", free.Find(".fdy-calendar").GetAttribute("data-view"));
+        free.Render(p => p.Add(c => c.View, FdyCalendarView.Month));
         Assert.Equal("agenda", free.Find(".fdy-calendar").GetAttribute("data-view"));
         var ex = await Assert.ThrowsAsync<ArgumentException>(() => free.InvokeAsync(() => free.Instance.HandleNavigate(new FdyCalendarNavigate("2026-12", "week", "view"))));
         Assert.Contains("\"week\"", ex.Message);
