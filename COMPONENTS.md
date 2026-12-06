@@ -41,7 +41,7 @@ live docs.
 7. **On Vue, React or Blazor, these components have a typed wrapper. Use it.** `FdyCombo` ·
    `FdyDatepicker` · `FdyMonthpicker` · `FdyDateRange` · `FdyTimepicker` · `FdyAutocomplete` ·
    `FdyCascade` · `FdyCfl` ·
-   `FdyChart` · `FdyKanban` · `FdyTable` · `FdyModal` · `FdyDrawer` · `FdyPopover` · `FdyAppShell`, from `@cahyo-dimas/freeday/vue`, `/react`, or the
+   `FdyChart` · `FdyKanban` · `FdyCalendar` · `FdyTable` · `FdyModal` · `FdyDrawer` · `FdyPopover` · `FdyAppShell`, from `@cahyo-dimas/freeday/vue`, `/react`, or the
    `Freeday.Blazor` RCL. Each is flagged at its own section below. Hand-writing their raw markup in
    those stacks *looks* right at first, because the enhancer initialises once and the first render is
     correct. Then
@@ -2876,6 +2876,9 @@ drew, which is what the typed wrappers use. The kit never changes your events: w
 `freeday-calendar-layout.js` (for `render`) and `freeday-popover.js`; all three are in `freeday.js`. The layout core is
 also importable as `@cahyo-dimas/freeday/calendar-layout`, and `FdyCalendarLayout` in `adapters/blazor/` is its C# mirror.
 
+> **Typed wrapper: `<FdyCalendar>`**, documented in the next section. On Vue, React and Blazor use it instead of
+> `render` or hand-written markup plus `init`.
+
 ```html
 <div id="leave"></div>
 <script>
@@ -3048,7 +3051,124 @@ height) and `--fdy-calendar-panel-w` (the day panel's width, default 18rem).
 month it accepts, and opens a panel with `FreedayCalendar.openDay`. Without `day`, the kit opens the panel itself.
 `FreedayBlazor.today()` returns the browser's local date; use it instead of `DateTime.Today`, which on Blazor Server is
 the server's date. The C# layout mirror throws `ArgumentException` where the JS throws `TypeError` and
-`ArgumentOutOfRangeException` where the JS throws `RangeError`. The typed `FdyCalendar` wrappers arrive in 3.37.0 and rescheduling in 3.38.0.
+`ArgumentOutOfRangeException` where the JS throws `RangeError`. On Vue, React and Blazor use `FdyCalendar`, below. Rescheduling arrives in 3.38.0.
+
+## Event calendar (typed) — `FdyCalendar`
+The event calendar above, rendered from props. Hand it `events`, a few accessors and `month`, and it draws the month
+grid or the agenda; the enhancer fills every kit string and runs the keyboard grid, the day panel and focus. It never
+changes your events, the month or the view by itself. A navigation is cancelled and reported, you pass the new value
+back, and the calendar renders it.
+
+> **Typed wrapper: `<FdyCalendar>`**. Like `FdyChart` and `FdyKanban`, it runs on the enhancers: on Vue and React it
+> needs `import '@cahyo-dimas/freeday'` once at app entry, and on Blazor the enhancer scripts (`FreedayBlazor`).
+> Without them the markup renders with every kit string empty and nothing responds. In those stacks never hand-write
+> the raw calendar above to get the same thing.
+
+### Props — `<FdyCalendar>`
+
+| Prop | Type | What it does |
+|---|---|---|
+| `events` | `ReadonlyArray<T>` | Every event to show, in any shape: the accessors below read it. Replace the array to change what is shown. Blazor: `Events` (`IReadOnlyList<TEvent>`). |
+| `eventKey` | `(event: T) => string` | The event's unique key: what `open` reports, and the `data-key` focus follows across re-renders. A repeated key throws. |
+| `startOf` | `(event: T) => string` | The start, wall-clock: `YYYY-MM-DD` for an all-day event, `YYYY-MM-DDTHH:mm` (`:ss` and a fraction allowed) for a timed one. A `Z` or an offset throws; convert at your app's edge (`USAGE.md`, "Dates and time"). |
+| `endOf?` | `(event: T) => string \| null` | The end, in the same forms: **inclusive** for an all-day event, **exclusive** for a timed one. `null`, or no `endOf`, is one day or a point in time. |
+| `allDayOf?` | `(event: T) => boolean` | Whether the event is all-day. Default: whether `startOf` has no time. |
+| `levelOf?` | `(event: T) => FdyCalendarLevel \| null` | `'success'`, `'warning'`, `'danger'` or `'info'`, the badge vocabulary; `null` is neutral. Any other value throws a `TypeError` naming the event. Blazor: `FdyCalendarLevel?`. |
+| `lockedOf?` | `(event: T) => boolean` | Marks the event `data-locked`. Nothing reads it before rescheduling arrives in 3.38.0, which will never move a locked event. |
+| `month` | `string` | The month shown, `'YYYY-MM'`; required and always controlled. Vue: `v-model:month`. React: with `onMonthChange`. Blazor: `@bind-Month`. |
+| `onMonthChange?` | `(month: string) => void` | React only: a month was asked for. Vue emits `update:month`, Blazor raises `MonthChanged`. |
+| `view?` | `FdyCalendarView` | `'month'` (the default) or `'agenda'`. React: controlled when given (without `onViewChange` it stays put), kept by the wrapper when left out. Vue: `v-model:view` makes the parent own it; `:view` without a listener only sets the starting view, which the wrapper then keeps (Vue's `defineModel` rule). Blazor: `View` with `ViewChanged` (`@bind-View`); without `ViewChanged` the component keeps the view, starting from `View`. |
+| `onViewChange?` | `(view: FdyCalendarView) => void` | React only: a view was asked for. Vue emits `update:view`, Blazor raises `ViewChanged`. |
+| `weekStart?` | `'monday' \| 'sunday'` | The grid's first column. Default `'monday'`. Blazor: `FdyWeekStart`. |
+| `maxPerDay?` | `number` | Rows a day shows before "+N more", an integer of at least 2. Default 3. |
+| `today?` | `string` | `'YYYY-MM-DD'`: the day marked, and where Today goes. Default: the browser's local date, see "Today" below. |
+| `renderEvent?` | `(event: T) => ReactNode` | React only: the event's content. Vue uses the `event` slot, Blazor `EventContent`. Default: the key. |
+| `onOpen?` | `(key: string) => void` | React only: an event was activated. Vue emits `open`, Blazor raises `OnOpen` (`EventCallback<string>`). |
+| `onDay?` | `(request: FdyCalendarDayRequest) => void` | React only: a day click, with `request.date`; `request.preventDefault()` keeps the kit's day panel shut. Vue emits `day`, Blazor raises `OnDay`. |
+| `id?` | `string` | React only: the calendar root's `id`. |
+
+- **Month and view are controlled.** Previous, Next, Today, a keyboard step past the visible weeks and the view
+  buttons only ask. The wrapper cancels `fdy-calendar-navigate` and reports the value asked for: Vue
+  `v-model:month` and `v-model:view`, React `onMonthChange` and `onViewChange`, Blazor `@bind-Month` and
+  `@bind-View`. Pass the new value back and the calendar renders it. Keep the old one and nothing changes, which is
+  how an app refuses a month it cannot load yet. `month` is always yours. `view` is kept by the wrapper when you do
+  not bind it (Vue without `v-model:view`, React without `view`, Blazor without `ViewChanged`).
+- **Loading per month.** Watch the month you hold, fetch that month's events, and replace `events` when they
+  arrive. A keyboard step into another month puts focus on the date it reached once your render shows that month.
+- **Event content.** The Vue `#event="{ event }"` slot, React `renderEvent(event)` or Blazor `EventContent`
+  (`RenderFragment<TEvent>`); the default is the key. It renders in three places, the row in the day cell, the day
+  panel and the agenda, so it must not carry an `id`. It sits inside the event's button: keep it to text and inline
+  elements, with no control of its own. A timed event's time is drawn before it by the kit.
+- **Day clicks.** `day` (Vue), `onDay` (React) and `OnDay` (Blazor) receive `{ date, preventDefault }`. Left alone,
+  the kit opens the day panel; call `preventDefault()` to open your own form instead. On Vue and React,
+  `preventDefault()` works only when called synchronously inside the handler, before any `await`, because the DOM
+  event has already finished by then. Blazor cannot cancel a DOM event from .NET, so with `OnDay` bound the bridge
+  cancels the click in JS and the component opens the panel itself with `FreedayCalendar.openDay` once your handler
+  returns, unless the handler called `PreventDefault()`. `OnDay` is wired when the component first renders; binding
+  it later has no effect.
+- **Opening an event.** `open` (Vue), `onOpen` (React) and `OnOpen` (Blazor) receive the event's key. The kit has no
+  default action.
+- **Today.** Leave `today` out and Vue and React use the browser's local date, read again each time the layout is
+  computed. Blazor reads `FreedayBlazor.today()` after the first render, so the server's `DateTime.Today` never
+  reaches the calendar; until it arrives no date is marked.
+- **Strings.** Any `data-fdy-text-*` attribute on `FdyCalendar` reaches the calendar root: Vue passes it through,
+  React types it (`data-fdy-text-${string}`), Blazor takes it as an unmatched attribute. `id` lands on the root too,
+  and `class` merges with `fdy-calendar`.
+- **Bad data throws.** A date that does not parse, a zone, a repeated key, an `end` before its `start` or an unknown
+  level throws a `TypeError` naming the event (Blazor: an `ArgumentException`), as `render` does. `FdyKanban` hides a
+  bad card and reports it; an event without a readable date has nowhere to be drawn, and hiding it would hide work.
+  In Vue the error reaches `app.config.errorHandler`, in React the nearest error boundary, in Blazor the renderer.
+- **Blazor is not render-once.** The markup is Blazor's, each week, day and event rendered with `@key`, and the
+  enhancer only observes it. Re-render freely. The types are `FdyCalendarView` (`Month`, `Agenda`),
+  `FdyCalendarLevel` (`Success`, `Warning`, `Danger`, `Info`), `FdyWeekStart` and `FdyCalendarDayRequest` (`Date`,
+  `PreventDefault()`, `DefaultPrevented`). `FdyCalendarNavigate`, `FdyCalendarOpen` and `FdyCalendarDayClick` carry the
+  bridge's payloads to the component's `[JSInvokable]` methods; an app does not need them.
+
+```vue
+<script setup lang="ts">
+import { ref, watch } from 'vue';
+import { FdyCalendar, type FdyCalendarView } from '@cahyo-dimas/freeday/vue';
+import '@cahyo-dimas/freeday';
+
+interface Leave { id: string; who: string; from: string; to: string; approved: boolean }
+const month = ref('2026-12');
+const view = ref<FdyCalendarView>('month');
+const leave = ref<Leave[]>([]);
+watch(month, async (m) => { leave.value = await api.leave(m); }, { immediate: true });
+function openLeave(key: string): void { /* show the request */ }
+</script>
+
+<template>
+  <FdyCalendar v-model:month="month" v-model:view="view" :events="leave" :event-key="(l) => l.id"
+               :start-of="(l) => l.from" :end-of="(l) => l.to"
+               :level-of="(l) => (l.approved ? 'success' : 'warning')" @open="openLeave">
+    <template #event="{ event }">{{ event.who }}</template>
+  </FdyCalendar>
+</template>
+```
+
+```tsx
+const [month, setMonth] = useState('2026-12');
+<FdyCalendar<Leave> month={month} onMonthChange={setMonth} events={leave} eventKey={(l) => l.id}
+                    startOf={(l) => l.from} endOf={(l) => l.to} renderEvent={(l) => l.who} onOpen={openLeave} />
+```
+
+```razor
+<FdyCalendar TEvent="Leave" Events="_leave" EventKey="l => l.Id" StartOf="l => l.From" EndOf="l => l.To"
+             LevelOf="l => l.Approved ? FdyCalendarLevel.Success : FdyCalendarLevel.Warning"
+             @bind-Month="_month" @bind-Month:after="LoadMonth" OnOpen="OpenLeave">
+    <EventContent Context="leave">@leave.Who</EventContent>
+</FdyCalendar>
+
+@code {
+    private string _month = "2026-12";
+    private IReadOnlyList<Leave> _leave = Array.Empty<Leave>();
+
+    protected override Task OnInitializedAsync() => LoadMonth();
+
+    private async Task LoadMonth() => _leave = await Api.LeaveAsync(_month);
+}
+```
 
 ## Avatar — `.fdy-avatar`
 Initials or image. Sizes `--sm` / default / `--lg`; `.fdy-avatar-group` stacks them (label the

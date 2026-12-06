@@ -9,6 +9,41 @@ benar. Perubahan seperti itu ditulis di bawah `### Changed: BREAKING (types)` �
 lama → tipe baru, dan cara menyempitkannya — bukan di bawah `### Added`, betapapun aditifnya dari
 sisi kit.
 
+## [Unreleased]
+
+**`FdyCalendar`, kalender acara bertipe.** Lanjutan fitur 2 dari daftar owner. Spec:
+`docs/superpowers/specs/2026-12-05-event-calendar-design.md` §9. Wrapper ini merender markup kalender 3.36.0 dari
+props lewat inti layout yang sama, lalu enhancer mengisi semua string kit dan menjalankan interaksinya. Seperti
+`FdyChart` dan `FdyKanban`, ia butuh `import '@cahyo-dimas/freeday'` di Vue dan React.
+
+### Added
+- **`FdyCalendar<T>` di Vue, React dan Blazor.** Props data: `events`, `eventKey`, `startOf`, dan yang opsional
+  `endOf`, `allDayOf`, `levelOf`, `lockedOf`. Opsi: `weekStart` (bawaan `monday`), `maxPerDay` (bawaan 3) dan `today`
+  (bawaan tanggal browser). Isi acara lewat slot `event`, `renderEvent` atau `EventContent`, dengan key acara sebagai
+  bawaan, dan isi itu tampil di sel, panel hari dan agenda. Event-nya `open(key)` dan `day({ date, preventDefault })`.
+- **`month` dan `view` terkendali.** Navigasi dibatalkan di DOM lalu dilaporkan (`v-model:month` dan `v-model:view`,
+  `onMonthChange` dan `onViewChange`, `@bind-Month` dan `@bind-View`). Kalau app tidak meneruskan nilai baru,
+  kalender tetap di bulan dan tampilan yang sama. `view` yang tidak diikat disimpan oleh wrapper sendiri.
+- **"Hari ini" di Blazor dibaca dari browser** lewat `FreedayBlazor.today()` setelah render pertama, tidak pernah
+  dari `DateTime.Today`, yang di Blazor Server adalah tanggal server. Harness Blazor Server mengujinya dengan zona
+  browser yang tanggalnya berbeda dari server.
+- Tipe baru: `FdyCalendarLevel` (juga di `@cahyo-dimas/freeday/calendar-layout`), `FdyCalendarView` dan
+  `FdyCalendarDayRequest`. Di Blazor: enum `FdyCalendarView` dan `FdyCalendarLevel`, kelas `FdyCalendarDayRequest`,
+  serta record jembatan `FdyCalendarNavigate`, `FdyCalendarOpen` dan `FdyCalendarDayClick`.
+
+### Catatan
+- **Blok onboarding berubah.** `FdyCalendar` masuk daftar wrapper bertipe dan menjadi pengecualian impor di samping
+  `FdyChart` dan `FdyKanban`. App yang menyalin blok itu ke CLAUDE.md-nya perlu menggantinya.
+- Acara yang rusak (tanggal tak terbaca, zona, key ganda, level asing) melempar galat, sama seperti `render`.
+  `FdyKanban` menyembunyikan kartu rusak dan melaporkannya; acara tanpa tanggal yang terbaca tidak punya tempat untuk
+  digambar.
+- Uji browser baru `browser/calendar-wrappers.mjs` membandingkan DOM wrapper Vue dan React dengan hasil
+  `FreedayCalendar.render` untuk acara yang sama, di tampilan Bulan dan Agenda.
+
+### Untuk app
+- App yang menulis markup kalender sendiri lalu memanggil `FreedayCalendar.init` di Vue, React atau Blazor bisa
+  menggantinya dengan `FdyCalendar`. Memindah acara lewat seret atau papan ketik datang di 3.38.0.
+
 ## [3.36.0] - 2026-12-05
 
 **Kalender acara, jalur vanilla.** Fitur 2 dari daftar owner: grid bulan dan daftar agenda untuk pekerjaan

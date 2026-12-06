@@ -36,7 +36,7 @@ and the code looks correct and fails later.**
 | Static HTML, Svelte, server-rendered templates… | no wrapper: raw markup + the enhancer script | `fdy-*` DOM events |
 
 The typed wrappers: **FdyCombo · FdyDatepicker · FdyMonthpicker · FdyDateRange · FdyTimepicker ·
-FdyAutocomplete · FdyCascade · FdyCfl · FdyChart · FdyKanban · FdyTable · FdyModal · FdyDrawer · FdyPopover · FdyAppShell**. In
+FdyAutocomplete · FdyCascade · FdyCfl · FdyChart · FdyKanban · FdyCalendar · FdyTable · FdyModal · FdyDrawer · FdyPopover · FdyAppShell**. In
 Vue/React/Blazor, **never hand-write the raw markup + enhancer for any of these.** The raw path *appears* to work: the enhancer auto-initialises
 once on `DOMContentLoaded` and the first render is correct. Then it fails quietly: DOM your framework
 renders later is never hydrated, and the widget's state lives in the DOM instead of in your
@@ -50,7 +50,7 @@ wrapper, use the raw markup and hydrate it:
 - **Vue / React:** `useFreeday(rootRef)` from the same import path, plus `import '@cahyo-dimas/freeday'`
   once at app entry to register the enhancers. (The typed wrappers do **not** need this: they
   are native Vue/React implementations of the same markup, not wrappers over the enhancer. The one
-  exceptions are `FdyChart` and `FdyKanban`, which run on the enhancers and draw or move nothing
+  exceptions are `FdyChart`, `FdyKanban` and `FdyCalendar`, which run on the enhancers and draw or move nothing
   without that import.)
 - **Blazor:** `FreedayBlazor.initAll` interop. (Here the typed components *are* thin wrappers over
   the enhancers, so the enhancer script is always required.)
@@ -137,6 +137,7 @@ Recent additions most likely to replace something an app hand-rolled (all detail
 |---|---|
 | `.fdy-board` | kanban columns hand-built from sortable lists, with your own counts, WIP limits and "Move to…" menu |
 | `FdyKanban` + `applyBoardMove` (`FdyBoard.ApplyMove` on Blazor) | a hand-written board template and the index arithmetic that turns a `move` event into the next cards array |
+| `FdyCalendar` over `.fdy-calendar` (raw: `FreedayCalendar.render`) | a hand-built month grid with your own multi-day bars, "+N more" and day popup, and date arithmetic in the browser's zone that moves an event by a day |
 | `data-fdy-sortable` + `.fdy-sortable__handle` | SortableJS plus a hand-written arrow-key path, or a number box for an `order` column |
 | `data-fdy-ignore` | narrowing `useFreeday()` to dodge kit markup the app drives itself, which leaves every form outside the scope dead |
 | `.fdy-btn--stretch` | a hand-rolled overlay to make a card or list row clickable |
@@ -176,8 +177,9 @@ The order matters; skipping to components is what produces flat, identical-card 
 
 0. **Pick the screen shape first.** Which archetype is this: dashboard, master-detail, kanban,
    wizard, POS…? `USAGE.md` §7b maps 15 archetypes to the primitives that compose each one, and
-   says plainly which shapes the kit has **no** component for (calendar month grid, chat bubbles,
-   canvas), so you build the frame instead of inventing a class. A kanban board is `.fdy-board`.
+   says plainly which shapes the kit has **no** component for (a week or day view with a time axis,
+   chat bubbles, canvas), so you build the frame instead of inventing a class. A kanban board is
+   `.fdy-board`, and an event calendar is `.fdy-calendar` (`FdyCalendar` in Vue, React and Blazor).
 1. **Shell:** is `.fdy-app` already in place (usually once, in the app layout)? If not, copy it
    from `docs/getting-started.md` §The app shell.
 2. **Theme:** `data-theme="light|dark"` + `data-density="comfortable|compact|touch"`, normally on

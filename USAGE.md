@@ -356,7 +356,7 @@ the work for 15 common web-app archetypes:
 | 4 | **Feed / timeline** | `.fdy-timeline` (event feed) · `.fdy-card` (items) · `.fdy-avatar` · `.fdy-skeleton` while loading | the column widths |
 | 5 | **Chat / messaging** | conversation list = `.fdy-nav`; unread = `.fdy-badge-ov`; composer = `.fdy-textarea` + `.fdy-btn`; `.fdy-avatar` | the bubbles and the scroll-to-bottom behaviour |
 | 6 | **Canvas / whiteboard** | chrome only: `.fdy-appbar` · `.fdy-btn-group` · `.fdy-fab` · `.fdy-menu` · `.fdy-tooltip` | the canvas itself |
-| 7 | **Calendar / scheduler** | month grid and agenda = `.fdy-calendar` (`FreedayCalendar.render`): multi-day bars, "+N more", a day panel, keyboard grid; range filter = `.fdy-daterange`; event detail = `.fdy-drawer` or `.fdy-modal` | the event detail, and the data per month. Week and Day views with a time axis do not exist yet (`.fdy-cal__grid` / `.fdy-cal__day` are datepicker internals, not public layout) |
+| 7 | **Calendar / scheduler** | month grid and agenda = `.fdy-calendar` (`FdyCalendar` on Vue, React and Blazor; `FreedayCalendar.render` elsewhere): multi-day bars, "+N more", a day panel, keyboard grid; range filter = `.fdy-daterange`; event detail = `.fdy-drawer` or `.fdy-modal` | the event detail, and the data per month. Week and Day views with a time axis do not exist yet (`.fdy-cal__grid` / `.fdy-cal__day` are datepicker internals, not public layout) |
 | 8 | **Document editor** | `.fdy-app` shell · outline = `.fdy-tree` · `.fdy-toolbar` + `.fdy-btn-group` · `.fdy-kbd` for shortcuts | the editing surface |
 | 9 | **Media / streaming** | tiles = `.fdy-card` · rails = `.fdy-carousel` · `.fdy-skeleton` · playback = `.fdy-progress` | the poster grid |
 | 10 | **E-commerce account** | `.fdy-page-section` · `.fdy-dl` · orders = `.fdy-table` · status = `.fdy-badge` · `.fdy-accordion` | nothing much, mostly covered |
@@ -453,7 +453,8 @@ DateTimeOffset Utc(string wall) => new(TimeZoneInfo.ConvertTimeToUtc(
     DateTime.ParseExact(wall, "yyyy-MM-dd'T'HH:mm", CultureInfo.InvariantCulture), zone), TimeSpan.Zero);
 ```
 
-"Today" is also an input. The raw path defaults it to the browser's own date; a Blazor app reads it with
-`FreedayBlazor.today()` rather than `DateTime.Today`, which on Blazor Server is the server's date.
+"Today" is also an input. The raw path and the Vue and React `FdyCalendar` default it to the browser's own date. The
+Blazor `FdyCalendar` reads `FreedayBlazor.today()` after its first render when `Today` is null, and anything else in a
+Blazor app that needs the user's date should do the same: `DateTime.Today` on Blazor Server is the server's date.
 
 ---
