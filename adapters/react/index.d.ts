@@ -111,8 +111,9 @@ export { singleRow } from '../core/cfl-value';
 /** The cards after a kanban `move` event: a new array, the input untouched. */
 export { applyBoardMove } from '../core/board-move';
 export { layoutMonth, agendaDays } from '../core/calendar-layout';
-export type { FdyCalendarEntry, FdyCalendarWeekStart, FdyCalendarMonthOptions, FdyCalendarRow, FdyCalendarDay, FdyCalendarWeek, FdyCalendarMonth, FdyAgendaDay } from '../core/calendar-layout';
+export type { FdyCalendarEntry, FdyCalendarWeekStart, FdyCalendarLevel, FdyCalendarMonthOptions, FdyCalendarRow, FdyCalendarDay, FdyCalendarWeek, FdyCalendarMonth, FdyAgendaDay } from '../core/calendar-layout';
 export { FdyKanban, type FdyKanbanProps, type FdyKanbanColumn, type FdyKanbanLane } from './components/FdyKanban';
+export { FdyCalendar, type FdyCalendarProps, type FdyCalendarView, type FdyCalendarDayRequest } from './components/FdyCalendar';
 export { FdyChart, type FdyChartProps, type FdyChartSeries } from './components/FdyChart';
 export { FdyTable, type FdyTableProps, type FdyTableEmptyContext } from './components/FdyTable';
 /** The table's own footer, standalone, for a responsive list whose table is hidden at some

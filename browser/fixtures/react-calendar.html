@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<meta charset="utf-8">
+<title>fixture: a React app on FdyCalendar</title>
+<link rel="stylesheet" href="../../dist/freeday.bundle.css">
+<style>body { padding: 24px; } .stack, body { display: grid; gap: 32px; }</style>
+<div id="app"></div>
+<div id="raw"></div>
+<script>window.reports = []; window.reportError = function (e) { window.reports.push(e.name + ': ' + e.message); };</script>
+<script src="../../dist/freeday.js"></script>
+<script src="../.build/react-calendar.js"></script>
+</html>

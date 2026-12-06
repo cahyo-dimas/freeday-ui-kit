@@ -642,6 +642,7 @@ export async function buildEntries() {
       join(HERE, 'entries', 'vue-kanban-lanes.js'),
       join(HERE, 'entries', 'react-kanban-lanes.tsx'),
       join(HERE, 'entries', 'vue-calendar.js'),
+      join(HERE, 'entries', 'react-calendar.tsx'),
       join(HERE, 'entries', 'vue-popover.js'),
       join(HERE, 'entries', 'react-popover.tsx'),
       join(HERE, 'entries', 'vue-empty-ref.js'),

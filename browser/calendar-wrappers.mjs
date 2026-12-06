@@ -191,3 +191,4 @@ export function calendarSuite(stack, file) {
 }
 
 calendarSuite('Vue', 'vue-calendar.html');
+calendarSuite('React', 'react-calendar.html');
