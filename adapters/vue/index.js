@@ -15,6 +15,7 @@ export { applyBoardMove } from '../core/board-move.js';
 export { layoutMonth, agendaDays } from '../core/calendar-layout.js';
 export { default as FdyChart } from './components/FdyChart.vue';
 export { default as FdyKanban } from './components/FdyKanban.vue';
+export { default as FdyCalendar } from './components/FdyCalendar.vue';
 export { default as FdyTable } from './components/FdyTable.vue';
 export { default as FdyTableFooter } from './components/FdyTableFooter.vue';
 export { default as FdyModal } from './components/FdyModal.vue';

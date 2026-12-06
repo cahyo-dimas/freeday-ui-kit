@@ -11,6 +11,9 @@ export interface FdyCalendarEntry {
 
 export type FdyCalendarWeekStart = 'monday' | 'sunday';
 
+/** An event's level: the badge vocabulary (`fdy-calendar__event--success` and the rest). null is neutral. */
+export type FdyCalendarLevel = 'success' | 'warning' | 'danger' | 'info';
+
 export interface FdyCalendarMonthOptions {
   /** YYYY-MM */
   month: string;

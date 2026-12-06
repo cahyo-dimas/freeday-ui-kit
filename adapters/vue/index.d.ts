@@ -90,10 +90,12 @@ export { singleRow } from '../core/cfl-value';
 /** The cards after a kanban `move` event: a new array, the input untouched. */
 export { applyBoardMove } from '../core/board-move';
 export { layoutMonth, agendaDays } from '../core/calendar-layout';
-export type { FdyCalendarEntry, FdyCalendarWeekStart, FdyCalendarMonthOptions, FdyCalendarRow, FdyCalendarDay, FdyCalendarWeek, FdyCalendarMonth, FdyAgendaDay } from '../core/calendar-layout';
+export type { FdyCalendarEntry, FdyCalendarWeekStart, FdyCalendarLevel, FdyCalendarMonthOptions, FdyCalendarRow, FdyCalendarDay, FdyCalendarWeek, FdyCalendarMonth, FdyAgendaDay } from '../core/calendar-layout';
 export { default as FdyChart } from './components/FdyChart.vue';
 export { default as FdyKanban } from './components/FdyKanban.vue';
 export type { FdyKanbanColumn, FdyKanbanLane } from './components/FdyKanban.vue';
+export { default as FdyCalendar } from './components/FdyCalendar.vue';
+export type { FdyCalendarView, FdyCalendarDayRequest } from './components/FdyCalendar.vue';
 export { default as FdyTable } from './components/FdyTable.vue';
 /** The table's own footer, standalone, for a responsive list whose table is hidden at some
  *  breakpoints and so cannot host it. */
