@@ -1,0 +1,116 @@
+@namespace Freeday.Blazor
+@typeparam TEvent
+@inherits FreedayComponentBase<FdyCalendar<TEvent>>
+
+@* The kit's event calendar (freeday-calendar.js) fills every kit string and runs the keyboard grid, the day panel
+   and focus. This renders the markup of spec 2026-12-05-event-calendar-design.md §5 from FdyCalendarLayout, with
+   every kit-owned element empty. It is NOT render-once: the markup is Blazor's, keyed, and the enhancer only
+   observes it. Navigation is cancelled in JS (FreedayBlazor.calendarOn) and raised as MonthChanged / ViewChanged. *@
+@* @attributes comes FIRST so the attributes the component sets itself win; class is merged by hand. *@
+<div @attributes="AdditionalAttributes" @ref="Root" class="@RootClass" data-fdy-calendar="" data-month="@Month"
+     data-view="@ViewName" data-today="@TodayIso">
+    <div class="fdy-calendar__toolbar">
+        <button class="fdy-btn fdy-btn--ghost fdy-btn--icon fdy-calendar__prev" type="button"></button>
+        <button class="fdy-btn fdy-calendar__today" type="button"></button>
+        <button class="fdy-btn fdy-btn--ghost fdy-btn--icon fdy-calendar__next" type="button"></button>
+        <h2 class="fdy-calendar__title"></h2>
+        <div class="fdy-btn-group fdy-calendar__views" role="group">
+            <button class="fdy-btn" type="button" data-view="month" aria-pressed="@(CurrentView == FdyCalendarView.Month ? "true" : "false")"></button>
+            <button class="fdy-btn" type="button" data-view="agenda" aria-pressed="@(CurrentView == FdyCalendarView.Agenda ? "true" : "false")"></button>
+        </div>
+    </div>
+    @if (CurrentView == FdyCalendarView.Month)
+    {
+        <div class="fdy-calendar__month" role="grid">
+            <div class="fdy-calendar__weekdays" role="row">
+                @foreach (int weekday in Weekdays)
+                {
+                    <div @key="weekday" class="fdy-calendar__weekday" role="columnheader" data-weekday="@weekday"></div>
+                }
+            </div>
+            @foreach (FdyCalendarWeek week in _layout.Weeks)
+            {
+                <div @key="week.Days[0].Date" class="fdy-calendar__week" role="row">
+                    @foreach (FdyCalendarDay day in week.Days)
+                    {
+                        <div @key="day.Date" class="fdy-calendar__day" role="gridcell" data-date="@day.Date"
+                             data-outside="@(day.InMonth ? null : "")" data-today="@(day.Today ? "" : null)">
+                            <button class="fdy-calendar__date" type="button" tabindex="-1" data-count="@day.All.Count">@DayOfMonth(day.Date)</button>
+                            <ul class="fdy-calendar__rows">
+                                @for (int i = 0; i < day.Rows.Count; i++)
+                                {
+                                    FdyCalendarRow row = day.Rows[i];
+                                    if (row.Kind == FdyCalendarRowKind.Event)
+                                    {
+                                        @EventItem(EventPlace.Cell(row))
+                                    }
+                                    else
+                                    {
+                                        <li @key="SpacerKey(i)" class="fdy-calendar__spacer" aria-hidden="true"></li>
+                                    }
+                                }
+                            </ul>
+                            @if (day.Hidden.Count > 0)
+                            {
+                                <button class="fdy-calendar__more" type="button" tabindex="-1" data-count="@day.Hidden.Count"></button>
+                            }
+                            <span class="fdy-calendar__dots" aria-hidden="true"></span>
+                            @if (day.All.Count > 0)
+                            {
+                                <div class="fdy-popover fdy-calendar__panel" role="dialog" hidden>
+                                    <h3 class="fdy-calendar__panel-title"></h3>
+                                    <ul class="fdy-calendar__list">
+                                        @foreach (string panelKey in day.All)
+                                        {
+                                            @EventItem(EventPlace.Panel(panelKey))
+                                        }
+                                    </ul>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="fdy-calendar__agenda">
+            @if (_agenda.Count == 0)
+            {
+                <div class="fdy-state fdy-calendar__empty"><p class="fdy-state__title"></p></div>
+            }
+            @foreach (FdyAgendaDay agendaDay in _agenda)
+            {
+                <section @key="agendaDay.Date" class="fdy-calendar__agenda-day" data-date="@agendaDay.Date">
+                    <h3 class="fdy-calendar__agenda-date"></h3>
+                    <ul class="fdy-calendar__list">
+                        @foreach (FdyAgendaItem agendaItem in agendaDay.Items)
+                        {
+                            @EventItem(EventPlace.Agenda(agendaItem))
+                        }
+                    </ul>
+                </section>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private RenderFragment EventItem(EventPlace place) => @<li @key="place.Key" class="@Item(place.Key).Class" data-key="@place.Key"
+            data-all-day="@(Item(place.Key).AllDay ? "" : null)" data-locked="@(Item(place.Key).Locked ? "" : null)"
+            data-span="@place.Span" data-continues-before="@(place.ContinuesBefore ? "" : null)"
+            data-continues-after="@(place.ContinuesAfter ? "" : null)" data-part="@place.Part" data-parts="@place.Parts">
+        <button class="fdy-calendar__open" type="button" tabindex="@place.TabIndex">
+            @if (Item(place.Key).Time is { } time)
+            {
+                <time class="fdy-calendar__time" datetime="@time"></time>
+            }
+            <span class="fdy-calendar__label">@Content(place.Key)</span>
+            @if (place.Parts is not null)
+            {
+                <span class="fdy-calendar__part"></span>
+            }
+        </button>
+    </li>;
+}
