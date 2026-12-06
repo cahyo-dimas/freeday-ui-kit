@@ -3061,8 +3061,8 @@ back, and the calendar renders it.
 
 > **Typed wrapper: `<FdyCalendar>`**. Like `FdyChart` and `FdyKanban`, it runs on the enhancers: on Vue and React it
 > needs `import '@cahyo-dimas/freeday'` once at app entry, and on Blazor the enhancer scripts (`FreedayBlazor`).
-> Without them the markup renders with every kit string empty and nothing responds. In those stacks never hand-write
-> the raw calendar above to get the same thing.
+> Without them the markup renders with every kit string empty and nothing responds. In those stacks, use it instead of
+> writing the raw calendar markup yourself.
 
 ### Props — `<FdyCalendar>`
 
@@ -3077,7 +3077,7 @@ back, and the calendar renders it.
 | `lockedOf?` | `(event: T) => boolean` | Marks the event `data-locked`. Nothing reads it before rescheduling arrives in 3.38.0, which will never move a locked event. |
 | `month` | `string` | The month shown, `'YYYY-MM'`; required and always controlled. Vue: `v-model:month`. React: with `onMonthChange`. Blazor: `@bind-Month`. |
 | `onMonthChange?` | `(month: string) => void` | React only: a month was asked for. Vue emits `update:month`, Blazor raises `MonthChanged`. |
-| `view?` | `FdyCalendarView` | `'month'` (the default) or `'agenda'`. React: controlled when given (without `onViewChange` it stays put), kept by the wrapper when left out. Vue: `v-model:view` makes the parent own it; `:view` without a listener only sets the starting view, which the wrapper then keeps (Vue's `defineModel` rule). Blazor: `View` with `ViewChanged` (`@bind-View`); without `ViewChanged` the component keeps the view, starting from `View`. |
+| `view?` | `FdyCalendarView` | `'month'` (the default) or `'agenda'`. React: controlled when given (without `onViewChange` it stays put), kept by the wrapper when left out. Vue: `v-model:view` makes the parent own it; `:view` without a listener sets the view, the wrapper keeps the view buttons' choice locally, and a later change of `:view` replaces it (Vue's `defineModel` rule). Blazor: `View` with `ViewChanged` (`@bind-View`); without `ViewChanged` the component keeps the view, starting from `View`, and ignores a later change of `View`. |
 | `onViewChange?` | `(view: FdyCalendarView) => void` | React only: a view was asked for. Vue emits `update:view`, Blazor raises `ViewChanged`. |
 | `weekStart?` | `'monday' \| 'sunday'` | The grid's first column. Default `'monday'`. Blazor: `FdyWeekStart`. |
 | `maxPerDay?` | `number` | Rows a day shows before "+N more", an integer of at least 2. Default 3. |
@@ -3112,10 +3112,11 @@ back, and the calendar renders it.
   computed. Blazor reads `FreedayBlazor.today()` after the first render, so the server's `DateTime.Today` never
   reaches the calendar; until it arrives no date is marked.
 - **Strings.** Any `data-fdy-text-*` attribute on `FdyCalendar` reaches the calendar root: Vue passes it through,
-  React types it (`data-fdy-text-${string}`), Blazor takes it as an unmatched attribute. `id` lands on the root too,
-  and `class` merges with `fdy-calendar`.
+  React types it (`data-fdy-text-${string}`), Blazor takes it as an unmatched attribute. `id` lands on the root too.
+  In Vue and Blazor `class` merges with `fdy-calendar`; React's props have no `className`.
 - **Bad data throws.** A date that does not parse, a zone, a repeated key, an `end` before its `start` or an unknown
-  level throws a `TypeError` naming the event (Blazor: an `ArgumentException`), as `render` does. `FdyKanban` hides a
+  level throws a `TypeError` naming the event (Blazor: an `ArgumentException`), as `render` does. A malformed `month`,
+  `weekStart`, `maxPerDay` or `today` throws a `RangeError` (Blazor: an `ArgumentOutOfRangeException`). `FdyKanban` hides a
   bad card and reports it; an event without a readable date has nowhere to be drawn, and hiding it would hide work.
   In Vue the error reaches `app.config.errorHandler`, in React the nearest error boundary, in Blazor the renderer.
 - **Blazor is not render-once.** The markup is Blazor's, each week, day and event rendered with `@key`, and the

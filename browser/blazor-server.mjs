@@ -250,7 +250,9 @@ test('FdyCalendar under Server: Next goes through @bind-Month and keeps focus; O
   await withPage(URL, async (p) => {
     await p.setViewport(1280, 900);
     await p.waitFor('window.__interactive === true');
-    await p.waitFor(`!!document.querySelector('#cal[data-fdy-calendar-ready]') && document.querySelector('#cal .fdy-calendar__title').textContent === 'December 2026'`);
+    /* data-today appears only after OnHydratedAsync has wired calendarOn (the harness leaves Today null), so a click
+       after this wait is always cancelled and forwarded. data-fdy-calendar-ready alone comes one round trip earlier. */
+    await p.waitFor(`!!document.querySelector('#cal[data-fdy-calendar-ready]') && document.getElementById('cal').hasAttribute('data-today') && document.querySelector('#cal .fdy-calendar__title').textContent === 'December 2026'`);
     await p.evalJS(`window.navPrevented = []; document.addEventListener('fdy-calendar-navigate', (e) => window.navPrevented.push(e.defaultPrevented))`);
 
     await p.clickCenter('#cal .fdy-calendar__next');
