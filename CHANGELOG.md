@@ -9,7 +9,7 @@ benar. Perubahan seperti itu ditulis di bawah `### Changed: BREAKING (types)` �
 lama → tipe baru, dan cara menyempitkannya — bukan di bawah `### Added`, betapapun aditifnya dari
 sisi kit.
 
-## [Unreleased]
+## [4.0.0] - 2026-12-08
 
 **Bawaan yang tenang.** Rilis mayor dari catatan `#145`: aksen muncul di tombol sekunder, badge polos dan
 avatar polos, jadi biru tidak lagi berarti "tekan yang ini". Ikut juga semua yang dikumpulkan `NEXT-UP.md` §4 untuk

@@ -11,6 +11,19 @@ ada di [`docs/superpowers/specs/2026-07-21-freeday-ui-kit-design.md`](docs/super
 
 ## Di mana kita sekarang
 
+**`4.0.0`, bawaan yang tenang** (2026-12-08). Catatan `#145` dan isi `NEXT-UP.md` §4. Aksen kini hanya muncul di
+yang memang ditekan atau penting: `.fdy-btn--ghost`, `.fdy-badge` dan `.fdy-avatar` tanpa modifier jadi netral, dan
+`--primary` di ketiganya mengembalikan tampilan 3.x. `.fdy-table` hanya memberi hover pada baris
+`.fdy-table__row--activatable` (`#16`); `--hover-all` / `hoverAll` / `HoverAll` mengembalikan hover di semua baris, dan
+baris CFL tetap punya hover sendiri. Month mode `FdyDatepicker` (`mode`, `Mode`, `FdyDatepickerMode`) dihapus dari
+ketiga wrapper; `FdyMonthpicker` penggantinya. `--chart-1` tetap lepas dari `data-primary`, alasannya di `USAGE.md`.
+Ghost di `.fdy-appbar--primary` kini memegang tinta dan hover-nya sendiri, termasuk dengan `--primary`.
+
+Konvensi usang, ditulis di sini karena uji yang dulu memuatnya ikut terhapus bersama month mode: API yang akan
+dibuang ditandai di type, `@deprecated` di JSDoc prop (Vue, React) dan `[Obsolete]` di member (Blazor), dengan
+pesan yang menyebut penggantinya. Ia tetap berjalan sampai major berikutnya, lalu dihapus dengan baris "Untuk app"
+di CHANGELOG yang menyebut efeknya saat runtime.
+
 **`3.39.1`, dua perbaikan dari app konsumen** (2026-12-07). `FdyCalendar.vue` lolos `vue-tsc` dengan `strict: true`
 (`#144`), dan `<img>` di `.fdy-app__brand-mark` setinggi 1.5rem dengan lebar mengikuti gambarnya (`#143`). CI kini
 menjalankan `npm run typecheck:vue` dari `tools/vue-strict/`, dengan TypeScript 5.9 sendiri.
@@ -222,15 +235,14 @@ Yang baru:
   sebagai en dash. Verifikasi dash harus membaca UTF-8, misalnya lewat Python.
 - **`parseISOMonth` menerima `YYYY-MM-DD` di prop nilai**, bukan cuma di batas, jadi
   `FdyMonthpicker` yang diberi `'2026-10-21'` menampilkan Oktober 2026 dan diam. Diwarisi dari
-  `mode="month"` dan dijaga uji paritas, jadi mengetatkan satu sisi memerahkan paritas.
+  `mode="month"`, yang dihapus di 4.0.0 bersama uji paritasnya, jadi mengetatkannya kini murni
+  keputusan perilaku dan butuh catatan "Untuk app".
 - **`FdyMonthpicker` tidak punya uji peramban Blazor.** Empat bUnit membuktikan seed dan binding,
   dan jalur render sesungguhnya enhancer yang sudah diuji, tetapi `FdyMonthpicker.razor` tak pernah
   dijalankan di peramban sungguhan walau `browser/blazor-server.mjs` ada.
 - **Tidak ada penjaga yang menuntut penerusan prop teks pita kaki tetap lengkap** kalau
   `FdyTableFooter` menambah prop kedelapan. Penjaganya harus memaafkan `page`, `pageSizes` dan
   `onPageChange`, dan daftar pemaafan yang tumbuh adalah penjaga yang berhenti menjaga.
-- **Bawaan `.fdy-badge` yang berwarna primer menunggu 4.0**, bersama bawaan `--hover-actionable`.
-  `.fdy-badge--outline` sudah menjawab gejala status netral, jadi yang tersisa cuma soal bawaan.
 
 
 Gerbang untuk 3.9.2, lokal: `node --test` **133/133**, `npm run test:browser` **206/206**,
