@@ -8,7 +8,7 @@ public enum FdyCalendarLevel { Success, Warning, Danger, Info }
 
 /// <summary><c>fdy-calendar-navigate</c> as it crosses from JS, already cancelled by <c>FreedayBlazor.calendarOn</c>.
 /// <see cref="View"/> is <c>month</c> or <c>agenda</c>; <see cref="Reason"/> is <c>prev</c>, <c>next</c>, <c>today</c>,
-/// <c>view</c> or <c>keyboard</c>.</summary>
+/// <c>view</c>, <c>keyboard</c> or <c>drag</c> (a drag resting on Previous or Next).</summary>
 public sealed record FdyCalendarNavigate(string Month, string View, string Reason);
 
 /// <summary><c>fdy-calendar-open</c> as it crosses from JS: an event was activated.</summary>
@@ -35,3 +35,10 @@ public sealed class FdyCalendarDayRequest
     /// <summary>Keep the day panel shut (open your own form instead).</summary>
     public void PreventDefault() => DefaultPrevented = true;
 }
+
+/// <summary>One date a lifted event could be dropped on, with the dates it would get there.</summary>
+public sealed record FdyCalendarTarget(string Date, FdyCalendarDates To);
+
+/// <summary><c>fdy-calendar-lift</c> as it crosses from JS: the lifted event's key and dates, and every date the grid
+/// shows. The component runs <c>CanMove</c> once for each target and answers with the refused ones.</summary>
+public sealed record FdyCalendarLift(string Key, FdyCalendarDates From, IReadOnlyList<FdyCalendarTarget> Targets);

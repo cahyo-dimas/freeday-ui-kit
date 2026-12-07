@@ -134,16 +134,22 @@
   // A calendar's events to .NET. fdy-calendar-navigate is CANCELLED in the same turn: the markup is Blazor's, and
   // .NET answers by rendering the month and view it accepts. open is forwarded as it is. When `day` is named,
   // fdy-calendar-day is cancelled too and { date } forwarded, and .NET opens the panel with FreedayCalendar.openDay;
-  // without it the kit opens the panel itself. methods: { navigate, open, day? }. Returns one token for off().
+  // without it the kit opens the panel itself. For a movable calendar (3.39.0): .NET cannot answer a drag in the same
+  // turn, so `lift` names the method that answers fdy-calendar-lift once per gesture and month, and the promise of its
+  // answer (refused date -> reason) goes to the kit's wait(); `move` forwards fdy-calendar-move, never cancelled (the
+  // kit changes no data, .NET applies the move and renders it). methods: { navigate, open, day?, lift?, move? }.
+  // Returns one token for off().
   function calendarOn(root, dotNetRef, methods) {
     ['navigate', 'open'].forEach(function (k) {
       if (!methods || typeof methods[k] !== 'string' || methods[k] === '') {
         throw new TypeError('FreedayBlazor.calendarOn: methods.' + k + ' must name a [JSInvokable] method');
       }
     });
-    if (methods.day != null && (typeof methods.day !== 'string' || methods.day === '')) {
-      throw new TypeError('FreedayBlazor.calendarOn: methods.day must name a [JSInvokable] method');
-    }
+    ['day', 'lift', 'move'].forEach(function (k) {
+      if (methods[k] != null && (typeof methods[k] !== 'string' || methods[k] === '')) {
+        throw new TypeError('FreedayBlazor.calendarOn: methods.' + k + ' must name a [JSInvokable] method');
+      }
+    });
     var onNavigate = function (e) {
       e.preventDefault();
       dotNetRef.invokeMethodAsync(methods.navigate, safeDetail(e.detail));
@@ -159,6 +165,18 @@
       };
       root.addEventListener('fdy-calendar-day', onDay);
       extra.push(['fdy-calendar-day', onDay]);
+    }
+    if (methods.lift != null) {
+      /* wait() must be called while the event is dispatched: invokeMethodAsync returns its promise at once. safeDetail
+         drops wait itself from what crosses to .NET. */
+      var onLift = function (e) { e.detail.wait(dotNetRef.invokeMethodAsync(methods.lift, safeDetail(e.detail))); };
+      root.addEventListener('fdy-calendar-lift', onLift);
+      extra.push(['fdy-calendar-lift', onLift]);
+    }
+    if (methods.move != null) {
+      var onMove = function (e) { dotNetRef.invokeMethodAsync(methods.move, safeDetail(e.detail)); };
+      root.addEventListener('fdy-calendar-move', onMove);
+      extra.push(['fdy-calendar-move', onMove]);
     }
     var token = ++seq;
     subs[token] = { el: root, type: 'fdy-calendar-navigate', fn: onNavigate, extra: extra };

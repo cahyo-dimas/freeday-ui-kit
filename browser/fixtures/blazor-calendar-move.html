@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Freeday, event calendar, Blazor bridge on movable foreign markup</title>
+<link rel="stylesheet" href="../../dist/freeday.bundle.css">
+<style>body { padding: 24px; }</style>
+<script src="../../dist/freeday.js" defer></script>
+<script src="../../adapters/blazor/freeday-blazor.js" defer></script>
+</head>
+<body>
+<!-- One week of a movable calendar, written the way FdyCalendar renders it: kit strings empty, no ids, no ready flag. -->
+<div class="fdy-calendar" id="cal" data-fdy-calendar data-month="2026-12" data-view="month" data-today="2026-12-09" data-fdy-calendar-move>
+  <div class="fdy-calendar__toolbar">
+    <button class="fdy-btn fdy-btn--ghost fdy-btn--icon fdy-calendar__prev" type="button"></button>
+    <button class="fdy-btn fdy-calendar__today" type="button"></button>
+    <button class="fdy-btn fdy-btn--ghost fdy-btn--icon fdy-calendar__next" type="button"></button>
+    <h2 class="fdy-calendar__title"></h2>
+    <div class="fdy-btn-group fdy-calendar__views" role="group">
+      <button class="fdy-btn" type="button" data-view="month" aria-pressed="true"></button>
+      <button class="fdy-btn" type="button" data-view="agenda" aria-pressed="false"></button>
+    </div>
+  </div>
+  <div class="fdy-calendar__month" role="grid">
+    <div class="fdy-calendar__weekdays" role="row">
+      <div class="fdy-calendar__weekday" role="columnheader" data-weekday="1"></div><div class="fdy-calendar__weekday" role="columnheader" data-weekday="2"></div>
+      <div class="fdy-calendar__weekday" role="columnheader" data-weekday="3"></div><div class="fdy-calendar__weekday" role="columnheader" data-weekday="4"></div>
+      <div class="fdy-calendar__weekday" role="columnheader" data-weekday="5"></div><div class="fdy-calendar__weekday" role="columnheader" data-weekday="6"></div>
+      <div class="fdy-calendar__weekday" role="columnheader" data-weekday="7"></div>
+    </div>
+    <div class="fdy-calendar__week" role="row">
+      <div class="fdy-calendar__day" role="gridcell" data-date="2026-12-07"><button class="fdy-calendar__date" type="button" tabindex="-1" data-count="0">7</button><ul class="fdy-calendar__rows"></ul><span class="fdy-calendar__dots" aria-hidden="true"></span></div>
+      <div class="fdy-calendar__day" role="gridcell" data-date="2026-12-08"><button class="fdy-calendar__date" type="button" tabindex="-1" data-count="0">8</button><ul class="fdy-calendar__rows"></ul><span class="fdy-calendar__dots" aria-hidden="true"></span></div>
+      <div class="fdy-calendar__day" role="gridcell" data-date="2026-12-09" data-today>
+        <button class="fdy-calendar__date" type="button" tabindex="-1" data-count="2">9</button>
+        <ul class="fdy-calendar__rows">
+          <li class="fdy-calendar__event fdy-calendar__event--danger" data-key="audit" data-start="2026-12-09T13:30" data-end="2026-12-09T15:00"><button class="fdy-calendar__open" type="button" tabindex="-1" id="oAudit"><time class="fdy-calendar__time" datetime="13:30"></time><span class="fdy-calendar__label">Stock audit</span></button></li>
+        </ul>
+        <button class="fdy-calendar__more" type="button" tabindex="-1" data-count="1"></button>
+        <span class="fdy-calendar__dots" aria-hidden="true"></span>
+        <div class="fdy-popover fdy-calendar__panel" role="dialog" hidden>
+          <h3 class="fdy-calendar__panel-title"></h3>
+          <ul class="fdy-calendar__list">
+            <li class="fdy-calendar__event fdy-calendar__event--danger" data-key="audit" data-start="2026-12-09T13:30" data-end="2026-12-09T15:00"><button class="fdy-calendar__open" type="button"><time class="fdy-calendar__time" datetime="13:30"></time><span class="fdy-calendar__label">Stock audit</span></button><button class="fdy-btn fdy-btn--ghost fdy-btn--sm fdy-calendar__move" type="button"></button></li>
+            <li class="fdy-calendar__event" data-key="demo" data-start="2026-12-09T16:00"><button class="fdy-calendar__open" type="button"><time class="fdy-calendar__time" datetime="16:00"></time><span class="fdy-calendar__label">Vendor demo</span></button><button class="fdy-btn fdy-btn--ghost fdy-btn--sm fdy-calendar__move" type="button"></button></li>
+          </ul>
+        </div>
+      </div>
+      <div class="fdy-calendar__day" role="gridcell" data-date="2026-12-10"><button class="fdy-calendar__date" type="button" tabindex="-1" data-count="0">10</button><ul class="fdy-calendar__rows"></ul><span class="fdy-calendar__dots" aria-hidden="true"></span></div>
+      <div class="fdy-calendar__day" role="gridcell" data-date="2026-12-11"><button class="fdy-calendar__date" type="button" tabindex="-1" data-count="0">11</button><ul class="fdy-calendar__rows"></ul><span class="fdy-calendar__dots" aria-hidden="true"></span></div>
+      <div class="fdy-calendar__day" role="gridcell" data-date="2026-12-12"><button class="fdy-calendar__date" type="button" tabindex="-1" data-count="0">12</button><ul class="fdy-calendar__rows"></ul><span class="fdy-calendar__dots" aria-hidden="true"></span></div>
+      <div class="fdy-calendar__day" role="gridcell" data-date="2026-12-13"><button class="fdy-calendar__date" type="button" tabindex="-1" data-count="0">13</button><ul class="fdy-calendar__rows"></ul><span class="fdy-calendar__dots" aria-hidden="true"></span></div>
+    </div>
+  </div>
+</div>
+<script>
+  /* A stand-in for the .NET reference: it records each call, and answers OnLift the way FdyCalendar.HandleLift does
+     when CanMove refuses the 10th. */
+  window.calls = [];
+  window.answers = { OnLift: { '2026-12-10': 'Stocktake day' } };
+  window.ref = {
+    invokeMethodAsync: function (method, detail) {
+      window.calls.push({ method: method, detail: detail });
+      return Promise.resolve(window.answers[method] === undefined ? null : window.answers[method]);
+    }
+  };
+  document.addEventListener('DOMContentLoaded', function () {
+    FreedayBlazor.initAll(document);
+    window.ready = true;
+  });
+</script>
+</body>
+</html>

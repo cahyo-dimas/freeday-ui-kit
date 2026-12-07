@@ -40,6 +40,13 @@
             <span id="cal-opened">@_calOpened</span>
             <span id="server-today">@DateTime.Today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)</span>
 
+            @* Movable FdyCalendar: CanMove refuses the 10th in .NET, OnMove applies the move with FdyCalendarLayout.ApplyMove. *@
+            <FdyCalendar TEvent="CalEvent" Events="_moveEvents" EventKey="e => e.Id" StartOf="e => e.Start" EndOf="e => e.End"
+                         @bind-Month="_moveMonth" Today="2026-12-05" Movable="true" CanMove="CanMoveTo" OnMove="MoveCalendarEvent" id="mcal">
+                <EventContent Context="ev">@ev.Title</EventContent>
+            </FdyCalendar>
+            <span id="mcal-moved">@_moved</span>
+
             <button class="fdy-btn fdy-btn--ghost" type="button" id="bp-toggle" @onclick="() => _popShown = !_popShown">Toggle popover</button>
             <button class="fdy-btn fdy-btn--ghost" type="button" id="bp-count" @onclick="() => _clicks++">Clicks</button>
             <span id="bp-clicks">@_clicks</span>
@@ -104,6 +111,23 @@
     private string _calOpened = "";
 
     private void OpenCalendarEvent(string key) => _calOpened = key;
+
+    private List<CalEvent> _moveEvents = new()
+    {
+        new("cuti", "Ani on leave", "2026-12-03", "2026-12-05"),
+        new("audit", "Stock audit", "2026-12-03T13:30", "2026-12-03T15:00"),
+    };
+    private string _moveMonth = "2026-12";
+    private string _moved = "";
+
+    private static string? CanMoveTo(CalEvent ev, FdyCalendarDates to) =>
+        to.Start.StartsWith("2026-12-10", StringComparison.Ordinal) ? "Stocktake day" : null;
+
+    private void MoveCalendarEvent(FdyCalendarMove move)
+    {
+        _moveEvents = FdyCalendarLayout.ApplyMove<CalEvent>(_moveEvents, move, e => e.Id, (e, start, end) => e with { Start = start, End = end }).ToList();
+        _moved = move.Key + ":" + move.To.Start;
+    }
 
     private bool? _navOpen;
     private string? _pick;

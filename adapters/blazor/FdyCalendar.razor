@@ -5,10 +5,11 @@
 @* The kit's event calendar (freeday-calendar.js) fills every kit string and runs the keyboard grid, the day panel
    and focus. This renders the markup of spec 2026-12-05-event-calendar-design.md §5 from FdyCalendarLayout, with
    every kit-owned element empty. It is NOT render-once: the markup is Blazor's, keyed, and the enhancer only
-   observes it. Navigation is cancelled in JS (FreedayBlazor.calendarOn) and raised as MonthChanged / ViewChanged. *@
+   observes it. Navigation is cancelled in JS (FreedayBlazor.calendarOn) and raised as MonthChanged / ViewChanged.
+   With Movable the kit runs rescheduling (§8): CanMove answers each lift from .NET, OnMove reports a drop. *@
 @* @attributes comes FIRST so the attributes the component sets itself win; class is merged by hand. *@
 <div @attributes="AdditionalAttributes" @ref="Root" class="@RootClass" data-fdy-calendar="" data-month="@Month"
-     data-view="@ViewName" data-today="@TodayIso">
+     data-view="@ViewName" data-today="@TodayIso" data-fdy-calendar-move="@(Movable ? "" : null)">
     <div class="fdy-calendar__toolbar">
         <button class="fdy-btn fdy-btn--ghost fdy-btn--icon fdy-calendar__prev" type="button"></button>
         <button class="fdy-btn fdy-calendar__today" type="button"></button>
@@ -100,7 +101,8 @@
     private RenderFragment EventItem(EventPlace place) => @<li @key="place.Key" class="@Item(place.Key).Class" data-key="@place.Key"
             data-all-day="@(Item(place.Key).AllDay ? "" : null)" data-locked="@(Item(place.Key).Locked ? "" : null)"
             data-span="@place.Span" data-continues-before="@(place.ContinuesBefore ? "" : null)"
-            data-continues-after="@(place.ContinuesAfter ? "" : null)" data-part="@place.Part" data-parts="@place.Parts">
+            data-continues-after="@(place.ContinuesAfter ? "" : null)" data-part="@place.Part" data-parts="@place.Parts"
+            data-start="@(Movable ? Item(place.Key).Start : null)" data-end="@(Movable ? Item(place.Key).End : null)">
         <button class="fdy-calendar__open" type="button" tabindex="@place.TabIndex">
             @if (Item(place.Key).Time is { } time)
             {
@@ -112,5 +114,9 @@
                 <span class="fdy-calendar__part"></span>
             }
         </button>
+        @if (Movable && place.InList && !Item(place.Key).Locked)
+        {
+            <button class="fdy-btn fdy-btn--ghost fdy-btn--sm fdy-calendar__move" type="button"></button>
+        }
     </li>;
 }

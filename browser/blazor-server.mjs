@@ -278,3 +278,41 @@ test('FdyCalendar under Server: Next goes through @bind-Month and keeps focus; O
       'an unbound view switches inside the component');
   });
 });
+
+/* 3.39.0: a drag in a movable FdyCalendar. CanMove runs in .NET once per lift (fdy-calendar-lift through the bridge),
+   so a date it refuses can show closed only after a real round trip over the circuit; an allowed drop reaches OnMove,
+   which applies it with FdyCalendarLayout.ApplyMove, and the moved event takes focus in Blazor's re-render. */
+test('FdyCalendar under Server: a drag shows a CanMove-refused date closed, and an allowed drop round-trips through OnMove (#calendar-move)', { skip }, async () => {
+  await withPage(URL, async (p) => {
+    await p.setViewport(1280, 900);
+    await p.waitFor('window.__interactive === true');
+    await p.waitFor(`!!document.querySelector('#mcal[data-fdy-calendar-ready]') && document.querySelector('#mcal .fdy-calendar__title').textContent === 'December 2026'`);
+    await p.evalJS(`document.getElementById('mcal').scrollIntoView({ block: 'start' })`);
+    await p.evalJS('new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true))))');
+    const center = async (sel) => JSON.parse(await p.evalJS(`JSON.stringify((() => { const r = document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; })())`));
+    const mouse = (type, at) => p.cmd('Input.dispatchMouseEvent', type === 'mouseMoved'
+      ? { type, x: at.x, y: at.y, button: 'left', buttons: 1 }
+      : { type, x: at.x, y: at.y, button: 'left', buttons: 1, clickCount: 1 });
+    const glide = async (a, b) => {
+      for (let i = 1; i <= 8; i++) {
+        await mouse('mouseMoved', { x: Math.round(a.x + ((b.x - a.x) * i) / 8), y: Math.round(a.y + ((b.y - a.y) * i) / 8) });
+        await new Promise((r) => setTimeout(r, 16));
+      }
+    };
+    const from = await center('#mcal [data-date="2026-12-03"] .fdy-calendar__rows [data-key="audit"] .fdy-calendar__open');
+    const d10 = await center('#mcal .fdy-calendar__day[data-date="2026-12-10"]');
+    const d11 = await center('#mcal .fdy-calendar__day[data-date="2026-12-11"]');
+    await p.cmd('Input.dispatchMouseEvent', { type: 'mouseMoved', x: from.x, y: from.y });
+    await mouse('mousePressed', from);
+    await glide(from, d10);
+    assert.ok(await p.waitFor(`document.querySelector('#mcal [data-date="2026-12-10"]').classList.contains('is-drop-refused')`),
+      'CanMove\'s refusal never came back from .NET');
+    assert.equal(await p.evalJS(`document.querySelector('body > .fdy-calendar__refusal').textContent`), 'Stocktake day');
+    await glide(d10, d11);
+    await p.waitFor(`document.querySelector('#mcal [data-date="2026-12-11"]').classList.contains('is-drop-target')`);
+    await mouse('mouseReleased', d11);
+    assert.ok(await p.waitFor(`document.getElementById('mcal-moved').textContent === 'audit:2026-12-11T13:30'`), 'the move never reached OnMove');
+    await p.waitFor(`document.activeElement === document.querySelector('#mcal [data-date="2026-12-11"] .fdy-calendar__rows [data-key="audit"] .fdy-calendar__open')`);
+    assert.equal(await p.evalJS(`document.querySelector('#mcal [data-date="2026-12-11"] .fdy-calendar__rows [data-key="audit"]').getAttribute('data-start')`), '2026-12-11T13:30');
+  });
+});

@@ -160,3 +160,66 @@ test('calendarOn: a keyboard step the stack never draws is forgotten once the us
     assert.equal(await p.evalJS('document.activeElement.classList.contains("fdy-calendar__next")'), true, 'focus stays on the toolbar control');
   });
 });
+
+/* 3.39.0: the bridge for a movable calendar. lift hands .NET's answer to the kit's wait(); move is forwarded and never
+   cancelled. Real CDP mouse input, as browser/harness.mjs dragFromTo sends it, split to hold the button. */
+const MOVE_PAGE = fixture('blazor-calendar-move.html');
+const sleepMs = (ms) => new Promise((r) => setTimeout(r, ms));
+const centerIn = (p, sel) => json(p, `(() => { const r = document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; })()`);
+const mouseAt = (p, type, at) => p.cmd('Input.dispatchMouseEvent', type === 'mouseMoved'
+  ? { type, x: at.x, y: at.y, button: 'left', buttons: 1 }
+  : { type, x: at.x, y: at.y, button: 'left', buttons: 1, clickCount: 1 });
+const glideTo = async (p, from, to) => {
+  for (let i = 1; i <= 8; i++) {
+    await mouseAt(p, 'mouseMoved', { x: Math.round(from.x + ((to.x - from.x) * i) / 8), y: Math.round(from.y + ((to.y - from.y) * i) / 8) });
+    await sleepMs(16);
+  }
+};
+const dragAudit = async (p, beforeRelease) => {
+  const from = await centerIn(p, '#oAudit');
+  const d10 = await centerIn(p, '#cal .fdy-calendar__day[data-date="2026-12-10"]');
+  const d11 = await centerIn(p, '#cal .fdy-calendar__day[data-date="2026-12-11"]');
+  await p.cmd('Input.dispatchMouseEvent', { type: 'mouseMoved', x: from.x, y: from.y });
+  await mouseAt(p, 'mousePressed', from);
+  await glideTo(p, from, d10);
+  await beforeRelease(d10);
+  await glideTo(p, d10, d11);
+  await mouseAt(p, 'mouseReleased', d11);
+  await sleepMs(60);
+};
+
+test('calendarOn with lift and move: .NET\'s answer reaches wait() and closes the refused date; the drop is forwarded uncancelled', { skip }, async () => {
+  await withPage(MOVE_PAGE, async (p) => {
+    await ready(p);
+    await p.evalJS(`window.token = FreedayBlazor.calendarOn(document.getElementById('cal'), window.ref, { navigate: 'OnNavigate', open: 'OnOpen', lift: 'OnLift', move: 'OnMove' })`);
+    await p.evalJS(`window.movePrevented = []; document.addEventListener('fdy-calendar-move', (e) => window.movePrevented.push(e.defaultPrevented))`);
+    await dragAudit(p, async () => {
+      await p.waitFor(`document.querySelector('#cal [data-date="2026-12-10"]').classList.contains('is-drop-refused')`);
+      assert.equal(await p.evalJS(`document.querySelector('body > .fdy-calendar__refusal').textContent`), 'Stocktake day');
+    });
+    const calls = await json(p, 'window.calls');
+    assert.deepEqual(calls.map((c) => c.method), ['OnLift', 'OnMove']);
+    assert.equal(calls[0].detail.key, 'audit');
+    assert.deepEqual(calls[0].detail.from, { start: '2026-12-09T13:30', end: '2026-12-09T15:00' });
+    assert.equal(calls[0].detail.targets.length, 7);
+    assert.deepEqual(calls[0].detail.targets[3], { date: '2026-12-10', to: { start: '2026-12-10T13:30', end: '2026-12-10T15:00' } });
+    assert.equal('wait' in calls[0].detail, false, 'wait() does not cross to .NET');
+    assert.deepEqual(calls[1].detail,
+      { key: 'audit', days: 2, from: { start: '2026-12-09T13:30', end: '2026-12-09T15:00' }, to: { start: '2026-12-11T13:30', end: '2026-12-11T15:00' } });
+    assert.deepEqual(await json(p, 'window.movePrevented'), [false], 'the bridge never cancels the move');
+  });
+});
+
+test('calendarOn: off() removes lift and move too; a bad lift name throws', { skip }, async () => {
+  await withPage(MOVE_PAGE, async (p) => {
+    await ready(p);
+    await p.evalJS(`window.token = FreedayBlazor.calendarOn(document.getElementById('cal'), window.ref, { navigate: 'OnNavigate', open: 'OnOpen', lift: 'OnLift', move: 'OnMove' })`);
+    await p.evalJS('FreedayBlazor.off(window.token)');
+    await dragAudit(p, async () => {
+      assert.equal(await p.evalJS(`document.querySelectorAll('#cal .is-drop-checking, #cal .is-drop-refused').length`), 0, 'no answer is awaited');
+    });
+    assert.deepEqual(await json(p, 'window.calls'), []);
+    const msg = await p.evalJS(`(() => { try { FreedayBlazor.calendarOn(document.getElementById('cal'), window.ref, { navigate: 'N', open: 'O', lift: '' }); return 'no throw'; } catch (e) { return e.constructor.name + ': ' + e.message; } })()`);
+    assert.match(msg, /^TypeError: FreedayBlazor\.calendarOn: methods\.lift must name/);
+  });
+});

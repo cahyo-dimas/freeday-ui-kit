@@ -27,7 +27,7 @@ public partial class FdyCalendar<TEvent>
     /// <summary>The event's level; null is neutral.</summary>
     [Parameter] public Func<TEvent, FdyCalendarLevel?>? LevelOf { get; set; }
 
-    /// <summary>Marks the event <c>data-locked</c>; rescheduling (3.38.0) never moves such an event.</summary>
+    /// <summary>Marks the event <c>data-locked</c>: with <see cref="Movable"/> it gets no Move button and never starts a drag.</summary>
     [Parameter] public Func<TEvent, bool>? LockedOf { get; set; }
 
     /// <summary>The month shown, <c>YYYY-MM</c>. Controlled: navigation only raises <see cref="MonthChanged"/>.</summary>
@@ -64,23 +64,39 @@ public partial class FdyCalendar<TEvent>
     /// kit opens the panel itself.</summary>
     [Parameter] public EventCallback<FdyCalendarDayRequest> OnDay { get; set; }
 
+    /// <summary>Turns rescheduling on (<c>data-fdy-calendar-move</c>): events can be dragged to another date, and each
+    /// one in the day panel and the agenda gets a Move button the keyboard reaches. Only the date changes; the move
+    /// reaches <see cref="OnMove"/> and changes nothing until you apply it.</summary>
+    [Parameter] public bool Movable { get; set; }
+
+    /// <summary>The veto: null allows a date, a string refuses it with that reason, shown in a pill and announced. It
+    /// runs in .NET once per lift, for every date the grid shows (<see cref="HandleLift"/>), because .NET cannot answer
+    /// a drag synchronously; until the answer arrives the cells show that they are being checked. Wired when the
+    /// component first renders, like <see cref="OnDay"/>.</summary>
+    [Parameter] public Func<TEvent, FdyCalendarDates, string?>? CanMove { get; set; }
+
+    /// <summary>An allowed drop. Apply it with <see cref="FdyCalendarLayout.ApplyMove{T}"/> and pass the new events back:
+    /// the kit then puts focus on the moved event and announces it.</summary>
+    [Parameter] public EventCallback<FdyCalendarMove> OnMove { get; set; }
+
     /// <summary>Any other attribute lands on the root (<c>data-fdy-text-*</c>, <c>id</c>). <c>class</c> is merged with
     /// <c>fdy-calendar</c>; the attributes the component sets itself win.</summary>
     [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
 
     /// <summary>What one event renders with, wherever it appears.</summary>
-    private sealed record CalendarItem(TEvent Event, string Class, bool AllDay, bool Locked, string? Time);
+    private sealed record CalendarItem(TEvent Event, string Class, bool AllDay, bool Locked, string? Time, string Start, string? End);
 
-    /// <summary>Where one event is drawn: a row in a day cell, a line in a day panel, or a line in the agenda.</summary>
-    private sealed record EventPlace(string Key, string? TabIndex, int? Span, bool ContinuesBefore, bool ContinuesAfter, int? Part, int? Parts)
+    /// <summary>Where one event is drawn: a row in a day cell, a line in a day panel, or a line in the agenda.
+    /// <see cref="InList"/>: the panel and the agenda, where a movable event carries its Move button.</summary>
+    private sealed record EventPlace(string Key, string? TabIndex, int? Span, bool ContinuesBefore, bool ContinuesAfter, int? Part, int? Parts, bool InList)
     {
         public static EventPlace Cell(FdyCalendarRow row) =>
-            new(row.Key!, "-1", row.Span > 1 ? row.Span : (int?)null, row.ContinuesBefore, row.ContinuesAfter, null, null);
+            new(row.Key!, "-1", row.Span > 1 ? row.Span : (int?)null, row.ContinuesBefore, row.ContinuesAfter, null, null, false);
 
-        public static EventPlace Panel(string key) => new(key, null, null, false, false, null, null);
+        public static EventPlace Panel(string key) => new(key, null, null, false, false, null, null, true);
 
         public static EventPlace Agenda(FdyAgendaItem item) =>
-            new(item.Key, null, null, false, false, item.Parts > 1 ? item.Part : (int?)null, item.Parts > 1 ? item.Parts : (int?)null);
+            new(item.Key, null, null, false, false, item.Parts > 1 ? item.Part : (int?)null, item.Parts > 1 ? item.Parts : (int?)null, true);
     }
 
     private static readonly int[] MondayFirst = { 1, 2, 3, 4, 5, 6, 7 };
@@ -137,7 +153,7 @@ public partial class FdyCalendar<TEvent>
                     $"FdyCalendar: event \"{entry.Key}\" has level {(int)known}; use Success, Warning, Danger, Info or null.", nameof(LevelOf));
             }
             items[entry.Key] = new CalendarItem(Events[i], ClassOf(level), entry.AllDay, LockedOf?.Invoke(Events[i]) ?? false,
-                entry.AllDay ? null : entry.Start[11..16]);
+                entry.AllDay ? null : entry.Start[11..16], entry.Start, entry.End);
         }
         _layout = layout;
         _agenda = agenda;
@@ -168,8 +184,13 @@ public partial class FdyCalendar<TEvent>
 
     protected override async ValueTask OnHydratedAsync()
     {
-        int token = await JS.InvokeAsync<int>("FreedayBlazor.calendarOn", Root, Self,
-            new { navigate = nameof(HandleNavigate), open = nameof(HandleOpen), day = OnDay.HasDelegate ? nameof(HandleDay) : null });
+        string? day = OnDay.HasDelegate ? nameof(HandleDay) : null;
+        /* Movable adds move, and lift when CanMove is set (.NET answers the veto once per lift). A calendar that is not
+           movable hands the bridge exactly the 3.37.0 methods. */
+        object methods = Movable
+            ? new { navigate = nameof(HandleNavigate), open = nameof(HandleOpen), day, lift = CanMove is null ? null : nameof(HandleLift), move = nameof(HandleMove) }
+            : new { navigate = nameof(HandleNavigate), open = nameof(HandleOpen), day };
+        int token = await JS.InvokeAsync<int>("FreedayBlazor.calendarOn", Root, Self, methods);
         if (_disposed)
         {
             // Disposed while subscribing: release it, unless the circuit/runtime is already gone (as in the base class).
@@ -233,4 +254,30 @@ public partial class FdyCalendar<TEvent>
         await OnDay.InvokeAsync(request);
         if (!request.DefaultPrevented) await JS.InvokeAsync<bool>("FreedayCalendar.openDay", Root, detail.Date);
     }
+
+    /// <summary>Called from JS on <c>fdy-calendar-lift</c> (wired only when <see cref="CanMove"/> is set): runs CanMove for
+    /// every target and returns the refused dates with their reasons. The bridge hands this answer to the kit's
+    /// <c>wait</c>, so a refused date shows closed while the gesture is on.</summary>
+    /// <exception cref="ArgumentException">No event has the lifted key (the events changed under the gesture); the kit
+    /// then cancels the gesture and reports this error.</exception>
+    [JSInvokable]
+    public IReadOnlyDictionary<string, string> HandleLift(FdyCalendarLift lift)
+    {
+        Dictionary<string, string> refused = new(StringComparer.Ordinal);
+        if (CanMove is null) return refused;
+        if (!_items.TryGetValue(lift.Key, out CalendarItem? item))
+        {
+            throw new ArgumentException($"FdyCalendar: fdy-calendar-lift names the key \"{lift.Key}\", which no event has.", nameof(lift));
+        }
+        foreach (FdyCalendarTarget target in lift.Targets)
+        {
+            string? reason = CanMove(item.Event, target.To);
+            if (reason is not null) refused[target.Date] = reason;
+        }
+        return refused;
+    }
+
+    /// <summary>Called from JS on an allowed drop; raises <see cref="OnMove"/>. The bridge never cancels the event.</summary>
+    [JSInvokable]
+    public Task HandleMove(FdyCalendarMove move) => OnMove.InvokeAsync(move);
 }
