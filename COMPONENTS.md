@@ -3090,8 +3090,8 @@ the move, you apply it with `applyCalendarMove` and render again.
   move focus, a tap on a date picks it, and Enter, Space or a second tap on the same date drops. Escape or Tab
   cancels, as does moving focus anywhere but the dates and the toolbar. The root carries `data-lifted` while a lift
   or a drag is on.
-- **Veto.** `fdy-calendar-move-check` asks on every target except the event's own date: call `detail.refuse(reason)` for a rule you can answer at
-  once. `fdy-calendar-lift` fires when a gesture starts and whenever the drawn month changes during it, with every
+- **Veto.** `fdy-calendar-move-check` asks on every target except the event's own date: call
+  `detail.refuse(reason)` for a rule you can answer at once. `fdy-calendar-lift` fires when a gesture starts and whenever the drawn month changes during it, with every
   drawn date and the dates the event would get there. For a rule that lives on a server, call
   `detail.wait(promise)` inside the listener with a promise of `{ 'YYYY-MM-DD': reason }` (a date left out is
   allowed). Until it settles the cells are `is-drop-checking` and a drop waits. A rejected promise, or one that
@@ -3105,13 +3105,13 @@ the move, you apply it with `applyCalendarMove` and render again.
   page's `<html>`.
 - **Result.** After an allowed drop focus goes to the origin date (the panel's date, the start date from Agenda, the
   grabbed date for a drag) and the kit watches your next render for 2 seconds. Drawn with its new `data-start`, the
-  event takes focus and the region says "Ani on leave moved to Monday, December 7, 2026". When the first render after the drop draws
-  the event afresh (new DOM nodes) with the old dates, which is what an app that saves first and renders after the save
-  fails does, the region says "Ani on leave was not moved". With no render,
-  focus stays on the origin date. A render that patches the existing nodes in place, as the Vue, React and Blazor
-  wrappers do, gets no "not moved". The same holds when you apply the move first and render the old list after a
-  failed save: that first render already settled the check, so the calendar says nothing and focus stays on the
-  origin date.
+  event takes focus and the region says "Ani on leave moved to Monday, December 7, 2026". When the first render
+  after the drop draws the event afresh (new DOM nodes) with the old dates, as it does for an app that saves first
+  and the save fails, the region says "Ani on leave was not moved". With no render, focus stays on the origin date.
+  A render that patches the existing nodes in place, as the Vue, React and Blazor wrappers do, gets no "not moved".
+  The same holds when you apply the move first and render the old list after a failed save: that first render
+  already settled the check, so the calendar says nothing and focus stays with the event (on the raw path it follows
+  the event's key back to its old place).
 - Under `prefers-reduced-motion` the target marks do not animate; the ghost never does.
 - `FreedayCalendarLayout.shiftCalendarDates(dates, days)` and `applyCalendarMove(events, move, { eventKey, withDates })`
   (also `@cahyo-dimas/freeday/calendar-layout`) do the date arithmetic. `applyCalendarMove` returns a new array with
@@ -3208,8 +3208,8 @@ back, and the calendar renders it.
   default action.
 - **Rescheduling.** With `movable` (Blazor `Movable`) an event can be dragged to another date or lifted with its Move
   button, as the raw section above describes. `canMove(event, to)` refuses a date with a reason. Blazor's `CanMove`
-  is asked from .NET once per gesture and again for each month it reaches, for every date the grid shows, since .NET cannot answer a drag in the same turn;
-  until it answers, the cells show they are being checked. The drop arrives as `move` (Vue), `onMove` (React) or
+  is asked from .NET once per gesture and again for each month it reaches, for every date the grid shows, since
+  .NET cannot answer a drag in the same turn; until it answers, the cells show they are being checked. The drop arrives as `move` (Vue), `onMove` (React) or
   `OnMove` (Blazor) with `{ key, days, from, to }`. Nothing changes until you apply it with `applyCalendarMove`
   (re-exported from the Vue and React entries) or `FdyCalendarLayout.ApplyMove` and pass the new events back; focus
   then goes to the moved event. `Movable` can be turned on or off at any time; Blazor's `CanMove` is wired when the
@@ -3218,8 +3218,8 @@ back, and the calendar renders it.
   is gone, Vue and React refuse the move with no reason shown, and Blazor's `HandleLift` throws an
   `ArgumentException`, which cancels the gesture and reports the error.
 - **A failed save.** The first render after the drop, within 2 seconds, is the one the kit checks. When you apply
-  the move first and render the old list after a failed save, the calendar announces nothing on any stack and focus
-  stays on the origin date. Report the failure yourself, for example with a toast.
+  the move first and render the old list after a failed save, the calendar announces nothing on any stack. Report
+  the failure yourself, for example with a toast, and move focus if your app wants it somewhere else.
 - **Today.** Leave `today` out and Vue and React use the browser's local date, read again each time the layout is
   computed. Blazor reads `FreedayBlazor.today()` after the first render, so the server's `DateTime.Today` never
   reaches the calendar; until it arrives no date is marked.
