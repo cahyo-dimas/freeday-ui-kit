@@ -1,5 +1,5 @@
 // useFreeday() on the whole page, the scope CATATAN-FREEDAY §14 measured as thirty times slower.
-// Holds a rota matrix shaped like keamanan-cluster's (38 rows x 4 shifts, two removable chips per
+// Holds a rota matrix shaped like a consumer app's (38 rows x 4 shifts, two removable chips per
 // cell), the kit's own FdyDrawer and FdyChart, and a subtree the app marks data-fdy-ignore.
 import { createApp, h, ref, nextTick } from 'vue';
 import { useFreeday, FdyDrawer, FdyChart } from '../../adapters/vue/index.js';

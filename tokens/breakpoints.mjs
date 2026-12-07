@@ -21,5 +21,5 @@
 // lockstep with the stack — releasing a growing field's max-width, say — must use THIS number.
 // Aligning it to sm (600) leaves 600–640px broken: the kit has already stacked the fields while the
 // app still caps one of them, so it sits visibly narrower than the fields under it. Raised from
-// IDU_AI_DOC_SAPB1_CLIENT and IDU_AI_DOC_SAAS (#058 §1).
+// two independent consumer apps (#058 §1).
 export const breakpoints = { nav: 721, filterbar: 640, sm: 600, md: 960, lg: 1280, xl: 1920 };

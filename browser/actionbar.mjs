@@ -134,7 +134,7 @@ test('inside a .fdy-page wrapper on a desktop, the bar is at the viewport edge a
 });
 
 // The adapters' shell renders its slot inside main: main > [page, closed dialog, the fixed nav].
-const ronda = (p) => p.evalJS(`(() => {
+const nestedLayout = (p) => p.evalJS(`(() => {
   const main = document.getElementById('main');
   const page = document.createElement('div');
   page.className = 'fdy-page';
@@ -145,10 +145,10 @@ const ronda = (p) => p.evalJS(`(() => {
   return true;
 })()`);
 
-test('Ronda layout (page, closed dialog, nav inside main) on a phone: the bar rests on the nav at the end', { skip }, async () => {
+test('Nested layout (page, closed dialog, nav inside main) on a phone: the bar rests on the nav at the end', { skip }, async () => {
   await withPage(fixture('vanilla-actionbar.html'), async (p) => {
     await p.setViewport(...PHONE);
-    await ronda(p);
+    await nestedLayout(p);
     await toEnd(p);
     const bar = await box(p, '#bar');
     const nav = await box(p, '#nav');
@@ -158,10 +158,10 @@ test('Ronda layout (page, closed dialog, nav inside main) on a phone: the bar re
   });
 });
 
-test('Ronda layout on a desktop: the bar is at the viewport edge at the end', { skip }, async () => {
+test('Nested layout on a desktop: the bar is at the viewport edge at the end', { skip }, async () => {
   await withPage(fixture('vanilla-actionbar.html'), async (p) => {
     await p.setViewport(...DESKTOP);
-    await ronda(p);
+    await nestedLayout(p);
     await toEnd(p);
     const bar = await box(p, '#bar');
     const row = await box(p, '#row40');

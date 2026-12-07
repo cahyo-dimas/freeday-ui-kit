@@ -1076,11 +1076,11 @@ State that the wrappers report only the boolean, that leaving `open` unchanged r
   untuk satu aksi lalu selesai.
 ```
 
-Under `### Untuk app` add: "- Panel `role=\"dialog\"` buatan sendiri di approval-web (dua `.fdy-btn-group` di bawah avatar, diposisikan dengan CSS) bisa diganti `FdyPopover` dengan `Align=\"end\"`; permukaan, posisi, Escape, klik di luar, dan pengembalian fokus kini dari kit."
+Under `### Untuk app` add: "- Panel `role=\"dialog\"` buatan sendiri di sebuah app konsumen (dua `.fdy-btn-group` di bawah avatar, diposisikan dengan CSS) bisa diganti `FdyPopover` dengan `Align=\"end\"`; permukaan, posisi, Escape, klik di luar, dan pengembalian fokus kini dari kit."
 
 Run the note map: `awk '/^## \[/{v=$2} match($0,/#[01][0-9][0-9]([^0-9a-fA-F]|$)/){print substr($0,RSTART,4)" -> "v}' CHANGELOG.md | sort -u | grep -E "#1(2[7-9]|3[0-3])"`. Expected: `#127` to `#133` all `-> [Unreleased]`.
 
-- [ ] **Step 7: Note status (not committed).** In `improvement-notes/freeday-kit-improvements-129-20261204-IDU_AI_APPROVAL_ARINVOICE_INSIGHT-preferences-panel.md` replace `status: open` with `status: fixed, branch feat/popover-panel, belum dirilis`.
+- [ ] **Step 7: Note status (not committed).** In the note's file in improvement-notes/ (#129) replace `status: open` with `status: fixed, branch feat/popover-panel, belum dirilis`.
 
 - [ ] **Step 8: Run** `npm test` and the full browser suite: `# fail 0`, `# skipped 0`.
 

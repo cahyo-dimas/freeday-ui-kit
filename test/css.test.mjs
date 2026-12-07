@@ -371,7 +371,7 @@ test('the month and year grids outrank the day grid they modify (#010)', () => {
  * `border-collapse:collapse` the shared border is painted by the TABLE, so it stays
  * with the scrolling content and the frozen row/column arrives with no rule at all,
  * the freeze looks like a rendering fault rather than a feature. Raised building the
- * exchange-rate matrix in IDU_EMATE_APPL_WEB. */
+ * exchange-rate matrix in a consumer app. */
 test('a frozen table cell keeps its own border (#012)', () => {
   const all = rules(css);
 
@@ -439,7 +439,7 @@ test('a bare control in a filter bar keeps the height of a control (#014)', () =
  *
  * `.fdy-field` and the controls that fill it cap at 22rem; the date and time pickers cap at
  * 14rem and 11rem. In a two-column form grid that put a 224px date box beside a 319px combo,
- * and the row read as ragged, reported from IDU_EMATE_APPL_WEB's transaction forms. The
+ * and the row read as ragged, reported from a consumer app's transaction forms. The
  * narrow caps still apply to a picker standing on its own. */
 test('a picker inside a field is not capped narrower than the field (#017)', () => {
   const all = rules(css);

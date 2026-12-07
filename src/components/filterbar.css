@@ -35,7 +35,7 @@
    20px checkbox sits well below the 32px input's centre line and reads as
    dropped. Giving it the height of a control lands its box exactly where an
    input's box ends, and its own centring then puts it on the input's centre
-   line. Raised from IDU_EMATE_APPL_WEB (#014). */
+   line. Raised from a consumer app (#014). */
 .fdy-filterbar>.fdy-check,.fdy-filterbar>.fdy-radio,.fdy-filterbar>.fdy-switch,.fdy-filterbar>.fdy-btn{min-height:var(--control-h);}
 .fdy-filterbar__actions{display:flex;align-items:center;gap:var(--space-2);margin-left:auto;}
 /* Opt-in: sit the actions inline right after the last field instead of at the far edge, so when the
@@ -48,7 +48,7 @@
  * that must fire with the stack (releasing a --w-grow field's max-width, say) has to match this
  * exact condition, and aligning it to sm from the docs alone leaves 600–640px half-stacked: the
  * fields are already full width while the app still caps the growing one. Raised from
- * IDU_AI_DOC_SAPB1_CLIENT and IDU_AI_DOC_SAAS (#058 §1). */
+ * two independent consumer apps (#058 §1). */
 @media (max-width:640px){
   .fdy-filterbar>.fdy-field,.fdy-filterbar>.fdy-field--w-sm,.fdy-filterbar>.fdy-field--w-lg,.fdy-filterbar>.fdy-field--w-xl,.fdy-filterbar>.fdy-field--w-2xl,.fdy-filterbar>.fdy-field--w-grow{width:100%;flex:1 1 100%;}
   .fdy-filterbar__actions{width:100%;margin-left:0;}

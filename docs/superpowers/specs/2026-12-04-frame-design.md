@@ -1,6 +1,6 @@
 # Freeday: `.fdy-frame` and `.fdy-appbar--framed` (Design Spec)
 
-**Status:** Approved 2026-12-04 (option B) · **Note:** `#132` (approval-web) · **Branch:** `fix/notes-127-133`
+**Status:** Approved 2026-12-04 (option B) · **Note:** `#132` (consumer app) · **Branch:** `fix/notes-127-133`
 
 ## 1. Problem
 
@@ -9,7 +9,7 @@ width and centres it cannot line the app bar up with that content. `.fdy-appbar`
 fixed `--space-4` from the window edge, so the brand sits 8px left of the content at 1440px and hundreds
 of pixels left of it at 1920px, where the content is centred and the app bar is not. The kit has no
 content-width token and no primitive that centres content, so every app writes its own wrapper.
-approval-web shipped `.shell > .fdy-appbar { padding-inline: 0; }` plus a `.frame` wrapper around both
+A consumer app shipped `.shell > .fdy-appbar { padding-inline: 0; }` plus a `.frame` wrapper around both
 the app bar's children and the page.
 
 ## 2. Design

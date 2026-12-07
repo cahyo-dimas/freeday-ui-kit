@@ -139,7 +139,7 @@ Behaviour:
   board section.
 - `docs/agent-onboarding.md`: add `FdyKanban` to the typed-wrapper list and to the enhancer-import
   exception beside `FdyChart`. **This changes the block apps copy into their CLAUDE.md**: the 3.30
-  release notes must tell Ronda to replace its block.
+  release notes must tell the consumer app to replace its block.
 - `.d.ts`: `FdyKanbanProps`, `FdyKanbanColumn`, `applyBoardMove`.
 
 ## 7. Out of scope

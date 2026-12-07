@@ -11,7 +11,7 @@ import FdyCombo from './FdyCombo.vue';
  * that cannot use the table's own, a RESPONSIVE list, where a `.fdy-datatable` at `lg` and a
  * `.fdy-list` below it are two renderings of ONE page of rows. A footer inside the table is inside
  * the half that is hidden on a phone, so those screens need to render it once, outside both
- * (improvement notes #005 and #008, from IDU_EMATE_APPL_WEB).
+ * (improvement notes #005 and #008).
  *
  * It owns nothing. `page` in, `update:page` out, the same contract as the table's server mode, so a
  * screen already wired for that switches by moving the prop.

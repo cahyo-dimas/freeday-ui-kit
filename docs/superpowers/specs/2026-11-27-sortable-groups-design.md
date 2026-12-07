@@ -271,7 +271,7 @@ container's `data-key` or null, `fromOrder` = `order`). Two deliberate changes r
 after a keyboard step now waits for the item to appear (§4) instead of looking once on a timer,
 which only matters to a stack that renders later than the next task. And auto-scroll (§5.3) reaches
 an ungrouped list too, since it runs for every pointer drag; 3.27.0 documented it as missing for
-every list. Every sortable list in Ronda is ungrouped (checked 2026-11-27) and needs no change. The
+every list. Every sortable list in the consumer app is ungrouped (checked 2026-11-27) and needs no change. The
 five existing tests in `browser/sortable.mjs` stay as the regression guard, with one edit: the
 first compares the event detail with `deepEqual`, so its expected object gains `fromList: null,
 toList: null, fromOrder`. Under the type policy this is `### Added`, not breaking: no existing

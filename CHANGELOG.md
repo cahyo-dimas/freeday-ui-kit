@@ -57,6 +57,7 @@ perpindahan, lalu app menerapkannya dan merender ulang.
 - Tahan-sentuh tidak bisa diuji di WebKit (Playwright WebKit tidak punya input seret sentuh sungguhan). Jalur itu diuji
   lewat sentuhan CDP di `browser/calendar-move.mjs`; spec WebKit menguji seret mouse, bar yang dipegang pada tanggal
   tengahnya, dan ketukan.
+- Komentar kode, dokumen, dan catatan rilis lama tidak lagi menyebut nama app konsumen.
 
 ### Untuk app
 - App yang menggambar markup sendiri atau mengecek nilai event akan melihat tambahan ini pada kalender dengan
@@ -209,7 +210,7 @@ modifier yang sama, jadi app memetakan level-nya sekali. Hanya CSS, markup-nya s
   duduk di dasar kotak di `.fdy-stats--boxed`, dan `__meter`.
 
 ### Untuk app
-- approval-web bisa membuang `.lvl--*`, `.lvl-chip`, `.stat__status::before` dan `.bar__part` dari `app.css`:
+- Sebuah app konsumen bisa membuang `.lvl--*`, `.lvl-chip`, `.stat__status::before` dan `.bar__part` dari `app.css`:
   petakan level ke `success`, `warning`, `danger` atau tanpa modifier, lalu pakai sebagai akhiran di ketiga
   komponen. Chip bawaan 24px (20px di compact); pakai `--fdy-icon-chip-size: 22px` bila desainnya memang 22px.
 
@@ -255,7 +256,7 @@ lengkap: papan di 3.29.0, `FdyKanban` di 3.30.0, lajur dan lipatan di sini, di k
 
 ## [3.33.0] - 2026-12-04
 
-**Tiga catatan lagi dari approval-web**, diverifikasi di 3.32.0. App menomorinya 111 sampai 113 di indeksnya sendiri, jadi di
+**Tiga catatan lagi dari app yang sama**, diverifikasi di 3.32.0. App menomorinya 111 sampai 113 di indeksnya sendiri, jadi di
 sini menjadi `#135`–`#137`. Catatan status dot dan chip ikon level masih terbuka.
 
 ### Added
@@ -268,7 +269,7 @@ sini menjadi `#135`–`#137`. Catatan status dot dan chip ikon level masih terbu
 
 ### Fixed
 - **Docs** (`#137`): `--fdy-frame-max` adalah lebar konten tanpa gutter. Saran di "Untuk app" 3.32.0
-  menulis 92rem untuk ukuran approval-web; yang benar 89rem, dan entri itu sudah dikoreksi. Contoh trigger
+  menulis 92rem untuk ukuran app itu; yang benar 89rem, dan entri itu sudah dikoreksi. Contoh trigger
   avatar di Popover kini memakai `fdy-btn fdy-btn--text fdy-btn--icon`, tanpa bingkai di sekeliling
   lingkaran avatar.
 
@@ -279,7 +280,7 @@ sini menjadi `#135`–`#137`. Catatan status dot dan chip ikon level masih terbu
 
 ## [3.32.0] - 2026-12-04
 
-**Catatan dari approval-web** (Blazor WebAssembly .NET 10, diverifikasi di 3.31.0). App mengirimnya
+**Catatan dari sebuah app konsumen** (Blazor WebAssembly .NET 10, diverifikasi di 3.31.0). App mengirimnya
 sebagai #103–#109, nomor yang sudah terpakai, jadi di sini menjadi `#127`–`#133`. Semua tujuh catatan
 kini dijawab.
 
@@ -341,11 +342,11 @@ kini dijawab.
   `.fdy-appbar--framed` dan `.fdy-frame`, dengan `--fdy-frame-max: 89rem` dan
   `--fdy-frame-gutter: var(--space-6)` di `:root` untuk ukuran yang sama dengan sekarang. (Dikoreksi di 3.33.0:
   yang terbit di sini 92rem, padahal angka 92rem itu sudah termasuk gutter pada wrapper lama.)
-- Panel `role="dialog"` buatan sendiri di approval-web (dua `.fdy-btn-group` di bawah avatar, diposisikan dengan CSS) bisa diganti `FdyPopover` dengan `Align="end"`; permukaan, posisi, Escape, klik di luar, dan pengembalian fokus kini dari kit.
+- Panel `role="dialog"` buatan sendiri di sebuah app konsumen (dua `.fdy-btn-group` di bawah avatar, diposisikan dengan CSS) bisa diganti `FdyPopover` dengan `Align="end"`; permukaan, posisi, Escape, klik di luar, dan pengembalian fokus kini dari kit.
 
 ## [3.31.0] - 2026-12-03
 
-**Tiga catatan dari app MACCA INSIGHT** (Vue 3, diverifikasi di 3.29.0). Nomor sementaranya #100–#102
+**Tiga catatan dari sebuah app konsumen** (Vue 3, diverifikasi di 3.29.0). Nomor sementaranya #100–#102
 sudah terpakai, jadi di sini menjadi `#124`–`#126`.
 
 ### Added
@@ -379,7 +380,7 @@ sudah terpakai, jadi di sini menjadi `#124`–`#126`.
 **Build app Vue yang ketat gagal sejak 3.30.0.** `FdyKanban.vue` mengimpor `../useFreeday.js`, dan berkas itu
 tidak punya deklarasi tipe. SFC kit dikirim sebagai sumber, jadi `vue-tsc` di app memeriksanya dengan tsconfig
 milik app. Dengan `strict` hasilnya TS7016 (`implicitly has an 'any' type`) dan build berhenti. App yang tidak
-memakai `FdyKanban` pun kena, karena `index.d.ts` mengekspor ulang semua komponen. Ketahuan saat app ronda naik ke
+memakai `FdyKanban` pun kena, karena `index.d.ts` mengekspor ulang semua komponen. Ketahuan saat sebuah app konsumen naik ke
 3.30.0.
 
 ### Fixed
@@ -387,7 +388,7 @@ memakai `FdyKanban` pun kena, karena `index.d.ts` mengekspor ulang semua kompone
   `index.d.ts`. `index.d.ts` sekarang mengekspor ulang dari berkas itu, jadi tipe publiknya tetap sama.
 - **Penjaga `test/wrapper-imports.test.mjs`:** setiap impor relatif di sumber wrapper Vue dan React wajib punya
   tipe. Kit belum bisa menjalankan `vue-tsc` sendiri (repo ini memakai TypeScript 7, yang belum didukung
-  `vue-tsc`), jadi pemindai inilah yang menjaganya. `vue-tsc` dengan tsconfig seketat ronda gagal di 3.30.0 dan
+  `vue-tsc`), jadi pemindai inilah yang menjaganya. `vue-tsc` dengan tsconfig yang seketat itu gagal di 3.30.0 dan
   bersih di 3.30.1.
 
 ## [3.30.0] - 2026-12-01
@@ -429,7 +430,7 @@ semua gestur tetap dikerjakan enhancer. Seperti `FdyChart`, ia butuh `import '@c
 ### Catatan
 - **Blok onboarding berubah.** `FdyKanban` sekarang masuk daftar wrapper bertipe dan menjadi pengecualian impor di
   samping `FdyChart`. App yang menyalin blok itu ke CLAUDE.md-nya perlu menggantinya.
-- Untuk ronda tidak ada perubahan kode yang wajib. Daftarnya tanpa grup, dan perubahan string serta nama pegangan
+- Untuk app konsumen yang memakai daftar sortable tidak ada perubahan kode yang wajib. Daftarnya tanpa grup, dan perubahan string serta nama pegangan
   tidak mengubah label yang ditulis app.
 - **Uji baru, masing-masing dibuktikan merah lebih dulu** (terhadap kode lama atau lewat mutasi):
   - unit `applyBoardMove`;
@@ -484,7 +485,7 @@ dikunci di spec yang sama, jadi markup dan event 3.29 tidak perlu berubah nanti.
   - daftar tidak bisa diseret lagi.
 
   Kini seretan berakhir begitu butir itu kehilangan pointer capture, dan `pointerdown` berikutnya
-  membereskan seretan yang tertinggal. Pada daftar tanpa grup, kasus yang dipakai ronda, perilakunya
+  membereskan seretan yang tertinggal. Pada daftar tanpa grup, kasus yang dipakai app konsumen, perilakunya
   kembali seperti 3.28. Masalah ini ketahuan dari review akhir sebelum rilis.
 - **Gulir otomatis kini menembus wadah ber-`scroll-snap`.** Selama seretan berlangsung, snap pada wadah
   yang digulir ditangguhkan, lalu nilai inline-nya dikembalikan persis seperti semula.
@@ -493,7 +494,7 @@ dikunci di spec yang sama, jadi markup dan event 3.29 tidak perlu berubah nanti.
   terlihat. Perbaikan ini berlaku untuk sortable maupun papan.
 
 ### Catatan
-- Untuk ronda tidak ada yang wajib diubah. Daftar tanpa `data-fdy-sort-whole` berjalan seperti 3.28, dan
+- Untuk app konsumen tidak ada yang wajib diubah. Daftar tanpa `data-fdy-sort-whole` berjalan seperti 3.28, dan
   uji 3.27/3.28 (`browser/sortable.mjs`, `browser/sortable-group.mjs`) tidak disunting.
 - Ada 49 uji di `browser/board.mjs`. Masing-masing dibuktikan merah lebih dulu, entah terhadap kode lama
   atau lewat mutasi. Cakupannya:
@@ -555,7 +556,7 @@ penjadwal. Spec: `docs/superpowers/specs/2026-11-27-sortable-groups-design.md`.
   belum ada di kit.
 
 ### Catatan
-- Untuk ronda tidak ada yang wajib diubah. Semua daftar sortable-nya tanpa grup. Lima uji 3.27.0 di
+- Untuk app konsumen tidak ada yang wajib diubah. Semua daftar sortable-nya tanpa grup. Lima uji 3.27.0 di
   `browser/sortable.mjs` tetap hijau, dan satu-satunya yang disunting adalah ekspektasi detail yang
   mendapat tiga field baru.
 - Ada 17 uji baru di `browser/sortable-group.mjs`, masing-masing ditunjukkan merah lebih dulu: pointer,
@@ -662,7 +663,7 @@ satu-satunya yang benar. Diukur sebagai kelas, bukan tiga komponen yang dilapork
 
 ## [3.24.0] - 2026-11-27
 
-**Satu keadaan, satu pintu.** Audit state machine implisit di kit (dan di app ronda yang memakainya)
+**Satu keadaan, satu pintu.** Audit state machine implisit di kit (dan di sebuah app konsumen yang memakainya)
 menemukan keadaan yang disimpan sebagai beberapa variabel terpisah, yang bisa saling bertentangan.
 Rilis ini menambah `useLoad` untuk app, dan menutup sembilan cacat kit dari kelas yang sama
 (`#123`). Setiap cacat direproduksi di peramban atau bUnit dulu, dan ujinya terbukti merah pada kode
@@ -720,7 +721,7 @@ lama.
 
 ## [3.23.0] - 2026-11-26
 
-**Empat catatan dari app ronda (`CATATAN-FREEDAY.md` §29 sampai §31, dan satu temuan di §26).**
+**Empat catatan dari sebuah app konsumen (§29 sampai §31 di catatan app itu, dan satu temuan di §26).**
 Formulir di komponen anak kini tervalidasi, tautan teks punya nama di daftar kelas, tab bisa berganti
 menjadi pemilih di wadah sempit, dan layar rujukan tidak lagi kehilangan `<h1>`-nya di HP.
 
@@ -880,8 +881,8 @@ halaman docs kit, jadi keputusan tampilan sering tidak pernah diambil.
 
 **Rentang tanggal dalam satu kolom.** `FdyDateRange` selama ini dua picker bersebelahan: makan dua
 kolom di filter bar, patah jadi dua baris di layar sempit dengan `–` tertinggal di baris pertama, dan
-rentangnya tidak pernah terlihat utuh di satu kalender. Diminta dari app ronda (`CATATAN-FREEDAY.md`
-§28), dengan enam filter bar yang memakainya.
+rentangnya tidak pernah terlihat utuh di satu kalender. Diminta dari sebuah app konsumen (§28 di
+catatan app itu), dengan enam filter bar yang memakainya.
 
 ### Added
 - **`layout="single"` di `FdyDateRange`** (`#118`, §28), di Vue, React, Blazor (`Layout =
@@ -951,7 +952,7 @@ Hanya dokumen dan uji. Tidak ada perubahan pada CSS, enhancer, atau pembungkus.
 ## [3.19.0] - 2026-11-09
 
 **`FdyAutocomplete` kini berlaku seperti input.** Keduanya ketahuan saat tiga isian `<input list>`
-dipindahkan ke komponen ini (`CATATAN-FREEDAY.md` §25): `maxlength` dan pesan per-kolom hilang tanpa
+dipindahkan ke komponen ini (§25 di catatan app itu): `maxlength` dan pesan per-kolom hilang tanpa
 suara, dan isian yang punya nilai bawaan membuka daftar berisi satu saran.
 
 ### Changed
@@ -988,7 +989,7 @@ suara, dan isian yang punya nilai bawaan membuka daftar berisi satu saran.
 ## [3.18.0] - 2026-11-07
 
 **Setiap kontrol bernilai kini dapat dijadikan wajib, di ketiga stack.** 3.12.0 (`#096`) memberi
-`required` ke lima kontrol berpemicu tombol dan meninggalkan tiga (`CATATAN-FREEDAY.md` §24).
+`required` ke lima kontrol berpemicu tombol dan meninggalkan tiga (§24 di catatan app itu).
 Akibatnya, menukar isian wajib ke `FdyAutocomplete` **membuang validasinya tanpa suara**: tidak ada
 galat dan tidak ada peringatan. Formulirnya hanya berhenti menuntut isian itu. Audit kelasnya
 menemukan dua kontrol lain dengan celah yang sama, dua cacat di aturan validasinya sendiri, dan
@@ -1047,7 +1048,7 @@ satu cacat di semua jembatan Blazor.
 
 **Pengalih tema terang/gelap, siap pakai di semua stack.** Setiap app sebelumnya menulis sendiri
 penyimpanan pilihan, pembacaan `prefers-color-scheme`, dan pemasangan `data-theme`, sambil menebak
-kontrak kit dari dokumen (`CATATAN-FREEDAY.md` §23). Catatan itu menyebut Blazor sudah punya.
+kontrak kit dari dokumen (§23 di catatan app itu). Catatan itu menyebut Blazor sudah punya.
 Sebenarnya `FreedayBlazor.toggleTheme()` hanya pembantu demo: ia membalik atribut di `<html>`,
 tidak menyimpan apa pun, dan tidak bisa kembali ke "ikuti sistem". Jadi tidak ada satu stack pun
 yang punya.
@@ -1103,7 +1104,7 @@ yang punya.
 **Slot teks kit di atas `<p>` tidak lagi membawa margin bawaan peramban.** `<p>` punya margin 1em
 dari peramban, dan kelas yang tidak menolkannya mewarisi jarak yang tidak pernah ditulis siapa pun.
 Ini kelas cacat yang sama dengan `.fdy-eyebrow` di `#010`. Kali ini terbuka saat menulis contoh
-untuk 3.16.0: `p.fdy-help` yang dipakai app (`CATATAN-FREEDAY.md` §22) membawa 12px di atas dan di
+untuk 3.16.0: `p.fdy-help` yang dipakai app (§22 di catatan app itu) membawa 12px di atas dan di
 bawah.
 
 ### Fixed
@@ -1131,7 +1132,7 @@ bawah.
 tidak diaturnya menjadi kolom sendiri. Judul, baris bantuan, toolbar, wadah baris milik app, dan
 `.fdy-card__footer` berdiri sebagai kolom sempit di samping isian. Footer yang punya latar sendiri
 tampil sebagai blok abu-abu tegak di kanan kartu, dan pemilik app menyangkanya keputusan desain
-(`CATATAN-FREEDAY.md` §22: 58 anak bukan-isian di 22 berkas satu app, tiga gejala terlihat dalam
+(§22 di catatan app itu: 58 anak bukan-isian di 22 berkas satu app, tiga gejala terlihat dalam
 sehari).
 
 ### Changed
@@ -1184,7 +1185,7 @@ mengabaikan atribut itu, di antaranya `.fdy-btn`, `.fdy-alert`, `.fdy-badge`,
 **`.fdy-btn--stretch` yang lepas dari kartunya kini bersuara.** Di luar `.fdy-card` atau
 `.fdy-list__row`, tanpa leluhur ber-`position`, lapisannya menutup seluruh halaman. Semua tautan
 tampak normal, tetapi setiap tap jatuh ke tombol itu. Tidak ada gejala visual, uji klik tetap
-lolos, dan konsol diam (`CATATAN-FREEDAY.md` §19: tombol Keluar yang merampas sembilan tautan di
+lolos, dan konsol diam (§19 di catatan app itu: tombol Keluar yang merampas sembilan tautan di
 layar setelan).
 
 ### Added
@@ -1215,7 +1216,7 @@ layar setelan).
 
 **Layar-layar yang tidak pernah punya tiket.** Daftar halaman sistem dan state yang dibutuhkan
 setiap app, dari 404 sampai sesi habis, kini ikut di paket. Ada juga bingkai untuk layar di luar
-shell, dan grup tombol bertumpuk untuk memilih satu dengan ibu jari (`CATATAN-FREEDAY.md` §18).
+shell, dan grup tombol bertumpuk untuk memilih satu dengan ibu jari (§18 di catatan app itu).
 
 ### Added
 - **`docs/screen-states.md`** (`#106`). Ada 27 layar dan state dalam lima kelompok:
@@ -1251,7 +1252,7 @@ shell, dan grup tombol bertumpuk untuk memilih satu dengan ibu jari (`CATATAN-FR
 **`useFreeday(ref)` dengan ref yang masih kosong kini bersuara.** Ref yang lupa dipasang di template
 membuat adapter memindai seluruh dokumen tanpa tanda apa pun. Hasilnya bekerja, hanya lebih luas
 dari yang diminta, dan markup lain di halaman diam-diam ikut bergantung padanya sampai hari ref itu
-dipasang (`CATATAN-FREEDAY.md` §17). Kebalikan dari cakupan yang terlalu sempit di 3.13.0 `#099`.
+dipasang (§17 di catatan app itu). Kebalikan dari cakupan yang terlalu sempit di 3.13.0 `#099`.
 
 ### Added
 - **Vue dan React: satu `console.warn` per komponen ketika ref yang diberikan ke `useFreeday` masih
@@ -1275,8 +1276,8 @@ dipasang (`CATATAN-FREEDAY.md` §17). Kebalikan dari cakupan yang terlalu sempit
 
 **Badan `FdyModal` kembali setinggi isinya di iPhone.** Di iPhone 7 sungguhan (iOS 15), setiap modal
 menampilkan kepala dan kaki dengan badan tinggal selarik, tergulir sampai dasar, dan formulirnya
-tak terlihat. "Tambah security" dan "Tulis info" di app ronda tak dapat dipakai sama sekali dari HP
-(`CATATAN-FREEDAY.md` §16).
+tak terlihat. "Tambah security" dan "Tulis info" di sebuah app konsumen tak dapat dipakai sama sekali dari HP
+(§16 di catatan app itu).
 
 ### Fixed
 - **`.fdy-modal__body` memakai `flex:1 1 auto`, bukan `flex:1`** (`#104`). Basis shorthand itu 0%,
@@ -1315,14 +1316,14 @@ tak terlihat. "Tambah security" dan "Tulis info" di app ronda tak dapat dipakai 
 ## [3.14.0] - 2026-10-29
 
 **Daftar terurut lewat seret dan papan ketik, dan satu atribut untuk berkata "ini bukan urusan
-kit".** Dua butir dari `CATATAN-FREEDAY.md` app ronda (§14 dan §15). Mengaudit §14 menemukan satu
+kit".** Dua butir dari catatan sebuah app konsumen (§14 dan §15). Mengaudit §14 menemukan satu
 cacat yang tak dilaporkan: `FdyDrawer` Vue dan React bisa ditutup lewat backdrop walau
 `dismissible=false`.
 
 ### Added
 - **`data-fdy-sortable`, enhancer ke-32** (`#103`), `src/freeday-sortable.js` plus
   `.fdy-sortable__handle`. Baris diseret lewat pegangannya, atau dipindah satu langkah dengan ↑ / ↓
-  saat pegangannya terfokus. Lima layar di app ronda menyuruh orang mengetik nomor urut di kotak
+  saat pegangannya terfokus. Lima layar di sebuah app konsumen menyuruh orang mengetik nomor urut di kotak
   angka, dan app itu akhirnya menulis sendiri SortableJS plus jalur papan ketiknya. Selama diseret,
   garis menunjukkan tempat baris akan mendarat dan tak ada elemen yang berpindah sebelum tombol
   dilepas; Escape membatalkan. `fdy-sort-change` (`{key, from, to, order}`) dapat dibatalkan,
@@ -1378,14 +1379,14 @@ cacat yang tak dilaporkan: `FdyDrawer` Vue dan React bisa ditutup lewat backdrop
 ## [3.13.0] - 2026-10-29
 
 **Kit berhenti memutuskan hal yang bukan urusannya, dan markup yang tak pernah dihidrasi kini
-bersuara.** Lima butir dari `CATATAN-FREEDAY.md` app ronda (§9 sampai §13), dikerjakan dalam satu
+bersuara.** Lima butir dari catatan sebuah app konsumen (§9 sampai §13), dikerjakan dalam satu
 rilis. Tiga di antaranya gagal tanpa galat apa pun: chip yang hilang sesudah Batal, tombol simpan
 yang mati, dan kelas yang tak cocok dengan aturan mana pun.
 
 ### Changed
 - **`fdy-chip-remove` dan `fdy-upload-remove` kini dapat dibatalkan** (`#098`). Begitu
   `.fdy-chip__remove` ditekan, enhancer chip langsung menghapus chip-nya, padahal kit tak tahu
-  apakah penghapusan itu perlu ditanyakan dulu. Matriks pola rotasi di app ronda memakai chip
+  apakah penghapusan itu perlu ditanyakan dulu. Matriks pola rotasi di sebuah app konsumen memakai chip
   sebagai tampilan dan punya dialog konfirmasi sendiri. Chip-nya hilang ketika dialog masih
   terbuka, dan tetap hilang sesudah **Batal** ditekan. Datanya utuh, layarnya yang salah. Sekarang
   event-nya `cancelable`, dan elemennya baru dihapus kalau tak ada listener yang memanggil
@@ -1472,7 +1473,7 @@ atasnya tak berarti apa pun, dan form tak bisa menuntut combo, datepicker, month
 atau cascade diisi.
 
 Ini yang menahan audit 3.11.0 di 3 dari 7 pemilih. Empat `<input type="time">` di formulir shift
-keamanan-cluster tetap native **hanya** karena menukarnya ke `FdyTimepicker` akan memperbaiki
+sebuah app konsumen tetap native **hanya** karena menukarnya ke `FdyTimepicker` akan memperbaiki
 penampilannya dan diam-diam membuang penegakan wajib-isinya.
 
 Koreksi atas catatan rilis sebelumnya, yang layak dibawa: ia menulis "tiga belas wrapper bertipe
@@ -1680,7 +1681,7 @@ diperiksa di mana saja.
 ## [3.9.2] - 2026-10-26
 
 **Satu setelan aksesibilitas, dan sebuah scrim yang tak terlihat tetapi tetap menangkap tap.**
-Pemilik app ronda melaporkan dua gejala di iPhone 7 yang tampak terpisah: layar tinggal redup
+Pemilik sebuah app konsumen melaporkan dua gejala di iPhone 7 yang tampak terpisah: layar tinggal redup
 sesudah drawer ditutup, dan setiap navigasi butuh dua ketukan. Keduanya satu sebab, dan yang
 memecahkannya dua foto dari perangkat yang sama, identik kecuali Reduce Motion.
 
@@ -1835,7 +1836,7 @@ terkirim.
 ## [3.8.0] - 2026-10-23
 
 **Empat penambahan dari catatan yang sama, dan tiga di antaranya ternyata sudah separuh ada di
-kit.** App ronda yang menemukan Safari 15 di 3.7.0 menulis delapan butir; dua di antaranya cacat,
+kit.** Sebuah app konsumen yang menemukan Safari 15 di 3.7.0 menulis delapan butir; dua di antaranya cacat,
 dan keduanya sudah terbit. Empat dari yang tersisa penambahan, dan keempatnya lebih murah daripada
 tampaknya: satu kelas yang sudah ada sejak lama tetapi kehilangan pengaruhnya, satu jalan keluar
 teks yang cuma dipasang di satu jalur, satu grid yang terpasang sejak 1.32.0 tanpa pernah bisa jadi
@@ -1928,7 +1929,7 @@ Pilihan yang tidak mematahkan apa pun, `fdy-badge--neutral` sebagai opt-in, masi
 ## [3.7.0] - 2026-10-23
 
 **Kit ini tidak bisa dipakai di Safari 15, dan yang menemukannya adalah sebuah HP.** Pemilik sebuah
-app ronda membuka aplikasinya di iPhone 7 dan menulis tiga kata: tampilannya ancur banget. Sebabnya
+app konsumen membuka aplikasinya di iPhone 7 dan menulis tiga kata: tampilannya ancur banget. Sebabnya
 `color-mix()`, 94 kemunculan tanpa satu pun cadangan, dipakai untuk `box-shadow` (26),
 `border-color` (17), `color` (11) dan `background` (5). Safari baru mendukungnya di 16.2; iPhone 7
 mentok di iOS 15.
@@ -2058,7 +2059,7 @@ tampilan yang berubah tanpa diminta, jadi ini rilis minor.
 ## [3.5.0] - 2026-09-15
 
 **Sebuah angka yang hanya bisa ditemukan dengan membaca stylesheet kit.** `#058` (dari
-`IDU_AI_DOC_SAPB1_CLIENT` dan `IDU_AI_DOC_SAAS`, satu sapuan atas dua konsol) datang dari audit yang
+dua app konsumen independen, satu sapuan atas dua konsol) datang dari audit yang
 hasilnya nyaris bersih: tipografi, spasi dan warna tak menyisakan satu pun nilai mentah. Yang tersisa
 cuma media query — dan di situlah dua hal yang sama-sama berakar pada satu kenyataan CSS: `@media`
 tak bisa membaca custom property.
@@ -2101,7 +2102,7 @@ literal yang diketik ulang hanyut. Dua konsol itu menuliskan satu lebar yang sam
 ## [3.4.0] - 2026-09-07
 
 **Tiga hal yang hanya terlihat setelah sebuah app bertemu telepon sungguhan.** `#057` (dari
-`keamanan-cluster`) datang dari pemilik yang menguji di iPhone X, dan ketiganya punya bentuk yang
+sebuah app konsumen) datang dari pemilik yang menguji di iPhone X, dan ketiganya punya bentuk yang
 sama: tak satu pun dapat ditemukan di Chromium, dan tak satu pun akan pernah ditangkap uji yang
 sudah ada — bukan karena ujinya kurang, melainkan karena mesin peramban di laptop tidak berperilaku
 seperti Safari di HP, dan laptop tidak punya ibu jari.
@@ -2140,7 +2141,7 @@ dan satu-satunya jalan keluar adalah memuat ulang halaman.
 
 ## [3.3.1] - 2026-09-07
 
-**Tautan lewati yang tak punya tujuan, di tiga stack sekaligus.** `#056` (dari `keamanan-cluster`)
+**Tautan lewati yang tak punya tujuan, di tiga stack sekaligus.** `#056` (dari sebuah app konsumen)
 menunjuk satu kalimat di COMPONENTS.md — *"the markup below is for stacks without an adapter (and is
 what the wrapper renders)"* — lalu menunjukkan bahwa untuk `.fdy-app__main` kalimat itu tidak benar.
 Markup mentahnya membawa `id="main"`; ketiga wrapper typed tidak membawa apa pun. Jadi `.fdy-skip`
@@ -2177,8 +2178,7 @@ satu lagi membuat sebuah panel menyimpan dialog 420 baris di sebelah komponen ya
 persis, dan yang ketiga bertahan empat bulan hanya karena satu kalimat dokumentasi salah.
 
 ### Added
-- **`FdyCfl` bisa dibuka oleh sesuatu yang bukan field-nya sendiri** (`#054`, dari
-  `IDU_AI_DOC_SAPB1_ADDON_DESKTOP_APP`). Enhancer punya `[data-fdy-cfl-open]` — *"opens the dialog
+- **`FdyCfl` bisa dibuka oleh sesuatu yang bukan field-nya sendiri** (`#054`). Enhancer punya `[data-fdy-cfl-open]` — *"opens the dialog
   with no bound field"* — sejak ia terbit, dan COMPONENTS.md mendaftarnya. Ketiga wrapper typed
   adalah **field plus dialog** dengan `openDialog` terkunci di dalam: tak ada ref, tak ada prop, tak
   ada pintu. Jadi jalur mentah bisa melakukan hal yang jalur typed tidak — satu-satunya asimetri yang
@@ -2193,7 +2193,7 @@ persis, dan yang ketiga bertahan empat bulan hanya karena satu kalimat dokumenta
   sebagai sibling. `disabled`/`readonly` tetap menolak membuka, karena tanpa field tak ada tombol
   disabled yang menahan klik: penjaganya harus ada di `open()` sendiri, dan itu yang diuji.
 - **`.fdy-field--full` melepas cap 22rem di mana pun field itu berada** (`#055` §1, dari
-  `IDU_AI_DOC_SAPB1_CLIENT` **dan** `IDU_AI_DOC_SAAS` — dua consumer independen yang meraih override
+  dua consumer independen yang meraih override
   yang sama adalah buktinya, jumlahnya adalah argumennya). Kit sudah mengirim idenya:
   `.fdy-form-grid > .fdy-field { max-width: none }`. Tapi setiap form nyata adalah **flex column**,
   bukan grid itu — `.fdy-form-grid` adalah `repeat(auto-fit,minmax(14rem,1fr))`, yang memasangkan
@@ -2254,8 +2254,7 @@ Ketiganya datang dari layar sungguhan. Yang menyatukannya: tak satu pun terlihat
 stylesheet — yang satu hanya bergerak, yang satu hanya terbaca, yang satu hanya muat atau tidak.
 
 ### Fixed
-- **Strip tab tak lagi menggulung vertikal, dan garis aktifnya kini benar-benar 2px** (`#052`, dari
-  `IDU_AI_DOC_SAPB1_CLIENT`). Dilaporkan pengguna yang bisa merasakannya tapi tak bisa memotretnya:
+- **Strip tab tak lagi menggulung vertikal, dan garis aktifnya kini benar-benar 2px** (`#052`). Dilaporkan pengguna yang bisa merasakannya tapi tak bisa memotretnya:
   *"panel tab ini menggulung vertikal, susah di-screenshot."* Memang begitu — **1px**.
   `overflow-x:auto` tak bisa meminta satu sumbu saja (CSS Overflow §3: sumbu lain yang `visible`
   ikut jadi `auto`), jadi 1px yang digantungkan `margin-bottom:-1px` milik tab — yang ada justru
@@ -2268,8 +2267,7 @@ stylesheet — yang satu hanya bergerak, yang satu hanya terbaca, yang satu hany
   garis itu:** `border-bottom:0` tak lagi menjangkaunya, pakai `box-shadow:none`. Sapuan ke seluruh
   scroller lain (`.fdy-table-scroll`, `.fdy-nav--horizontal`, `.fdy-carousel__viewport`) bersih —
   `.fdy-tabs__list` satu-satunya.
-- **`--color-text-subtle` gelap naik ke `slate-450`** (`#053` §2, dari
-  `IDU_AI_DOC_SAPB1_ADDON_DESKTOP_APP`). 4.02:1 di `--color-surface` gelap, di bawah AA, dan yang
+- **`--color-text-subtle` gelap naik ke `slate-450`** (`#053` §2). 4.02:1 di `--color-surface` gelap, di bawah AA, dan yang
   memakainya bukan cuma app: **placeholder kit sendiri** (`.fdy-datepicker__value--placeholder` dan
   sebelas `.fdy-cal__day.is-outside` dalam satu kalender). Yang menarik, tokennya tak melanggar
   kontraknya — gerbang kontras memang menguji tier ini di **3:1 sebagai non-teks**; yang salah
@@ -2325,7 +2323,7 @@ benar, class-nya benar, kotaknya cuma berhenti lebih awal. Rilis ini juga membua
 
 ### Fixed
 - **Kontrol di dalam `.fdy-field` kini selebar field-nya** (`improvement-notes` #051, dari
-  `IDU_EMATE_APPL_WEB` dan `IDU_EMATE_ACCT_WEB`). `.fdy-input-group`, `.fdy-combo`,
+  dua app konsumen). `.fdy-input-group`, `.fdy-combo`,
   `.fdy-autocomplete` dan `.fdy-cascade` masing-masing di-cap `22rem` — cap untuk kontrol yang
   berdiri sendiri, tanpa field yang bisa memberinya lebar — dan cap itu hanya dilepas **di satu
   container**, `.fdy-filterbar`, yang menyebut dua dari empatnya. Akibatnya baris `--full` di
@@ -2362,7 +2360,7 @@ benar, class-nya benar, kotaknya cuma berhenti lebih awal. Rilis ini juga membua
   sekali**. Jadi floor `11rem` bawaan bukan pilihan rasa — ia satu-satunya yang memberi track itu
   ukuran — dan konsumen yang me-retrack grid ke konten mendapat tiga track nol: tiga label saling
   menimpa (`COMPAMEMBERSTA…`) dan halaman meluber ke samping. Terukur dari header
-  `IDU_EMATE_ACCT_WEB`: strip 40px, seluruhnya gap. `justify-items` lebih tajam lagi — apa pun
+  sebuah app konsumen: strip 40px, seluruhnya gap. `justify-items` lebih tajam lagi — apa pun
   selain `stretch` mengecilkan tile ke sumbangan nol itu **walau track-nya sudah benar lebarnya**.
   `--inline` melepas container-nya, jadi tile-nya berukuran sesuai kontennya sendiri dan `__value`
   memakai `--text-3xl` datar: track yang seukuran kontennya tak pernah jadi track sempit yang
@@ -3151,7 +3149,7 @@ The docs site catches up with the components, and writing it out as a consumer f
   `position:sticky` cells.
 
 ## [1.45.0] - 2026-08-19
-Two defects in 1.42.0's multi-select CFL, found by the app that asked for it (IDU_EMATE_APPL_WEB, #022).
+Two defects in 1.42.0's multi-select CFL, found by the app that asked for it (#022).
 ### Fixed
 - **The row tick rendered as the browser's checkbox, not the kit's** (#022), in all three adapters.
   They shipped `class="fdy-check"` on a bare `<input>`; that class styles a wrapping `<label>` and
@@ -3167,7 +3165,7 @@ Two defects in 1.42.0's multi-select CFL, found by the app that asked for it (ID
   the kit painted the box rather than the UA. Mutation-tested.
 
 ## [1.44.0] - 2026-08-19
-One note from the back-office app (IDU_EMATE_APPL_WEB, #021).
+One note from the back-office app (#021).
 ### Added
 - **`--tone-1`…`--tone-8` on `.fdy-badge`** give a status vocabulary larger than the semantic palette.
   `.fdy-avatar--tone-*` and `.fdy-chip--tone-*` already carried the categorical scale; the badge,
@@ -3185,7 +3183,7 @@ One note from the back-office app (IDU_EMATE_APPL_WEB, #021).
   `test/contrast.test.mjs` renamed from "avatar tones" to "categorical tones" to say so.
 
 ## [1.43.0] - 2026-08-19
-Three crowding reports from one settlement screen (IDU_EMATE_APPL_WEB, #020). All three measured in
+Three crowding reports from one settlement screen (#020). All three measured in
 Chromium rather than read off the CSS, since each is a layout outcome invisible in the stylesheet.
 ### Fixed
 - **A control in a table column collapsed** (#020). `.fdy-input` is `width:100%`, which in an
@@ -3212,7 +3210,7 @@ Chromium rather than read off the CSS, since each is a layout outcome invisible 
   would pass a "does it wrap?" test.
 
 ## [1.42.0] - 2026-08-19
-One note from the back-office app (IDU_EMATE_APPL_WEB, #019), and a string the #009 guard could not see.
+One note from the back-office app (#019), and a string the #009 guard could not see.
 ### Added
 - **`multiple` on the typed `FdyCfl`** (Vue · React · Blazor). The enhancer has offered
   `data-fdy-cfl-multiple` since it shipped and `COMPONENTS.md` documented it; all three wrappers were
@@ -3250,7 +3248,7 @@ One note from the back-office app (IDU_EMATE_APPL_WEB, #019), and a string the #
   `picked[0]` instead of the array fails it by name.
 
 ## [1.41.0] - 2026-08-19
-One note from the account app (IDU_EMATE_ACCT_WEB, #018), the first raised from that repo.
+One note from the account app (#018), the first raised from that repo.
 ### Fixed
 - **`.fdy-input-group` rendered 1px shorter than every control beside it** (#018). The group
   declares a `1.5px` border and its inner input subtracted `3px` to compensate, so the border box
@@ -3274,7 +3272,7 @@ One note from the account app (IDU_EMATE_ACCT_WEB, #018), the first raised from 
   kind.
 
 ## [1.40.0] - 2026-08-19
-One note from the back-office app (IDU_EMATE_APPL_WEB, #017).
+One note from the back-office app (#017).
 ### Fixed
 - **A picker inside a `.fdy-field` now fills it.** `.fdy-field`, `.fdy-combo` and
   `.fdy-input-group` all cap at 22rem; `.fdy-datepicker` capped at 14rem and `.fdy-timepicker`
@@ -3333,7 +3331,7 @@ The sweep #013 §2 filed and #015 restated: the vanilla enhancers' strings are r
   `'Tutup'` back into the toast fails it by file and line.
 
 ## [1.38.0] - 2026-08-19
-One note from the back-office app (IDU_EMATE_APPL_WEB, #015).
+One note from the back-office app (#015).
 ### Fixed
 - **`FdyCfl`'s trigger said `"Buka pencarian"`** (Vue · React), the accessible name of the button
   that opens the picker, and so the first thing a screen-reader user meets on every
@@ -3360,7 +3358,7 @@ One note from the back-office app (IDU_EMATE_APPL_WEB, #015).
   stop enforcing it. Mutation-tested: restoring the last-line read fails the new test by name.
 
 ## [1.37.0] - 2026-08-19
-One note from the back-office app (IDU_EMATE_APPL_WEB, #014).
+One note from the back-office app (#014).
 ### Added
 - **`.fdy-table__freeze` + `--fdy-freeze-left`** freeze **any number** of columns, not just the
   first. 1.35.0 froze `tbody th` at a hard-coded `left:0`, which suits a rate matrix's single row
@@ -3381,7 +3379,7 @@ One note from the back-office app (IDU_EMATE_APPL_WEB, #014).
   are unpublished, so no released version carried the old contract.
 
 ## [1.36.0] - 2026-08-19
-One note from the back-office app (IDU_EMATE_APPL_WEB, #013).
+One note from the back-office app (#013).
 ### Added
 - **A year grid in the calendar** (vanilla · Vue · React · Blazor). 1.32.0's month grid killed
   one-click-per-month and left one-click-per-year behind it: the month grid's arrows step a year
@@ -3403,7 +3401,7 @@ One note from the back-office app (IDU_EMATE_APPL_WEB, #013).
   improvement note #013 §2, which lists the enhancers still affected.
 
 ## [1.35.0] - 2026-08-19
-One note from the back-office app (IDU_EMATE_APPL_WEB, #012).
+One note from the back-office app (#012).
 ### Added
 - **`.fdy-table--sticky` + `.fdy-table-scroll--frozen`** freeze a table on one axis or both, for
   a grid read against two axes at once (a rate matrix, a timetable). This is a kit class rather
@@ -3418,7 +3416,7 @@ One note from the back-office app (IDU_EMATE_APPL_WEB, #012).
   engages); size it with `--fdy-table-frozen-h`, default `30rem`.
 
 ## [1.34.0] - 2026-08-19
-One note from the back-office app (IDU_EMATE_APPL_WEB, #008), and the second half of #005 it
+One note from the back-office app (#008), and the second half of #005 it
 finally makes answerable.
 ### Added
 - **`pageSizes` on `FdyTable`** (Vue · React · Blazor) and `data-fdy-table-page-size` for the

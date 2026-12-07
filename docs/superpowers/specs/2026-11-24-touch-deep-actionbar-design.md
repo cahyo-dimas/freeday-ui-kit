@@ -13,26 +13,26 @@
 
 ## 1. Problem
 
-3.21.0 gave an app a contract for its look. The first real app measured against it, Ronda (a
-neighbourhood-security PWA on Freeday 3.20.0, `Portofolio/keamanan-cluster`), breaks the contract in
+3.21.0 gave an app a contract for its look. The first real app measured against it (a
+neighbourhood-security PWA on Freeday 3.20.0) breaks the contract in
 two places, and in both the need is real:
 
 1. **`--control-h: 2.75rem`** in `src/styles/app.css`. Guards use the app standing up, sometimes
    with gloves; 44px is the target they hit reliably. The contract locks `--control-*`, and the
    density axis offers only `comfortable` (40px) and `compact` (32px).
 2. **`:root[data-primary='teal'] { --color-primary: var(--primary-700); … --color-on-primary:
-   var(--slate-0) }`**. Ronda wants white labels on a deeper teal (5.5:1). The kit's `teal` palette
+   var(--slate-0) }`**. The app wants white labels on a deeper teal (5.5:1). The kit's `teal` palette
    uses dark ink on teal-600 instead. Both pass AA; the difference is a design choice the contract
    has no sanctioned way to make.
 
-Ronda's mobile screens also show that the kit's mobile rules exist but are not found. Its list
+The app's mobile screens also show that the kit's mobile rules exist but are not found. Its list
 screens render the desktop table on a phone, with three stacked action buttons per row; its bottom
 nav carries six items; the page header sits inside a card; the primary action sits mid-page and
 scrolls away; a List/Box/Grid switch is offered on a 390px screen. COMPONENTS.md already says the
 bottom nav holds three to five items and that a table becomes a `.fdy-list` below `md`. Those rules
 live in a 170 KB reference that agents skim, and nothing in USAGE.md collects them.
 
-One pattern Ronda needs has no component: a bar of actions pinned to the bottom of a phone screen
+One pattern the app needs has no component: a bar of actions pinned to the bottom of a phone screen
 (its sign-in button; the approve/reject pair B2's `inbox` preset will need).
 
 ## 2. Decisions
@@ -50,7 +50,7 @@ A third value on the existing density axis.
   comfortable block is derived from the compact keys only; it becomes the union.
 - Scoping is the existing density scoping: the selector is bare, so the attribute works on `<html>`
   or on any ancestor (density, unlike the palette axes, re-declares the tokens components read
-  directly, so a nested value takes effect). Ronda can set `touch` on the POS shell and keep the
+  directly, so a nested value takes effect). The app can set `touch` on the POS shell and keep the
   admin screens `comfortable`.
 - `.fdy-btn--sm` stays `calc(var(--control-h) - var(--space-2))`, which is 36px under `touch`. The
   docs say to avoid `--sm` on a touch screen rather than special-casing it in CSS.
@@ -73,7 +73,7 @@ A sub-axis of the primary palette, for any of the 18 palettes and the default.
 
   `--color-primary-soft` and `--color-primary-border` (the wash and its edge) do not change. Active
   stays at 800 because the alias ramp has no 900, and adding one to all 19 palette blocks for a
-  pressed state is not worth it; hover and active share a shade, as in Ronda.
+  pressed state is not worth it; hover and active share a shade, as in the app.
 - **`onDeep`** is a new field on every `$primaries` entry: the label ink on the deep fill, measured,
   not guessed. White where white clears 4.5:1 on the 700 shade; dark ink (`{neutral.950}`) where it
   does not. The contrast gate asserts every value.
@@ -136,7 +136,7 @@ A bar of one to three actions pinned to the bottom of the screen on a phone.
    points at "outside the guarantee" instead of "locked".
 5. **docs/index.html**: `touch` in the density switcher, a `deep` toggle beside the palette
    switcher, and an action bar demo.
-6. **CHANGELOG 3.22.0** carries an upgrade note for Ronda-style apps: drop a hand-set
+6. **CHANGELOG 3.22.0** carries an upgrade note for apps in that position: drop a hand-set
    `--control-h: 2.75rem` for `data-density="touch"`, and a hand-set deeper primary for
    `data-primary-fill="deep"`.
 
@@ -161,7 +161,7 @@ A bar of one to three actions pinned to the bottom of the screen on a phone.
 ## 4. Not in this spec
 
 - The identity presets (B2).
-- Changes to Ronda's own screens. They happen in its repository after 3.22.0 is published; this
+- Changes to the app's own screens. They happen in its repository after 3.22.0 is published; this
   spec only gives it the routes and the doctrine.
 - A `--primary-900` alias shade, a deep variant for the dark theme, or app-chosen fill shades.
 - A bottom sheet component. `.fdy-drawer` and `FdyModal` cover today's needs; a sheet waits for a

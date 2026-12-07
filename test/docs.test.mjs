@@ -1078,7 +1078,7 @@ test('no example hides its <h1> at any width', () => {
   /* reference-screen.html shipped `<h1 class="fdy-app__title fdy-hide-below-md">`, and the
      hide-below utilities are `display:none`, which removes the heading from the accessibility tree
      too: below 960px the screen every new app copies had no <h1> at all, and an app that copied it
-     inherited that (CATATAN-FREEDAY §26, adopted in the ronda app). The title already ellipsises in
+     inherited that (CATATAN-FREEDAY §26, adopted in a consumer app). The title already ellipsises in
      a narrow topbar, measured with room to spare at 320px. A heading that must not be painted is
      `.fdy-visually-hidden`, which keeps it readable. */
   const files = ['docs/reference-screen.html', 'docs/index.html', 'COMPONENTS.md', 'USAGE.md',

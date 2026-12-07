@@ -30,7 +30,7 @@ Berikutnya memindah acara (3.39.0).
 `FreedayBlazor.calendarOn`/`today()`. Semua tanggal berupa jam dinding tanpa zona. Berikutnya wrapper
 `FdyCalendar` (3.37.0), lalu memindah acara (3.38.0).
 
-**`3.35.0`, kosakata level** (2026-12-05), `#134` dari approval-web. `.fdy-status` (titik dan teks),
+**`3.35.0`, kosakata level** (2026-12-05), `#134` dari app konsumen yang sama. `.fdy-status` (titik dan teks),
 `.fdy-icon-chip` (glyph di lingkaran soft), `.fdy-meter` (bar bertumpuk), serta slot `.fdy-stat__status` dan
 `.fdy-stat__meter`. Ketiganya memakai modifier badge (`--success`, `--warning`, `--danger`, `--info`, tanpa
 modifier berarti netral). Hanya CSS, tanpa wrapper.
@@ -40,19 +40,19 @@ modifier berarti netral). Hanya CSS, tanpa wrapper.
 keempat stack. `applyBoardMove` kini melempar error untuk perpindahan berlajur tanpa `laneOf`. Fitur 1 dari
 daftar owner selesai; berikutnya fitur 2, kalender acara.
 
-**`3.33.0`, tiga catatan lagi dari approval-web** (2026-12-04), `#135`–`#137`. Token
+**`3.33.0`, tiga catatan lagi dari app yang sama** (2026-12-04), `#135`–`#137`. Token
 `--fdy-stat-value-size` untuk ukuran nilai stat, `.fdy-link` pada `<button>`, dan koreksi dokumentasi
 `--fdy-frame-max` (lebar konten tanpa gutter; saran 92rem di 3.32.0 seharusnya 89rem). Catatan status dot
 dan chip ikon level terkirim di 3.35.0.
 
-**`3.32.0`, catatan dari app approval-web** (2026-12-04). Tujuh catatan, `#127`–`#133`, dikirim app
+**`3.32.0`, catatan dari sebuah app konsumen** (2026-12-04). Tujuh catatan, `#127`–`#133`, dikirim app
 sebagai #103–#109. Ada panel popover baru (`.fdy-popover` dan `FdyPopover` di Vue, React, dan Blazor) yang
 tetap terbuka selama pilihan diubah, dan pasangan `.fdy-frame` / `.fdy-appbar--framed` yang menyejajarkan
 app bar dengan konten berlebar maksimum. Baris daftar yang sedang dibuka memakai `aria-current`. Hook
 MSBuild Blazor di getting-started kini menyajikan CSS kit sejak build bersih dan publish pertama. Soft gelap
 noir kini wash 16%, terpisah dari highlight `surface-3`.
 
-**`3.31.0`, catatan dari app MACCA INSIGHT** (2026-12-03). Tiga catatan, `#124`–`#126`.
+**`3.31.0`, catatan dari sebuah app konsumen** (2026-12-03). Tiga catatan, `#124`–`#126`.
 `usePopover` Vue mengukur ulang panel yang disembunyikan dengan `v-show`. Ada `.fdy-nav--fit` untuk nav
 pendek di atas nav yang menggulir. Kotak ikon (`.fdy-nav__icon`, `.fdy-bottomnav__icon`, dan
 `.fdy-icon` sebagai pembungkus) sekarang menengahkan isinya.
@@ -89,7 +89,7 @@ dan opsi autocomplete mentah yang dibaca ulang. Sisa kelasnya: pohon `FdyCascade
 berputar me-render, modal/drawer yang menyimpang dari `<dialog>`, Escape datepicker, stepper,
 upload, reset form, Escape filter tabel). Sisanya di `NEXT-UP.md`.
 
-**`3.23.0`, terbit** (2026-11-26). Empat catatan dari app ronda: `useFreeday`
+**`3.23.0`, terbit** (2026-11-26). Empat catatan dari sebuah app konsumen: `useFreeday`
 kini mengamati subtree-nya, jadi formulir yang dipasang komponen anak ikut tervalidasi (§29);
 `.fdy-link` dan `--muted` (§30); tab yang berganti menjadi pemilih di wadah 40rem ke bawah
 lewat `.fdy-tabs--picker-narrow` (§31); dan `<h1>` layar rujukan yang tidak lagi hilang di HP.
@@ -235,8 +235,8 @@ jangan anggap push sudah cukup.
 ---
 
 Isi 3.5.0 dalam satu kalimat: **satu angka yang hanya bisa ditemukan dengan membaca stylesheet
-kit, dan tak ada cara membagi angka itu ke app lewat CSS** (`#058`, dari `IDU_AI_DOC_SAPB1_CLIENT`
-dan `IDU_AI_DOC_SAAS`). Keduanya berakar pada satu kenyataan: `@media` tak bisa membaca custom
+kit, dan tak ada cara membagi angka itu ke app lewat CSS** (`#058`, dari
+dua app konsumen independen). Keduanya berakar pada satu kenyataan: `@media` tak bisa membaca custom
 property, jadi breakpoint kit hanya hidup sebagai literal dan app mengetik ulang literal itu.
 `.fdy-filterbar` menumpuk di **640** — bukan anak tangga ramp, dan sengaja **tidak** dipindahkan
 karena 640 adalah lebar telepon-lanskap yang nyata; ia **dinamai** (`breakpoints.filterbar`), sebab
@@ -253,7 +253,7 @@ Bundle tak berubah satu rule pun (hanya komentar), jadi tak ada perilaku terende
 ---
 
 Isi 3.4.0 dalam satu kalimat: **tiga hal yang hanya terlihat setelah sebuah app bertemu telepon
-sungguhan** (`#057`, dari `keamanan-cluster`) — backdrop yang tak menerima tap di Safari iOS
+sungguhan** (`#057`, dari sebuah app konsumen) — backdrop yang tak menerima tap di Safari iOS
 sehingga drawer tak bisa ditutup sama sekali, bilah navigasi bawah yang tak pernah ada padahal
 hampir semua aplikasi telepon memakainya, dan tombol nav yang selalu di pojok tersulit dijangkau
 ibu jari. Ketiganya **tidak dapat direproduksi di Chromium** — bukan karena ujinya kurang,

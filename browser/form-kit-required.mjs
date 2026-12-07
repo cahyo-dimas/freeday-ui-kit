@@ -5,7 +5,7 @@
  * `willValidate` and rejects `type === 'button'`, and a kit control's trigger IS a button. So
  * `form.elements` never offered one, `required` on one meant nothing, and a form could not demand
  * that a combo, datepicker, monthpicker, timepicker or cascade be filled. Found by auditing
- * keamanan-cluster: four `<input type="time">` stayed native in a shift form purely because
+ * a consumer app: four `<input type="time">` stayed native in a shift form purely because
  * swapping them to `FdyTimepicker` would have silently dropped the required check (#096).
  *
  * The three controls this left out (autocomplete, choose-from-list, date range) are covered by

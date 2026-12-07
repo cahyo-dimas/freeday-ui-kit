@@ -12,7 +12,7 @@ import { usePopover } from '../usePopover';
 // picker is drawn by the OPERATING SYSTEM, so iOS shows a scroll wheel, Android a clock dial and
 // desktop a stepper, each with its own width and value format, and no CSS reaches any of them. A
 // phone and a browser at the same width therefore disagree about a screen that is otherwise
-// identical. Raised from keamanan-cluster, whose shift form was audited on an iPhone 7 (#094).
+// identical. Raised from a consumer app, whose shift form was audited on an iPhone 7 (#094).
 //
 // Deliberate difference from the enhancer: focus stays on the TRIGGER with `aria-activedescendant`
 // on it, which is what FdyCombo, FdyDatepicker and FdyAutocomplete do, rather than moving focus

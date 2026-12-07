@@ -53,7 +53,7 @@ const props = defineProps<{
      whose calendar nav could not be named in the page's own language: FdyDatepicker takes them,
      FdyDateRange dropped them, so an Indonesian app got "Previous month" on the only date control
      it could not reach. Flat `xxxLabel` props, not a `labels` object, because that is the shape
-     every other component in the kit already uses. Raised from keamanan-cluster (#095). */
+     every other component in the kit already uses. Raised from a consumer app (#095). */
   prevMonthLabel?: string;
   nextMonthLabel?: string;
   prevYearLabel?: string;

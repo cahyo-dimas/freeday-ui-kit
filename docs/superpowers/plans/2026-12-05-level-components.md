@@ -382,7 +382,7 @@ alike. One mapping, three components, no app colours.
   duduk di dasar kotak di `.fdy-stats--boxed`, dan `__meter`.
 
 ### Untuk app
-- approval-web bisa membuang `.lvl--*`, `.lvl-chip`, `.stat__status::before` dan `.bar__part` dari `app.css`:
+- Sebuah app konsumen bisa membuang `.lvl--*`, `.lvl-chip`, `.stat__status::before` dan `.bar__part` dari `app.css`:
   petakan level ke `success`, `warning`, `danger` atau tanpa modifier, lalu pakai sebagai akhiran di ketiga
   komponen. Chip bawaan 24px; pakai `--fdy-icon-chip-size: 22px` bila desainnya memang 22px.
 ```

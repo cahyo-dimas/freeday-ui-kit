@@ -130,7 +130,7 @@ test('sortable strings: a grip inside a board reads data-fdy-text-* from the boa
   });
 });
 
-/* Ronda's plain ungrouped lists carry grips the app may name itself: the kit rewrites only a name it
+/* A consumer app's plain ungrouped lists carry grips the app may name itself: the kit rewrites only a name it
    wrote, never one the app wrote or rewrote. */
 test('sortable grip names: a kit-written name follows a rename (data-label or text); an app-written one is never touched', { skip }, async () => {
   await withPage(fixture('vanilla-board.html'), async (p) => {

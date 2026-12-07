@@ -78,7 +78,7 @@
    size, and re-tracking the grid on content (`auto`, `max-content`, `minmax(0,…)`) resolves every
    track to 0. `justify-items` is the sharper edge: anything but the default `stretch` sizes the
    tile to that zero contribution even when the track is correctly wide, and three labels paint on
-   top of each other. Measured from IDU_EMATE_ACCT_WEB's page header, where a hugging strip came out
+   top of each other. Measured from a consumer app's page header, where a hugging strip came out
    40px wide, all of it gap.
    --inline is the shape that header wanted: a strip that hugs its numbers and sits beside a page
    title, instead of a full-width band whose 11rem floor collapses to one column at 390px. It cannot

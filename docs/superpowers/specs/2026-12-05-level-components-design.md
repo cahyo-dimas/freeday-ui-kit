@@ -1,6 +1,6 @@
 # Freeday: level components, `.fdy-status`, `.fdy-icon-chip`, `.fdy-meter` (Design Spec)
 
-**Status:** Approved in brainstorming 2026-12-05 · **Note:** `#134` (approval-web) · **Branch:** `feat/level-components`
+**Status:** Approved in brainstorming 2026-12-05 · **Note:** `#134` (consumer app) · **Branch:** `feat/level-components`
 
 ## 1. Problem
 
@@ -10,7 +10,7 @@ stacked bar under a stat (aging buckets, exposure against a limit). The kit has 
 `.fdy-badge` (`--success`, `--warning`, `--danger`, `--info`, `--outline` for neutral) and the matching tested
 tokens (`--color-*`, `*-soft`, `*-strong`), but no dot-plus-text status, no icon chip, and no status or meter
 slot on `.fdy-stat`. `.fdy-badge-ov--dot` is a dot pinned to another element's corner; `.fdy-progress` is one
-bar without segments. approval-web shipped `.lvl--*`, `.lvl-chip`, `.stat__status::before` and `.bar__part`
+bar without segments. A consumer app shipped `.lvl--*`, `.lvl-chip`, `.stat__status::before` and `.bar__part`
 in its own CSS.
 
 ## 2. Decisions
@@ -81,7 +81,7 @@ in its own CSS.
 - `COMPONENTS.md`: a "Level: status, icon chip, meter" section (shared vocabulary, markup, a11y contract) and
   the two slots under Stats. `USAGE.md`: one sentence on mapping an app's level to one suffix.
   `docs/index.html`: a small decision-screen demo with its English entries. `CHANGELOG.md` `[Unreleased]`:
-  `#134`, with "Untuk app" naming approval-web's `.lvl-*`, `.lvl-chip`, `.stat__status` and `.bar__part`.
+  `#134`, with "Untuk app" naming the consumer app's `.lvl-*`, `.lvl-chip`, `.stat__status` and `.bar__part`.
 
 ## 5. Tests
 - Browser (`browser/level.mjs`), light and dark: each level paints the dot, the chip (background and glyph)

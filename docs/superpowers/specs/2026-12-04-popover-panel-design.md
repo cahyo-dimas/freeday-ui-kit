@@ -1,18 +1,18 @@
 # Freeday: `.fdy-popover` panel and `FdyPopover` (Design Spec)
 
 **Status:** Approved in brainstorming 2026-12-04 (layer B: enhancer + typed wrappers) · **Note:** `#129`
-(approval-web, Blazor WASM) · **Branch:** `feat/popover-panel`
+(consumer app, Blazor WASM) · **Branch:** `feat/popover-panel`
 
 ## 1. Problem
 
 An app wants a small panel that opens from a button and stays open while the user changes several
-choices: the avatar in approval-web opens *English | Indonesia* and *Light | Dark*. `.fdy-menu` is the
+choices: the avatar in the consumer app opens *English | Indonesia* and *Light | Dark*. `.fdy-menu` is the
 APG menu button; activating a `menuitem` closes it, so changing language and then theme means opening it
 twice. `menuitemradio` is not supported by `freeday-menu.js` (it collects `[role="menuitem"]` only, so
 radio items are unreachable by keyboard), and putting non-menu controls inside `role="menu"` is wrong
 ARIA anyway. `FreedayPopover.attach` positions a panel, but there is no panel surface class and no
 open/close/focus behaviour, so every app writes its own surface, Escape, outside click and focus return.
-approval-web shipped a hand-positioned `role="dialog"` panel with two `.fdy-btn-group`s.
+The consumer app shipped a hand-positioned `role="dialog"` panel with two `.fdy-btn-group`s.
 
 ## 2. Decisions
 
@@ -164,7 +164,7 @@ popovers, and an uncontrolled wrapper mode.
 - Canonical spec `docs/superpowers/specs/2026-07-21-freeday-ui-kit-design.md` §11.3: a Popover row.
 - `docs/integrations.md`: `FdyPopover` usage per stack, next to the drawer.
 - `docs/index.html`: a preferences demo (language + theme) with its English translation entries.
-- `CHANGELOG.md` `[Unreleased]`: `#129` under Added; "Untuk app": approval-web's hand-built
+- `CHANGELOG.md` `[Unreleased]`: `#129` under Added; "Untuk app": the consumer app's hand-built
   `role="dialog"` panel can become `FdyPopover`. The intro sentence that says the preferences note is
   still open is updated.
 - `improvement-notes/…-129-…`: status line (not committed).

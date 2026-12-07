@@ -687,4 +687,4 @@ gates (`node tokens/build.mjs`, `node --test`, `npm run test:browser`, `npm run 
 `npm run test:blazor`, `npm run test:blazor-server`), push branch and watch CI (test + webkit), version stamps,
 Indonesian CHANGELOG/HANDOFF/NEXT-UP entries (humanizer), ff-merge to main, tag `v3.34.0`, watch the publish workflow,
 confirm `npm view @cahyo-dimas/freeday version` = 3.34.0 and the Pages site, delete the branch, then report and give
-the ronda-session block (onboarding block unchanged).
+the consumer-app session block (onboarding block unchanged).

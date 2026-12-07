@@ -44,7 +44,7 @@ public partial class FdyDateRange
        around them. Until now the range was the one picker in the kit whose nav could not be named
        in the page's own language -- FdyDatepicker took these, FdyDateRange dropped them, so an
        Indonesian app got "Previous month" on the only date control it could not reach. Raised
-       from keamanan-cluster (#095). */
+       from a consumer app (#095). */
     [Parameter] public string? PrevMonthLabel { get; set; }
     [Parameter] public string? NextMonthLabel { get; set; }
     [Parameter] public string? PrevYearLabel { get; set; }

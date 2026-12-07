@@ -3,7 +3,7 @@
 // The risk this exists for: FdyModal is a native <dialog> opened with showModal(), so it lives in
 // the top layer, and the pickers' panels are `popover="manual"`, which also goes to the top layer.
 // A panel painted BEHIND the dialog is not a cosmetic bug — the control becomes unusable, which is
-// the exact class of fault keamanan-cluster kept hitting on a real phone. `browser/over-dialog.mjs`
+// the exact class of fault a consumer app kept hitting on a real phone. `browser/over-dialog.mjs`
 // covers a toast and a checkbox over a modal; no picker had ever been checked there (#096).
 import { createApp, h, ref } from 'vue';
 import FdyModal from '../../adapters/vue/components/FdyModal.vue';

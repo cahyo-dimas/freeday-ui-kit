@@ -1067,14 +1067,14 @@ Read the 3.21.0 entry for shape. The 3.22.0 entry covers:
 - Added: `data-density="touch"`; `data-primary-fill="deep"` with `onDeep` per palette (all white, lowest lime 4.99:1); `.fdy-actionbar` and `--fdy-bottomnav-h`; USAGE.md §8 Mobile.
 - Fixed: palette label ink under the OS dark setting for orange, amber, lime, green, emerald, teal and cyan (white on the 500 fill, about 2.5:1, whenever the OS was dark, even with `data-theme="dark"`), with the cause and the new browser and contrast tests.
 - Changed (docs): USAGE §0 now says "outside the kit's guarantee" instead of locked.
-- Upgrade note for apps like Ronda: drop a hand-set `--control-h: 2.75rem` for `data-density="touch"`; drop a hand-set deeper primary (`--color-primary: var(--primary-700)` and friends) for `data-primary-fill="deep"`; an app that set `--color-on-primary` to dark ink under `[data-theme='dark']` to work around the OS-dark bug can drop that too.
+- Upgrade note for apps in that position: drop a hand-set `--control-h: 2.75rem` for `data-density="touch"`; drop a hand-set deeper primary (`--color-primary: var(--primary-700)` and friends) for `data-primary-fill="deep"`; an app that set `--color-on-primary` to dark ink under `[data-theme='dark']` to work around the OS-dark bug can drop that too.
 Run it through `/humanizer:humanizer`.
 
 - [ ] **Step 3: CLAUDE.md, HANDOFF.md, NEXT-UP.md**
 
 - CLAUDE.md theming section: under `data-density`, add `touch` (44px, comfortable spacing); add a bullet for `data-primary-fill="deep"` (light only, `onDeep` measured, `$primaryFill` in tokens.json). Indonesian, humanizer.
 - HANDOFF.md: a 3.22.0 paragraph at the top of the current state.
-- NEXT-UP.md: mark B1 done; B2 (presets `ledger`, `inbox`, `thread`, `field`, each with desktop and mobile screens built on §8) is next, trigger: owner request. Add a row for Ronda's own follow-up (adopt touch and deep, drop the overrides, apply §8 to its list screens), owned by the Ronda repo.
+- NEXT-UP.md: mark B1 done; B2 (presets `ledger`, `inbox`, `thread`, `field`, each with desktop and mobile screens built on §8) is next, trigger: owner request. Add a row for the consumer app's own follow-up (adopt touch and deep, drop the overrides, apply §8 to its list screens), owned by that app's repo.
 
 - [ ] **Step 4: Record the plan's deviations in the spec**
 

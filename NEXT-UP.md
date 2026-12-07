@@ -37,7 +37,7 @@ Jangan dikerjakan sebelum pemicunya datang. Nomor `#` merujuk ke §10.
 | `#15` sapuan deskripsi modifier di `COMPONENTS.md` | satu lagi ketahuan salah, atau ada waktu luang |
 | Pembungkus bertipe `FdyTabs` (navigasi papan ketik daftar tab masih ditulis app) | pemakai kedua yang menulis ulang kunci tab sendiri |
 | Penyempitan cakupan `useFreeday(ref)` yang ref-nya kosong (kini memindai seluruh dokumen dan memperingatkan) | konsumen sudah membereskan peringatannya; dibahas di rilis minor |
-| `[data-fdy-number]` sebagai bawaan untuk `input[type=number]` | app berikutnya juga memakai nol, padahal punya isian angka (ronda: 10 isian, 0 opt-in) |
+| `[data-fdy-number]` sebagai bawaan untuk `input[type=number]` | app berikutnya juga memakai nol, padahal punya isian angka (sebuah app konsumen: 10 isian, 0 opt-in) |
 | Uji otomatis untuk label `[data-token]` di `docs/index.html` | ada label yang hanyut lagi |
 | Data grid virtualisasi (spec §7), `data-style` selain `soft`/`glass` (spec §6) | project nyata yang butuh |
 | `FdyKanban` di dalam `FdyDrawer` Vue/React tidak pernah terhidrasi: akar drawer membawa `data-fdy-ignore`, dan atribut itu menghentikan semua enhancer mentah di badannya | app pertama yang butuh |
@@ -65,7 +65,7 @@ Perubahan yang memecah, ditahan sampai ada rilis mayor karena alasan lain.
 
 - `#16` `--hover-actionable` jadi perilaku bawaan `.fdy-table`, dengan `--hover-all` untuk yang ingin
   semua baris ber-hover.
-- `.fdy-badge` netral jadi bawaan (catatan ronda §4; separuhnya dijawab `--outline` di 3.9.0).
+- `.fdy-badge` netral jadi bawaan (catatan sebuah app konsumen §4; separuhnya dijawab `--outline` di 3.9.0).
 - `mode="month"` di `FdyDatepicker` dan `FdyDatepickerMode.Month` di Blazor dihapus. Penggantinya
   `FdyMonthpicker`. Jalur mentah tetap `data-mode="month"`.
 
@@ -94,7 +94,7 @@ memegang data dan aturan bisnis. Pembungkus Vue, React dan Blazor ikut di tiap f
 
 ## 6. Dimiliki repo lain
 
-**Ronda** (diperiksa 2026-11-27: `package.json` masih `^3.20.0`, `data-primary-fill` dan
+**Sebuah app konsumen** (diperiksa 2026-11-27: `package.json` masih `^3.20.0`, `data-primary-fill` dan
 `.fdy-actionbar` belum dipakai):
 - Naik ke 3.24.0, lalu pindahkan loader ke `useLoad` (urutannya ada di catatan serah terima audit
   `#123`).
@@ -115,8 +115,8 @@ memegang data dan aturan bisnis. Pembungkus Vue, React dan Blazor ikut di tiap f
 | `100dvh` dipagari untuk Chrome 105 sampai 107 | Dua dari tiga pemakaian ada di sidebar yang juga `top:0;bottom:0`. Cadangan `vh` yang membawa `var()` jatuh ke nilai initial, bukan ke baris di atasnya (`test/color-mix.test.mjs`). Ditinjau lagi saat floor bergerak |
 | Penanda `summary` di accordion | Diukur di Firefox: `summary` yang `display:flex` tidak punya kotak `::marker`. Dugaan awalnya dari satu baris `grep` yang tidak membaca aturan lengkapnya |
 | Tombol × bawaan `type="search"` diberi tema atau dihapus | Ia satu-satunya cara mengosongkan isian. Yang ingin bertema memakai `[data-fdy-search]` (`#10`) |
-| `.fdy-list-bullet` (catatan ronda §12) | Daftar `ul` polos sudah berbutir; janjinya ditulis dan dijaga uji (`#101`) |
-| String autocomplete per `<form>` (catatan ronda §25b) | Yang dibaca dari `<form>` hanya pesan validasi. Bentuk yang benar adalah teks bawaan untuk seluruh kit, bila ada yang butuh |
+| `.fdy-list-bullet` (catatan sebuah app konsumen §12) | Daftar `ul` polos sudah berbutir; janjinya ditulis dan dijaga uji (`#101`) |
+| String autocomplete per `<form>` (catatan sebuah app konsumen §25b) | Yang dibaca dari `<form>` hanya pesan validasi. Bentuk yang benar adalah teks bawaan untuk seluruh kit, bila ada yang butuh |
 | Sinkron tema antar-tab (`#113`) | Tidak diminta |
 | Membangkitkan jumlah pembungkus saat rilis (`#117`) | Prosa tidak lagi menyebut angkanya, jadi tidak ada yang dibangkitkan |
 | `FdyDateRange`: dua bulan berdampingan, kalender layar penuh, preset (`#118`) | Dikecualikan catatannya sendiri; diusulkan terpisah bila ada pemakai |
@@ -236,7 +236,7 @@ tidak punya berkas tidak pernah ada.
 **Catatan tak bernomor** dicatat di tabel ini. Kalau kamu mengerjakan sebuah catatan, nomornya masuk
 CHANGELOG. Kalau kamu memutuskan tidak mengerjakannya, barisnya masuk ke sini dan alasannya ke §7.
 
-`CATATAN-FREEDAY.md` dari app ronda (§20 dan §21 tidak ada di berkasnya):
+Catatan sebuah app konsumen (§20 dan §21 tidak ada di berkasnya):
 
 | § | Pokok | Status |
 |---|---|---|
@@ -275,6 +275,6 @@ CHANGELOG. Kalau kamu memutuskan tidak mengerjakannya, barisnya masuk ke sini da
 
 | Audit | Status |
 |---|---|
-| Kontrol native di seluruh layar ronda, 2026-10-26 | date/time 3.11.0 `#094`/`#095`; accordion, search × dan isian angka di §2 dan §7 |
+| Kontrol native di seluruh layar sebuah app konsumen, 2026-10-26 | date/time 3.11.0 `#094`/`#095`; accordion, search × dan isian angka di §2 dan §7 |
 | Celah validasi kontrol kit | 3.12.0 `#096` dan 3.18.0 `#114` |
 | State machine implisit, 2026-11-26 | 3.24.0 `#123`: `useLoad` dan sembilan cacat. 3.25.0: nilai dari host di enam wrapper Blazor, opsi autocomplete. 3.26.0: pohon `FdyCascade`. 3.27.0: carousel. Audit selesai |

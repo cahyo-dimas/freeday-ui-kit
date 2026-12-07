@@ -3,7 +3,7 @@
  *
  * Why the kit grew this at all: the native time picker is drawn by the OPERATING SYSTEM, so iOS
  * shows a scroll wheel, Android a clock dial and desktop a stepper, each with its own width and
- * value format, and no CSS reaches any of them. An audit of keamanan-cluster on a real iPhone 7
+ * value format, and no CSS reaches any of them. An audit of a consumer app on a real iPhone 7
  * found four of them in one shift form, on a screen that was otherwise identical to the browser
  * at the same width (#094).
  *

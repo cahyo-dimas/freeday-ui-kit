@@ -5,10 +5,10 @@
  * picker's panel is `popover="manual"`, which goes there too. Nothing in the stylesheet can answer
  * which one paints on top: z-index does not apply in the top layer, and the order is the order the
  * elements entered it. A panel behind the dialog is not cosmetic — the control cannot be used at
- * all, which is the class of fault keamanan-cluster kept finding on a real phone.
+ * all, which is the class of fault a consumer app kept finding on a real phone.
  *
  * `browser/over-dialog.mjs` already covers a toast and a checkbox over a modal. No picker had ever
- * been checked there, and keamanan-cluster's shift form now puts two of them inside one (#096).
+ * been checked there, and a consumer app's shift form now puts two of them inside one (#096).
  *
  * Asserted with elementFromPoint, not by reading styles: "what is actually on top at this pixel"
  * is the only form of the question that cannot be satisfied by a rule that looks right.
@@ -94,7 +94,7 @@ test('neither picker overflows a 375px modal', { skip }, async () => {
     assert.equal(await p.evalJS(`document.scrollingElement.scrollWidth <= window.innerWidth`), true,
       'something inside the modal is wider than the viewport');
     /* The floor is WCAG 2.5.8 AA (24x24 CSS px), NOT the 44px of Apple's HIG. 44 is a value an
-       APP chooses by raising --control-h: keamanan-cluster sets 2.75rem and gets 44px on every
+       APP chooses by raising --control-h: one consumer app sets 2.75rem and gets 44px on every
        control, pickers included, while the kit's own comfortable default is 2.5rem. Asserting 44
        here would be testing one consumer's token against the kit.
        "A trigger is exactly --control-h" is deliberately NOT asserted here, though it is the real
