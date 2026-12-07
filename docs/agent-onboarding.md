@@ -135,6 +135,10 @@ Recent additions most likely to replace something an app hand-rolled (all detail
 
 | Reach for | Instead of |
 |---|---|
+| `fdy-btn--ghost fdy-btn--primary` | a bare `--ghost` relied on for an accent outline: since 4.0.0 a ghost is neutral |
+| `fdy-badge--primary` / `fdy-avatar--primary` | a bare `.fdy-badge` or `.fdy-avatar` relied on for the accent tint: since 4.0.0 both are neutral |
+| `hoverAll` on `FdyTable` (`.fdy-table--hover-all`) | `hoverActionable`, removed in 4.0.0: only activatable rows hover by default, and a row whose only actions are buttons gets no tint |
+| `FdyMonthpicker` | `mode="month"` on `FdyDatepicker`, removed in 4.0.0 |
 | `.fdy-board` | kanban columns hand-built from sortable lists, with your own counts, WIP limits and "Move to…" menu |
 | `FdyKanban` + `applyBoardMove` (`FdyBoard.ApplyMove` on Blazor) | a hand-written board template and the index arithmetic that turns a `move` event into the next cards array |
 | `FdyCalendar` over `.fdy-calendar` (raw: `FreedayCalendar.render`) | a hand-built month grid with your own multi-day bars, "+N more" and day popup, and date arithmetic in the browser's zone that moves an event by a day |
@@ -210,7 +214,8 @@ your own layout layer:
 | Coming from | Freeday |
 |---|---|
 | `btn btn-primary` / `MudButton Variant=Filled` | `fdy-btn` |
-| `btn btn-secondary` / `btn-outline-*` | `fdy-btn fdy-btn--ghost` |
+| `btn btn-secondary` / `btn-outline-secondary` | `fdy-btn fdy-btn--ghost` |
+| `btn-outline-primary` | `fdy-btn fdy-btn--ghost fdy-btn--primary` |
 | `btn btn-danger` | `fdy-btn fdy-btn--danger` |
 | `btn btn-link` | `fdy-btn fdy-btn--text` |
 | `btn-sm` / `btn-lg` | `fdy-btn--sm` / `fdy-btn--lg` |

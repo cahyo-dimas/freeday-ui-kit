@@ -97,9 +97,9 @@ markup framework apa pun: Vue, React, Blazor, atau HTML polos.
 > property publik (`--space-0`…`--space-24`, …) yang bisa jadi dasar theme utility-mu. Detail:
 > [`docs/getting-started.md` §Core concepts](docs/getting-started.md).
 
-> `.fdy-btn` **sudah** tombol primary. Tak ada modifier `.fdy-btn--primary` terpisah.
-> Modifier untuk varian lain: `--ghost`, `--danger`, `--text`, `--sm`, `--lg`, `--icon`
-> (lihat `docs/index.html`).
+> `.fdy-btn` **sudah** tombol primary. `.fdy-btn--primary` hanya dipakai bersama `--ghost`, untuk
+> garis aksen; di tombol solid ia tidak mengubah apa pun. Modifier untuk varian lain: `--ghost`,
+> `--danger`, `--text`, `--sm`, `--lg`, `--icon` (lihat `docs/index.html`).
 
 ### 2. Sertakan JS enhancer (opsional, 0 dependency)
 Komponen interaktif (dropdown, tabs, tabel, choose-from-list, datepicker, upload, toast) butuh

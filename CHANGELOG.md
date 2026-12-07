@@ -9,6 +9,71 @@ benar. Perubahan seperti itu ditulis di bawah `### Changed: BREAKING (types)` �
 lama → tipe baru, dan cara menyempitkannya — bukan di bawah `### Added`, betapapun aditifnya dari
 sisi kit.
 
+## [Unreleased]
+
+**Bawaan yang tenang.** Rilis mayor dari catatan `#145`: aksen muncul di tombol sekunder, badge polos dan
+avatar polos, jadi biru tidak lagi berarti "tekan yang ini". Ikut juga semua yang dikumpulkan `NEXT-UP.md` §4 untuk
+4.0. Spec: `docs/superpowers/specs/2026-12-07-v4-quiet-defaults-design.md`.
+
+### Changed: BREAKING
+- **`.fdy-btn--ghost` netral** (`#145`). Tintanya `--color-text` di atas `--color-surface` dengan tepi
+  `--color-border-strong`, dan hover-nya `--color-surface-2`. Ghost beraksen 3.x kini `fdy-btn--ghost fdy-btn--primary`.
+  State ditekan (`aria-pressed`), `--ghost --danger`, `--ghost --success`, ghost di `.fdy-appbar--primary` dan
+  `.fdy-btn--text` tidak berubah. Tombol ghost milik kit ikut netral: tombol Pindah dan toolbar kalender, `FdyCfl`,
+  `FdyPopover`, `FdyTable`, `FdyTableFilter`, dan tombol reset filter `freeday-table.js`.
+- **`.fdy-badge` tanpa modifier netral** (`#145`): `--color-surface-3` di bawah `--color-text`. Tepi 1px-nya tetap,
+  kini transparan, begitu juga bayangannya, jadi kotaknya sama dengan badge level di sebelahnya. Level, tone,
+  `--outline` dan `.fdy-badge-ov` tidak berubah.
+- **`.fdy-avatar` tanpa modifier netral** (`#145`), dengan pasangan warna yang sama. Tone tidak berubah.
+- **Hover `.fdy-table` hanya di baris yang bisa diaktifkan** (`#16`, `#064` di penomoran 3.x). Baris tanpa
+  `.fdy-table__row--activatable` tidak lagi diberi tint, termasuk baris yang klik barisnya mati dan aksinya cuma tombol
+  di sel. Tombol itu tetap punya hover sendiri. Tabel data polos tanpa baris yang bisa diaktifkan kehilangan hover-nya;
+  zebra tetap menjaga mata di satu baris. `.fdy-table--hover-actionable` dihapus. App yang masih menulisnya mendapat
+  bawaan, yang perilakunya sama.
+- **`hoverActionable` (Vue, React) dan `HoverActionable` (Blazor) di `FdyTable` dihapus.** Gantinya `hoverAll` dan
+  `HoverAll`, `false` sebagai bawaan.
+- **Mode bulan `FdyDatepicker` dihapus dari wrapper.** Prop `mode` (Vue, React) dan tipe `FdyDatepickerMode` yang
+  diekspor entri React hilang. Di Blazor, parameter `Mode` dan enum `FdyDatepickerMode` hilang. Gantinya
+  `FdyMonthpicker`. Jalur mentah tetap `data-mode="month"`.
+
+### Added
+- `.fdy-btn--primary`, yang hanya bermakna bersama `--ghost` (garis aksen). Di tombol solid ia tidak mengubah apa pun.
+- `.fdy-badge--primary` dan `.fdy-avatar--primary`, tampilan bawaan 3.x dalam satu class.
+- `.fdy-table--hover-all`, `hoverAll` (Vue, React) dan `HoverAll` (Blazor): hover di semua baris lagi, kolom beku ikut,
+  persis seperti tabel 3.x tanpa `--hover-actionable`.
+
+### Fixed
+- **Ghost di `.fdy-appbar--primary` tidak lagi tumbuh tepi dan bayangan saat hover.** `.fdy-btn--ghost:hover` menang
+  lewat urutan sumber atas aturan bar, jadi tombol itu mendapat garis dan bayangan padahal komentar bar selalu
+  bermaksud wash terang tanpa tepi. Aturan hover bar kini mengatur `border-color:transparent` dan `box-shadow:none`.
+
+### Catatan
+- `--chart-1` tetap tidak mengikuti `data-primary`. Palet chart bersifat kategoris, delapan warna yang dijaga berbeda
+  satu sama lain di kedua tema, dan seri 1 yang ikut palet primary bisa bertabrakan dengan seri lain di sebagian dari
+  18 palet. `USAGE.md` §5 menjelaskan cara app menimpanya kalau mau, dengan pemeriksaan bedanya jadi tanggung jawab app.
+- Tidak ada token baru dan tidak ada pasangan kontras baru. Semua bawaan baru memakai `--color-text` di atas
+  `--color-surface`, `-2` atau `-3`, yang sudah dijaga `test/contrast.test.mjs` di kedua tema dan di bawah semua
+  pilihan netral.
+
+### Untuk app
+- Tombol ghost yang memang dimaksudkan beraksen: `class="fdy-btn fdy-btn--ghost"` → `class="fdy-btn fdy-btn--ghost fdy-btn--primary"`.
+  Ghost lainnya biarkan; netral memang maksudnya.
+- Badge yang harus tetap beraksen: `class="fdy-badge"` → `class="fdy-badge fdy-badge--primary"`.
+- Avatar yang harus tetap beraksen: `class="fdy-avatar"` → `class="fdy-avatar fdy-avatar--primary"`.
+- `fdy-table--hover-actionable` boleh dibuang; tanpa class itu perilakunya sama.
+- Tabel yang ingin hover di semua baris: tambah `fdy-table--hover-all`. Di wrapper: Vue `:hover-all="true"`, React
+  `hoverAll`, Blazor `HoverAll="true"`.
+- `:hover-actionable="true"` (Vue), `hoverActionable` (React) dan `HoverActionable="true"` (Blazor): hapus prop-nya.
+- Bulan di Vue: `<FdyDatepicker v-model="bulan" mode="month" />` → `<FdyMonthpicker v-model="bulan" />`.
+- Bulan di React: `<FdyDatepicker value={bulan} onChange={setBulan} mode="month" />` →
+  `<FdyMonthpicker value={bulan} onChange={setBulan} />`. Hapus impor `FdyDatepickerMode`.
+- Bulan di Blazor: `<FdyDatepicker @bind-Value="bulan" Mode="FdyDatepickerMode.Month" />` →
+  `<FdyMonthpicker @bind-Value="bulan" />`. `#pragma warning disable CS0618` yang hanya ada untuk `Mode` boleh dibuang.
+- `mode="day"` dan `Mode="FdyDatepickerMode.Day"` cukup dihapus; tanpa keduanya datepicker tetap pemilih hari.
+- Saat pindah ke `FdyMonthpicker`, buang `prevMonthLabel`, `nextMonthLabel` dan `chooseMonthLabel` (Blazor:
+  `PrevMonthLabel`, `NextMonthLabel`, `ChooseMonthLabel`): panah di sebelah grid bulan melangkah setahun. Prop lainnya
+  sama.
+
 ## [3.39.1] - 2026-12-07
 
 Dua catatan dari sebuah app konsumen yang naik ke 3.39.0.

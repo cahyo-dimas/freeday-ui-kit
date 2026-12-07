@@ -625,9 +625,16 @@ spacing; put `touch` on a comfortable ancestor to avoid that. `comfortable` rese
 # Actions
 
 ## Button — `.fdy-btn`
-**The base class is already the primary action.** There is no `--primary`. Use it once per screen.
+**The base class is already the primary action.** Use it once per screen. `--primary` means
+something only with `--ghost`: `fdy-btn--ghost fdy-btn--primary` is the accent outline. On the solid
+button it changes nothing.
 
-- Modifiers: `--ghost` `--danger` `--success` `--neutral` `--text` `--icon` (square, icon-only) `--sm` `--lg`
+- Modifiers: `--ghost` `--primary` (with `--ghost` only) `--danger` `--success` `--neutral` `--text` `--icon` (square, icon-only) `--sm` `--lg`
+- **Ghost is neutral.** `--ghost` inks with `--color-text` on `--color-surface`, edged with
+  `--color-border-strong`, and hovers to `--color-surface-2`, so the accent stays on the one primary
+  action. Pressed (`aria-pressed="true"`) keeps the accent. `fdy-btn--ghost fdy-btn--primary` is the
+  accent ghost of 3.x, for the place an accent outline is meant. Combining `--primary` with
+  `--danger` or `--success` is not supported.
 - Parts: `.fdy-btn__icon` (wraps the `<svg>`) · `.fdy-btn-group` (segmented row, `role="group"` +
   `aria-label`)
 - **Stacked group:** `.fdy-btn-group--stack` turns the group into a full-width column with the same
@@ -662,9 +669,10 @@ but name.
 **Cancel in a dialog is `--neutral`.** A grey fill (`--color-surface-3`) with the text colour, no edge,
 no shadow, and no primary token anywhere, so it looks the same under every `data-primary`. Use it for
 the answer that changes nothing (Cancel, Keep, Close) beside the dialog's action, and anywhere a
-quiet button sits next to a red or green one. `--ghost` and `--text` carry primary ink: beside Reject
-they read as a third colour, and under `amber` they turn brown-gold. They stay right for secondary
-actions on a page. `Freeday.confirm()` renders its reject button with `--neutral`.
+quiet button sits next to a red or green one. `--text` carries primary ink: beside Reject it reads as
+a third colour, and under `amber` it turns brown-gold. `--ghost` is neutral but keeps an edge and a
+shadow, so `--neutral` stays the quieter partner in a dialog footer. `Freeday.confirm()` renders its
+reject button with `--neutral`.
 
 **Approve is `--success`**, the twin of `--danger`: solid on its own, quiet with `--ghost` or
 `--text`, pressed through `aria-pressed`. It exists because the base button follows the palette, and
@@ -1601,14 +1609,19 @@ hover and selection are ordered so the later state always wins. Override the col
 Tier-3 token **`--fdy-table-stripe`** (set it on any ancestor; the rule reads it as a `var()`
 fallback, so your value wins without a specificity fight). Frozen columns stay striped.
 
-**`--hover-actionable`** keeps the hover tint for rows that do something
-(`.fdy-table__row--activatable`) and gives every other row none. A selected row keeps its selected
-colour either way. A tinted row
-with no click handler promises a target that is not there: people click it, nothing happens, and
-the button they needed was elsewhere in the row. Striping is what keeps the eye on a line; hover
-says "target". An inert row hovers back to its own resting colour, stripe included, and a frozen
-cell to its opaque surface. Opt-in in 3.x so no existing table changes; planned as the default
-for 4.0.
+**Hover marks a target.** Only a row that does something answers the pointer: a row with
+`.fdy-table__row--activatable`, which the typed wrappers put on every row when `rowActivatable` is
+on. Every other row gets no tint. That includes the usual table, where row click is off
+(`rowActivatable` is off by default) and the only actions are buttons inside the row: the row stays
+still and each button keeps its own hover. A tinted row with no click handler promises a target that
+is not there: people click it, nothing happens, and the button they needed was elsewhere in the row.
+Striping keeps the eye on a line. A selected row keeps its selected colour either way. An inert row
+hovers back to its own resting colour, stripe included, and a frozen cell to its opaque surface.
+
+**`--hover-all`** (`hoverAll`, Blazor `HoverAll`) tints every body row again, frozen cells included,
+as every table did in 3.x. Use it when a tint helps reading rows that are not clickable, for example
+a wide table read across many columns. `--hover-actionable` is gone in 4.0.0; a table that still
+carries it gets the default, which behaves the same.
 
 ```html
 <div class="fdy-table-wrap">
@@ -2821,24 +2834,22 @@ while it stays a real `<button>`/`<a>` with real keyboard semantics.
   than documented.
 
 ## Badge — `.fdy-badge`
-Inline status pill: `--success` `--warning` `--danger` `--info` `--outline`. Never colour-only: the text carries the meaning.
+Inline status pill. With no modifier it is neutral: `--color-text` on `--color-surface-3`, with a
+transparent 1px edge, so it has the same box as a level badge beside it. Modifiers: `--primary` (the
+accent tint, the bare badge of 3.x) `--success` `--warning` `--danger` `--info` `--outline`. Never
+colour-only: the text carries the meaning.
 
 `--tone-1`…`--tone-8` for a status vocabulary larger than the semantic palette. Semantics first: a state that IS good, bad or waiting takes `--success` / `--danger` / `--warning`; these are for
 the rest, so two states a workflow distinguishes never share a look. Map each status to a FIXED
 tone, never to a hash of the string: a status is a closed set, and a hash reassigns colours the
 moment the set grows.
 
-**Neutral status takes `--outline`.** A badge with no modifier is the page's accent: primary ink
-on a primary tint, the same pair the primary button wears, so a status that means nothing in
-particular ("Not scheduled", "Holiday", "Read 0 of 3") ends up looking like something to click.
-`--outline` is the neutral one: no fill, a `--color-border-strong` edge, and `--color-text-muted`
-ink at 7.46:1 on the light surface, 7.28:1 on the dark one.
-
-There is no filled neutral on purpose. The only neutral fill the token set offers is one surface
-step, `--color-surface-2`, and a status pill sits either on `--color-surface` or on the app ground,
-which is `--color-surface-2` itself, so the pill's body would land between 1.00:1 and 1.10:1
-against what is behind it: a badge whose shape you cannot see. The semantic fills live at 1.03:1 to
-1.44:1 and read clearly anyway because they carry hue, and a neutral has no hue to carry.
+**Neutral status is the bare badge.** A status that means nothing in particular ("Not scheduled",
+"Holiday", "Read 0 of 3") takes no modifier. Its body is one surface step: under the default `slate`
+neutral it measures 1.14:1 against `--color-surface` and 1.07:1 against the light app ground, so the
+text carries the badge, as it does for every status. `--outline` is the lighter variant: no fill, a
+`--color-border-strong` edge, and `--color-text-muted` ink at 7.46:1 on the light surface, 7.28:1 on
+the dark one. Use `--primary` only where a badge is meant to draw the eye.
 
 **Notification badge is the overlay variant**, not a separate component: wrap anything in
 `.fdy-badge-wrap` and add `.fdy-badge-ov` (`--primary` `--danger` `--accent` `--info` `--success`
@@ -3333,7 +3344,8 @@ function onMove(m: FdyCalendarMove): void {
 ```
 
 ## Avatar — `.fdy-avatar`
-Initials or image. Sizes `--sm` / default / `--lg`; `.fdy-avatar-group` stacks them (label the
+Initials or image, on a neutral `--color-surface-3` disc with `--color-text` initials; `--primary`
+gives it the accent tint (the bare avatar of 3.x). Sizes `--sm` / default / `--lg`; `.fdy-avatar-group` stacks them (label the
 group). `--tone-1`…`--tone-8` are decorative tints (WCAG AA in both themes) to distinguish
 same-initial avatars. Hash the index off the **full** name, not the initials.
 

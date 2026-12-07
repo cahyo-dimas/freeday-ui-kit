@@ -63,11 +63,7 @@ kit. Mengirim perbaikan tanpa ukuran pernah memakan empat rilis dalam sehari.
 
 Perubahan yang memecah, ditahan sampai ada rilis mayor karena alasan lain.
 
-- `#16` `--hover-actionable` jadi perilaku bawaan `.fdy-table`, dengan `--hover-all` untuk yang ingin
-  semua baris ber-hover.
-- `.fdy-badge` netral jadi bawaan (catatan sebuah app konsumen §4; separuhnya dijawab `--outline` di 3.9.0).
-- `mode="month"` di `FdyDatepicker` dan `FdyDatepickerMode.Month` di Blazor dihapus. Penggantinya
-  `FdyMonthpicker`. Jalur mentah tetap `data-mode="month"`.
+Kosong. Semua yang terkumpul untuk 4.0 masuk ke 4.0.0 (CHANGELOG `[Unreleased]` sampai dirilis).
 
 ## 5. Fitur yang diminta
 
@@ -218,7 +214,7 @@ Dirujuk uji dan komentar kode, jadi baris yang selesai tetap di sini dan nomorny
 | 13 | Kegagalan CI terbaca tanpa hak admin | selesai: `ci.yml` menganotasi tiap `not ok` |
 | 14 | Permukaan di balik 3.94:1 | menunggu (§2). Tidak tereproduksi: 3.94 adalah `--color-border-strong`, yang tidak dipakai sebagai latar |
 | 15 | Sapuan deskripsi modifier | menunggu (§2); lihat aturan 1 |
-| 16 | `--hover-actionable` jadi bawaan | untuk 4.0 (§4) |
+| 16 | `--hover-actionable` jadi bawaan | selesai 4.0.0: bawaan `.fdy-table`, `--hover-all` untuk semua baris |
 
 ## 11. Catatan masuk: sudah dikerjakan atau belum
 
@@ -243,7 +239,7 @@ Catatan sebuah app konsumen (§20 dan §21 tidak ada di berkasnya):
 | 1 | `FdyTableFooter` berteks Inggris | 3.8.0 `#075`, diperluas ke `FdyTable` 3.9.0 `#080` |
 | 2 | Popover mengabaikan `fdy-menu--end` | 3.8.0 `#074`, jalur bertipe 3.9.0 `#081` |
 | 3 | `.fdy-pagination` tidak ada di bundle | ditutup tanpa kode: kelasnya ada, sebagai hook struktural |
-| 4 | `.fdy-badge` tanpa modifier netral | separuh 3.9.0 `#083` (`--outline`); netral sebagai bawaan untuk 4.0 (§4) |
+| 4 | `.fdy-badge` tanpa modifier netral | separuh 3.9.0 `#083` (`--outline`); netral sebagai bawaan di 4.0.0 (`#145`) |
 | 5 | Ritme `.fdy-card__body > * + *` mengenai kolom grid | ditutup tanpa kode: aturannya sudah tidak ada |
 | 6 | Preset `teal` terlalu terang | 3.7.0 `#073` |
 | 7 | Tidak ada tab tegak | 3.8.0 `#077` |

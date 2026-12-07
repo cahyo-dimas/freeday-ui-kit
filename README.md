@@ -99,9 +99,9 @@ in any framework's markup: Vue, React, Blazor, or plain HTML.
 > spacing/radius/duration scales are public custom properties (`--space-0`…`--space-24`, …) you can
 > build your utility theme on. Full notes: [`docs/getting-started.md` §Core concepts](docs/getting-started.md).
 
-> `.fdy-btn` is **already** the primary button. There's no separate `.fdy-btn--primary` modifier.
-> Modifiers for other variants: `--ghost`, `--danger`, `--text`, `--sm`, `--lg`, `--icon`
-> (see `docs/index.html`).
+> `.fdy-btn` is **already** the primary button. `.fdy-btn--primary` exists only beside `--ghost`,
+> for an accent outline; on the solid button it changes nothing. Modifiers for other variants:
+> `--ghost`, `--danger`, `--text`, `--sm`, `--lg`, `--icon` (see `docs/index.html`).
 
 ### 2. Include the JS enhancers (optional, zero dependencies)
 Interactive components (dropdown, tabs, table, choose-from-list, datepicker, upload, toast) need

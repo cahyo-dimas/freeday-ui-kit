@@ -157,10 +157,18 @@ If every box on the screen has the same card shadow, none of them read as specia
 
 ## 4. Emphasis: exactly one primary per screen
 
-`.fdy-btn` is *already* the primary action (there is no `--primary` modifier). Use it **once** per
-screen: the one thing you want the user to do. Everything else is `--ghost` or `--text`. Two primary
-buttons on a screen means neither is. The same rule governs colour fills and `--shadow`: one focal
-point, everything around it quiet.
+`.fdy-btn` is *already* the primary action. Use it **once** per screen: the one thing you want the
+user to do. Everything else is `--ghost` or `--text`. Two primary buttons on a screen means neither
+is. The same rule governs colour fills and `--shadow`: one focal point, everything around it quiet.
+
+**Where the accent goes.** The accent (`--color-primary` and its `-strong` and `-soft` steps) marks
+four things: the one primary action, the active item in a nav or tab strip, the focus ring, and a
+pressed toggle (`aria-pressed="true"`). Everything else is neutral by default: a `--ghost` button
+inks with `--color-text`, and a `.fdy-badge` or `.fdy-avatar` without a modifier sits on
+`--color-surface-3`. When blue is on every secondary button and every label, it stops meaning "press
+this one". Ask for the accent where it is meant: `fdy-btn--ghost fdy-btn--primary` for an accent
+outline, `fdy-badge--primary`, `fdy-avatar--primary`. A `--text` button keeps its accent ink, since
+it reads as a link.
 
 ## 5. Colour: semantic is reserved; categorical is `--tone`
 
@@ -173,6 +181,14 @@ point, everything around it quiet.
   visually-distinct **non-semantic** colours: avatar tones, category chips, tags, legend swatches.
   Use the modifiers `.fdy-avatar--tone-N` / `.fdy-chip--tone-N` (both stay WCAG AA in light & dark),
   and hash a stable index off the full string so the same category always gets the same colour.
+- **Chart series 1 does not follow `data-primary`.** The chart palette (`--chart-1` … `--chart-8`)
+  is categorical: eight hues kept apart from each other in both themes. Tying series 1 to the
+  primary palette would make it collide with another series under some of the 18 palettes, so it
+  stays fixed. A single-series chart can already ask for the accent with `data-fdy-color="primary"`.
+  An app that wants series 1 in its accent everywhere may set
+  `:root { --chart-1: var(--color-primary); }` in a stylesheet loaded after the kit's, and repeat the
+  line on any region that sets its own `data-theme`, since the kit redefines `--chart-1` there. That
+  app then owns the check that series 1 stays distinct from the other seven.
 - **A level shown in several places** (a dot in a stat, a chip on each point, a meter segment): map the
   app's level to one word of the badge vocabulary, `success`, `warning`, `danger` or `info` (none for
   neutral), and use it as the modifier suffix on `.fdy-status`, `.fdy-icon-chip` and `.fdy-meter__part`
