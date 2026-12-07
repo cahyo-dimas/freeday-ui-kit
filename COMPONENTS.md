@@ -2347,7 +2347,8 @@ Standalone top bar (distinct from the shell's `.fdy-app__topbar`). Modifiers `--
 `--elevated` `--dense` `--primary` (on-colour controls), and `--framed`, which lines the bar's
 contents up with a `.fdy-frame` below it (see Frame). Parts `__brand` `__spacer` `__actions`.
 A mark in `__brand` is an `<svg>` (1.5rem square) or an `<img>` (1.5rem tall at its own width, so a
-logo that is not square keeps its shape).
+logo that is not square keeps its shape). The shell's `.fdy-app__brand-mark` sizes an `<img>` inside it the
+same way, and the box takes the image's width.
 It ships **no link class of its own**. Put `<nav class="fdy-nav fdy-nav--horizontal">` in it
 for primary navigation (see Nav above).
 

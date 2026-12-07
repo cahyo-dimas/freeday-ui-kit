@@ -83,6 +83,22 @@ test('app bar brand: a raster mark takes the svg mark\'s height and keeps its ow
   });
 });
 
+/* #143: the shell's brand mark sized only an svg, so an <img> in it showed at its intrinsic size and spilled
+   out of the 1.5rem box. It now matches the app bar (#138): 1.5rem tall at its own width, and the box hugs it. */
+test('shell brand: a raster mark is 1.5rem tall at its own ratio, the box hugs it, an svg mark stays square', { skip }, async () => {
+  await withPage(fixture('button-tones.html'), async (p) => {
+    await p.waitFor('document.getElementById("shell-mark").complete');
+    const box = (id) => `(() => { const r = document.getElementById('${id}').getBoundingClientRect(); return { w: r.width, h: r.height }; })()`;
+    const m = JSON.parse(await p.evalJS(`JSON.stringify({ img: ${box('shell-mark')}, wrap: ${box('shell-wrap')}, svg: ${box('shell-svg')},
+      rem: parseFloat(getComputedStyle(document.documentElement).fontSize) })`));
+    assert.equal(m.img.h, 1.5 * m.rem, 'height is 1.5rem, the svg mark\'s height');
+    assert.ok(Math.abs(m.img.w - m.img.h * 1.37) < 0.5, `width follows the 1.37:1 ratio, got ${m.img.w} x ${m.img.h}`);
+    assert.equal(m.wrap.w, m.img.w, 'the mark box takes the image\'s width');
+    assert.equal(m.wrap.h, m.img.h, 'and its height');
+    assert.deepEqual(m.svg, { w: 1.5 * m.rem, h: 1.5 * m.rem }, 'an svg mark is still 1.5rem square');
+  });
+});
+
 /* #141: the solid primary's gradient veil ran toward a DARK label and took it under AA. Measured on
    screen: the pixel just below the label's text (rest, where the veil grows downward) and just above
    it (pressed, where it grows from the top), against the label's own computed colour, on the ten
