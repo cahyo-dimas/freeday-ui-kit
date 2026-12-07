@@ -2571,7 +2571,9 @@
     /* Rescheduling: the kit reports a move and changes nothing. The page refuses the day the workshop is closed,
        applies an allowed move to its own list with the core, and draws again. */
     host.addEventListener('fdy-calendar-move-check', function (e) {
-      if (e.detail.date === date(28)) e.detail.refuse(lang.tr('Libur bengkel'));
+      var to = e.detail.to;
+      var closed = date(28);
+      if (to.start.slice(0, 10) <= closed && closed <= (to.end === null ? to.start : to.end).slice(0, 10)) e.detail.refuse(lang.tr('Libur bengkel'));
     });
     host.addEventListener('fdy-calendar-move', function (e) {
       EVENTS = FreedayCalendarLayout.applyCalendarMove(EVENTS, e.detail, {

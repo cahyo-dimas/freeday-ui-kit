@@ -29,9 +29,10 @@ perpindahan, lalu app menerapkannya dan merender ulang.
   `fdy-calendar-move-check` dengan `refuse(reason)` untuk aturan sinkron, dan `fdy-calendar-move` yang bisa
   dibatalkan. Tanggal yang ditolak ditandai `is-drop-refused`, alasannya tampil di pil dan dibacakan.
 - **Hasil dan fokus.** Begitu app merender acara di tanggal barunya, fokus pindah ke acara itu dan perpindahannya
-  dibacakan. Di jalur mentah, kalau app menggambar acara itu baru dengan tanggal lama, kalender bilang acara tidak
-  dipindah. Wrapper Vue, React dan Blazor menambal node yang ada, jadi setelah simpan yang gagal kalender diam dan
-  fokus tetap di tanggal asal; app melaporkan kegagalannya sendiri, misalnya lewat toast.
+  dibacakan. Yang dicek adalah render pertama setelah drop, dalam 2 detik. Di jalur mentah, kalau render itu
+  menggambar acara baru dengan tanggal lama (app yang menyimpan dulu), kalender bilang acara tidak dipindah. Kalau app
+  menerapkan dulu dan simpan belakangan, render ulang dengan daftar lama setelah simpan gagal tidak diumumkan di stack
+  mana pun, dan fokus tetap di tanggal asal; app melaporkan kegagalannya sendiri, misalnya lewat toast.
 - **Inti:** `shiftCalendarDates` dan `applyCalendarMove` di `@cahyo-dimas/freeday/calendar-layout`, diekspor ulang dari
   entri Vue dan React, dengan cermin C# `FdyCalendarLayout.ShiftDates` dan `ApplyMove`. Keduanya menjalankan fixture
   yang sama, `test/fixtures/calendar/moves.json`.
@@ -40,7 +41,7 @@ perpindahan, lalu app menerapkannya dan merender ulang.
   `FdyCalendarTarget` dan `FdyCalendarLift`. `FreedayBlazor.calendarOn` menerima `lift` dan `move`.
 
 ### Catatan
-- `CanMove` di Blazor dijalankan di .NET sekali per angkatan untuk semua tanggal yang tampil, karena .NET tidak bisa
+- `CanMove` di Blazor dijalankan di .NET sekali per gerakan, dan lagi tiap bulan yang tampil berganti, untuk semua tanggal yang tampil, karena .NET tidak bisa
   menjawab seretan secara sinkron. Selama jawabannya belum datang, sel ditandai `is-drop-checking`. `Movable` bisa
   dihidupkan atau dimatikan kapan saja; `CanMove` dipasang saat render pertama, seperti `OnDay`.
 - Kalender tanpa `data-fdy-calendar-move` merender markup yang sama persis dengan 3.37.0.
@@ -49,9 +50,12 @@ perpindahan, lalu app menerapkannya dan merender ulang.
 - Ghost dan pil penolakan berada di `<body>` (atau `<dialog>` modal yang terbuka), jadi atribut tema di region sekitar
   kalender tidak sampai ke sana; keduanya mengikuti atribut `<html>` halaman.
 - Tahan-sentuh tidak bisa diuji di WebKit (Playwright WebKit tidak punya input seret sentuh sungguhan). Jalur itu diuji
-  lewat sentuhan CDP di `browser/calendar-move.mjs`; spec WebKit menguji seret mouse dan ketukan.
+  lewat sentuhan CDP di `browser/calendar-move.mjs`; spec WebKit menguji seret mouse, bar yang dipegang pada tanggal tengahnya, dan ketukan.
 
 ### Untuk app
+- App yang menggambar markup sendiri atau mengecek nilai event akan melihat tambahan ini: nilai `drag` pada `reason`
+  di `fdy-calendar-navigate`, `data-lifted` di root selama gerakan berlangsung, `data-start` dan `data-end` pada
+  tiap acara, dan tombol Pindah kosong (`.fdy-calendar__move`) di acara.
 - App yang membuat drag-and-drop sendiri di grid bulan, atau menggeser tanggal mulai dan selesai sendiri, bisa
   memakai `movable` dan `applyCalendarMove` (`FdyCalendarLayout.ApplyMove` di Blazor). Cara menyimpan perpindahan lewat
   zona waktu pengguna ada di `USAGE.md`, "Dates and time".
