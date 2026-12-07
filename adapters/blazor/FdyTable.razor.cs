@@ -93,8 +93,10 @@ public partial class FdyTable<TRow>
     /// <summary>Zebra-stripe the body rows.</summary>
     [Parameter] public bool Striped { get; set; }
 
-    /// <summary>Hover only the rows that do something (<c>RowActivatable</c>); inert rows keep their colour.</summary>
-    [Parameter] public bool HoverActionable { get; set; }
+    /// <summary>Tint every body row on hover (<c>fdy-table--hover-all</c>). Off by default: only an
+    /// activatable row (<c>RowActivatable</c>) answers the pointer, so a row whose only actions are
+    /// buttons in its cells gets no tint, and each button keeps its own hover.</summary>
+    [Parameter] public bool HoverAll { get; set; }
 
     /// <summary>Render the checkbox column and the bulk bar.</summary>
     [Parameter] public bool Selectable { get; set; }

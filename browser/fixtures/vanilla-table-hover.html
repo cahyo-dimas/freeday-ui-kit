@@ -1,14 +1,15 @@
 <!doctype html>
 <html lang="en" data-theme="light">
 <meta charset="utf-8">
-<title>Freeday — only actionable rows answer the pointer</title>
+<title>Freeday: only activatable rows answer the pointer</title>
 <link rel="stylesheet" href="../../dist/freeday.bundle.css">
 <style>body { padding: 40px; } td { padding: 8px 12px; }</style>
 <body>
   <span id="probe-hover" style="background:var(--color-surface-2)">probe</span>
   <span id="probe-surface" style="background:var(--color-surface)">probe</span>
 
-  <table class="fdy-table fdy-table--striped fdy-table--hover-actionable" id="opt">
+  <!-- The 4.0.0 default: no modifier. -->
+  <table class="fdy-table fdy-table--striped" id="opt">
     <tbody>
       <tr id="inert-odd"><td>Inert, odd</td></tr>
       <tr id="inert-even"><td>Inert, even (striped)</td></tr>
@@ -16,15 +17,32 @@
     </tbody>
   </table>
 
+  <!-- The usual table: row click off, the only action a button in a cell. -->
+  <table class="fdy-table" id="btn-only" style="margin-top:24px">
+    <tbody>
+      <tr id="btn-row"><td id="btn-row-text">INV-1042, row click off</td><td><button class="fdy-btn fdy-btn--ghost fdy-btn--sm" id="row-btn" type="button">Open</button></td></tr>
+    </tbody>
+  </table>
+
   <div class="fdy-table-scroll" style="margin-top:24px">
-    <table class="fdy-table fdy-table--sticky fdy-table--hover-actionable" id="frozen">
+    <table class="fdy-table fdy-table--sticky" id="frozen">
       <tbody><tr id="frozen-row"><td class="fdy-table__freeze" id="freeze-cell">Frozen</td><td>Scrolls</td></tr></tbody>
     </table>
   </div>
 
-  <table class="fdy-table" id="plain" style="margin-top:24px">
-    <tbody><tr id="plain-row"><td>No modifier: unchanged</td></tr></tbody>
+  <!-- --hover-all: every row answers again, as every table did in 3.x. -->
+  <table class="fdy-table fdy-table--striped fdy-table--hover-all" id="all" style="margin-top:24px">
+    <tbody>
+      <tr id="all-odd"><td>Hover-all, odd</td></tr>
+      <tr id="all-even"><td>Hover-all, even (striped)</td></tr>
+    </tbody>
   </table>
+
+  <div class="fdy-table-scroll" style="margin-top:24px">
+    <table class="fdy-table fdy-table--sticky fdy-table--hover-all" id="all-frozen">
+      <tbody><tr id="all-frozen-row"><td class="fdy-table__freeze" id="all-freeze-cell">Frozen</td><td>Scrolls</td></tr></tbody>
+    </table>
+  </div>
   <div id="away" style="height:40px;margin-top:24px">away</div>
 </body>
 </html>

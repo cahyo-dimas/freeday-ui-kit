@@ -114,8 +114,10 @@ export interface FdyTableProps<Row extends object> {
   renderRowDetail?: (row: Row) => ReactNode;
   /** Zebra-stripe the body rows. */
   striped?: boolean;
-  /** Hover only the rows that do something (`rowActivatable`); inert rows keep their colour. */
-  hoverActionable?: boolean;
+  /** Tint every body row on hover (`.fdy-table--hover-all`). Off by default: only an activatable row
+   *  (`rowActivatable`) answers the pointer, so a row whose only actions are buttons in its cells gets
+   *  no tint, and each button keeps its own hover. */
+  hoverAll?: boolean;
   /** Render the checkbox column and the bulk bar. */
   selectable?: boolean;
   /** Controlled selection, as `rowKey` values. Provide to own it; omit for internal (the column
@@ -420,7 +422,7 @@ export function FdyTable<Row extends object>(props: FdyTableProps<Row>): JSX.Ele
 
       <div className="fdy-table-scroll">
         <table
-          className={['fdy-table', props.striped === true ? 'fdy-table--striped' : '', props.hoverActionable === true ? 'fdy-table--hover-actionable' : ''].filter(Boolean).join(' ')}
+          className={['fdy-table', props.striped === true ? 'fdy-table--striped' : '', props.hoverAll === true ? 'fdy-table--hover-all' : ''].filter(Boolean).join(' ')}
           aria-label={props.ariaLabel}
         >
           <thead>

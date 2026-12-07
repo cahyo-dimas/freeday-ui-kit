@@ -86,8 +86,10 @@ const props = withDefaults(defineProps<{
   expandedKeys?: ReadonlyArray<string | number>;
   /** Zebra-stripe the body rows. */
   striped?: boolean;
-  /** Hover only the rows that do something (`rowActivatable`); inert rows keep their colour. */
-  hoverActionable?: boolean;
+  /** Tint every body row on hover (`.fdy-table--hover-all`). Off by default: only an activatable row
+   *  (`rowActivatable`) answers the pointer, so a row whose only actions are buttons in its cells gets
+   *  no tint, and each button keeps its own hover. */
+  hoverAll?: boolean;
   /** Render the checkbox column and the bulk bar. */
   selectable?: boolean;
   /** Controlled selection, as `rowKey` values. Provide to own it; omit for internal (the column
@@ -407,7 +409,7 @@ const colSpan: ComputedRef<number> = computed((): number =>
     </div>
 
     <div class="fdy-table-scroll">
-      <table class="fdy-table" :class="{ 'fdy-table--striped': striped, 'fdy-table--hover-actionable': hoverActionable }" :aria-label="ariaLabel">
+      <table class="fdy-table" :class="{ 'fdy-table--striped': striped, 'fdy-table--hover-all': hoverAll }" :aria-label="ariaLabel">
         <thead>
           <tr>
             <th v-if="selectable" class="fdy-table__selcol" scope="col">
