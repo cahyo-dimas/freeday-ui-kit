@@ -43,6 +43,15 @@
       <tbody><tr id="all-frozen-row"><td class="fdy-table__freeze" id="all-freeze-cell">Frozen</td><td>Scrolls</td></tr></tbody>
     </table>
   </div>
+  <!-- An inert outer table with nested tables in a detail cell: the default rules must not reach them. -->
+  <table class="fdy-table" id="outer" style="margin-top:24px">
+    <tbody>
+      <tr id="outer-row"><td id="outer-text">Outer, inert</td><td>
+        <table class="fdy-table fdy-table--hover-all" id="nest-all"><tbody><tr id="nest-all-row"><td>Nested, hover-all</td></tr></tbody></table>
+        <table class="fdy-table" id="nest-act"><tbody><tr id="nest-act-row" class="fdy-table__row--activatable" tabindex="0"><td>Nested, activatable</td></tr></tbody></table>
+      </td></tr>
+    </tbody>
+  </table>
   <div id="away" style="height:40px;margin-top:24px">away</div>
 </body>
 </html>

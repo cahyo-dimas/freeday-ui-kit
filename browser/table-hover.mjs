@@ -93,6 +93,19 @@ test('--hover-all tints every row again, the stripe and the frozen cell included
   });
 });
 
+test('a nested table starts fresh: --hover-all and an activatable row answer, the inert outer row still does not', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await p.waitFor(READY);
+    const tint = await bg(p, 'probe-hover');
+    const restOuter = await bg(p, 'outer-row');
+    assert.equal(await hovered(p, 'nest-all-row'), tint, 'a --hover-all table nested in an inert row');
+    assert.equal(await hovered(p, 'nest-act-row'), tint, 'an activatable row nested in an inert row');
+    await p.hoverCenter('#outer-text');
+    await settle();
+    assert.equal(await bg(p, 'outer-row'), restOuter, 'the outer inert row still ignores the pointer');
+  });
+});
+
 /* The wrappers render the class; the stylesheet does the rest. Proven per stack, since Vue and React
    are two implementations of one contract. */
 async function assertWrapperHover(fixtureName) {
