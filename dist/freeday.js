@@ -2172,6 +2172,13 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
     try { node.focus(); } finally { s.kitFocusing = false; }
   }
 
+  /* Make a date the active one and focus its button: the kit's own focus, never read as the user moving on. */
+  function focusDateBtn(root, iso, btn) {
+    state.get(root).active = iso;
+    rove(root);
+    kitFocus(root, btn);
+  }
+
   function restoreFocus(root, mark) {
     var target = null;
     if (mark.control) target = root.querySelector(mark.control);
@@ -2190,10 +2197,9 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
     if (!s || !s.pending) return false;
     var btn = root.querySelector('.fdy-calendar__day[data-date="' + esc(s.pending) + '"] .fdy-calendar__date');
     if (!btn) return false;
-    s.active = s.pending;
+    var iso = s.pending;
     s.pending = null;
-    rove(root);
-    kitFocus(root, btn);
+    focusDateBtn(root, iso, btn);
     return true;
   }
 
@@ -2249,8 +2255,9 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
     next.view = view;
     var before = root.getAttribute('data-month');
     render(root, drawn.events, next);
-    /* A lift's target announcement names the month; the title read after it would hide it. */
-    if (month !== before && !(s && s.move !== null && s.move.kind === 'lift')) announceMonth(root);
+    /* A keyboard step during a lift is followed by the target announcement, which names the month; the title read
+       after it would hide it. Previous, Next and Today move no target, so they say the month. */
+    if (month !== before && !(s && s.move !== null && s.move.kind === 'lift' && reason === 'keyboard')) announceMonth(root);
     return true;
   }
 
@@ -2263,7 +2270,7 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
     state.set(root, {
       active: null, pending: null, open: null, inside: false, mark: null, awaitMonth: false, kitFocusing: false, month: root.getAttribute('data-month'),
       /* Rescheduling: the gesture (lift or drag), a drop's result being watched, a Move from Agenda waiting for Month. */
-      move: null, result: null, liftWait: null
+      move: null, result: null, liftWait: null, pressInside: false
     });
     paint(root);
     new MutationObserver(function (records) {
@@ -2283,8 +2290,8 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
         s.month = month;
         if (s.awaitMonth) {
           s.awaitMonth = false;
-          /* A lift's target announcement names the month; the title read after it would hide it. */
-          if (s.move === null || s.move.kind !== 'lift') announceMonth(root);
+          /* A lift's keyboard step is followed by a target announcement naming the month; any other month change is said. */
+          if (s.move === null || s.move.kind !== 'lift' || s.move.want === null) announceMonth(root);
         }
       }
       /* Only focus lost with its removed node is rescued; focus the app put on another live element stays. */
@@ -2363,9 +2370,7 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
     var s = state.get(root);
     var btn = root.querySelector('.fdy-calendar__day[data-date="' + esc(iso) + '"] .fdy-calendar__date');
     if (btn && !viaNavigation) {
-      s.active = iso;
-      rove(root);
-      kitFocus(root, btn);
+      focusDateBtn(root, iso, btn);
       return;
     }
     s.pending = iso;
@@ -2451,6 +2456,9 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
     };
   }
 
+  /* Each dispatch gets its own copy of the dates, so a listener that edits them cannot reach the gesture or the result. */
+  function copyDates(d) { return { start: d.start, end: d.end }; }
+
   /* fdy-calendar-lift for the month drawn now (spec §8, decision 6): one target per day cell, with the dates the event
      would get there. A listener's wait(promise) is an async veto: until it settles every cell is is-drop-checking and
      a drop waits. Asked once per drawn month; an answer for a month no longer drawn, or a gesture that ended, is
@@ -2472,7 +2480,7 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
     root.dispatchEvent(new CustomEvent('fdy-calendar-lift', {
       bubbles: true, cancelable: false,
       detail: {
-        key: g.key, from: g.from, targets: targets,
+        key: g.key, from: copyDates(g.from), targets: targets,
         wait: function (promise) {
           if (!open) throw new TypeError('FreedayCalendar: wait() was called after fdy-calendar-lift was dispatched; call it inside the listener.');
           waits.push(promise);
@@ -2553,13 +2561,18 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
     g.dropWaiting = false;
     if (iso !== null && iso !== g.grab) {
       var reason = null;
+      var open = true;
       root.dispatchEvent(new CustomEvent('fdy-calendar-move-check', {
         bubbles: true, cancelable: false,
         detail: {
-          key: g.key, from: g.from, to: need('FreedayCalendarLayout').shiftCalendarDates(g.from, dayNum(iso) - dayNum(g.grab)), date: iso,
-          refuse: function (why) { if (reason === null) reason = typeof why === 'string' ? why : ''; }
+          key: g.key, from: copyDates(g.from), to: need('FreedayCalendarLayout').shiftCalendarDates(g.from, dayNum(iso) - dayNum(g.grab)), date: iso,
+          refuse: function (why) {
+            if (!open) throw new TypeError('FreedayCalendar: refuse() was called after fdy-calendar-move-check was dispatched; call it inside the listener.');
+            if (reason === null) reason = typeof why === 'string' ? why : '';
+          }
         }
       }));
+      open = false;
       g.reason = reason;
     }
     paintTarget(root);
@@ -2643,9 +2656,7 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
     var btn = dateBtn(root, iso);
     if (btn !== null && !paged) {
       g.want = null;
-      s.active = iso;
-      rove(root);
-      kitFocus(root, btn);
+      focusDateBtn(root, iso, btn);
       setTarget(root, iso);
       sayTarget(root);
       return;
@@ -2680,9 +2691,7 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
     var s = state.get(root);
     var iso = btn.closest('[data-date]').getAttribute('data-date');
     if (iso === s.move.target) { drop(root); return; }
-    s.active = iso;
-    rove(root);
-    kitFocus(root, btn);
+    focusDateBtn(root, iso, btn);
     setTarget(root, iso);
     sayTarget(root);
   }
@@ -2738,10 +2747,10 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
       return;
     }
     var days = dayNum(g.target) - dayNum(g.grab);
-    var detail = { key: g.key, days: days, from: g.from, to: need('FreedayCalendarLayout').shiftCalendarDates(g.from, days) };
+    var detail = { key: g.key, days: days, from: copyDates(g.from), to: need('FreedayCalendarLayout').shiftCalendarDates(g.from, days) };
     if (s.result !== null) clearTimeout(s.result.timer);
     var watch = {
-      key: g.key, from: g.from, to: detail.to, date: g.target, label: g.label, origin: g.origin,
+      key: g.key, from: copyDates(g.from), to: copyDates(detail.to), date: g.target, label: g.label, origin: g.origin,
       seen: q(root, '.fdy-calendar__event[data-key="' + esc(g.key) + '"]'), focused: null, timer: 0
     };
     s.result = watch;
@@ -2756,9 +2765,7 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
     if (s.result !== watch) return;
     var back = dateBtn(root, g.origin);
     if (back !== null) {
-      s.active = g.origin;
-      rove(root);
-      kitFocus(root, back);
+      focusDateBtn(root, g.origin, back);
       watch.focused = back;
     }
     watch.timer = setTimeout(function () { if (s.result === watch) s.result = null; }, WAIT_MS);
@@ -2783,12 +2790,12 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
     if (moved.length > 0) {
       var row = moved.filter(function (li) { return li.closest('.fdy-calendar__rows') !== null; })[0];
       var target = row !== undefined ? row.querySelector('.fdy-calendar__open') : dateBtn(root, r.date);
-      if (free && target !== null) { s.active = r.date; rove(root); kitFocus(root, target); }
+      if (free && target !== null) focusDateBtn(root, r.date, target);
       announce(root, textOf(root, 'moved', { event: r.label, date: fullDate(r.date) }));
       return;
     }
     var back = dateBtn(root, r.origin);
-    if (free && back !== null) { s.active = r.origin; rove(root); kitFocus(root, back); }
+    if (free && back !== null) focusDateBtn(root, r.origin, back);
     announce(root, textOf(root, 'notMoved', { event: r.label }));
   }
 
@@ -2810,7 +2817,7 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
     var g = endGesture(root);
     if (g === null) return;
     var back = dateBtn(root, g.origin);
-    if (back !== null) { s.active = g.origin; rove(root); kitFocus(root, back); }
+    if (back !== null) focusDateBtn(root, g.origin, back);
     announce(root, message);
   }
 
@@ -2873,7 +2880,27 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
         return;
       }
       var left = e.target;
-      setTimeout(function () { if (left.isConnected) { var st = state.get(root); st.inside = false; st.pending = null; } }, 0);
+      setTimeout(function () {
+        if (!left.isConnected) return;
+        var st = state.get(root);
+        st.inside = false;
+        st.pending = null;
+        /* Focus that really left (a click on the page) cancels a lift. A window blur leaves document.activeElement on
+           the date, and a press inside the calendar off any control is no move away either. */
+        if (st.move !== null && st.move.kind === 'lift' && !st.pressInside && !root.contains(document.activeElement)) {
+          endGesture(root);
+          announce(root, textOf(root, 'cancelled'));
+        }
+      }, 0);
+    });
+    /* A press inside the calendar that lands on no control blurs the focused date; it is not focus leaving. The flag
+       lives until the press ends, which is after the blur has been judged. */
+    root.addEventListener('pointerdown', function () {
+      var st = state.get(root);
+      st.pressInside = true;
+      var end = function () { st.pressInside = false; };
+      document.addEventListener('pointerup', end, { once: true, capture: true });
+      document.addEventListener('pointercancel', end, { once: true, capture: true });
     });
 
     root.addEventListener('click', function (e) {
@@ -2881,6 +2908,11 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
       var s = state.get(root);
       /* While lifted, a date is a pick (or, already the target, the drop), never a day click. */
       var picked = s.move !== null && s.move.kind === 'lift' ? t.closest('.fdy-calendar__date') : null;
+      /* On a phone the whole cell is the date: a tap anywhere in it outside a panel is the same pick. */
+      if (picked === null && s.move !== null && s.move.kind === 'lift' && !t.closest('.fdy-calendar__panel') && window.matchMedia(PHONE).matches) {
+        var tapped = t.closest('.fdy-calendar__day[data-date]');
+        if (tapped !== null) picked = tapped.querySelector('.fdy-calendar__date');
+      }
       if (picked !== null) { pickDate(root, picked); return; }
       var moveBtn = t.closest('.fdy-calendar__move');
       if (moveBtn !== null) { if (movable(root)) startMove(root, moveBtn); return; }

@@ -318,3 +318,105 @@ test('lift: PageDown past the drawn month asks for the next one and asks fdy-cal
     assert.equal(await said(p), 'Year end moved to Sunday, January 31, 2027');
   });
 });
+
+test('lift: clicking another date picks it, clicking the target drops (desktop)', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await open(p);
+    await liftFromPanel(p, '2026-12-03', 'rapat');
+    await p.clickCenter(`${cell('2026-12-08')} .fdy-calendar__date`);
+    assert.equal(await has(p, cell('2026-12-08'), 'is-drop-target'), true);
+    assert.equal(await lifted(p), true);
+    assert.equal(await said(p), 'To Tuesday, December 8, 2026');
+    assert.deepEqual(await logOf(p, 'fdy-calendar-move'), [], 'a pick is not a drop');
+    assert.equal((await logOf(p, 'fdy-calendar-day')).some((d) => d.date === '2026-12-08'), false, 'a pick is not a day click');
+    await p.clickCenter(`${cell('2026-12-08')} .fdy-calendar__date`);
+    const moves = await logOf(p, 'fdy-calendar-move');
+    assert.equal(moves.length, 1);
+    assert.equal(moves[0].days, 5);
+    assert.equal(await lifted(p), false);
+  });
+});
+
+test('lift (phone): a tap on a cell outside its date button picks that date; it never opens the panel or cancels', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await open(p, 400);
+    await liftFromPanel(p, '2026-12-03', 'rapat');
+    const r = await json(p, `(() => { const c = document.querySelector('${cell('2026-12-10')}').getBoundingClientRect(); return [c.left + c.width / 2, c.top + c.height - 4]; })()`);
+    const hit = await p.evalJS(`(() => { const e = document.elementFromPoint(${r[0]}, ${r[1]}); return e.closest('.fdy-calendar__date') === null && e.closest('[data-date]').getAttribute('data-date'); })()`);
+    assert.equal(hit, '2026-12-10', 'the tap lands on the cell, off its date button');
+    await p.clickAt(r[0], r[1]);
+    await sleep(150);
+    assert.equal(await lifted(p), true, 'the lift stays on');
+    assert.equal(await has(p, cell('2026-12-10'), 'is-drop-target'), true);
+    assert.equal(await p.evalJS(`document.querySelectorAll('#cal .fdy-calendar__panel:not([hidden])').length`), 0, 'no panel opens');
+    assert.equal((await logOf(p, 'fdy-calendar-day')).some((d) => d.date === '2026-12-10'), false);
+    await p.clickAt(r[0], r[1]);
+    const moves = await logOf(p, 'fdy-calendar-move');
+    assert.equal(moves.length, 1, 'a second tap on the target drops');
+    assert.equal(moves[0].days, 7);
+  });
+});
+
+test('lift: focus the user moves outside the calendar cancels it; a window blur does not', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await open(p);
+    await liftFromPanel(p, '2026-12-03', 'rapat');
+    await p.pressKey('ArrowRight');
+    /* Losing the window leaves document.activeElement where it was: not a move away. */
+    await p.evalJS(`document.activeElement.dispatchEvent(new FocusEvent('focusout', { bubbles: true })); window.dispatchEvent(new Event('blur'))`);
+    await sleep(100);
+    assert.equal(await lifted(p), true, 'a window blur keeps the lift');
+    await p.clickAt(5, 5);
+    await sleep(150);
+    assert.equal(await lifted(p), false);
+    assert.equal(await marks(p), 0);
+    assert.equal(await said(p), 'Move cancelled');
+    assert.deepEqual(await logOf(p, 'fdy-calendar-move'), []);
+  });
+});
+
+test('lift: Previous and Next announce the new month; a keyboard step that changes the month says the target', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await open(p);
+    await liftFromPanel(p, '2026-12-03', 'rapat');
+    await p.clickCenter('#cal .fdy-calendar__next');
+    await p.waitFor(`document.querySelector('#cal .fdy-calendar__title').textContent === 'January 2027'`);
+    assert.equal(await said(p), 'January 2027');
+    await p.clickCenter('#cal .fdy-calendar__prev');
+    await p.waitFor(`document.querySelector('#cal .fdy-calendar__title').textContent === 'December 2026'`);
+    assert.equal(await said(p), 'December 2026');
+    assert.equal(await lifted(p), true, 'the toolbar serves the lift');
+  });
+});
+
+test('events: a listener that mutates from or to cannot corrupt the gesture or the result check', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await open(p);
+    await p.evalJS(`(() => { window.apply = false;
+      document.getElementById('cal').addEventListener('fdy-calendar-lift', (e) => { e.detail.from.start = 'x'; e.detail.from.end = 'x'; });
+      document.getElementById('cal').addEventListener('fdy-calendar-move-check', (e) => { window.lateRefuse = e.detail.refuse; window.checkFrom = JSON.stringify(e.detail.from); e.detail.from.start = 'x'; e.detail.to.start = 'x'; });
+      document.getElementById('cal').addEventListener('fdy-calendar-move', (e) => { window.snap = JSON.parse(JSON.stringify(e.detail)); e.detail.from.start = 'x'; e.detail.to.start = 'x'; e.detail.to.end = 'x'; });
+      return true; })()`);
+    await liftFromPanel(p, '2026-12-03', 'rapat');
+    await p.pressKey('ArrowRight');
+    assert.equal(await p.evalJS('window.checkFrom'), JSON.stringify({ start: '2026-12-03T09:00', end: '2026-12-03T10:00' }), 'the lift listener left from alone');
+    await p.pressKey('ArrowRight');
+    assert.equal(await p.evalJS('window.checkFrom'), JSON.stringify({ start: '2026-12-03T09:00', end: '2026-12-03T10:00' }), 'the check listener left from alone');
+    await p.pressEnter();
+    assert.deepEqual(await json(p, 'window.snap'), { key: 'rapat', days: 2, from: { start: '2026-12-03T09:00', end: '2026-12-03T10:00' }, to: { start: '2026-12-05T09:00', end: '2026-12-05T10:00' } });
+    await p.evalJS(`window.events = FreedayCalendarLayout.applyCalendarMove(window.events, window.snap, { eventKey: (x) => x.key, withDates: (x, s, e) => Object.assign({}, x, { start: s, end: e }) }); window.draw('2026-12', 'month')`);
+    await p.waitFor(`document.querySelector('body > [data-fdy-live="calendar"]').textContent.replace(/\\u00a0/g, '') === 'Standup moved to Saturday, December 5, 2026'`);
+  });
+});
+
+test('move-check: refuse() after the dispatch throws a TypeError, as wait() does', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await open(p);
+    await p.evalJS(`document.getElementById('cal').addEventListener('fdy-calendar-move-check', (e) => { window.lateRefuse = e.detail.refuse; })`);
+    await liftFromPanel(p, '2026-12-03', 'rapat');
+    await p.pressKey('ArrowRight');
+    assert.match(await p.evalJS(`(() => { try { window.lateRefuse('no'); return 'no throw'; } catch (e) { return e.name + ': ' + e.message; } })()`),
+      /^TypeError: FreedayCalendar: refuse\(\) was called after fdy-calendar-move-check was dispatched/);
+    assert.equal(await has(p, cell('2026-12-04'), 'is-drop-refused'), false, 'the late call changed nothing');
+  });
+});
