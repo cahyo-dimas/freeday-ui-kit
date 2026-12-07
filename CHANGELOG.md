@@ -73,6 +73,15 @@ avatar polos, jadi biru tidak lagi berarti "tekan yang ini". Ikut juga semua yan
 - Saat pindah ke `FdyMonthpicker`, buang `prevMonthLabel`, `nextMonthLabel` dan `chooseMonthLabel` (Blazor:
   `PrevMonthLabel`, `NextMonthLabel`, `ChooseMonthLabel`): panah di sebelah grid bulan melangkah setahun. Prop lainnya
   sama.
+- Vue, dan React yang ditulis dengan JS biasa, tidak error pada `mode="month"` yang tertinggal di `FdyDatepicker`.
+  Atributnya jatuh lewat, pemilihnya jadi pemilih hari, nilai `YYYY-MM` yang ada tampil kosong, dan satu pilihan
+  menulis `YYYY-MM-DD`. Cari `mode="month"` di kode dan ganti dengan `FdyMonthpicker` sebelum naik versi. React dengan
+  TypeScript mendapat error kompilasi.
+- Blazor: `HoverActionable` di `FdyTable`, serta `PrevMonthLabel`, `NextMonthLabel` dan `ChooseMonthLabel` di
+  `FdyMonthpicker` (ketiganya milik pemilih hari dan tidak pernah ada di sana), masih lolos kompilasi tetapi melempar
+  `InvalidOperationException` saat render. Hapus semuanya.
+- Jalur mentah: tabel yang barisnya dibuat bisa diklik oleh app sendiri harus menambahkan `fdy-table__row--activatable`
+  ke baris itu, kalau tidak hover-nya hilang.
 
 ## [3.39.1] - 2026-12-07
 

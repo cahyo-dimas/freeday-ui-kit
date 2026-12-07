@@ -76,8 +76,8 @@ wrapper, use the raw markup and hydrate it:
    `var(--radius-md)`, `var(--shadow-1)`, `var(--dur-base)`. The one exception is `app.identity.css`,
    which gives the tokens listed in `USAGE.md` §0 their literal values. Overriding anything else takes the app outside the kit's guarantee (§0): prefer the sanctioned attribute, such as `data-density="touch"` or `data-primary-fill="deep"`, when one exists.
 2. Components only touch semantic tokens (`--color-*`), never the primitive ramp (`--azure-600`).
-3. `.fdy-btn` is already the primary action (there is no `--primary`). One per screen; everything
-   else is `--ghost` or `--text`.
+3. `.fdy-btn` is already the primary action. `--primary` exists only together with `--ghost`, for an accent
+   outline. One solid button per screen; everything else is `--ghost` or `--text`.
 4. Three title roles only: `.fdy-title-page` (one `<h1>`; `<h2>` inside `.fdy-app`, whose topbar title
    is the `<h1>` and names the current page) / `.fdy-title-section` / `.fdy-title-card`.
    Never reuse a card title as a page title.

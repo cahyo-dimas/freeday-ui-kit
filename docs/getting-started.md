@@ -174,7 +174,7 @@ cp -r node_modules/@cahyo-dimas/freeday/dist ./assets/freeday   # copy into your
 
 ### 4. Use `fdy-*` classes + `data-fdy-*` hooks
 ```html
-<button class="fdy-btn fdy-btn--primary" type="button">Save</button>
+<button class="fdy-btn" type="button">Save</button>
 
 <div data-fdy-datepicker></div>   <!-- enhancer auto-inits on DOMContentLoaded -->
 ```
@@ -237,7 +237,7 @@ const onDate    = (e: Event) => { form.dueDate  = (e as CustomEvent<FdyDatepicke
 
 <template>
   <div ref="root">
-    <button class="fdy-btn fdy-btn--primary" type="button">Save</button>
+    <button class="fdy-btn" type="button">Save</button>
     <div data-fdy-cascade    @fdy-cascade-change="onCascade">…</div>
     <div data-fdy-datepicker @fdy-datepicker-change="onDate">…</div>
   </div>
@@ -304,7 +304,7 @@ export function Panel() {
 
   return (
     <div ref={root}>
-      <button className="fdy-btn fdy-btn--primary" type="button">Save</button>
+      <button className="fdy-btn" type="button">Save</button>
       <div data-fdy-cascade />
       <div data-fdy-datepicker />
     </div>
@@ -439,7 +439,7 @@ public partial class Panel : ComponentBase, IAsyncDisposable
 ```razor
 @* Panel.razor: @ref on the subtree container, fdy-* classes + data-fdy-* hooks in the markup *@
 <div @ref="_root">
-  <button class="fdy-btn fdy-btn--primary" type="button">Save</button>
+  <button class="fdy-btn" type="button">Save</button>
   <div data-fdy-cascade></div>
   <div data-fdy-datepicker></div>
 </div>

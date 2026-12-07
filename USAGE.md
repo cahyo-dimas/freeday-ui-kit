@@ -186,9 +186,12 @@ it reads as a link.
   primary palette would make it collide with another series under some of the 18 palettes, so it
   stays fixed. A single-series chart can already ask for the accent with `data-fdy-color="primary"`.
   An app that wants series 1 in its accent everywhere may set
-  `:root { --chart-1: var(--color-primary); }` in a stylesheet loaded after the kit's, and repeat the
-  line on any region that sets its own `data-theme`, since the kit redefines `--chart-1` there. That
-  app then owns the check that series 1 stays distinct from the other seven.
+  `:root:root, [data-theme] { --chart-1: var(--color-primary); }` in a stylesheet loaded after the
+  kit's. The kit defines `--chart-1` on `:root`, on `:root:not([data-theme="light"])` inside the
+  dark-OS media query, and on bare `[data-theme="light"]` and `[data-theme="dark"]`; the doubled
+  `:root` outranks the media-query rule on specificity, and the bare `[data-theme]` covers every
+  region that sets its own theme. That app then owns the check that series 1 stays distinct from the
+  other seven.
 - **A level shown in several places** (a dot in a stat, a chip on each point, a meter segment): map the
   app's level to one word of the badge vocabulary, `success`, `warning`, `danger` or `info` (none for
   neutral), and use it as the modifier suffix on `.fdy-status`, `.fdy-icon-chip` and `.fdy-meter__part`
