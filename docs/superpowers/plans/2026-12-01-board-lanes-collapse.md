@@ -49,7 +49,7 @@ bUnit/xUnit (`test/blazor`), Playwright WebKit (`webkit/`, CI only).
 - Every new test must be shown RED first (on the pre-task commit or under a named mutation) and the evidence written
   to the task's report file. Absence assertions need a positive pair.
 - Temporary files only in the session scratchpad
-  `/private/tmp/claude-501/-Users-cahyo-d-kurnianto-Data-Project-Portofolio-keamanan-cluster/03ad31fb-a263-48c1-84db-c419b69a3bb0/scratchpad/`.
+  `<scratchpad>/`.
 - Rebuild before browser tests: `node tokens/build.mjs` (the harness's `buildEntries()` builds the wrapper entries).
 
 ---

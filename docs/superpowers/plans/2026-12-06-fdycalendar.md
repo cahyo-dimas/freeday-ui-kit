@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Repo root: `/Users/cahyo.d.kurnianto/Data/Project/User Interface Template & Kit/UI KIT` (it has spaces: always quote it). Branch `feat/calendar-wrappers`, already checked out from `main` at 8679b39 (v3.36.0). Commit there. Never push, tag, publish or bump the version: the owner releases separately.
+- Repo root: `<repo>` (it has spaces: always quote it). Branch `feat/calendar-wrappers`, already checked out from `main` at 8679b39 (v3.36.0). Commit there. Never push, tag, publish or bump the version: the owner releases separately.
 - Scope is 3.37.0 only. **Out of scope, do not add props, parameters, events or code for them:** `movable`, `canMove`, `move`, `applyCalendarMove`, `FdyCalendar.ApplyMove`, drag, keyboard lift, the "Move" button. They are 3.38.0.
 - Do not change `src/`, `dist/`, `adapters/core/calendar-layout.js`, `adapters/blazor/FdyCalendarLayout.cs`, `adapters/blazor/freeday-blazor.js`, any CSS, or `tokens/`. The one core change allowed is the types-only line in Task 1 (`FdyCalendarLevel` in `adapters/core/calendar-layout.d.ts`). If a wrapper seems to need an enhancer or bridge change, stop and report BLOCKED with the evidence.
 - The wrappers render the spec §5 markup and leave these elements **empty** for the kit to fill: `__prev`, `__today`, `__next`, `__title`, both view buttons, every `__weekday`, `__more`, `__dots`, `__panel-title`, `__agenda-date`, `__part`, each `<time class="fdy-calendar__time" datetime="HH:mm">`, and the `.fdy-state__title` of the empty agenda. Write each of them as one empty element on one line (`<h2 class="fdy-calendar__title"></h2>`), never with whitespace or a child inside. The date button's text is the day number, which the wrapper renders. A bar carries only `data-span` (the kit sets `--fdy-calendar-span`). No wrapper writes an `id`, an `aria-label`, `aria-labelledby` or `aria-current` into the calendar: the kit does.
@@ -446,7 +446,7 @@ browser/calendar.mjs browser/calendar-blazor.mjs browser/calendar-wrappers.mjs b
 - [ ] **Step 5: Run it and see it fail**
 
 ```bash
-cd "/Users/cahyo.d.kurnianto/Data/Project/User Interface Template & Kit/UI KIT"
+cd "<repo>"
 node tokens/build.mjs && git status --short dist/
 CHROME_BIN="$(find ~/.cache/puppeteer -name chrome-headless-shell -type f | head -1)" node --test browser/calendar-wrappers.mjs 2>&1 | tail -15
 ```
@@ -717,7 +717,7 @@ Expected: `# pass 280`, `# fail 2`, and `node --test 2>&1 | grep "^not ok"` list
 - [ ] **Step 9: Run the suite under both binaries**
 
 ```bash
-cd "/Users/cahyo.d.kurnianto/Data/Project/User Interface Template & Kit/UI KIT"
+cd "<repo>"
 CHROME_BIN="$(find ~/.cache/puppeteer -name chrome-headless-shell -type f | head -1)" node --test browser/calendar-wrappers.mjs 2>&1 | tail -9
 CHROME_BIN="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node --test browser/calendar-wrappers.mjs 2>&1 | tail -9
 ```
@@ -740,7 +740,7 @@ Restore every change; `git diff adapters/vue/components/FdyCalendar.vue` must sh
 - [ ] **Step 11: Commit**
 
 ```bash
-cd "/Users/cahyo.d.kurnianto/Data/Project/User Interface Template & Kit/UI KIT"
+cd "<repo>"
 git add adapters/core/calendar-layout.d.ts adapters/vue/components/FdyCalendar.vue adapters/vue/index.js adapters/vue/index.d.ts \
   browser/entries/calendar-events.js browser/entries/vue-calendar.js browser/fixtures/vue-calendar.html browser/calendar-wrappers.mjs \
   browser/harness.mjs package.json test/docs.test.mjs
@@ -886,7 +886,7 @@ calendarSuite('React', 'react-calendar.html');
 - [ ] **Step 2: Run it and see it fail**
 
 ```bash
-cd "/Users/cahyo.d.kurnianto/Data/Project/User Interface Template & Kit/UI KIT"
+cd "<repo>"
 node tokens/build.mjs && git status --short dist/
 CHROME_BIN="$(find ~/.cache/puppeteer -name chrome-headless-shell -type f | head -1)" node --test browser/calendar-wrappers.mjs 2>&1 | tail -15
 ```
@@ -1184,7 +1184,7 @@ AFTER:
 Run:
 
 ```bash
-cd "/Users/cahyo.d.kurnianto/Data/Project/User Interface Template & Kit/UI KIT"
+cd "<repo>"
 npm run typecheck:react
 node --test 2>&1 | grep -E "^not ok|^# (pass|fail)"
 ```
@@ -1194,7 +1194,7 @@ Expected: `typecheck:react` exits 0 with no output after the npm banner. `node -
 - [ ] **Step 5: Run the suite under both binaries**
 
 ```bash
-cd "/Users/cahyo.d.kurnianto/Data/Project/User Interface Template & Kit/UI KIT"
+cd "<repo>"
 CHROME_BIN="$(find ~/.cache/puppeteer -name chrome-headless-shell -type f | head -1)" node --test browser/calendar-wrappers.mjs 2>&1 | tail -9
 CHROME_BIN="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node --test browser/calendar-wrappers.mjs 2>&1 | tail -9
 ```
@@ -1213,7 +1213,7 @@ Restore every change and re-run: 16 pass.
 - [ ] **Step 7: Commit**
 
 ```bash
-cd "/Users/cahyo.d.kurnianto/Data/Project/User Interface Template & Kit/UI KIT"
+cd "<repo>"
 git add adapters/react/components/FdyCalendar.tsx adapters/react/index.js adapters/react/index.d.ts \
   browser/entries/react-calendar.tsx browser/fixtures/react-calendar.html browser/harness.mjs browser/calendar-wrappers.mjs test/docs.test.mjs
 git status --short
@@ -1530,7 +1530,7 @@ public class FdyCalendarTests : BunitContext
 
 - [ ] **Step 2: Run them and see them fail**
 
-Run: `cd "/Users/cahyo.d.kurnianto/Data/Project/User Interface Template & Kit/UI KIT" && npm run test:blazor 2>&1 | tail -20`
+Run: `cd "<repo>" && npm run test:blazor 2>&1 | tail -20`
 
 Expected: build failure, `error CS0246: The type or namespace name 'FdyCalendarLevel' could not be found` (and the same for `FdyCalendar<>`, `FdyCalendarView`, `FdyCalendarNavigate`). A build error is this step's RED.
 
@@ -1949,7 +1949,7 @@ Notes for the implementer:
 
 - [ ] **Step 5: Run the bUnit tests**
 
-Run: `cd "/Users/cahyo.d.kurnianto/Data/Project/User Interface Template & Kit/UI KIT" && npm run test:blazor 2>&1 | tail -6`
+Run: `cd "<repo>" && npm run test:blazor 2>&1 | tail -6`
 
 Expected: `Passed!  - Failed:     0`. Then run only the new class:
 
@@ -1970,7 +1970,7 @@ Restore every change; re-run `npm run test:blazor`: `Failed: 0`.
 - [ ] **Step 7: Commit**
 
 ```bash
-cd "/Users/cahyo.d.kurnianto/Data/Project/User Interface Template & Kit/UI KIT"
+cd "<repo>"
 git add adapters/blazor/FdyCalendarTypes.cs adapters/blazor/FdyCalendar.razor adapters/blazor/FdyCalendar.razor.cs test/blazor/FdyCalendarTests.cs
 git status --short
 git commit -m "$(cat <<'EOF'
@@ -2067,7 +2067,7 @@ test('FdyCalendar under Server: Next goes through @bind-Month and keeps focus; O
 - [ ] **Step 2: Run them and see them fail**
 
 ```bash
-cd "/Users/cahyo.d.kurnianto/Data/Project/User Interface Template & Kit/UI KIT"
+cd "<repo>"
 node tokens/build.mjs && git status --short dist/
 CHROME_BIN="$(find ~/.cache/puppeteer -name chrome-headless-shell -type f | head -1)" npm run test:blazor-server 2>&1 | grep -E "^(not )?ok|^# (pass|fail|skipped)"
 ```
@@ -2124,7 +2124,7 @@ AFTER:
 - [ ] **Step 4: Run under both binaries**
 
 ```bash
-cd "/Users/cahyo.d.kurnianto/Data/Project/User Interface Template & Kit/UI KIT"
+cd "<repo>"
 CHROME_BIN="$(find ~/.cache/puppeteer -name chrome-headless-shell -type f | head -1)" npm run test:blazor-server 2>&1 | grep -E "^(not )?ok|^# (pass|fail|skipped)"
 CHROME_BIN="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" npm run test:blazor-server 2>&1 | grep -E "^(not )?ok|^# (pass|fail|skipped)"
 ```
@@ -2141,7 +2141,7 @@ Restore both; `git diff adapters/blazor/` must be empty; re-run: `# pass 10`.
 - [ ] **Step 6: Commit**
 
 ```bash
-cd "/Users/cahyo.d.kurnianto/Data/Project/User Interface Template & Kit/UI KIT"
+cd "<repo>"
 git add test/blazor-server/Components/Pages/Harness.razor browser/blazor-server.mjs
 git status --short
 git commit -m "$(cat <<'EOF'
@@ -2172,7 +2172,7 @@ EOF
 
 - [ ] **Step 1: See the two expected docs failures**
 
-Run: `cd "/Users/cahyo.d.kurnianto/Data/Project/User Interface Template & Kit/UI KIT" && node --test test/docs.test.mjs 2>&1 | grep -A3 "^not ok"`
+Run: `cd "<repo>" && node --test test/docs.test.mjs 2>&1 | grep -A3 "^not ok"`
 
 Expected: `COMPONENTS.md documents the typed wrappers' props (NEXT-UP #11)` (FdyCalendar exported with no Props table) and `every list of the typed wrappers names all of them` (the lists in seven files omit FdyCalendar).
 
@@ -2442,7 +2442,7 @@ Invoke `/humanizer:humanizer` on every paragraph you added or changed in Steps 3
 - [ ] **Step 9: Run every gate**
 
 ```bash
-cd "/Users/cahyo.d.kurnianto/Data/Project/User Interface Template & Kit/UI KIT"
+cd "<repo>"
 node tokens/build.mjs && git status --short dist/
 node --test 2>&1 | grep -E "^not ok|^# (pass|fail)"
 npm run typecheck:react
@@ -2466,7 +2466,7 @@ Expected: no `not ok`, `# fail 0`, `# skipped 0`.
 - [ ] **Step 10: Commit**
 
 ```bash
-cd "/Users/cahyo.d.kurnianto/Data/Project/User Interface Template & Kit/UI KIT"
+cd "<repo>"
 git add COMPONENTS.md USAGE.md docs/agent-onboarding.md docs/getting-started.md docs/integrations.md README.md README.id.md CHANGELOG.md
 git status --short
 git commit -m "$(cat <<'EOF'

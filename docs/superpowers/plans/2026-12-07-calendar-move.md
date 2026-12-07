@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Repo root: `/Users/cahyo.d.kurnianto/Data/Project/User Interface Template & Kit/UI KIT` (spaces: always quote it). Branch `feat/calendar-move`, rebased onto `main` at 3.38.0 (b860414: neutral and success buttons, the primary veil token; released and published). Do not touch the 3.38.0 files (`src/components/button.css`, `appbar.css`, tokens) beyond what this plan lists. Commit on `feat/calendar-move`. Never push, tag, publish or bump the version: the owner releases separately.
+- Repo root: `<repo>` (spaces: always quote it). Branch `feat/calendar-move`, rebased onto `main` at 3.38.0 (b860414: neutral and success buttons, the primary veil token; released and published). Do not touch the 3.38.0 files (`src/components/button.css`, `appbar.css`, tokens) beyond what this plan lists. Commit on `feat/calendar-move`. Never push, tag, publish or bump the version: the owner releases separately.
 - **Baselines are re-read at Task 1 Step 1, not trusted.** At plan time they were: `node --test` `# pass 282` / `# fail 0`; `npm run test:blazor` 165 passed; `npm run test:browser` 609 tests; `npm run test:blazor-server` 10 tests; `browser/calendar-wrappers.mjs` 16, `browser/calendar-blazor.mjs` 11. After the rebase they will differ. Task 1 Step 1 records the real values as **N_node**, **N_blazor**, **N_browser**, **N_server**, and every later "Expected" is written relative to them. CHANGELOG's top entry will be `## [3.38.0]` after the rebase, not `## [3.37.0]`: Task 6 inserts `## [Unreleased]` above whatever the topmost `## [x.y.z]` heading is.
 - Scope is the rescheduling release only: §8 and its listed parts of §4, §5, §6, §9, §10, §11. **Out of scope (§12), add nothing for them:** Week and Day views, recurring events, resizing by an edge, creating events by click or drag, time zone conversion, iCal. No HANDOFF.md / NEXT-UP.md / README changes, no version stamps.
 - **Files that may change** are exactly those in the File Map. If a task seems to need another file, stop and report BLOCKED with the evidence. Never edit `test/token-snapshot.test.mjs`, the spec, `src/freeday-sortable.js` or `src/freeday-board.js`.
@@ -111,7 +111,7 @@ These were settled by the coordinator or forced by the code. Do not reopen them;
 - [ ] **Step 1: Read the baselines on this branch (after the rebase)**
 
 ```bash
-cd "/Users/cahyo.d.kurnianto/Data/Project/User Interface Template & Kit/UI KIT"
+cd "<repo>"
 git log --oneline -3 && git status --short
 head -20 CHANGELOG.md | grep -n "^## \["
 node --test 2>&1 | grep -E "^# (pass|fail)"
@@ -303,7 +303,7 @@ AFTER:
 
 - [ ] **Step 4: Run them and see them fail**
 
-Run: `cd "/Users/cahyo.d.kurnianto/Data/Project/User Interface Template & Kit/UI KIT" && node --test test/calendar-layout.test.mjs test/build.test.mjs 2>&1 | grep -E "^not ok|SyntaxError|does not provide" | head`
+Run: `cd "<repo>" && node --test test/calendar-layout.test.mjs test/build.test.mjs 2>&1 | grep -E "^not ok|SyntaxError|does not provide" | head`
 
 Expected: `calendar-layout.test.mjs` fails to load with `SyntaxError: The requested module '../adapters/core/calendar-layout.js' does not provide an export named 'applyCalendarMove'`, and `not ok … the classic copy runs as a script and exposes the core`.
 
@@ -541,7 +541,7 @@ export type { FdyCalendarEntry, FdyCalendarWeekStart, FdyCalendarLevel, FdyCalen
 - [ ] **Step 6: Regenerate and run the node gate**
 
 ```bash
-cd "/Users/cahyo.d.kurnianto/Data/Project/User Interface Template & Kit/UI KIT"
+cd "<repo>"
 node tokens/build.mjs && git status --short dist/ src/
 node --test 2>&1 | grep -E "^not ok|^# (pass|fail)"
 npm run typecheck:react
@@ -639,7 +639,7 @@ public class FdyCalendarMoveLayoutTests
 }
 ```
 
-Run: `cd "/Users/cahyo.d.kurnianto/Data/Project/User Interface Template & Kit/UI KIT" && npm run test:blazor 2>&1 | grep -E "error CS" | head -5`
+Run: `cd "<repo>" && npm run test:blazor 2>&1 | grep -E "error CS" | head -5`
 
 Expected: build errors `CS0246: The type or namespace name 'FdyCalendarDates' could not be found` and `CS0117: 'FdyCalendarLayout' does not contain a definition for 'ShiftDates'`. A build error is this step's RED.
 
@@ -826,7 +826,7 @@ Append inside the class, after `AgendaDays`:
 - [ ] **Step 9: Run the C# tests**
 
 ```bash
-cd "/Users/cahyo.d.kurnianto/Data/Project/User Interface Template & Kit/UI KIT"
+cd "<repo>"
 npm run test:blazor 2>&1 | tail -3
 dotnet test test/blazor -v quiet --nologo --filter "FullyQualifiedName~FdyCalendarMoveLayoutTests|FullyQualifiedName~FdyCalendarLayoutTests" 2>&1 | tail -3
 ```
@@ -848,7 +848,7 @@ Restore all; `node --test` back to **N_node + 3** pass, `npm run test:blazor` ba
 - [ ] **Step 11: Commit**
 
 ```bash
-cd "/Users/cahyo.d.kurnianto/Data/Project/User Interface Template & Kit/UI KIT"
+cd "<repo>"
 git add adapters/core/calendar-layout.js adapters/core/calendar-layout.d.ts tokens/build.mjs \
   src/freeday-calendar-layout.js dist/freeday-calendar-layout.js dist/freeday.js \
   test/build.test.mjs test/calendar-layout.test.mjs test/fixtures/calendar/moves.json \
@@ -1318,7 +1318,7 @@ browser/calendar-wrappers.mjs browser/calendar-move.mjs browser/modal-phone.mjs
 - [ ] **Step 3: Run it and see it fail**
 
 ```bash
-cd "/Users/cahyo.d.kurnianto/Data/Project/User Interface Template & Kit/UI KIT"
+cd "<repo>"
 node tokens/build.mjs && git status --short dist/
 CHROME_BIN="$(find ~/.cache/puppeteer -name chrome-headless-shell -type f | head -1)" node --test browser/calendar-move.mjs 2>&1 | grep -E "^(not )?ok|^# (tests|pass|fail|skipped)"
 ```
@@ -2205,7 +2205,7 @@ AFTER:
 - [ ] **Step 10: Build and run every gate this task touches, under both binaries**
 
 ```bash
-cd "/Users/cahyo.d.kurnianto/Data/Project/User Interface Template & Kit/UI KIT"
+cd "<repo>"
 node tokens/build.mjs && git status --short dist/
 node --test 2>&1 | grep -E "^not ok|^# (pass|fail)"
 for B in "$(find ~/.cache/puppeteer -name chrome-headless-shell -type f | head -1)" "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"; do
@@ -2237,7 +2237,7 @@ Run `node tokens/build.mjs` after each change and after each restore (the fixtur
 - [ ] **Step 12: Commit**
 
 ```bash
-cd "/Users/cahyo.d.kurnianto/Data/Project/User Interface Template & Kit/UI KIT"
+cd "<repo>"
 git add src/freeday-calendar.js src/components/calendar.css dist/freeday-calendar.js dist/freeday.js dist/freeday.css dist/freeday.bundle.css \
   test/docs.test.mjs browser/fixtures/vanilla-calendar-move.html browser/calendar-move.mjs package.json
 git status --short
@@ -2475,7 +2475,7 @@ test('touch: a press held HOLD_MS drags the event; a swipe lifts nothing', { ski
 - [ ] **Step 2: Run them and see them fail**
 
 ```bash
-cd "/Users/cahyo.d.kurnianto/Data/Project/User Interface Template & Kit/UI KIT"
+cd "<repo>"
 node tokens/build.mjs && git status --short dist/
 CHROME_BIN="$(find ~/.cache/puppeteer -name chrome-headless-shell -type f | head -1)" node --test browser/calendar-move.mjs 2>&1 | grep -E "^(not )?ok|^# (tests|pass|fail)"
 ```
@@ -2899,14 +2899,14 @@ test('a tap on an event opens it and lifts nothing', async ({ page }) => {
 
 Check its syntax locally (the run itself is CI's `webkit` job):
 
-Run: `cd "/Users/cahyo.d.kurnianto/Data/Project/User Interface Template & Kit/UI KIT" && node --check webkit/calendar-move.spec.mjs && echo syntax-ok`
+Run: `cd "<repo>" && node --check webkit/calendar-move.spec.mjs && echo syntax-ok`
 
 Expected: `syntax-ok`.
 
 - [ ] **Step 6: Build and run, under both binaries**
 
 ```bash
-cd "/Users/cahyo.d.kurnianto/Data/Project/User Interface Template & Kit/UI KIT"
+cd "<repo>"
 node tokens/build.mjs && git status --short dist/
 node --test 2>&1 | grep -E "^not ok|^# (pass|fail)"
 for B in "$(find ~/.cache/puppeteer -name chrome-headless-shell -type f | head -1)" "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"; do
@@ -2932,7 +2932,7 @@ Restore all; `git diff src/freeday-calendar.js` shows only this task's edits; 17
 - [ ] **Step 8: Commit**
 
 ```bash
-cd "/Users/cahyo.d.kurnianto/Data/Project/User Interface Template & Kit/UI KIT"
+cd "<repo>"
 git add src/freeday-calendar.js src/components/calendar.css dist/freeday-calendar.js dist/freeday.js dist/freeday.css dist/freeday.bundle.css \
   browser/calendar-move.mjs webkit/calendar-move.spec.mjs
 git status --short
@@ -3237,7 +3237,7 @@ calendarMoveSuite('React', 'react-calendar-move.html');
 - [ ] **Step 4: Run it and see it fail**
 
 ```bash
-cd "/Users/cahyo.d.kurnianto/Data/Project/User Interface Template & Kit/UI KIT"
+cd "<repo>"
 node tokens/build.mjs && git status --short dist/
 CHROME_BIN="$(find ~/.cache/puppeteer -name chrome-headless-shell -type f | head -1)" node --test browser/calendar-wrappers.mjs 2>&1 | grep -E "^not ok|^# (tests|pass|fail)"
 ```
@@ -3788,7 +3788,7 @@ Diff against `git show HEAD:adapters/react/components/FdyCalendar.tsx`: the only
 - [ ] **Step 7: Run the gates under both binaries**
 
 ```bash
-cd "/Users/cahyo.d.kurnianto/Data/Project/User Interface Template & Kit/UI KIT"
+cd "<repo>"
 npm run typecheck:react
 node --test 2>&1 | grep -E "^not ok|^# (pass|fail)"
 for B in "$(find ~/.cache/puppeteer -name chrome-headless-shell -type f | head -1)" "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"; do
@@ -3819,7 +3819,7 @@ Restore all; 22 pass again.
 - [ ] **Step 9: Commit**
 
 ```bash
-cd "/Users/cahyo.d.kurnianto/Data/Project/User Interface Template & Kit/UI KIT"
+cd "<repo>"
 git add adapters/vue/components/FdyCalendar.vue adapters/react/components/FdyCalendar.tsx \
   browser/entries/vue-calendar-move.js browser/entries/react-calendar-move.tsx \
   browser/fixtures/vue-calendar-move.html browser/fixtures/react-calendar-move.html browser/harness.mjs browser/calendar-wrappers.mjs
@@ -4002,7 +4002,7 @@ public class FdyCalendarMoveTests : BunitContext
 }
 ```
 
-Run: `cd "/Users/cahyo.d.kurnianto/Data/Project/User Interface Template & Kit/UI KIT" && npm run test:blazor 2>&1 | grep -E "error CS" | head -5`
+Run: `cd "<repo>" && npm run test:blazor 2>&1 | grep -E "error CS" | head -5`
 
 Expected: build errors `CS0117: 'FdyCalendar<FdyCalendarMoveTests.Ev>' does not contain a definition for 'Movable'` (and for `CanMove`, `OnMove`, `HandleLift`) and `CS0246` for `FdyCalendarLift` / `FdyCalendarTarget`.
 
@@ -4308,7 +4308,7 @@ After the end of `HandleDay` (the last method of the class), add:
 - [ ] **Step 4: Run the bUnit tests**
 
 ```bash
-cd "/Users/cahyo.d.kurnianto/Data/Project/User Interface Template & Kit/UI KIT"
+cd "<repo>"
 npm run test:blazor 2>&1 | tail -3
 dotnet test test/blazor -v quiet --nologo --filter "FullyQualifiedName~FdyCalendarMoveTests|FullyQualifiedName~FdyCalendarTests" 2>&1 | tail -3
 ```
@@ -4616,7 +4616,7 @@ test('FdyCalendar under Server: a drag shows a CanMove-refused date closed, and 
 - [ ] **Step 8: Run every Blazor gate, under both binaries**
 
 ```bash
-cd "/Users/cahyo.d.kurnianto/Data/Project/User Interface Template & Kit/UI KIT"
+cd "<repo>"
 node tokens/build.mjs && git status --short dist/
 npm run test:blazor 2>&1 | tail -3
 for B in "$(find ~/.cache/puppeteer -name chrome-headless-shell -type f | head -1)" "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"; do
@@ -4642,7 +4642,7 @@ Restore all; `git diff adapters/blazor/` shows only this task's edits; every gat
 - [ ] **Step 10: Commit**
 
 ```bash
-cd "/Users/cahyo.d.kurnianto/Data/Project/User Interface Template & Kit/UI KIT"
+cd "<repo>"
 git add adapters/blazor/FdyCalendarTypes.cs adapters/blazor/FdyCalendar.razor adapters/blazor/FdyCalendar.razor.cs adapters/blazor/freeday-blazor.js \
   test/blazor/FdyCalendarMoveTests.cs browser/fixtures/blazor-calendar-move.html browser/calendar-blazor.mjs \
   test/blazor-server/Components/Pages/Harness.razor browser/blazor-server.mjs
@@ -4676,7 +4676,7 @@ Expected: `git status --short` before the commit lists only the staged paths (no
 
 - [ ] **Step 1: See the one expected docs failure**
 
-Run: `cd "/Users/cahyo.d.kurnianto/Data/Project/User Interface Template & Kit/UI KIT" && node --test test/docs.test.mjs 2>&1 | grep -A6 "^not ok"`
+Run: `cd "<repo>" && node --test test/docs.test.mjs 2>&1 | grep -A6 "^not ok"`
 
 Expected: exactly `COMPONENTS.md documents the typed wrappers' props (NEXT-UP #11)`, naming `movable` and `canMove` (Vue) and `movable`, `canMove`, `onMove` (React).
 
@@ -5146,7 +5146,7 @@ Invoke `/humanizer:humanizer` on every paragraph added or changed in Steps 2 to 
 - [ ] **Step 9: Run every gate**
 
 ```bash
-cd "/Users/cahyo.d.kurnianto/Data/Project/User Interface Template & Kit/UI KIT"
+cd "<repo>"
 node tokens/build.mjs && git status --short dist/
 node --test 2>&1 | grep -E "^not ok|^# (pass|fail)"
 npm run typecheck:react
@@ -5162,7 +5162,7 @@ Expected: `dist/` unchanged. `node --test` `# pass` **N_node + 3**, `# fail 0`, 
 The demo, in a real Chrome:
 
 ```bash
-cd "/Users/cahyo.d.kurnianto/Data/Project/User Interface Template & Kit/UI KIT"
+cd "<repo>"
 CHROME_BIN="$(find ~/.cache/puppeteer -name chrome-headless-shell -type f | head -1)" node --input-type=module -e "
 import { pathToFileURL } from 'node:url';
 const root = process.cwd();
@@ -5188,7 +5188,7 @@ Expected: no `not ok`, `# tests` **N_browser + 25** (17 + 6 + 2), `# fail 0`, `#
 - [ ] **Step 10: Commit**
 
 ```bash
-cd "/Users/cahyo.d.kurnianto/Data/Project/User Interface Template & Kit/UI KIT"
+cd "<repo>"
 git add COMPONENTS.md USAGE.md docs/index.html docs/agent-onboarding.md CHANGELOG.md
 git status --short
 git commit -m "$(cat <<'EOF'

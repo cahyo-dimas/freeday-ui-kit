@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Kit repo root: `/Users/cahyo.d.kurnianto/Data/Project/User Interface Template & Kit/UI KIT` (spaces: quote it). Paths below are relative to it.
+- Kit repo root: `<repo>` (spaces: quote it). Paths below are relative to it.
 - Work on branch `feat/kanban-board`; commit there; no push, no tag until Task 10.
 - Target **3.29.0** (minor, additive). Ungrouped and grouped sortable lists without `data-fdy-sort-whole` behave exactly as in 3.28.0; `browser/sortable.mjs` and `browser/sortable-group.mjs` stay green and unedited.
 - Enhancers: ES5 (`var`, `function`, no arrows/`let`/`const`), `'use strict'`, every user-facing string in the file's `TEXT` table read with `textOf()` (guarded by `test/docs.test.mjs` "the enhancers ship exactly these strings (#006)"). Strings default to English.

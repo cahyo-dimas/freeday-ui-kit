@@ -12,12 +12,12 @@
 
 ## Global Constraints
 
-- Kit repo root: `/Users/cahyo.d.kurnianto/Data/Project/User Interface Template & Kit/UI KIT` (spaces: quote it). Branch `feat/fdykanban`; commit there; no push/tag until Task 7.
+- Kit repo root: `<repo>` (spaces: quote it). Branch `feat/fdykanban`; commit there; no push/tag until Task 7.
 - Target **3.30.0** (minor). Lists and boards without the new features behave exactly as in 3.29.0; `browser/sortable.mjs`, `browser/sortable-group.mjs` stay green and unedited; `browser/board.mjs` gains tests but its existing ones stay green.
 - Enhancers: ES5 (`var`, `function`), `'use strict'`, strings in `TEXT` read with `textOf()` (guarded by `test/docs.test.mjs` "the enhancers ship exactly these strings (#006)"); keep non-ASCII characters in existing code exactly (`' '` in `announce`).
 - No hex, no px in `src/components/*.css`. No coloured left accent bar.
 - Comments in English; release prose (CHANGELOG, HANDOFF, NEXT-UP) Indonesian via `/humanizer:humanizer`.
-- Temp files ONLY in `/private/tmp/claude-501/-Users-cahyo-d-kurnianto-Data-Project-Portofolio-keamanan-cluster/03ad31fb-a263-48c1-84db-c419b69a3bb0/scratchpad/`.
+- Temp files ONLY in `<scratchpad>/`.
 - Every new test is shown red (on the base commit or under a mutation) before it is trusted; absence assertions carry a positive observation.
 - `node tokens/build.mjs` before browser tests; a skipped browser test is not a pass. `jq` is absent (use python3); keep the laptop awake for `npm run test:browser`.
 - Commit messages end with the session's `Co-Authored-By` line.

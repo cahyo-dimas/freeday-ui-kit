@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Kit repo root: `/Users/cahyo.d.kurnianto/Data/Project/User Interface Template & Kit/UI KIT`. Every path below is relative to it. The path has spaces: quote it in shell commands.
+- Kit repo root: `<repo>`. Every path below is relative to it. The path has spaces: quote it in shell commands.
 - Target version **3.28.0** (minor). New detail fields are `### Added` under the CHANGELOG type policy: no existing field changes type.
 - An ungrouped list (`data-fdy-sortable` with no value) must behave exactly as in 3.27.0. The five tests in `browser/sortable.mjs` are the guard; only the first test's expected detail object changes (Task 1).
 - CSS: tokens only. No hex, no `px` in `src/components/*.css`. Inline `style.left = n + 'px'` in JS is allowed (computed geometry).
@@ -308,7 +308,7 @@ Add `browser/sortable-group.mjs` to the `test:browser` script in `package.json`,
 
 - [ ] **Step 3: Run the spec, confirm red**
 
-Run: `cd "/Users/cahyo.d.kurnianto/Data/Project/User Interface Template & Kit/UI KIT" && node tokens/build.mjs >/dev/null && node --test browser/sortable-group.mjs`
+Run: `cd "<repo>" && node tokens/build.mjs >/dev/null && node --test browser/sortable-group.mjs`
 Expected: 4 failing tests (the drag lands nothing across lists; `minHeight` is `0px`; `initAll` throws nothing/reports nothing).
 
 - [ ] **Step 4: Rewrite the enhancer**
@@ -2054,7 +2054,7 @@ Follow `NEXT-UP.md` §9 exactly. Summary of the commands:
 - [ ] **Step 1: Full local gates**
 
 ```bash
-cd "/Users/cahyo.d.kurnianto/Data/Project/User Interface Template & Kit/UI KIT"
+cd "<repo>"
 node tokens/build.mjs && node --test
 npm run typecheck:react
 npm run test:blazor
