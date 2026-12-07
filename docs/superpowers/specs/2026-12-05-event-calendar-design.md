@@ -1,7 +1,8 @@
 # Freeday: event calendar (Design Spec)
 
-- **Status:** Approved in brainstorming 2026-12-05. §8 and the 3.38.0 parts of §5, §9, §10 and §11 revised and
-  approved 2026-12-07 (decision 6).
+- **Status:** Approved in brainstorming 2026-12-05. §8 and the 3.39.0 parts of §5, §9, §10 and §11 revised and
+  approved 2026-12-07 (decision 6). Rescheduling is release 3.39.0, because 3.38.0 went to four button and token
+  notes from a consuming app first.
 - **Date:** 2026-12-05
 - **Kit version at writing:** 3.35.0.
 - **Feature 2 of the owner's four (NEXT-UP §5).** Feature 0 (move contract, 3.28.0) and feature 1 (kanban, 3.29.0
@@ -10,7 +11,7 @@
   - **3.36.0, the raw calendar:** layout core (JS and C#), CSS, `freeday-calendar.js`, Month and Agenda views, the
     day panel, navigation, `fdy-calendar-open`, the Blazor bridge.
   - **3.37.0, `FdyCalendar`:** typed wrappers in Vue, React and Blazor (§9, contract fixed here).
-  - **3.38.0, rescheduling:** pointer drag, keyboard lift, veto and `applyCalendarMove`, in all four stacks (§8,
+  - **3.39.0, rescheduling:** pointer drag, keyboard lift, veto and `applyCalendarMove`, in all four stacks (§8,
     contract fixed here).
 - **No consuming app yet.** Every choice a real app could want differently is an option with a default.
 
@@ -104,7 +105,7 @@ type FdyCalendarRow =
 function agendaDays(entries: readonly FdyCalendarEntry[], opts: { from: string; to: string }):
   { date: string; items: { key: string; part: number; parts: number }[] }[];
 
-// 3.38.0 (§8)
+// 3.39.0 (§8)
 interface FdyCalendarDates { start: string; end: string | null }
 interface FdyCalendarMove { key: string; days: number; from: FdyCalendarDates; to: FdyCalendarDates }
 function shiftCalendarDates(dates: FdyCalendarDates, days: number): FdyCalendarDates;  // days: any integer
@@ -219,7 +220,7 @@ every stack.
   bar's width is `span × 100%` of its cell plus the borders between cells. No calendar element clips (`overflow`
   stays visible), which also keeps the fallback panel visible.
 - Every `id` the kit needs (title, panel labels) is generated per calendar.
-- **Movable calendars (3.38.0).** With `data-fdy-calendar-move` on the root, every `.fdy-calendar__event` (cell, panel
+- **Movable calendars (3.39.0).** With `data-fdy-calendar-move` on the root, every `.fdy-calendar__event` (cell, panel
   and agenda) carries `data-start` and, unless its end is null, `data-end`, in the input's own string forms, so the
   kit can report a move without the data. Each movable event (not `data-locked`) in the day panel and the Agenda has
   `<button class="fdy-btn fdy-btn--ghost fdy-btn--sm fdy-calendar__move" type="button"></button>` after its
@@ -293,7 +294,7 @@ changed.
   flag `data-fdy-calendar-ready` (`dataset.fdyCalendarReady`). `render` calls it. `FreedayCalendar.initAll(ctx)`
   inits every `[data-fdy-calendar]`, and the selector joins the registry in `freeday-unhydrated.js`.
 - Blazor: `FreedayBlazor.calendarOn(root, dotnetRef, { navigate, open, day? })` forwards those events to named .NET
-  methods (`lift` and `move` join in 3.38.0, §8) and returns a token that the existing `FreedayBlazor.off(token)`
+  methods (`lift` and `move` join in 3.39.0, §8) and returns a token that the existing `FreedayBlazor.off(token)`
   releases; there is no `calendarOff`. `FreedayBlazor.today()` returns the browser's local date.
 
 ## 7. Accessibility contract
@@ -306,7 +307,7 @@ changed.
 - `prefers-reduced-motion` drops the panel's and the drag's transitions.
 - Every kit string is translatable through `data-fdy-text-*` on the root.
 
-## 8. Rescheduling (3.38.0)
+## 8. Rescheduling (3.39.0)
 
 - **Opt-in:** `data-fdy-calendar-move` on the root (`movable` in the wrappers). An event with `data-locked`
   (`lockedOf` in the wrappers) never moves: it gets no "Move" button and a press on it never starts a drag.
@@ -379,16 +380,16 @@ Generic in `T`, following `FdyKanban`:
   `onViewChange`; `@bind-Month` / `@bind-View`). An app that does not update the value refuses the navigation, as
   with the board's collapsed columns.
 - **Options:** `weekStart` (default `'monday'`), `maxPerDay` (default `3`), `today` (default: the browser's local
-  date), `movable` (3.38.0, default off).
-- **Veto (3.38.0):** Vue and React take `canMove?: (event: T, to: { start: string; end: string | null }) => string |
+  date), `movable` (3.39.0, default off).
+- **Veto (3.39.0):** Vue and React take `canMove?: (event: T, to: { start: string; end: string | null }) => string |
   null`, null allows, a string refuses with that reason, like the board's `canMove`; the wrapper answers
   `fdy-calendar-move-check` with it. Blazor takes `Func<TEvent, FdyCalendarDates, string?>? CanMove`: on
   `fdy-calendar-lift` the bridge calls the component once with every target (`FdyCalendarLift`), the component runs
   `CanMove` for each and returns the refused ones, and the bridge passes that answer to `wait` (decision 6).
-- **Events:** `open(key)`, `day({ date, preventDefault })`, `move(detail)` (3.38.0; Blazor `OnMove` with
+- **Events:** `open(key)`, `day({ date, preventDefault })`, `move(detail)` (3.39.0; Blazor `OnMove` with
   `FdyCalendarMove`). The wrappers forward the move and never cancel it; the app applies it with
   `applyCalendarMove` (Vue and React re-export it) or `FdyCalendarLayout.ApplyMove` and passes the new events back.
-- **Types (3.38.0):** `FdyCalendarDates` (`{ start, end }`), `FdyCalendarMove` (`{ key, days, from, to }`) in the core
+- **Types (3.39.0):** `FdyCalendarDates` (`{ start, end }`), `FdyCalendarMove` (`{ key, days, from, to }`) in the core
   typings and the wrappers; in C#, records `FdyCalendarDates(string Start, string? End)`, `FdyCalendarMove(string Key,
   int Days, FdyCalendarDates From, FdyCalendarDates To)`, `FdyCalendarTarget(string Date, FdyCalendarDates To)` and
   `FdyCalendarLift(string Key, FdyCalendarDates From, IReadOnlyList<FdyCalendarTarget> Targets)`.
@@ -405,7 +406,7 @@ to `dist/` and bundled into `dist/freeday.js`), `test/calendar-layout.test.mjs`,
 step), `package.json` (`exports`, `files`, `test:browser`), the Vue and React entries (re-export), the Blazor bridge
 (`calendarOn` / `today`), `freeday-unhydrated.js` (registry), `COMPONENTS.md`, `USAGE.md` (the wall-clock
 doctrine with both conversions), `docs/index.html` (a demo with its English entries), `CHANGELOG.md`.
-**3.37.0:** the three `FdyCalendar` wrappers, their exports and tests, docs. **3.38.0:** `shiftCalendarDates` and `applyCalendarMove` in
+**3.37.0:** the three `FdyCalendar` wrappers, their exports and tests, docs. **3.39.0:** `shiftCalendarDates` and `applyCalendarMove` in
 the core (+ `.d.ts`, the generated raw file) and `FdyCalendarLayout.ShiftDates` / `ApplyMove` in C#, with move
 fixtures in `test/fixtures/calendar/`; the move layer in `src/freeday-calendar.js` and its CSS in `calendar.css`; the
 markup additions of §5 in the raw renderer and the three wrappers; `movable` / `canMove` / `move` in the wrappers;
@@ -423,14 +424,14 @@ back through the app's zone), `docs/index.html` (a movable demo), `CHANGELOG.md`
 - **C#:** the same fixtures through `FdyCalendarLayout` and `FdyCalendar.ApplyMove`.
 - **Browser (CDP):** the rendered grid matches the core (bars, spans, cut ends, "+N"); keyboard grid and month change
   with focus kept; day panel focus in and back; Agenda parts and empty state; phone dots and the whole-cell tap; EN
-  strings through `data-fdy-text-*`; focus restored after re-render. 3.38.0 adds, with real gestures: a drag of a
+  strings through `data-fdy-text-*`; focus restored after re-render. 3.39.0 adds, with real gestures: a drag of a
   single-date event and of a bar held by its middle date, the month flip while dragging, the keyboard lift from the
   panel and from Agenda, a synchronous refusal with its pill and announcement, `wait` pending, resolved and rejected,
   a cancelled `fdy-calendar-move`, focus after a move the app applied and after one it ignored, and a locked event
   that never lifts; WebKit covers touch hold. The Vue and React wrappers' `canMove` and `move`, and the wrapper markup
   matching the raw renderer for a movable calendar.
 - **Blazor:** bUnit for the wrapper (3.37.0) and `browser/blazor-server.mjs` for "today" read from the browser.
-  3.38.0: bUnit for `Movable` markup, `CanMove` answering a `FdyCalendarLift`, and `OnMove`; one Blazor Server case
+  3.39.0: bUnit for `Movable` markup, `CanMove` answering a `FdyCalendarLift`, and `OnMove`; one Blazor Server case
   where a drag shows a date `CanMove` refused as closed, over a real round trip.
 - **Contrast:** no new pair; level colours reuse the gated soft/strong and solid tokens.
 
