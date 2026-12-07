@@ -41,8 +41,11 @@ const changedSince320 = { noir: { dark: { '--color-primary-soft': 'rgba(247,248,
 for (const palette of Object.keys(expected.palettes)) {
   test(`3.20.0 values hold: palette ${palette}`, () => {
     /* --primary-700-rgb: added in 3.22.0 for data-primary-fill="deep"; nothing reads it without
-       that attribute. Owner-approved exception; no other key may be added. */
-    const strip = (m) => Object.fromEntries(Object.entries(m).filter(([k]) => k !== '--primary-700-rgb'));
+       that attribute. --color-primary-veil and its -rgb: added in 3.38.0 (#141); the veil follows the
+       label ink, so a dark-ink palette states white where the default states black. Owner-approved
+       exceptions; no other key may be added. */
+    const ADDED = new Set(['--primary-700-rgb', '--color-primary-veil', '--color-primary-veil-rgb']);
+    const strip = (m) => Object.fromEntries(Object.entries(m).filter(([k]) => !ADDED.has(k)));
     const want = expected.palettes[palette];
     const changed = changedSince320[palette] ?? {};
     assert.deepEqual(

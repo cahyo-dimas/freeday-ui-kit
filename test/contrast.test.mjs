@@ -71,6 +71,10 @@ const lum = (c) => { const f = (x) => { x /= 255; return x <= 0.03928 ? x / 12.9
 const ratio = (f, b) => { const A = Math.max(lum(f), lum(b)), B = Math.min(lum(f), lum(b)); return (A + 0.05) / (B + 0.05); };
 function bgOf(bg, theme) {
   if (typeof bg === 'string') return parse(theme[bg], theme);
+  if (bg.veil !== undefined) { // a solid fill under its gradient veil, at the veil's strongest point
+    const v = parse(`rgba(${theme[bg.veil]}, ${bg.alpha})`, theme);
+    return over(v, parse(theme[bg.on], theme));
+  }
   return over(parse(theme[bg.soft], theme), parse(theme[bg.on], theme)); // -soft fill over its surface
 }
 const R = (fg, bg, theme) => ratio(parse(theme[fg], theme), bgOf(bg, theme));
@@ -224,6 +228,13 @@ const paletteFails = (theme) => {
     if (!(r >= min)) fails.push(`${label}: ${r.toFixed(2)} < ${min}`);
   };
   check('--color-on-primary', '--color-primary', AA_TEXT, 'primary button label');
+  /* The solid button is not a flat fill (#141). Its veil reaches .1 at the bottom edge and .12 at the
+     top of a pressed button, and a black veil under DARK ink takes the label below AA: sky dark was
+     4.10 at the bottom and 3.95 pressed while the flat pairing above read 4.93. The veil follows the
+     ink, black under white and white under dark, and these measure the label where the veil is
+     strongest. */
+  check('--color-on-primary', { veil: '--color-primary-veil-rgb', alpha: 0.1, on: '--color-primary' }, AA_TEXT, 'primary button label at the bottom of its gradient');
+  check('--color-on-primary', { veil: '--color-primary-veil-rgb', alpha: 0.12, on: '--color-primary' }, AA_TEXT, 'primary button label, pressed');
   check('--color-primary', '--color-surface', AA_UI, 'primary fill vs surface');
   /* The palette axis is where the ink threshold has teeth: the generic pairing above only ever
      measured azure. Thresholds and the surface-3 reasoning are explained where they are added
@@ -580,4 +591,21 @@ test('no component paints TEXT with --color-primary', () => {
       [...found].sort().filter((s) => !INK_CARRIERS.includes(s)).join('\n  ') +
       '\n  Use --color-primary-strong (it is already gated at 4.5:1 above), or state here why the declaration is a graphic object and not text.');
   }
+});
+
+/* #141, the structural half. The palette contract above measures the scopes this file assembles; this
+   reads every block the build emitted, so a block that states a label ink without its veil (a new axis,
+   a hand-written twin) cannot inherit the wrong veil from an outer scope unnoticed. */
+test('every block that states the primary label ink states the veil that runs away from it', () => {
+  const blocks = [...css.matchAll(/([^{}\n][^{}]*)\{([^{}]*)\}/g)].filter((m) => /--color-on-primary\s*:/.test(m[2]));
+  assert.ok(blocks.length > 40, `found ${blocks.length} blocks stating --color-on-primary, the parse is wrong`);
+  const VEIL = { 'var(--neutral-0)': '0,0,0', 'var(--neutral-950)': '255,255,255' };
+  const bad = [];
+  for (const [, sel, body] of blocks) {
+    const ink = body.match(/--color-on-primary\s*:\s*([^;]+);/)[1].trim();
+    const veil = body.match(/--color-primary-veil-rgb\s*:\s*([^;]+);/);
+    if (veil === null) bad.push(`${sel.trim()}: no veil beside ink ${ink}`);
+    else if (VEIL[ink] !== veil[1].trim()) bad.push(`${sel.trim()}: ink ${ink} with veil ${veil[1].trim()}`);
+  }
+  assert.deepEqual(bad, []);
 });

@@ -284,10 +284,12 @@ test('deep re-points exactly the fill family, light theme only', () => {
     '--focus-ring': 'var(--primary-700)',
     '--color-on-primary': 'var(--neutral-0)',
     '--color-on-primary-rgb': 'var(--neutral-0-rgb)',
+    '--color-primary-veil': '#000000',
+    '--color-primary-veil-rgb': '0,0,0',
   });
   const dark = neutralBlock(css, '[data-theme="dark"][data-primary-fill="deep"]');
   const flat = flatten(TOKENS);
-  for (const k of Object.keys(light).filter(k => !k.startsWith('--color-on-primary'))) {
+  for (const k of Object.keys(light).filter(k => !/^--color-(on-primary|primary-veil)/.test(k))) {
     const t = flat.find(x => `--${x.name}` === k);
     assert.equal(dark[k], resolveValue(t.dark ?? t.value), `${k} must be restated to its normal dark value`);
   }

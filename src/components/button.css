@@ -6,12 +6,16 @@
  * computed-value time and the button lost its fill rather than falling back. Measured identical to
  * the mix it replaces (within the 1/255 the gradient's own 8-bit rounding costs); see
  * test/color-mix.test.mjs for the rule and tokens/build.mjs for why none of these may use
- * color-mix(). Pressed states veil from the TOP, which is the same trick read upside down. */
+ * color-mix(). Pressed states veil from the TOP, which is the same trick read upside down.
+ * The primary veil is --color-primary-veil-rgb, not black (#141): it runs away from the label ink, so
+ * under a dark label it lightens. A black veil under dark ink took sky, blue, purple, fuchsia, pink and
+ * rose (dark) and orange, emerald, teal and cyan (light) below AA at the bottom edge and when pressed.
+ * Danger and success keep black: their labels are white. */
 .fdy-btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);
   height:var(--control-h);padding:0 var(--space-4);
   font-family:var(--font-body);font-size:var(--text-sm);font-weight:var(--weight-semibold);
   line-height:1;white-space:nowrap;cursor:pointer;text-decoration:none;color:var(--color-on-primary);
-  background:var(--color-primary) linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.1));
+  background:var(--color-primary) linear-gradient(180deg,rgba(var(--color-primary-veil-rgb),0),rgba(var(--color-primary-veil-rgb),.1));
   border:var(--bw) solid transparent;border-radius:var(--radius-md);
   box-shadow:0 2px 9px -1px rgba(var(--color-primary-rgb),.5),inset 0 1px 0 rgba(255,255,255,.26);
   transition:background var(--dur-fast) var(--ease-standard),box-shadow var(--dur-fast) var(--ease-standard),transform var(--dur-fast) var(--ease-standard);}
@@ -24,7 +28,7 @@
    defines its OWN pressed look below; a single shared rule cannot work, because a gradient is a
    background-IMAGE and would blank the ghost variant's background-color. Solid: invert the gradient
    and sink the shadow inward, so a held button reads as depressed, not merely primary-coloured. */
-.fdy-btn[aria-pressed="true"]{background:var(--color-primary) linear-gradient(180deg,rgba(0,0,0,.12),rgba(0,0,0,0));box-shadow:inset 0 2px 6px rgba(0,0,0,.22);}
+.fdy-btn[aria-pressed="true"]{background:var(--color-primary) linear-gradient(180deg,rgba(var(--color-primary-veil-rgb),.12),rgba(var(--color-primary-veil-rgb),0));box-shadow:inset 0 2px 6px rgba(0,0,0,.22);}
 .fdy-btn[aria-pressed="true"]:hover{transform:none;box-shadow:inset 0 2px 6px rgba(0,0,0,.22);}
 
 .fdy-btn--ghost{background:var(--color-surface);color:var(--color-primary-strong);border-color:var(--color-border-strong);box-shadow:var(--shadow-1);}
@@ -125,7 +129,7 @@
 .fdy-btn-group--stack .fdy-btn:only-child{border-radius:var(--radius-md);}
 
 /* FAB, circular elevated action button (icon), optional extended pill with label */
-.fdy-fab{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);width:3.5rem;height:3.5rem;padding:0;border:var(--bw) solid transparent;border-radius:var(--radius-full);cursor:pointer;color:var(--color-on-primary);background:var(--color-primary) linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.1));box-shadow:var(--shadow-3);transition:transform var(--dur-fast) var(--ease-standard),box-shadow var(--dur-fast) var(--ease-standard);}
+.fdy-fab{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);width:3.5rem;height:3.5rem;padding:0;border:var(--bw) solid transparent;border-radius:var(--radius-full);cursor:pointer;color:var(--color-on-primary);background:var(--color-primary) linear-gradient(180deg,rgba(var(--color-primary-veil-rgb),0),rgba(var(--color-primary-veil-rgb),.1));box-shadow:var(--shadow-3);transition:transform var(--dur-fast) var(--ease-standard),box-shadow var(--dur-fast) var(--ease-standard);}
 .fdy-fab:hover{transform:translateY(-1px);box-shadow:var(--shadow-4);}
 .fdy-fab:active{transform:translateY(1px);}
 .fdy-fab:focus-visible{border-radius:var(--radius-full);}

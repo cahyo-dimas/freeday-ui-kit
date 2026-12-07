@@ -200,8 +200,14 @@ stopped at iOS 15 sees that.
 The triples are generated from the tokens they are named after, in all 18 palettes and both themes,
 so they follow a re-brand on their own. The ones that ship: `--color-primary-rgb`,
 `--color-on-primary-rgb`, `--color-danger-rgb`, `--color-danger-btn-rgb`, `--color-success-rgb`,
-`--color-warning-rgb`, `--color-info-rgb`, `--color-surface-rgb` and `--color-inverse-text-rgb`.
+`--color-success-btn-rgb`, `--color-warning-rgb`, `--color-info-rgb`, `--color-surface-rgb`,
+`--color-inverse-text-rgb` and `--color-primary-veil-rgb`.
 If you need one the kit does not publish, ask for it rather than hard-coding channels.
+
+`--color-primary-veil-rgb` is the shade a solid primary fill is veiled with: black under a white label,
+white under a dark one. A custom primary-filled control that lays a gradient over `--color-primary`
+should veil with it, `rgba(var(--color-primary-veil-rgb), .1)`, because a black veil under the dark
+label of `sky`, `teal` and eight other palette and theme pairs takes the label below AA.
 
 ### Tinting one role over another: the colour is already a token
 

@@ -447,6 +447,18 @@ export function paletteTriple(ref, index) {
  * that actually DIFFER in dark (the label ink, and the shifted aliases), because restating the
  * unchanged ones is how two blocks drift apart; and a `[data-theme="light"]` re-assert follows, so a
  * light island inside a dark region wins back. */
+/* The veil a solid primary fill wears runs AWAY from its label ink (#141): black under white, white under
+   near-black. A veil toward the ink is a veil that lowers the label's contrast exactly where it is
+   strongest, and on the dark-ink palettes that was below AA. Keyed by the ink reference, so every
+   block that writes --color-on-primary writes the matching veil from the same value, and an ink with
+   no entry here stops the build instead of shipping a guess. */
+const VEIL_OF_INK = { '{neutral.0}': ['#000000', '0,0,0'], '{neutral.950}': ['#ffffff', '255,255,255'] };
+function veilOf(ink) {
+  const veil = VEIL_OF_INK[ink];
+  if (veil === undefined) throw new Error(`no primary veil for the label ink ${ink}; add it to VEIL_OF_INK in tokens/build.mjs (#141)`);
+  return [decl('color-primary-veil', veil[0]), decl('color-primary-veil-rgb', veil[1])];
+}
+
 export function buildPrimariesCss(tokens) {
   const spec = tokens.$primaries;
   if (spec === undefined) return '';
@@ -487,6 +499,7 @@ export function buildPrimariesCss(tokens) {
       ...rgbShades.map(s => decl(`primary-${s}-rgb`, triple(light[s]))),
       decl('color-on-primary', p.on),
       decl('color-on-primary-rgb', p.on.replace(/\}$/, '.rgb}')),
+      ...veilOf(p.on),
     ].join('\n');
     out.push(`${sel} {\n${lightDecls}\n}`);
 
@@ -495,14 +508,14 @@ export function buildPrimariesCss(tokens) {
     const darkDecls = [
       ...(dark === null ? [] : SHADES.filter(s => dark[s] !== light[s]).map(s => decl(`primary-${s}`, dark[s]))),
       ...(dark === null ? [] : rgbShades.filter(s => dark[s] !== light[s]).map(s => decl(`primary-${s}-rgb`, triple(dark[s])))),
-      ...(darkInk ? [decl('color-on-primary', p.onDark), decl('color-on-primary-rgb', p.onDark.replace(/\}$/, '.rgb}'))] : []),
+      ...(darkInk ? [decl('color-on-primary', p.onDark), decl('color-on-primary-rgb', p.onDark.replace(/\}$/, '.rgb}')), ...veilOf(p.onDark)] : []),
       ...(p.softDark === undefined ? [] : [decl('color-primary-soft', p.softDark)]),
     ];
     if (darkDecls.length === 0) continue;
     const backLight = [
       ...(dark === null ? [] : SHADES.filter(s => dark[s] !== light[s]).map(s => decl(`primary-${s}`, light[s]))),
       ...(dark === null ? [] : rgbShades.filter(s => dark[s] !== light[s]).map(s => decl(`primary-${s}-rgb`, triple(light[s])))),
-      ...(darkInk ? [decl('color-on-primary', p.on), decl('color-on-primary-rgb', p.on.replace(/\}$/, '.rgb}'))] : []),
+      ...(darkInk ? [decl('color-on-primary', p.on), decl('color-on-primary-rgb', p.on.replace(/\}$/, '.rgb}')), ...veilOf(p.on)] : []),
       ...(p.softDark === undefined ? [] : [decl('color-primary-soft', lightSoft)]),
     ].join('\n');
     out.push(
@@ -537,7 +550,7 @@ export function buildPrimaryFillCss(tokens) {
   const dflt = spec[defaultName];
   if (dflt === undefined) throw new Error(`the primary alias defaults to "${defaultName}", which is not in $primaries`);
   if (dflt.onDeep === undefined) throw new Error(`the default palette "${defaultName}" has no onDeep`);
-  const ink = (ref) => [decl('color-on-primary', ref), decl('color-on-primary-rgb', ref.replace(/\}$/, '.rgb}'))];
+  const ink = (ref) => [decl('color-on-primary', ref), decl('color-on-primary-rgb', ref.replace(/\}$/, '.rgb}')), ...veilOf(ref)];
   const darkOf = (name) => {
     const t = byName.get(name);
     if (t === undefined) throw new Error(`$primaryFill.deep names --${name}, which is not a token`);

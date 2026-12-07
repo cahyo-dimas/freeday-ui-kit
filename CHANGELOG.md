@@ -11,9 +11,23 @@ sisi kit.
 
 ## [3.38.0] - 2026-12-07
 
-**Tombol netral, tombol sukses, dan logo raster di app bar.** Tiga catatan dari sebuah app konsumen (`#138`,
-`#139`, `#140`), semuanya CSS dan token. App itu memakai `data-primary="amber"`, dan di palet itu setiap
-tombol yang membaca token primary berwarna cokelat-emas, termasuk Batal di samping Tolak yang merah.
+**Tombol netral, tombol sukses, logo raster di app bar, dan label tombol primary yang lolos AA di seluruh
+permukaannya.** Empat catatan dari sebuah app konsumen (`#138` sampai `#141`), semuanya CSS dan token. App itu
+memakai `data-primary="amber"`, dan di palet itu setiap tombol yang membaca token primary berwarna cokelat-emas,
+termasuk Batal di samping Tolak yang merah.
+
+### Fixed
+- **Label tombol primary bertinta gelap turun di bawah AA di dekat tepi gradiennya** (`#141`). Tombol solid
+  diberi veil hitam 10% ke arah bawah dan 12% dari atas saat pressed. Di bawah tinta putih veil itu menaikkan
+  kontras, tetapi di bawah tinta gelap menurunkannya: di sebelah teks label terukur 3,96:1 (purple gelap, pressed)
+  sampai 4,45:1. Yang terkena sepuluh pasangan palet dan tema: sky, blue, purple, fuchsia, pink dan rose di tema
+  gelap, serta orange, emerald, teal dan cyan di tema terang tanpa fill `deep`. Veil sekarang berlawanan dengan
+  tintanya: hitam di bawah tinta putih, putih di bawah tinta gelap. Warna fill tidak berubah. Berlaku untuk
+  `.fdy-btn` dan `.fdy-fab`.
+- **Gerbang kontras mengukur tepi gradien itu.** Sebelumnya gerbang hanya mengukur fill yang rata. Sekarang label
+  primary juga diukur pada veil 10% dan 12%, di setiap palet, tema, fill dan neutral. Tes struktural memastikan
+  setiap blok CSS yang menyatakan tinta label juga menyatakan veil yang cocok, dan `browser/button-tones.mjs`
+  mengukur piksel di sebelah teks label pada kesepuluh pasangan itu.
 
 ### Added
 - **`.fdy-btn--neutral`** (`#140`): isi abu-abu `--color-surface-3`, tinta `--color-text`, tanpa tepi dan
@@ -27,6 +41,9 @@ tombol yang membaca token primary berwarna cokelat-emas, termasuk Batal di sampi
   karena label putih di atasnya hanya 3,30:1. Green 700 terukur 5,02:1, dan pasangan itu masuk gerbang kontras.
 - **`<img>` di `.fdy-appbar__brand`** (`#138`): tingginya 1.5rem seperti `svg`, lebarnya mengikuti gambar, jadi
   logo yang tidak persegi tetap utuh bentuknya.
+- Token baru `--color-primary-veil` dan `--color-primary-veil-rgb` (`#141`). Kontrol buatan app yang memberi
+  gradien di atas `--color-primary` sebaiknya memakai `rgba(var(--color-primary-veil-rgb), .1)`, bukan hitam.
+  `USAGE.md` mencatatnya bersama tripel lain.
 
 ### Changed
 - **Tombol tolak `Freeday.confirm()` kini `--neutral`**, bukan `--ghost`. Tampilannya berubah: Batal di dialog
@@ -37,8 +54,8 @@ tombol yang membaca token primary berwarna cokelat-emas, termasuk Batal di sampi
 ### Untuk app
 - App yang menulis kelas Batal, Setujui, atau aturan ukuran logo sendiri bisa beralih ke `fdy-btn--neutral`,
   `fdy-btn--success` dan `<img>` biasa di `__brand`, lalu menghapus CSS lokalnya.
-- Ketiga catatan ini dikirim dengan nomor `#114` sampai `#116`, yang sudah dipakai catatan lama, jadi kit
-  memberinya `#138` sampai `#140`. Nomor catatan berikutnya diambil dari CHANGELOG ini dan dari folder catatan
+- Keempat catatan ini dikirim dengan nomor `#114` sampai `#117`, yang sudah dipakai catatan lama, jadi kit
+  memberinya `#138` sampai `#141`. Nomor catatan berikutnya diambil dari CHANGELOG ini dan dari folder catatan
   kit, mana yang lebih tinggi.
 
 ## [3.37.0] - 2026-12-06

@@ -82,3 +82,37 @@ test('app bar brand: a raster mark takes the svg mark\'s height and keeps its ow
     assert.ok(Math.abs(box.w - box.h * 1.37) < 0.5, `width follows the 1.37:1 ratio, got ${box.w} x ${box.h}`);
   });
 });
+
+/* #141: the solid primary's gradient veil ran toward a DARK label and took it under AA. Measured on
+   screen: the pixel just below the label's text (rest, where the veil grows downward) and just above
+   it (pressed, where it grows from the top), against the label's own computed colour, on the ten
+   palette and theme pairs that failed. */
+const lum = ({ r, g, b }) => [r, g, b].map((v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; })
+  .reduce((s, c, i) => s + c * [0.2126, 0.7152, 0.0722][i], 0);
+const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+const rgbOf = (s) => { const m = s.match(/rgba?\((\d+), (\d+), (\d+)/); return { r: +m[1], g: +m[2], b: +m[3] }; };
+const DARK_INK = [['sky', 'dark'], ['blue', 'dark'], ['purple', 'dark'], ['fuchsia', 'dark'], ['pink', 'dark'], ['rose', 'dark'],
+  ['orange', 'light'], ['emerald', 'light'], ['teal', 'light'], ['cyan', 'light']];
+
+test('primary label clears AA beside its text at rest and pressed, on every dark-ink palette (#141)', { skip }, async () => {
+  await withPage(fixture('button-tones.html'), async (p) => {
+    await p.evalJS('document.documentElement.removeAttribute("data-primary-fill"), true');
+    const fails = [];
+    for (const [palette, theme] of DARK_INK) {
+      await setPrimary(p, palette);
+      await setTheme(p, theme);
+      for (const id of ['primary', 'primary-pressed']) await settles(p, id, 'backgroundColor', '--color-primary');
+      await p.evalJS('new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true))))');
+      for (const [id, edge] of [['primary', 'below'], ['primary-pressed', 'above']]) {
+        const at = JSON.parse(await p.evalJS(`JSON.stringify((() => { const b = document.getElementById('${id}');
+          const range = document.createRange(); range.selectNodeContents(b); const t = range.getBoundingClientRect();
+          return { x: Math.round(t.left + t.width / 2), y: Math.round(${edge === 'below' ? 't.bottom + 1' : 't.top - 2'}) }; })())`));
+        const bg = await p.pixelAt(at.x, at.y);
+        const ink = rgbOf(await style(p, id, 'color'));
+        const r = contrast(bg, ink);
+        if (r < 4.5) fails.push(`${palette} ${theme} ${id} ${edge} the label: ${r.toFixed(2)}`);
+      }
+    }
+    assert.deepEqual(fails, []);
+  });
+});

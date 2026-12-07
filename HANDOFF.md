@@ -11,8 +11,10 @@ ada di [`docs/superpowers/specs/2026-07-21-freeday-ui-kit-design.md`](docs/super
 
 ## Di mana kita sekarang
 
-**`3.38.0`, tombol netral dan tombol sukses** (2026-12-07). Tiga catatan dari app konsumen (`#138` sampai `#140`),
-CSS dan token saja: `.fdy-btn--neutral`, `.fdy-btn--success` dengan tokennya, dan `<img>` di `.fdy-appbar__brand`.
+**`3.38.0`, tombol netral dan tombol sukses** (2026-12-07). Empat catatan dari app konsumen (`#138` sampai `#141`),
+CSS dan token saja: `.fdy-btn--neutral`, `.fdy-btn--success` dengan tokennya, `<img>` di `.fdy-appbar__brand`, dan
+veil tombol primary yang mengikuti tintanya (`--color-primary-veil-rgb`), karena veil hitam di bawah tinta gelap
+menurunkan label sepuluh pasangan palet dan tema ke bawah AA. Gerbang kontras kini mengukur tepi gradien.
 `Freeday.confirm()` kini memakai `--neutral` untuk tombol tolaknya. Uji `browser/button-tones.mjs` membandingkan warna
 hasil hitung dengan tokennya di bawah `amber` dan fill `deep`. Memindah acara bergeser ke 3.39.0.
 
