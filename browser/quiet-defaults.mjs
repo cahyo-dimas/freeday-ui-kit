@@ -108,3 +108,48 @@ for (const theme of THEMES) {
     });
   });
 }
+
+const height = (p, id) => p.evalJS(`document.getElementById('${id}').getBoundingClientRect().height`);
+
+for (const theme of THEMES) {
+  test(`badge (${theme}): bare is neutral in the level badge's box; --primary is the 3.x accent`, { skip }, async () => {
+    await withPage(PAGE, async (p) => {
+      await setTheme(p, theme);
+      assert.equal(await style(p, 'badge', 'backgroundColor'), await token(p, '--color-surface-3'));
+      assert.equal(await style(p, 'badge', 'color'), await token(p, '--color-text'));
+      assert.equal(await style(p, 'badge', 'borderTopColor'), TRANSPARENT, 'the 1px edge stays, transparent');
+      assert.equal(await style(p, 'badge', 'borderTopWidth'), await style(p, 'badge-success', 'borderTopWidth'));
+      assert.notEqual(await style(p, 'badge', 'boxShadow'), 'none', 'the badge keeps its shadow');
+      assert.equal(await height(p, 'badge'), await height(p, 'badge-success'), 'the same box as a level badge beside it');
+      assert.equal(await style(p, 'badge-primary', 'backgroundColor'), await token(p, '--color-primary-soft'));
+      assert.equal(await style(p, 'badge-primary', 'color'), await token(p, '--color-primary-strong'));
+      assert.equal(await style(p, 'badge-primary', 'borderTopColor'), await paint(p, 'rgba(var(--color-primary-rgb), .22)'));
+    });
+  });
+
+  test(`badge neighbours (${theme}): a level, --outline and the overlay badge are unchanged`, { skip }, async () => {
+    await withPage(PAGE, async (p) => {
+      await setTheme(p, theme);
+      assert.equal(await style(p, 'badge-success', 'backgroundColor'), await token(p, '--color-success-soft'));
+      assert.equal(await style(p, 'badge-success', 'color'), await token(p, '--color-success-strong'));
+      assert.equal(await style(p, 'badge-success', 'borderTopColor'), await paint(p, 'rgba(var(--color-success-rgb), .26)'));
+      assert.equal(await style(p, 'badge-outline', 'backgroundColor'), TRANSPARENT);
+      assert.equal(await style(p, 'badge-outline', 'color'), await token(p, '--color-text-muted'));
+      assert.equal(await style(p, 'badge-outline', 'borderTopColor'), await token(p, '--color-border-strong'));
+      assert.equal(await style(p, 'badge-ov', 'backgroundColor'), await token(p, '--color-inverse-surface'));
+      assert.equal(await style(p, 'badge-ov', 'color'), await token(p, '--color-inverse-text'));
+    });
+  });
+
+  test(`avatar (${theme}): bare is neutral; --primary is the 3.x accent; a tone keeps its pair`, { skip }, async () => {
+    await withPage(PAGE, async (p) => {
+      await setTheme(p, theme);
+      assert.equal(await style(p, 'avatar', 'backgroundColor'), await token(p, '--color-surface-3'));
+      assert.equal(await style(p, 'avatar', 'color'), await token(p, '--color-text'));
+      assert.equal(await style(p, 'avatar-primary', 'backgroundColor'), await token(p, '--color-primary-soft'));
+      assert.equal(await style(p, 'avatar-primary', 'color'), await token(p, '--color-primary-strong'));
+      assert.equal(await style(p, 'avatar-tone', 'backgroundColor'), await token(p, '--tone-3-bg'));
+      assert.equal(await style(p, 'avatar-tone', 'color'), await token(p, '--tone-3-ink'));
+    });
+  });
+}

@@ -575,17 +575,9 @@ test('the three tone families bind the whole scale, from the same tokens (#021)'
 });
 
 
-/* The NEUTRAL status badge is `.fdy-badge--outline`, and COMPONENTS.md now says so in as many
- * words, which is what this guard is here to keep true.
- *
- * A bare `.fdy-badge` wears primary ink on a primary tint, the pair the primary button wears, so a
- * status that means nothing in particular ("Not scheduled", "Read 0 of 3") reads as something to
- * click. `--outline` already answered that: it drops the fill. There is no second neutral modifier
- * because there is no neutral FILL to build one from. The only neutral surface step the token set
- * has is `--color-surface-2`, and a status pill sits either on `--color-surface` or on the app
- * ground, which IS `--color-surface-2`, so such a pill's body measures 1.00:1 to 1.10:1 against
- * what is behind it. The semantic fills live at 1.03:1 to 1.44:1 and get away with it because they
- * carry HUE; a neutral has none to carry, so the same luminance step buys a pill nobody can see.
+/* `.fdy-badge--outline` is the unfilled neutral badge, and COMPONENTS.md says so, which is what this
+ * guard is here to keep true. The bare `.fdy-badge` is the filled neutral since 4.0.0 (#145):
+ * `--color-text` on `--color-surface-3`, a pair test/contrast.test.mjs already asserts as body text.
  *
  * Dropping the fill is what makes the ink load-bearing: it is read against whatever surface the
  * badge happens to sit on, so it owes AA on all three, and only `--color-text-muted` is asserted
