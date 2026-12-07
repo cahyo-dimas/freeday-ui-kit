@@ -49,7 +49,7 @@ perpindahan, lalu app menerapkannya dan merender ulang.
 - `CanMove` di Blazor dijalankan di .NET sekali per gerakan dan lagi tiap kali bulan yang tampil berganti, untuk
   semua tanggal di grid, karena .NET tidak bisa menjawab seretan secara sinkron. Selama jawabannya belum datang, sel ditandai `is-drop-checking`. `Movable` bisa
   dihidupkan atau dimatikan kapan saja; `CanMove` dipasang saat render pertama, seperti `OnDay`.
-- Kalender tanpa `data-fdy-calendar-move` merender markup yang sama persis dengan 3.37.0.
+- Kalender tanpa `data-fdy-calendar-move` merender markup yang sama persis dengan versi sebelumnya.
 - String baru di tabel `TEXT`, bisa diganti lewat `data-fdy-text-*`: `move`, `move-label`, `lifted`, `target`,
   `target-refused`, `checking`, `moved`, `not-moved`, `cancelled`, `check-failed`.
 - Ghost dan pil penolakan berada di `<body>` (atau `<dialog>` modal yang terbuka), jadi atribut tema di region sekitar
@@ -67,7 +67,7 @@ perpindahan, lalu app menerapkannya dan merender ulang.
   memakai `movable` dan `applyCalendarMove` (`FdyCalendarLayout.ApplyMove` di Blazor). Cara menyimpan perpindahan lewat
   zona waktu pengguna ada di `USAGE.md`, "Dates and time".
 - App yang menggambar garis limitnya sendiri di pembungkus `.fdy-meter` bisa beralih ke `.fdy-meter-wrap` dan
-  `.fdy-meter__mark`. `fdy-stat__meter` pindah ke pembungkusnya.
+  `.fdy-meter__mark`, dan memindahkan `fdy-stat__meter` ke pembungkusnya.
 
 ## [3.38.0] - 2026-12-07
 

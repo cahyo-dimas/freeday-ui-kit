@@ -3130,12 +3130,16 @@ the move, you apply it with `applyCalendarMove` and render again.
   event has or a `to` that is not `from` moved by `days`.
 
 ```js
+const opts = { weekStart: 'sunday', maxPerDay: 4 }; // your options, kept for every render
+FreedayCalendar.render(cal, events, { ...opts, month: '2026-12' });
+
 cal.addEventListener('fdy-calendar-move', (e) => {
   events = FreedayCalendarLayout.applyCalendarMove(events, e.detail, {
     eventKey: (x) => x.key,
     withDates: (x, start, end) => ({ ...x, start, end }),
   });
-  FreedayCalendar.render(cal, events, { month: cal.getAttribute('data-month') });
+  // The month and view on screen now, which the user may have changed since the first render.
+  FreedayCalendar.render(cal, events, { ...opts, month: cal.getAttribute('data-month'), view: cal.getAttribute('data-view') });
 });
 ```
 

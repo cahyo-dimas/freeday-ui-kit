@@ -469,10 +469,13 @@ as they are. A timed one goes back as instants:
 import { applyCalendarMove } from '@cahyo-dimas/freeday/calendar-layout';
 
 // The raw path; in Vue the same body goes in @move, in React in onMove.
+const opts = { weekStart: 'sunday', today: '2026-12-05' }; // your options, kept for every render
+FreedayCalendar.render(cal, events, { ...opts, month: '2026-12' });
+
 cal.addEventListener('fdy-calendar-move', async (e) => {
   const move = e.detail;
   events = applyCalendarMove(events, move, { eventKey: (x) => x.key, withDates: (x, start, end) => ({ ...x, start, end }) });
-  FreedayCalendar.render(cal, events, { month: cal.getAttribute('data-month') });
+  FreedayCalendar.render(cal, events, { ...opts, month: cal.getAttribute('data-month'), view: cal.getAttribute('data-view') });
   const toInstant = (wall) => (wall.length === 10 ? wall : utc(wall, zone)); // an all-day date has no time to convert
   await api.reschedule(move.key, toInstant(move.to.start), move.to.end === null ? null : toInstant(move.to.end));
 });
