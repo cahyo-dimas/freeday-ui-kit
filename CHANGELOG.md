@@ -77,9 +77,10 @@ avatar polos, jadi biru tidak lagi berarti "tekan yang ini". Ikut juga semua yan
   Atributnya jatuh lewat, pemilihnya jadi pemilih hari, nilai `YYYY-MM` yang ada tampil kosong, dan satu pilihan
   menulis `YYYY-MM-DD`. Cari `mode="month"` di kode dan ganti dengan `FdyMonthpicker` sebelum naik versi. React dengan
   TypeScript mendapat error kompilasi.
-- Blazor: `HoverActionable` di `FdyTable`, serta `PrevMonthLabel`, `NextMonthLabel` dan `ChooseMonthLabel` di
-  `FdyMonthpicker` (ketiganya milik pemilih hari dan tidak pernah ada di sana), masih lolos kompilasi tetapi melempar
-  `InvalidOperationException` saat render. Hapus semuanya.
+- Blazor: `Mode` di `FdyDatepicker` dan `HoverActionable` di `FdyTable` yang tertinggal masih lolos kompilasi tetapi
+  melempar `InvalidOperationException` saat render. Begitu juga `PrevMonthLabel`, `NextMonthLabel` dan
+  `ChooseMonthLabel` yang terbawa saat `FdyDatepicker` diganti `FdyMonthpicker`, karena ketiganya hanya ada di pemilih
+  hari. Hapus semuanya.
 - Jalur mentah: tabel yang barisnya dibuat bisa diklik oleh app sendiri harus menambahkan `fdy-table__row--activatable`
   ke baris itu, kalau tidak hover-nya hilang.
 

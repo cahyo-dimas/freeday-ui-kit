@@ -47,6 +47,7 @@ Jangan dikerjakan sebelum pemicunya datang. Nomor `#` merujuk ke §10.
 | `.fdy-popover` tanpa `max-height`: panel lebih tinggi dari viewport (HP mendatar, teks besar) tidak bisa digulir; `max-height` + `overflow:auto` memotong picker absolut di dalamnya pada jalur tanpa Popover API (iOS 15) | app pertama yang panelnya melebihi layar |
 | Judul `FdyPopover` selalu `<h2>`: di avatar app bar bisa merusak urutan heading halaman | app pertama yang butuh level lain (prop level atau judul non-heading) |
 | `vue-tsc` ketat atas semua SFC kit, di samping `typecheck:react` (kini hanya dijaga pemindai `test/wrapper-imports.test.mjs`) | `vue-tsc` mendukung TypeScript 7, yang dipakai repo ini |
+| `.fdy-btn--ghost.fdy-btn--danger` dan `--success` di `.fdy-appbar--primary` tetap memakai tinta kuatnya di atas bar berwarna. Ini celah "bar memiliki kontrolnya" yang sama dengan `--primary` yang ditutup di 4.0, sudah ada sejak 3.x | app pertama yang menaruh tombol seperti itu di bar primary |
 
 ## 3. Menunggu ukuran di perangkat
 

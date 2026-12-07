@@ -189,8 +189,8 @@ it reads as a link.
   `:root:root, [data-theme] { --chart-1: var(--color-primary); }` in a stylesheet loaded after the
   kit's. The kit defines `--chart-1` on `:root`, on `:root:not([data-theme="light"])` inside the
   dark-OS media query, and on bare `[data-theme="light"]` and `[data-theme="dark"]`; the doubled
-  `:root` outranks the media-query rule on specificity, and the bare `[data-theme]` covers every
-  region that sets its own theme. That app then owns the check that series 1 stays distinct from the
+  `:root` matches that media-query rule's specificity, so loading the override after the kit
+  decides the tie, and the bare `[data-theme]` covers every region that sets its own theme. That app then owns the check that series 1 stays distinct from the
   other seven.
 - **A level shown in several places** (a dot in a stat, a chip on each point, a meter segment): map the
   app's level to one word of the badge vocabulary, `success`, `warning`, `danger` or `info` (none for
