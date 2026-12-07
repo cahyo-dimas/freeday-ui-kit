@@ -11,6 +11,13 @@ ada di [`docs/superpowers/specs/2026-07-21-freeday-ui-kit-design.md`](docs/super
 
 ## Di mana kita sekarang
 
+**`3.39.0`, memindah acara di kalender** (2026-12-07). Fitur 2 dari daftar owner, bagian ketiga dan terakhir, jadi
+kalender acara selesai. Acara dipindah ke tanggal lain lewat seret (600px ke atas), tombol Pindah dengan papan ketik,
+atau ketukan, dengan veto app lewat `fdy-calendar-lift`, `fdy-calendar-move-check` dan `fdy-calendar-move`. Inti
+`shiftCalendarDates`/`applyCalendarMove` punya cermin C# di atas fixture yang sama, dan wrapper Vue, React dan Blazor
+memakai `movable`/`canMove`/`move` (`Movable`/`CanMove`/`OnMove`). Ikut juga penanda limit di meter (`#142`) dan
+sapuan nama app konsumen dari berkas publik. Fitur 3 dan 4 menunggu kebutuhan dari app.
+
 **`3.38.0`, tombol netral dan tombol sukses** (2026-12-07). Empat catatan dari app konsumen (`#138` sampai `#141`),
 CSS dan token saja: `.fdy-btn--neutral`, `.fdy-btn--success` dengan tokennya, `<img>` di `.fdy-appbar__brand`, dan
 veil tombol primary yang mengikuti tintanya (`--color-primary-veil-rgb`), karena veil hitam di bawah tinta gelap

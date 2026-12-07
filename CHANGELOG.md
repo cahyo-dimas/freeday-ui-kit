@@ -9,7 +9,7 @@ benar. Perubahan seperti itu ditulis di bawah `### Changed: BREAKING (types)` �
 lama → tipe baru, dan cara menyempitkannya — bukan di bawah `### Added`, betapapun aditifnya dari
 sisi kit.
 
-## [Unreleased]
+## [3.39.0] - 2026-12-07
 
 **Memindah acara di kalender.** Fitur 2 dari daftar owner, rilis ketiga dan terakhirnya. Spec:
 `docs/superpowers/specs/2026-12-05-event-calendar-design.md` §8. Dengan `data-fdy-calendar-move` di root (`movable` di
