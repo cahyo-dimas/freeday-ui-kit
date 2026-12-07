@@ -1,0 +1,63 @@
+{
+  "shift": [
+    { "name": "a date across the month and the year", "dates": { "start": "2026-12-31", "end": null }, "days": 1, "expect": { "start": "2027-01-01", "end": null } },
+    { "name": "a range backwards across the year", "dates": { "start": "2027-01-01", "end": "2027-01-03" }, "days": -3, "expect": { "start": "2026-12-29", "end": "2026-12-31" } },
+    { "name": "onto a leap day", "dates": { "start": "2028-02-28", "end": "2028-02-29" }, "days": 1, "expect": { "start": "2028-02-29", "end": "2028-03-01" } },
+    { "name": "a leap day a year on", "dates": { "start": "2024-02-29", "end": null }, "days": 365, "expect": { "start": "2025-02-28", "end": null } },
+    { "name": "a timed event keeps its seconds and fraction", "dates": { "start": "2026-12-10T22:00:05.120", "end": "2026-12-11T02:00" }, "days": 7, "expect": { "start": "2026-12-17T22:00:05.120", "end": "2026-12-18T02:00" } },
+    { "name": "a point in time keeps its null end", "dates": { "start": "2026-12-03T16:00", "end": null }, "days": -2, "expect": { "start": "2026-12-01T16:00", "end": null } },
+    { "name": "zero days changes nothing", "dates": { "start": "2026-12-03", "end": "2026-12-05" }, "days": 0, "expect": { "start": "2026-12-03", "end": "2026-12-05" } },
+    { "name": "over the Berlin DST change", "dates": { "start": "2026-03-29T01:30", "end": "2026-03-29T03:30" }, "days": 1, "expect": { "start": "2026-03-30T01:30", "end": "2026-03-30T03:30" } },
+    { "name": "onto the last day there is", "dates": { "start": "9999-12-30", "end": null }, "days": 1, "expect": { "start": "9999-12-31", "end": null } },
+    { "name": "a zone (Z)", "dates": { "start": "2026-12-03T09:00Z", "end": null }, "days": 1, "error": "TypeError" },
+    { "name": "an offset", "dates": { "start": "2026-12-03T09:00+07:00", "end": null }, "days": 1, "error": "TypeError" },
+    { "name": "a time on an all-day end", "dates": { "start": "2026-12-03", "end": "2026-12-04T10:00" }, "days": 1, "error": "TypeError" },
+    { "name": "a date-only end on a timed event", "dates": { "start": "2026-12-03T09:00", "end": "2026-12-04" }, "days": 1, "error": "TypeError" },
+    { "name": "an end before the start", "dates": { "start": "2026-12-05", "end": "2026-12-03" }, "days": 1, "error": "TypeError" },
+    { "name": "a date that does not exist", "dates": { "start": "2026-02-30", "end": null }, "days": 1, "error": "TypeError" },
+    { "name": "before year 1000", "dates": { "start": "1000-01-01", "end": null }, "days": -1, "error": "RangeError" },
+    { "name": "after year 9999", "dates": { "start": "9999-12-31", "end": null }, "days": 1, "error": "RangeError" },
+    { "name": "days that are not an integer", "dates": { "start": "2026-12-03", "end": null }, "days": 1.5, "error": "RangeError", "jsOnly": true },
+    { "name": "a start that is not a string", "dates": { "start": 20261203, "end": null }, "days": 1, "error": "TypeError", "jsOnly": true }
+  ],
+  "apply": [
+    {
+      "name": "the moved event is replaced in place",
+      "events": [
+        { "key": "a", "start": "2026-12-01", "end": null },
+        { "key": "b", "start": "2026-12-03", "end": "2026-12-05" },
+        { "key": "c", "start": "2026-12-07T09:00", "end": "2026-12-07T10:00" }
+      ],
+      "move": { "key": "b", "days": 2, "from": { "start": "2026-12-03", "end": "2026-12-05" }, "to": { "start": "2026-12-05", "end": "2026-12-07" } },
+      "expect": [
+        { "key": "a", "start": "2026-12-01", "end": null },
+        { "key": "b", "start": "2026-12-05", "end": "2026-12-07" },
+        { "key": "c", "start": "2026-12-07T09:00", "end": "2026-12-07T10:00" }
+      ]
+    },
+    {
+      "name": "a timed event keeps its time and its null end",
+      "events": [{ "key": "p", "start": "2026-12-03T16:00", "end": null }],
+      "move": { "key": "p", "days": -2, "from": { "start": "2026-12-03T16:00", "end": null }, "to": { "start": "2026-12-01T16:00", "end": null } },
+      "expect": [{ "key": "p", "start": "2026-12-01T16:00", "end": null }]
+    },
+    {
+      "name": "no event has the key",
+      "events": [{ "key": "a", "start": "2026-12-01", "end": null }],
+      "move": { "key": "zz", "days": 1, "from": { "start": "2026-12-01", "end": null }, "to": { "start": "2026-12-02", "end": null } },
+      "error": "TypeError"
+    },
+    {
+      "name": "to is not from shifted by days",
+      "events": [{ "key": "a", "start": "2026-12-01", "end": null }],
+      "move": { "key": "a", "days": 1, "from": { "start": "2026-12-01", "end": null }, "to": { "start": "2026-12-03", "end": null } },
+      "error": "TypeError"
+    },
+    {
+      "name": "a from with a zone",
+      "events": [{ "key": "z", "start": "2026-12-01T09:00", "end": null }],
+      "move": { "key": "z", "days": 1, "from": { "start": "2026-12-01T09:00Z", "end": null }, "to": { "start": "2026-12-02T09:00Z", "end": null } },
+      "error": "TypeError"
+    }
+  ]
+}

@@ -31,6 +31,14 @@ public sealed record FdyAgendaItem(string Key, int Part, int Parts);
 
 public sealed record FdyAgendaDay(string Date, IReadOnlyList<FdyAgendaItem> Items);
 
+/// <summary>An event's dates as the move layer reports them, in the input's own string forms: <c>YYYY-MM-DD</c>, or
+/// <c>YYYY-MM-DDTHH:mm</c> with seconds and fraction kept as written. A null <see cref="End"/> is one day or a point in time.</summary>
+public sealed record FdyCalendarDates(string Start, string? End);
+
+/// <summary><c>fdy-calendar-move</c>: <see cref="To"/> is <see cref="From"/> moved by <see cref="Days"/> whole days.
+/// Apply it with <see cref="FdyCalendarLayout.ApplyMove{T}"/>.</summary>
+public sealed record FdyCalendarMove(string Key, int Days, FdyCalendarDates From, FdyCalendarDates To);
+
 /// <summary>
 /// The event calendar's layout, case for case with adapters/core/calendar-layout.js on test/fixtures/calendar.
 /// Dates are day numbers (<see cref="DateOnly.DayNumber"/>), never a <see cref="DateTime"/> in some zone, so the
@@ -44,6 +52,10 @@ public static class FdyCalendarLayout
     private static readonly Regex ZoneRe = new("T[0-9]{2}:[0-9]{2}(?::[0-9]{2}(?:\\.[0-9]+)?)?(?:Z|[+-][0-9]{2}:?[0-9]{2})\\z", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
     private static readonly Regex MonthRe = new("^([0-9]{4})-([0-9]{2})\\z", RegexOptions.CultureInvariant);
     private static readonly FdyCalendarRow Spacer = new(FdyCalendarRowKind.Spacer, null, 0, false, false);
+
+    /// <summary>The first and last day a moved date may land on: the years <see cref="DayOf"/> reads.</summary>
+    private static readonly long MinDay = new DateOnly(1000, 1, 1).DayNumber;
+    private static readonly long MaxDay = new DateOnly(9999, 12, 31).DayNumber;
 
     private sealed record Item(string Key, bool AllDay, long StartDay, long LastDay, long At);
 
@@ -63,25 +75,27 @@ public static class FdyCalendarLayout
         return m is { Success: true } ? DayOf(Num(m.Groups[1]), Num(m.Groups[2]), Num(m.Groups[3])) : null;
     }
 
-    private static ArgumentException Refuse(string key, string field, string value, string why)
-        => new($"calendar: event \"{key}\" {field} \"{value}\" {why}");
+    /// <summary>A refused value. <paramref name="who"/> opens the message: <c>calendar: event "key"</c> for an event,
+    /// <c>shiftCalendarDates:</c> for a move, the same words as the JS core.</summary>
+    private static ArgumentException Refuse(string who, string field, string value, string why)
+        => new($"{who} {field} \"{value}\" {why}");
 
-    private static long ReadDay(string key, string field, string value)
+    private static long ReadDay(string who, string field, string value)
     {
-        if (value.Contains('T')) throw Refuse(key, field, value, "is not a date: an all-day event takes YYYY-MM-DD, without a time.");
-        return DayNumber(value) ?? throw Refuse(key, field, value, "is not a valid YYYY-MM-DD date.");
+        if (value.Contains('T')) throw Refuse(who, field, value, "is not a date: an all-day event takes YYYY-MM-DD, without a time.");
+        return DayNumber(value) ?? throw Refuse(who, field, value, "is not a valid YYYY-MM-DD date.");
     }
 
-    private static long ReadWall(string key, string field, string value)
+    private static long ReadWall(string who, string field, string value)
     {
-        if (ZoneRe.IsMatch(value)) throw Refuse(key, field, value, "carries a time zone; convert it to wall-clock time first (USAGE.md, Dates and time).");
-        if (DateRe.IsMatch(value)) throw Refuse(key, field, value, "has no time: a timed event takes YYYY-MM-DDTHH:mm.");
+        if (ZoneRe.IsMatch(value)) throw Refuse(who, field, value, "carries a time zone; convert it to wall-clock time first (USAGE.md, Dates and time).");
+        if (DateRe.IsMatch(value)) throw Refuse(who, field, value, "has no time: a timed event takes YYYY-MM-DDTHH:mm.");
         var m = WallRe.Match(value);
         var day = m.Success ? DayOf(Num(m.Groups[1]), Num(m.Groups[2]), Num(m.Groups[3])) : null;
         var h = m.Success ? Num(m.Groups[4]) : 0;
         var min = m.Success ? Num(m.Groups[5]) : 0;
         var s = m.Success && m.Groups[6].Success ? Num(m.Groups[6]) : 0;
-        if (day is null || h > 23 || min > 59 || s > 59) throw Refuse(key, field, value, "is not a valid YYYY-MM-DDTHH:mm time.");
+        if (day is null || h > 23 || min > 59 || s > 59) throw Refuse(who, field, value, "is not a valid YYYY-MM-DDTHH:mm time.");
         var ms = m.Groups[7].Success ? int.Parse((m.Groups[7].Value + "00")[..3], NumberStyles.None, CultureInfo.InvariantCulture) : 0;
         return day.Value * DayMs + h * 3_600_000L + min * 60_000L + s * 1000L + ms;
     }
@@ -90,16 +104,17 @@ public static class FdyCalendarLayout
     {
         if (e is null) throw new ArgumentException("calendar: every event must be an object.");
         if (string.IsNullOrEmpty(e.Key)) throw new ArgumentException("calendar: every event needs a non-empty string key.");
-        if (e.Start is null) throw Refuse(e.Key, "start", "", "must be a string.");
+        string who = $"calendar: event \"{e.Key}\"";
+        if (e.Start is null) throw Refuse(who, "start", "", "must be a string.");
         if (e.AllDay)
         {
-            var startDay = ReadDay(e.Key, "start", e.Start);
-            var lastDay = e.End is null ? startDay : ReadDay(e.Key, "end", e.End);
+            var startDay = ReadDay(who, "start", e.Start);
+            var lastDay = e.End is null ? startDay : ReadDay(who, "end", e.End);
             if (lastDay < startDay) throw new ArgumentException($"calendar: event \"{e.Key}\" ends ({e.End}) before it starts ({e.Start}).");
             return new Item(e.Key, true, startDay, lastDay, startDay * DayMs);
         }
-        var at = ReadWall(e.Key, "start", e.Start);
-        var endAt = e.End is null ? at : ReadWall(e.Key, "end", e.End);
+        var at = ReadWall(who, "start", e.Start);
+        var endAt = e.End is null ? at : ReadWall(who, "end", e.End);
         if (endAt < at) throw new ArgumentException($"calendar: event \"{e.Key}\" ends ({e.End}) before it starts ({e.Start}).");
         var first = at / DayMs;
         return new Item(e.Key, false, first, endAt == at ? first : (endAt - 1) / DayMs, at);
@@ -259,5 +274,59 @@ public static class FdyCalendarLayout
             output.Add(new FdyAgendaDay(IsoOf(d), list.Select(x => new FdyAgendaItem(x.Key, (int)(d - x.StartDay + 1), (int)(x.LastDay - x.StartDay + 1))).ToList()));
         }
         return output;
+    }
+
+    /// <summary>The dates an event gets when it moves by <paramref name="days"/> whole days: start and end shift
+    /// together, each keeps its own time as written, and a null End stays null. Mirrors <c>shiftCalendarDates</c>.</summary>
+    /// <exception cref="ArgumentException">Dates that do not parse (the message names the value), mix the two forms, or end first.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">The result falls before year 1000 or after 9999.</exception>
+    public static FdyCalendarDates ShiftDates(FdyCalendarDates dates, int days)
+    {
+        ArgumentNullException.ThrowIfNull(dates);
+        const string who = "shiftCalendarDates:";
+        if (dates.Start is null) throw Refuse(who, "start", "", "must be a string.");
+        bool timed = dates.Start.Contains('T');
+        long first = timed ? ReadWall(who, "start", dates.Start) : ReadDay(who, "start", dates.Start);
+        long last = dates.End is null ? first : timed ? ReadWall(who, "end", dates.End) : ReadDay(who, "end", dates.End);
+        if (last < first) throw new ArgumentException($"shiftCalendarDates: end \"{dates.End}\" is before start \"{dates.Start}\".", nameof(dates));
+        return new FdyCalendarDates(MoveValue(dates.Start, days), dates.End is null ? null : MoveValue(dates.End, days));
+    }
+
+    /// <summary>A validated date or wall-clock value moved by whole days, its time kept as written.</summary>
+    private static string MoveValue(string value, int days)
+    {
+        long day = DayNumber(value[..10])!.Value + days;
+        if (day < MinDay || day > MaxDay)
+        {
+            throw new ArgumentOutOfRangeException(nameof(days), days, $"shiftCalendarDates: moving \"{value}\" by {days} days leaves the years 1000 to 9999.");
+        }
+        return IsoOf(day) + value[10..];
+    }
+
+    /// <summary>The events after <paramref name="move"/>: a new list in which the event whose key is
+    /// <c>move.Key</c> is replaced, in place, by <paramref name="withDates"/>(event, To.Start, To.End). The input list
+    /// and every other event are untouched. Mirrors <c>applyCalendarMove</c>.</summary>
+    /// <exception cref="ArgumentException">move.To is not move.From moved by move.Days, or no event has move.Key.</exception>
+    public static IReadOnlyList<T> ApplyMove<T>(IReadOnlyList<T> events, FdyCalendarMove move,
+        Func<T, string> eventKey, Func<T, string, string?, T> withDates)
+    {
+        ArgumentNullException.ThrowIfNull(events);
+        ArgumentNullException.ThrowIfNull(move);
+        ArgumentNullException.ThrowIfNull(eventKey);
+        ArgumentNullException.ThrowIfNull(withDates);
+        FdyCalendarDates want = ShiftDates(move.From, move.Days);
+        if (want.Start != move.To.Start || want.End != move.To.End)
+        {
+            throw new ArgumentException($"FdyCalendarLayout.ApplyMove: move \"{move.Key}\" goes to {move.To}, but {move.From} moved by {move.Days} days is {want}.", nameof(move));
+        }
+        int at = -1;
+        for (int i = 0; i < events.Count; i++)
+        {
+            if (eventKey(events[i]) == move.Key) { at = i; break; }
+        }
+        if (at == -1) throw new ArgumentException($"FdyCalendarLayout.ApplyMove: no event has the key \"{move.Key}\".", nameof(move));
+        List<T> result = new(events);
+        result[at] = withDates(events[at], want.Start, want.End);
+        return result;
     }
 }

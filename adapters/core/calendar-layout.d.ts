@@ -67,3 +67,28 @@ export declare function dayNumber(iso: string): number | null;
 export declare function layoutMonth(entries: readonly FdyCalendarEntry[], opts: FdyCalendarMonthOptions): FdyCalendarMonth;
 
 export declare function agendaDays(entries: readonly FdyCalendarEntry[], opts: { from: string; to: string }): FdyAgendaDay[];
+
+/** An event's dates as the move layer reports them, in the input's own string forms (spec §8). */
+export interface FdyCalendarDates {
+  start: string;
+  end: string | null;
+}
+
+/** `fdy-calendar-move`'s detail: `to` is `from` moved by `days` whole days. */
+export interface FdyCalendarMove {
+  key: string;
+  days: number;
+  from: FdyCalendarDates;
+  to: FdyCalendarDates;
+}
+
+/** The dates moved by `days` whole days, times and a null end kept as written. Throws TypeError for dates that do
+ *  not parse (naming the value) and RangeError for a non-integer `days` or a result outside the years 1000 to 9999. */
+export declare function shiftCalendarDates(dates: FdyCalendarDates, days: number): FdyCalendarDates;
+
+/** A new array with the moved event replaced in place by `withDates(event, to.start, to.end)`, the input untouched.
+ *  Throws TypeError for a key no event has, or a `to` that is not `from` moved by `days`. */
+export declare function applyCalendarMove<T>(events: readonly T[], move: FdyCalendarMove, opts: {
+  eventKey: (event: T) => string;
+  withDates: (event: T, start: string, end: string | null) => T;
+}): T[];

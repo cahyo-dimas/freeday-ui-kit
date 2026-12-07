@@ -1549,29 +1549,30 @@ const bySingle = (a, b) => (Number(b.allDay) - Number(a.allDay)) || (a.at - b.at
 const byAt = (a, b) => (a.at - b.at) || cmpKey(a.key, b.key);
 
 /* The reasons below are double-quoted on purpose: test/docs.test.mjs reads every single-quoted literal in the
-   generated src/freeday-calendar-layout.js as possible UI text, and these go to a developer's console only. */
-function refuse(key, field, value, why) {
-  return new TypeError(`calendar: event "${key}" ${field} ${JSON.stringify(value)} ${why}`);
+   generated src/freeday-calendar-layout.js as possible UI text, and these go to a developer's console only.
+   `who` opens the message: `calendar: event "<key>"` for an event, `shiftCalendarDates:` for a move. */
+function refuse(who, field, value, why) {
+  return new TypeError(`${who} ${field} ${JSON.stringify(value)} ${why}`);
 }
 
-function readDay(key, field, value) {
-  if (typeof value !== 'string') throw refuse(key, field, value, "must be a string.");
-  if (value.indexOf('T') !== -1) throw refuse(key, field, value, "is not a date: an all-day event takes YYYY-MM-DD, without a time.");
+function readDay(who, field, value) {
+  if (typeof value !== 'string') throw refuse(who, field, value, "must be a string.");
+  if (value.indexOf('T') !== -1) throw refuse(who, field, value, "is not a date: an all-day event takes YYYY-MM-DD, without a time.");
   const day = dayNumber(value);
-  if (day === null) throw refuse(key, field, value, "is not a valid YYYY-MM-DD date.");
+  if (day === null) throw refuse(who, field, value, "is not a valid YYYY-MM-DD date.");
   return day;
 }
 
-function readWall(key, field, value) {
-  if (typeof value !== 'string') throw refuse(key, field, value, "must be a string.");
-  if (ZONE_RE.test(value)) throw refuse(key, field, value, "carries a time zone; convert it to wall-clock time first (USAGE.md, Dates and time).");
-  if (DATE_RE.test(value)) throw refuse(key, field, value, "has no time: a timed event takes YYYY-MM-DDTHH:mm.");
+function readWall(who, field, value) {
+  if (typeof value !== 'string') throw refuse(who, field, value, "must be a string.");
+  if (ZONE_RE.test(value)) throw refuse(who, field, value, "carries a time zone; convert it to wall-clock time first (USAGE.md, Dates and time).");
+  if (DATE_RE.test(value)) throw refuse(who, field, value, "has no time: a timed event takes YYYY-MM-DDTHH:mm.");
   const m = WALL_RE.exec(value);
   const day = m ? dayOf(Number(m[1]), Number(m[2]), Number(m[3])) : null;
   const h = m ? Number(m[4]) : 0;
   const min = m ? Number(m[5]) : 0;
   const s = m && m[6] ? Number(m[6]) : 0;
-  if (day === null || h > 23 || min > 59 || s > 59) throw refuse(key, field, value, "is not a valid YYYY-MM-DDTHH:mm time.");
+  if (day === null || h > 23 || min > 59 || s > 59) throw refuse(who, field, value, "is not a valid YYYY-MM-DDTHH:mm time.");
   const ms = m[7] ? Number((m[7] + '00').slice(0, 3)) : 0;
   return day * DAY_MS + h * 3600000 + min * 60000 + s * 1000 + ms;
 }
@@ -1580,15 +1581,16 @@ function readWall(key, field, value) {
 function readEntry(e) {
   const key = e && e.key;
   if (typeof key !== 'string' || key === '') throw new TypeError('calendar: every event needs a non-empty string key.');
+  const who = `calendar: event "${key}"`;
   const end = e.end == null ? null : e.end;
   if (e.allDay) {
-    const startDay = readDay(key, 'start', e.start);
-    const lastDay = end === null ? startDay : readDay(key, 'end', end);
+    const startDay = readDay(who, 'start', e.start);
+    const lastDay = end === null ? startDay : readDay(who, 'end', end);
     if (lastDay < startDay) throw new TypeError(`calendar: event "${key}" ends (${end}) before it starts (${e.start}).`);
     return { key, allDay: true, startDay, lastDay, at: startDay * DAY_MS };
   }
-  const at = readWall(key, 'start', e.start);
-  const endAt = end === null ? at : readWall(key, 'end', end);
+  const at = readWall(who, 'start', e.start);
+  const endAt = end === null ? at : readWall(who, 'end', end);
   if (endAt < at) throw new TypeError(`calendar: event "${key}" ends (${end}) before it starts (${e.start}).`);
   const startDay = Math.floor(at / DAY_MS);
   return { key, allDay: false, startDay, lastDay: endAt === at ? startDay : Math.floor((endAt - 1) / DAY_MS), at };
@@ -1719,7 +1721,60 @@ function agendaDays(entries, opts) {
   }
   return out;
 }
-window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDays, isoOf: isoOf, dayNumber: dayNumber, DAY_MS: DAY_MS };
+
+/* The first and last day a moved date may land on: the years the core reads (dayOf refuses years below 1000). */
+const MIN_DAY = Date.UTC(1000, 0, 1) / DAY_MS;
+const MAX_DAY = Date.UTC(9999, 11, 31) / DAY_MS;
+
+/**
+ * The dates an event gets when it moves by `days` whole days (spec 2026-12-05 §8): start and end shift together, each
+ * value keeps its own time (seconds and fraction included) as written, and a null end stays null. The input is
+ * validated as an event's dates are (§3): a start with a time makes both timed, one without makes both all-day.
+ * @throws {TypeError} for dates that do not parse (the message names the value), mix the two forms, or end first
+ * @throws {RangeError} for a `days` that is not an integer, or a result before year 1000 or after 9999
+ */
+function shiftCalendarDates(dates, days) {
+  if (dates === null || typeof dates !== 'object') throw new TypeError(`shiftCalendarDates: dates must be an object { start, end }, got ${JSON.stringify(dates)}.`);
+  if (!Number.isInteger(days)) throw new RangeError(`shiftCalendarDates: days must be an integer, got ${JSON.stringify(days)}.`);
+  const who = "shiftCalendarDates:";
+  const end = dates.end == null ? null : dates.end;
+  const timed = typeof dates.start === 'string' && dates.start.indexOf('T') !== -1;
+  const read = timed ? readWall : readDay;
+  const first = read(who, 'start', dates.start);
+  const last = end === null ? first : read(who, 'end', end);
+  if (last < first) throw new TypeError(`shiftCalendarDates: end ${JSON.stringify(end)} is before start ${JSON.stringify(dates.start)}.`);
+  const move = (value) => {
+    const day = dayNumber(value.slice(0, 10)) + days;
+    if (day < MIN_DAY || day > MAX_DAY) throw new RangeError(`shiftCalendarDates: moving ${JSON.stringify(value)} by ${days} days leaves the years 1000 to 9999.`);
+    return isoOf(day) + value.slice(10);
+  };
+  return { start: move(dates.start), end: end === null ? null : move(end) };
+}
+
+/**
+ * The events after a move (spec §8): a new array in which the event whose key is `move.key` is replaced, in place, by
+ * `withDates(event, to.start, to.end)`. The input array and every other event are untouched.
+ * @throws {TypeError} for bad arguments, a `move.to` that is not `move.from` shifted by `move.days`, or a key no event has
+ * @throws {RangeError} for a `move.days` that is not an integer
+ */
+function applyCalendarMove(events, move, opts) {
+  if (!Array.isArray(events)) throw new TypeError(`applyCalendarMove: events must be an array.`);
+  if (move === null || typeof move !== 'object' || typeof move.key !== 'string' || move.to === null || typeof move.to !== 'object') {
+    throw new TypeError(`applyCalendarMove: move must be { key, days, from, to }, got ${JSON.stringify(move)}.`);
+  }
+  if (!opts || typeof opts.eventKey !== 'function' || typeof opts.withDates !== 'function') {
+    throw new TypeError(`applyCalendarMove: opts needs the functions eventKey and withDates.`);
+  }
+  const want = shiftCalendarDates(move.from, move.days);
+  const toEnd = move.to.end == null ? null : move.to.end;
+  if (want.start !== move.to.start || want.end !== toEnd) {
+    throw new TypeError(`applyCalendarMove: move "${move.key}" goes to ${JSON.stringify(move.to)}, but ${JSON.stringify(move.from)} moved by ${move.days} days is ${JSON.stringify(want)}.`);
+  }
+  const at = events.findIndex((e) => opts.eventKey(e) === move.key);
+  if (at === -1) throw new TypeError(`applyCalendarMove: no event has the key "${move.key}".`);
+  return events.map((e, i) => (i === at ? opts.withDates(e, want.start, want.end) : e));
+}
+window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDays, isoOf: isoOf, dayNumber: dayNumber, DAY_MS: DAY_MS, shiftCalendarDates: shiftCalendarDates, applyCalendarMove: applyCalendarMove };
 })();
 
 /* Freeday, event calendar (optional, zero-dependency; spec docs/superpowers/specs/2026-12-05-event-calendar-design.md).

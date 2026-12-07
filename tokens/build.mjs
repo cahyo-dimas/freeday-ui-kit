@@ -650,7 +650,8 @@ export function calendarLayoutScript(moduleSource) {
     + '(function () {\n'
     + "'use strict';\n"
     + body
-    + 'window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDays, isoOf: isoOf, dayNumber: dayNumber, DAY_MS: DAY_MS };\n'
+    + 'window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDays, isoOf: isoOf, dayNumber: dayNumber, DAY_MS: DAY_MS,'
+    + ' shiftCalendarDates: shiftCalendarDates, applyCalendarMove: applyCalendarMove };\n'
     + '})();\n';
 }
 

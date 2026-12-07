@@ -89,8 +89,8 @@ export { default as FdyCfl } from './components/FdyCfl.vue';
 export { singleRow } from '../core/cfl-value';
 /** The cards after a kanban `move` event: a new array, the input untouched. */
 export { applyBoardMove } from '../core/board-move';
-export { layoutMonth, agendaDays } from '../core/calendar-layout';
-export type { FdyCalendarEntry, FdyCalendarWeekStart, FdyCalendarLevel, FdyCalendarMonthOptions, FdyCalendarRow, FdyCalendarDay, FdyCalendarWeek, FdyCalendarMonth, FdyAgendaDay } from '../core/calendar-layout';
+export { layoutMonth, agendaDays, shiftCalendarDates, applyCalendarMove } from '../core/calendar-layout';
+export type { FdyCalendarEntry, FdyCalendarWeekStart, FdyCalendarLevel, FdyCalendarMonthOptions, FdyCalendarRow, FdyCalendarDay, FdyCalendarWeek, FdyCalendarMonth, FdyAgendaDay, FdyCalendarDates, FdyCalendarMove } from '../core/calendar-layout';
 export { default as FdyChart } from './components/FdyChart.vue';
 export { default as FdyKanban } from './components/FdyKanban.vue';
 export type { FdyKanbanColumn, FdyKanbanLane } from './components/FdyKanban.vue';

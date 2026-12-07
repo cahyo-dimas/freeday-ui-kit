@@ -8,12 +8,14 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { layoutMonth, agendaDays } from '../adapters/core/calendar-layout.js';
+import { layoutMonth, agendaDays, shiftCalendarDates, applyCalendarMove } from '../adapters/core/calendar-layout.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const FIX = join(HERE, 'fixtures', 'calendar');
 const CORE = pathToFileURL(join(HERE, '..', 'adapters', 'core', 'calendar-layout.js')).href;
 const cases = JSON.parse(readFileSync(join(FIX, 'cases.json'), 'utf8'));
+const moves = JSON.parse(readFileSync(join(FIX, 'moves.json'), 'utf8'));
+const withDates = (e, start, end) => ({ ...e, start, end });
 const byName = (name) => cases.find((c) => c.name === name);
 const run = (c) => (c.fn === 'agendaDays' ? agendaDays(c.entries, c.opts) : layoutMonth(c.entries, c.opts));
 const day = (result, iso) => result.weeks.flatMap((w) => w.days).find((d) => d.date === iso);
@@ -125,6 +127,61 @@ const out = {};
 for (const c of cases) { if (c.error) continue; out[c.name] = c.fn === 'agendaDays' ? agendaDays(c.entries, c.opts) : layoutMonth(c.entries, c.opts); }
 process.stdout.write(JSON.stringify({ offset: new Date(2026, 6, 1).getTimezoneOffset(), out }));`;
   const expected = JSON.parse(readFileSync(join(FIX, 'expected.json'), 'utf8'));
+  for (const [tz, offset] of [['Europe/Berlin', -120], ['America/New_York', 240], ['Asia/Jakarta', -420]]) {
+    const r = spawnSync(process.execPath, ['--input-type=module', '-e', script], { env: { ...process.env, TZ: tz }, encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+    const got = JSON.parse(r.stdout);
+    assert.equal(got.offset, offset, `${tz} did not take effect in the child`);
+    assert.deepEqual(got.out, expected, tz);
+  }
+});
+
+test('shift: every move fixture gives its dates, or throws its error naming the bad value', () => {
+  for (const c of moves.shift) {
+    if (c.error) {
+      assert.throws(() => shiftCalendarDates(c.dates, c.days), (e) => e.constructor.name === c.error, c.name);
+      continue;
+    }
+    assert.deepEqual(shiftCalendarDates(c.dates, c.days), c.expect, c.name);
+  }
+  assert.throws(() => shiftCalendarDates({ start: '2026-12-03T09:00Z', end: null }, 1),
+    /^TypeError: shiftCalendarDates: start "2026-12-03T09:00Z" carries a time zone/, 'the message names the value');
+  assert.throws(() => shiftCalendarDates(null, 1), TypeError);
+  const input = { start: '2026-12-03', end: '2026-12-05' };
+  shiftCalendarDates(input, 4);
+  assert.deepEqual(input, { start: '2026-12-03', end: '2026-12-05' }, 'the input is untouched');
+});
+
+test('apply: the moved event is replaced in place by withDates; the input and the other events are untouched', () => {
+  for (const c of moves.apply) {
+    const before = structuredClone(c.events);
+    if (c.error) {
+      assert.throws(() => applyCalendarMove(c.events, c.move, { eventKey: (e) => e.key, withDates }), (e) => e.constructor.name === c.error, c.name);
+      continue;
+    }
+    const out = applyCalendarMove(c.events, c.move, { eventKey: (e) => e.key, withDates });
+    assert.deepEqual(out, c.expect, c.name);
+    assert.deepEqual(c.events, before, c.name + ': the input array is untouched');
+    assert.notEqual(out, c.events, c.name + ': a new array');
+    out.forEach((e, i) => { if (e.key !== c.move.key) assert.equal(e, c.events[i], c.name + ': an unmoved event is the same object'); });
+  }
+  assert.throws(() => applyCalendarMove([], moves.apply[0].move, {}), /opts needs the functions eventKey and withDates/);
+  assert.throws(() => applyCalendarMove({}, moves.apply[0].move, { eventKey: (e) => e.key, withDates }), /events must be an array/);
+  assert.throws(() => applyCalendarMove([], { key: 'a' }, { eventKey: (e) => e.key, withDates }), /move must be/);
+  assert.throws(() => applyCalendarMove(moves.apply[0].events, { ...moves.apply[0].move, days: 2.5 }, { eventKey: (e) => e.key, withDates }), RangeError);
+});
+
+test('moves: the time zone of the process changes nothing (Berlin over its DST change, New York, Jakarta)', () => {
+  const script = `import { shiftCalendarDates, applyCalendarMove } from ${JSON.stringify(CORE)};
+import { readFileSync } from 'node:fs';
+const moves = JSON.parse(readFileSync(${JSON.stringify(join(FIX, 'moves.json'))}, 'utf8'));
+const out = {};
+for (const c of moves.shift) { if (!c.error) out['shift:' + c.name] = shiftCalendarDates(c.dates, c.days); }
+for (const c of moves.apply) { if (!c.error) out['apply:' + c.name] = applyCalendarMove(c.events, c.move, { eventKey: (e) => e.key, withDates: (e, start, end) => ({ ...e, start, end }) }); }
+process.stdout.write(JSON.stringify({ offset: new Date(2026, 6, 1).getTimezoneOffset(), out }));`;
+  const expected = {};
+  for (const c of moves.shift) if (!c.error) expected['shift:' + c.name] = c.expect;
+  for (const c of moves.apply) if (!c.error) expected['apply:' + c.name] = c.expect;
   for (const [tz, offset] of [['Europe/Berlin', -120], ['America/New_York', 240], ['Asia/Jakarta', -420]]) {
     const r = spawnSync(process.execPath, ['--input-type=module', '-e', script], { env: { ...process.env, TZ: tz }, encoding: 'utf8' });
     assert.equal(r.status, 0, r.stderr);

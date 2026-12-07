@@ -364,7 +364,10 @@ test('the classic copy runs as a script and exposes the core', async () => {
   const { runInNewContext } = await import('node:vm');
   const window = {};
   runInNewContext(readFileSync(new URL('../src/freeday-calendar-layout.js', import.meta.url), 'utf8'), { window });
-  assert.deepEqual(Object.keys(window.FreedayCalendarLayout).sort(), ['DAY_MS', 'agendaDays', 'dayNumber', 'isoOf', 'layoutMonth']);
+  assert.deepEqual(Object.keys(window.FreedayCalendarLayout).sort(),
+    ['DAY_MS', 'agendaDays', 'applyCalendarMove', 'dayNumber', 'isoOf', 'layoutMonth', 'shiftCalendarDates']);
+  // The result is built in the vm realm, so strict deepEqual would reject its prototype: compare the JSON form.
+  assert.equal(JSON.stringify(window.FreedayCalendarLayout.shiftCalendarDates({ start: '2026-12-31', end: null }, 1)), '{"start":"2027-01-01","end":null}');
   const r = window.FreedayCalendarLayout.layoutMonth([], { month: '2027-02', weekStart: 'monday', maxPerDay: 3, today: null });
   assert.equal(r.weeks.length, 4);
 });

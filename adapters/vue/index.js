@@ -12,7 +12,7 @@ export { default as FdyCascade } from './components/FdyCascade.vue';
 export { default as FdyCfl } from './components/FdyCfl.vue';
 export { singleRow } from '../core/cfl-value.js';
 export { applyBoardMove } from '../core/board-move.js';
-export { layoutMonth, agendaDays } from '../core/calendar-layout.js';
+export { layoutMonth, agendaDays, shiftCalendarDates, applyCalendarMove } from '../core/calendar-layout.js';
 export { default as FdyChart } from './components/FdyChart.vue';
 export { default as FdyKanban } from './components/FdyKanban.vue';
 export { default as FdyCalendar } from './components/FdyCalendar.vue';

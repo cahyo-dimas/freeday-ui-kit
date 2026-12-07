@@ -12,7 +12,7 @@ export { FdyCascade } from './components/FdyCascade.tsx';
 export { FdyCfl } from './components/FdyCfl.tsx';
 export { singleRow } from '../core/cfl-value.js';
 export { applyBoardMove } from '../core/board-move.js';
-export { layoutMonth, agendaDays } from '../core/calendar-layout.js';
+export { layoutMonth, agendaDays, shiftCalendarDates, applyCalendarMove } from '../core/calendar-layout.js';
 export { FdyKanban } from './components/FdyKanban.tsx';
 export { FdyCalendar } from './components/FdyCalendar.tsx';
 export { FdyChart } from './components/FdyChart.tsx';
