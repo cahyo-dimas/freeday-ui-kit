@@ -190,5 +190,90 @@ export function calendarSuite(stack, file) {
   });
 }
 
+/* Rescheduling through the wrappers (spec §8, §9; release 3.39.0). The fixtures vue-calendar-move.html and
+   react-calendar-move.html hold #vm (movable; canMove refuses the 10th with "Stocktake day"; the app applies each move
+   with applyCalendarMove), #rawm (FreedayCalendar.render on the same events, movable), window.mcal (moves, checked,
+   prevented, apply, throws, events, rename), window.renderRawMove(month, view) and window.reports. */
+export function calendarMoveSuite(stack, file) {
+  const ready = async (p) => {
+    await p.setViewport(1280, 900);
+    await p.waitFor('window.mcal && document.querySelector("#vm[data-fdy-calendar-ready]") && document.querySelector("#rawm[data-fdy-calendar-ready]")');
+    await p.waitFor('document.querySelector("#vm .fdy-calendar__title").textContent === "December 2026"');
+  };
+  const D = (iso) => `#vm .fdy-calendar__day[data-date="${iso}"]`;
+  const said = (p) => p.evalJS(`(() => { const r = document.querySelector('body > [data-fdy-live="calendar"]'); return r ? r.textContent.replace(/\\u00a0/g, '') : null; })()`);
+  const has = (p, sel, cls) => p.evalJS(`document.querySelector(${JSON.stringify(sel)}).classList.contains(${JSON.stringify(cls)})`);
+  /* A real click on the 3rd opens its panel; a real click on Stock audit's Move button lifts it. */
+  const liftAudit = async (p) => {
+    await p.clickCenter(`${D('2026-12-03')} .fdy-calendar__date`);
+    await p.waitFor(`!document.querySelector('${D('2026-12-03')} .fdy-calendar__panel').hidden`);
+    await p.clickCenter(`${D('2026-12-03')} .fdy-calendar__panel [data-key="audit"] .fdy-calendar__move`);
+    await p.waitFor(`document.getElementById('vm').hasAttribute('data-lifted')`);
+  };
+
+  test(`${stack}: a movable calendar is the raw renderer's markup in Month and Agenda, and the Move name follows a rename`, { skip }, async () => {
+    await withPage(fixture(file), async (p) => {
+      await ready(p);
+      assert.equal(await body(p, '#vm'), await body(p, '#rawm'), 'the wrapper renders what render() renders, movable');
+      assert.equal(await p.evalJS(`document.getElementById('vm').getAttribute('data-fdy-calendar-move')`), '');
+      assert.equal(await p.evalJS(`document.querySelector('${D('2026-12-03')} .fdy-calendar__rows [data-key="rapat"]').getAttribute('data-end')`), '2026-12-03T10:00');
+      assert.equal(await p.evalJS(`document.querySelector('${D('2026-12-03')} .fdy-calendar__panel [data-key="cuti"] .fdy-calendar__move').getAttribute('aria-label')`), 'Move Ani on leave');
+      assert.equal(await p.evalJS(`document.querySelector('${D('2026-12-25')} .fdy-calendar__move')`), null, 'a locked event gets no Move button');
+
+      await p.clickCenter('#vm .fdy-calendar__views [data-view="agenda"]');
+      await p.waitFor(`document.querySelector('#vm .fdy-calendar__agenda') !== null`);
+      await p.evalJS(`window.renderRawMove('2026-12', 'agenda')`);
+      await frames(p);
+      assert.equal(await body(p, '#vm'), await body(p, '#rawm'));
+
+      await p.evalJS(`window.mcal.rename('cuti', 'Ani away')`);
+      await p.waitFor(`document.querySelector('#vm .fdy-calendar__agenda [data-key="cuti"] .fdy-calendar__move').getAttribute('aria-label') === 'Move Ani away'`);
+    });
+  });
+
+  test(`${stack}: canMove refuses a target with its reason; an allowed drop reaches move uncancelled and lands with focus`, { skip }, async () => {
+    await withPage(fixture(file), async (p) => {
+      await ready(p);
+      await liftAudit(p);
+      assert.equal(await focusedDate(p), '2026-12-03');
+      await p.pressKey('ArrowDown');
+      await p.waitFor(`document.querySelector('${D('2026-12-10')}').classList.contains('is-drop-refused')`);
+      assert.equal(await p.evalJS(`document.querySelector('body > .fdy-calendar__refusal').textContent`), 'Stocktake day');
+      assert.equal(await said(p), 'To Thursday, December 10, 2026: Stocktake day');
+      assert.deepEqual(await json(p, 'window.mcal.checked'), ['audit>2026-12-10T13:30'], 'canMove got the event and the dates it would get');
+      await p.pressEnter();
+      assert.deepEqual(await json(p, 'window.mcal.moves'), [], 'a refused drop reports nothing');
+
+      await p.pressKey('ArrowRight');
+      assert.equal(await has(p, D('2026-12-11'), 'is-drop-target'), true);
+      await p.pressEnter();
+      assert.deepEqual(await json(p, 'window.mcal.moves'),
+        [{ key: 'audit', days: 8, from: { start: '2026-12-03T13:30', end: '2026-12-03T15:00' }, to: { start: '2026-12-11T13:30', end: '2026-12-11T15:00' } }]);
+      assert.deepEqual(await json(p, 'window.mcal.prevented'), [false], 'the wrapper never cancels the move');
+      await p.waitFor(`document.activeElement === document.querySelector('${D('2026-12-11')} .fdy-calendar__rows [data-key="audit"] .fdy-calendar__open')`);
+      assert.equal(await said(p), 'Stock audit moved to Friday, December 11, 2026');
+    });
+  });
+
+  test(`${stack}: a canMove that throws refuses the target without a reason and is reported once`, { skip }, async () => {
+    await withPage(fixture(file), async (p) => {
+      await ready(p);
+      await p.evalJS('window.mcal.throws = true');
+      await liftAudit(p);
+      await p.pressKey('ArrowDown');
+      assert.equal(await has(p, D('2026-12-10'), 'is-drop-refused'), true);
+      assert.equal(await p.evalJS(`(() => { const n = document.querySelector('body > .fdy-calendar__refusal'); return n === null || n.hidden; })()`), true, 'no reason, no pill');
+      await p.pressKey('ArrowRight');
+      assert.equal(await has(p, D('2026-12-11'), 'is-drop-refused'), true);
+      assert.deepEqual(await json(p, 'window.reports'), ['Error: canMove broke'], 'reported once per calendar');
+      await p.pressEnter();
+      assert.deepEqual(await json(p, 'window.mcal.moves'), []);
+      assert.equal(await said(p), 'Stock audit was not moved');
+    });
+  });
+}
+
 calendarSuite('Vue', 'vue-calendar.html');
 calendarSuite('React', 'react-calendar.html');
+calendarMoveSuite('Vue', 'vue-calendar-move.html');
+calendarMoveSuite('React', 'react-calendar-move.html');
