@@ -407,8 +407,9 @@ public class FdyKanbanDisposeTests : BunitContext
         await cut.Instance.DisposeAsync();
         Assert.Empty(JSInterop.Invocations["FreedayBlazor.off"]);
         await cut.InvokeAsync(() => pending.SetResult(9));
-        await Task.Delay(50);
-        Assert.Contains(JSInterop.Invocations["FreedayBlazor.off"], i => Equals(i.Arguments[0], 9));
+        // The release runs as a continuation on the renderer's dispatcher, so wait for it rather than
+        // for a fixed time: a 50 ms pause lost that race once on a slow CI runner.
+        cut.WaitForAssertion(() => Assert.Contains(JSInterop.Invocations["FreedayBlazor.off"], i => Equals(i.Arguments[0], 9)));
     }
 
     /// <summary>The late release runs after dispose, when the circuit may already be gone: like the
@@ -426,8 +427,10 @@ public class FdyKanbanDisposeTests : BunitContext
             .Add(c => c.AriaLabel, "x"));
         await cut.Instance.DisposeAsync();
         await cut.InvokeAsync(() => pending.SetResult(9));
-        await Task.Delay(50);
-        Assert.Contains(JSInterop.Invocations["FreedayBlazor.off"], i => Equals(i.Arguments[0], 9));
+        cut.WaitForAssertion(() => Assert.Contains(JSInterop.Invocations["FreedayBlazor.off"], i => Equals(i.Arguments[0], 9)));
+        // The dispatcher runs one item at a time, so an empty item queued now finishes only after the
+        // continuation that called off has caught (or failed to catch) its exception.
+        await cut.InvokeAsync(() => { });
         Assert.False(Renderer.UnhandledException.IsCompleted, Renderer.UnhandledException.IsCompleted ? Renderer.UnhandledException.Result.ToString() : "");
     }
 }
