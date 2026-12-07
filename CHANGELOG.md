@@ -9,6 +9,28 @@ benar. Perubahan seperti itu ditulis di bawah `### Changed: BREAKING (types)` �
 lama → tipe baru, dan cara menyempitkannya — bukan di bawah `### Added`, betapapun aditifnya dari
 sisi kit.
 
+## [3.39.1] - 2026-12-07
+
+Dua catatan dari sebuah app konsumen yang naik ke 3.39.0.
+
+### Fixed
+- **`FdyCalendar.vue` lolos `vue-tsc` dengan `strict: true`** (`#144`). Tiga `:datetime` mengikat `string | null`,
+  sedangkan atribut `datetime` bertipe `string | undefined`. `v-if` di elemen yang sama mempersempit panggilan
+  `item(k)` yang pertama saja, jadi `vue-tsc` app gagal walau app tidak memakai kalender, karena `index.d.ts`
+  mengekspor ulang semua SFC dan `skipLibCheck` hanya melewati berkas `.d.ts`. Markup yang dirender tidak berubah.
+- **`<img>` di `.fdy-app__brand-mark`** (`#143`) kini setinggi 1.5rem dengan lebar mengikuti gambarnya, sama seperti
+  di `.fdy-appbar__brand` sejak 3.38.0, dan kotaknya ikut melebar. Sebelumnya hanya `svg` yang diukur, jadi gambar
+  tampil di ukuran aslinya dan meluap.
+
+### Catatan
+- CI kini menjalankan `vue-tsc` dengan `strict: true` atas wrapper Vue, dari sudut pandang app
+  (`npm run typecheck:vue`, `tools/vue-strict/`). Pemeriksaan ini punya TypeScript 5.9 sendiri karena `vue-tsc`
+  belum mendukung TypeScript 7 yang dipakai repo ini.
+
+### Untuk app
+- App yang menunggu 3.39.1 untuk build `vue-tsc` strict bisa naik langsung; tidak ada perubahan API.
+- App yang menambahkan aturan `.fdy-app__brand-mark > img` sendiri bisa membuangnya.
+
 ## [3.39.0] - 2026-12-07
 
 **Memindah acara di kalender.** Fitur 2 dari daftar owner, rilis ketiga dan terakhirnya. Spec:
