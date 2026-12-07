@@ -187,7 +187,7 @@ function onMove(e: Event): void {
                   :data-continues-before="row.continuesBefore ? '' : undefined" :data-continues-after="row.continuesAfter ? '' : undefined"
                   :data-start="movable ? item(row.key).start : undefined" :data-end="movable && item(row.key).end !== null ? item(row.key).end : undefined">
                 <button class="fdy-calendar__open" type="button" tabindex="-1">
-                  <time v-if="item(row.key).time !== null" class="fdy-calendar__time" :datetime="item(row.key).time"></time>
+                  <time v-if="item(row.key).time !== null" class="fdy-calendar__time" :datetime="item(row.key).time ?? undefined"></time>
                   <span class="fdy-calendar__label"><slot name="event" :event="item(row.key).event">{{ row.key }}</slot></span>
                 </button>
               </li>
@@ -203,7 +203,7 @@ function onMove(e: Event): void {
                   :data-all-day="item(k).allDay ? '' : undefined" :data-locked="item(k).locked ? '' : undefined"
                   :data-start="movable ? item(k).start : undefined" :data-end="movable && item(k).end !== null ? item(k).end : undefined">
                 <button class="fdy-calendar__open" type="button">
-                  <time v-if="item(k).time !== null" class="fdy-calendar__time" :datetime="item(k).time"></time>
+                  <time v-if="item(k).time !== null" class="fdy-calendar__time" :datetime="item(k).time ?? undefined"></time>
                   <span class="fdy-calendar__label"><slot name="event" :event="item(k).event">{{ k }}</slot></span>
                 </button>
                 <button v-if="movable && !item(k).locked" class="fdy-btn fdy-btn--ghost fdy-btn--sm fdy-calendar__move" type="button"></button>
@@ -223,7 +223,7 @@ function onMove(e: Event): void {
               :data-part="it.parts > 1 ? it.part : undefined" :data-parts="it.parts > 1 ? it.parts : undefined"
               :data-start="movable ? item(it.key).start : undefined" :data-end="movable && item(it.key).end !== null ? item(it.key).end : undefined">
             <button class="fdy-calendar__open" type="button">
-              <time v-if="item(it.key).time !== null" class="fdy-calendar__time" :datetime="item(it.key).time"></time>
+              <time v-if="item(it.key).time !== null" class="fdy-calendar__time" :datetime="item(it.key).time ?? undefined"></time>
               <span class="fdy-calendar__label"><slot name="event" :event="item(it.key).event">{{ it.key }}</slot></span>
               <span v-if="it.parts > 1" class="fdy-calendar__part"></span>
             </button>

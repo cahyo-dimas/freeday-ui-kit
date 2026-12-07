@@ -34,6 +34,12 @@ jobs:
       - run: node --test
       - run: npm run typecheck:react
 
+      # An app with `strict: true` runs vue-tsc over the Vue SFCs, which ship as source and are
+      # re-exported by index.d.ts, so `skipLibCheck` does not cover them (#144). vue-tsc does not
+      # support the TypeScript 7 this repo runs, so the check has its own TypeScript 5.9 install.
+      - run: npm ci --prefix tools/vue-strict
+      - run: npm run typecheck:vue
+
       # The Blazor stack's only gate used to be compilation, which cannot see a two-way binding
       # reconciling against a JS enhancer. bUnit renders the components for real.
       - uses: actions/setup-dotnet@v4

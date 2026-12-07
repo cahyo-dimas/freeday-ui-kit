@@ -109,6 +109,7 @@
     "prepack": "node tokens/build.mjs",
     "version": "node tokens/build.mjs && git add dist",
     "typecheck:react": "tsc -p adapters/react/tsconfig.json --noEmit",
+    "typecheck:vue": "tools/vue-strict/node_modules/.bin/vue-tsc -p tools/vue-strict/tsconfig.json",
     "test:blazor": "dotnet test test/blazor -v quiet --nologo",
     "test:webkit": "playwright test",
     "test:blazor-server": "node --test browser/blazor-server.mjs"

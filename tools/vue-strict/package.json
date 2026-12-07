@@ -1,0 +1,9 @@
+{
+  "name": "freeday-vue-strict-check",
+  "private": true,
+  "description": "A consumer-shaped strict vue-tsc check of the Vue wrappers. Separate from the root package because the kit runs TypeScript 7, which vue-tsc does not support yet.",
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "vue-tsc": "3.3.7"
+  }
+}
