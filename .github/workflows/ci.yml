@@ -61,16 +61,43 @@ jobs:
       # The count is asserted here, not read off a log by a human: `node --test` exits 0 for a
       # suite that skipped every test, so "the job was green" and "the guards ran" are different
       # facts and only one of them is enforceable. A run that skips anything fails on the spot.
+      # Headful under Xvfb, not --headless=new. Chrome 158.0.8127.108 in headless mode stops sending a
+      # <dialog>'s `close` event once any modal dialog has been closed with Escape, and three guards
+      # failed on that although the same binary with a window passes them. Users run Chrome with a
+      # window, so that is the mode this gate runs.
+      # ONE CHROME PER DISPLAY. Xvfb has no window manager, so every Chrome window opens at the same
+      # spot, and a window that opens takes focus and the pointer from the one under it: listboxes
+      # closed mid-pick and hover tints vanished, 42 of 609 tests on the first headful run and a
+      # different set each time. The same tests serially on one display passed 55 of 55. So the specs
+      # are split into three shards, each on its own display running one Chrome at a time; three
+      # Chromes still run at once, as they did headless.
       - name: Browser suite
         env:
           CHROME_BIN: /usr/bin/google-chrome
+          CHROME_HEADFUL: '1'
         run: |
           set -o pipefail
+          command -v xvfb-run >/dev/null || {
+            echo "::error::xvfb-run is not on this runner, so headful Chrome has no display."
+            exit 1
+          }
+          # The spec list lives in package.json's test:browser, and is read from there so the two
+          # cannot drift apart.
+          files=$(node -p "require('./package.json').scripts['test:browser'].split(' ').filter((a) => a.startsWith('browser/')).join(' ')")
+          # A fixed display number per shard: --auto-servernum picks by looking for a free lock file,
+          # and three of them starting together can pick the same one.
           # `|| failed=1` rather than letting it exit here: a failing suite must be given the chance
           # to say WHICH test failed. Run logs need a token to read, and the default annotation for a
           # failed step is "Process completed with exit code 1", which is how the first red run on
           # this workflow could not be diagnosed without re-running it locally and guessing.
-          npm run test:browser 2>&1 | tee /tmp/browser.tap || failed=1
+          pids=""
+          for i in 1 2 3; do
+            xvfb-run --server-num=9$i --server-args='-screen 0 1280x1024x24' \
+              node --test --test-concurrency=1 --test-shard=$i/3 $files > /tmp/browser-$i.tap 2>&1 &
+            pids="$pids $!"
+          done
+          for pid in $pids; do wait "$pid" || failed=1; done
+          cat /tmp/browser-1.tap /tmp/browser-2.tap /tmp/browser-3.tap | tee /tmp/browser.tap
           if [ -n "${failed:-}" ]; then
             grep -E '^not ok ' /tmp/browser.tap | while IFS= read -r line; do echo "::error::$line"; done
             # ...and WHY. The name alone cost a full cycle once (see HANDOFF): a red run said which
@@ -94,8 +121,14 @@ jobs:
             echo "::error::Browser suite failed. The failing test names are annotated above."
             exit 1
           fi
-          passed=$(awk '/^# pass /{print $3}' /tmp/browser.tap)
-          skipped=$(awk '/^# skipped /{print $3}' /tmp/browser.tap)
+          # Three shards, three summaries: the counts are their sums, and all three must be there.
+          shards=$(grep -c '^# pass ' /tmp/browser.tap || true)
+          if [ "$shards" != "3" ]; then
+            echo "::error::Expected a summary from each of the 3 shards, found $shards."
+            exit 1
+          fi
+          passed=$(awk '/^# pass /{s+=$3} END{print s+0}' /tmp/browser.tap)
+          skipped=$(awk '/^# skipped /{s+=$3} END{print s+0}' /tmp/browser.tap)
           echo "browser suite: ${passed:-?} passed, ${skipped:-?} skipped"
           if [ "${skipped:-missing}" != "0" ]; then
             echo "::error::Browser suite skipped ${skipped:-an unknown number of} tests. a skipped guard is not a passing guard."

@@ -26,6 +26,9 @@ binary, so it lives outside `test/` and isn't named `*.test.mjs`. When no Chrome
 every spec **skips** (never fails) with a message. It uses the isolated
 `chrome-headless-shell` from the puppeteer cache because a running desktop Chrome refuses
 to bind a fresh `--headless` debug port; override the binary with `CHROME_BIN=/path/to/chrome`.
+A normal Chrome runs with `--headless=new` unless `CHROME_HEADFUL=1` is set; CI sets it and gives
+Chrome a display with `xvfb-run`, because Chrome 158.0.8127.108 in headless mode drops a dialog's
+`close` event after an Escape close, which a headful Chrome does not.
 
 Dev-only deps (`vue`, `react`, `react-dom`, `esbuild`) are what let the adapters actually
 render in a browser; none ship in the package (`files` in `package.json` excludes this

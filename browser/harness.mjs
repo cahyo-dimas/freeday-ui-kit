@@ -152,8 +152,12 @@ export async function withPage(fileUrl, fn) {
      machine with no display it goes looking for one and dies. Telling the two apart is also what
      lets CHROME_BIN point at any installed Chrome, which is how #048 was settled, by running the
      same fixtures against a second engine. --no-sandbox only under CI: a developer keeps the
-     sandbox, a hosted runner usually cannot have it. */
-  const headless = chrome.includes('headless-shell') ? [] : ['--headless=new'];
+     sandbox, a hosted runner usually cannot have it.
+     CHROME_HEADFUL=1 keeps a normal Chrome headful, for a machine that has a display (CI gives it
+     one with xvfb-run). Chrome 158.0.8127.108 under --headless=new stops dispatching a <dialog>'s
+     `close` once any modal dialog has been closed with Escape; the same binary headful fires it,
+     so the headless mode was failing tests that real browsers pass. */
+  const headless = chrome.includes('headless-shell') || process.env.CHROME_HEADFUL === '1' ? [] : ['--headless=new'];
   const sandbox = process.env.CI ? ['--no-sandbox'] : [];
 
   const { proc, userDataDir, port } = await launchChrome(chrome, [
