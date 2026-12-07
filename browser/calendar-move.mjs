@@ -177,7 +177,7 @@ test('move-check: a refused target shows its reason in a pill and the live regio
 
     await p.pressKey('ArrowRight');
     assert.equal(await has(p, cell('2026-12-11'), 'is-drop-target'), true);
-    assert.equal((await pill(p)).hidden, true);
+    assert.equal(await pill(p), null, 'the pill leaves the page');
     assert.equal(await said(p), 'To Friday, December 11, 2026');
 
     await p.pressKey('Tab');
@@ -879,5 +879,91 @@ test('drag: a calendar removed mid-drag loses the capture on the document, and t
     assert.equal(await p.evalJS(`window.keep.hasAttribute('data-lifted')`), false);
     await release(p, { x: 20, y: 20 });
     assert.deepEqual(await logOf(p, 'fdy-calendar-move'), []);
+  });
+});
+
+/* ---------- WebKit's focus on a click ---------- */
+
+/* Safari on a desktop and a tap on an iPad focus no button on a click, and the press still takes focus off whatever
+   had it. Chrome does both once a capture-phase mousedown on a button is cancelled and the focused element blurred, as
+   WebKit's own mousedown does when it finds nothing to focus. The input stays real CDP mouse input. */
+const webkitFocus = (p) => p.evalJS(`document.addEventListener('mousedown', (e) => {
+  if (!e.target.closest || e.target.closest('button') === null) return;
+  e.preventDefault();
+  if (document.activeElement !== null && document.activeElement !== document.body) document.activeElement.blur();
+}, true); true`);
+
+/* Lift Standup, make the 7th the target, then click Warehouse move's bar over the 8th: the bar's segment that starts
+   in the 7th's cell. A pick of that cell would land on the target and drop. */
+const clickEventDuringLift = async (p) => {
+  await liftFromPanel(p, '2026-12-03', 'rapat');
+  await p.clickCenter(`${cell('2026-12-07')} .fdy-calendar__date`);
+  assert.equal(await has(p, cell('2026-12-07'), 'is-drop-target'), true, 'the 7th is the target');
+  const at = await json(p, `(() => { const b = document.querySelector('${cell('2026-12-07')} .fdy-calendar__rows [data-key="proyek"] .fdy-calendar__open').getBoundingClientRect();
+    const c = document.querySelector('${cell('2026-12-08')}').getBoundingClientRect(); return { x: Math.round(c.left + c.width / 2), y: Math.round(b.top + b.height / 2) }; })()`);
+  assert.equal(await p.evalJS(`document.elementFromPoint(${at.x}, ${at.y}).closest('[data-key]').getAttribute('data-key')`), 'proyek', 'the point is on the bar');
+  await p.clickAt(at.x, at.y);
+  await sleep(100);
+  assert.deepEqual(await logOf(p, 'fdy-calendar-move'), [], 'no move');
+  assert.equal(await lifted(p), false, 'the lift ended');
+  assert.equal(await marks(p), 0);
+  assert.equal(await said(p), 'Move cancelled');
+  assert.deepEqual(await logOf(p, 'fdy-calendar-open'), [{ key: 'proyek' }], 'the clicked event opens');
+};
+
+test('lift (WebKit focus): a click on an event in a cell ends the lift and opens that event; "+N more" opens the day', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await open(p);
+    await webkitFocus(p);
+    await clickEventDuringLift(p);
+
+    await liftFromPanel(p, '2026-12-03', 'rapat');
+    await p.pressKey('ArrowRight');
+    assert.equal(await has(p, cell('2026-12-04'), 'is-drop-target'), true);
+    await p.clickCenter(`${cell('2026-12-03')} .fdy-calendar__more`);
+    await sleep(100);
+    assert.equal(await lifted(p), false, 'the lift ended');
+    assert.equal(await said(p), 'Move cancelled');
+    assert.equal(await p.evalJS(`document.querySelector('${cell('2026-12-03')} .fdy-calendar__panel').hidden`), false, 'the day panel opened');
+    assert.deepEqual(await logOf(p, 'fdy-calendar-move'), []);
+  });
+});
+
+test('lift (Chromium focus): a click on an event in a cell ends the lift and opens that event, as on WebKit', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await open(p);
+    await clickEventDuringLift(p);
+  });
+});
+
+test('lift (WebKit focus): after Next the lift keeps focus on a drawn date, and Escape still cancels', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await open(p);
+    await webkitFocus(p);
+    await liftFromPanel(p, '2026-12-03', 'rapat');
+    for (const title of ['January 2027', 'February 2027']) {
+      await p.clickCenter('#cal .fdy-calendar__next');
+      await p.waitFor(`document.querySelector('#cal .fdy-calendar__title').textContent === '${title}'`);
+      await sleep(50);
+      assert.equal(await p.evalJS(`document.getElementById('cal').contains(document.activeElement) && document.activeElement.matches('.fdy-calendar__day[data-date] .fdy-calendar__date')`),
+        true, `focus on a drawn date in ${title}, got ${await focused(p)}`);
+      assert.equal(await lifted(p), true, 'the toolbar serves the lift');
+    }
+    await p.pressKey('Escape');
+    assert.equal(await lifted(p), false);
+    assert.equal(await said(p), 'Move cancelled');
+  });
+});
+
+test('pill: a refusal pill leaves the document when the gesture ends', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await open(p);
+    await p.evalJS(`window.refuse = { '2026-12-10': 'Stocktake day' }`);
+    await liftFromPanel(p, '2026-12-03', 'rapat');
+    await p.pressKey('ArrowDown');
+    assert.equal(await p.evalJS(`document.querySelectorAll('.fdy-calendar__refusal').length`), 1);
+    await p.pressKey('Escape');
+    assert.equal(await lifted(p), false);
+    assert.equal(await p.evalJS(`document.querySelectorAll('.fdy-calendar__refusal').length`), 0, 'no pill left behind');
   });
 });

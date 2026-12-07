@@ -1,6 +1,7 @@
 /* Freeday. Rescheduling in the event calendar on WebKit: a mouse drag of an event to another day, and of a bar held
- * by its middle date, under WebKit's pointer capture and elementsFromPoint; and a tap on an event that opens it and
- * lifts nothing. Press-and-hold on touch is not testable here: Playwright's WebKit has no real touch-drag input, and
+ * by its middle date, under WebKit's pointer capture and elementsFromPoint; a tap on an event that opens it and
+ * lifts nothing; and a click on another event during a lift, which WebKit does not focus, that ends the lift and opens
+ * it. Press-and-hold on touch is not testable here: Playwright's WebKit has no real touch-drag input, and
  * its synthetic TouchEvents produce neither pointer events nor scrolling (see webkit/board.spec.mjs). The hold is
  * covered by CDP touch in browser/calendar-move.mjs. The viewport is widened to 1024px, since below 600px the grid
  * shows dots and a drag never starts. Runs only in CI's WebKit job (see webkit/engine.spec.mjs for why not on a
@@ -54,4 +55,22 @@ test('a tap on an event opens it and lifts nothing', async ({ page }) => {
   await page.locator(RAPAT).tap();
   await expect.poll(() => logOf(page, 'fdy-calendar-open')).toEqual([{ key: 'rapat' }]);
   expect(await logOf(page, 'fdy-calendar-lift')).toEqual([]);
+});
+
+test('a click on another event during a lift ends the lift and opens that event', async ({ page }) => {
+  await ready(page);
+  const day = (iso) => `#cal .fdy-calendar__day[data-date="${iso}"]`;
+  await page.locator(`${day('2026-12-03')} .fdy-calendar__date`).click();
+  await page.locator(`${day('2026-12-03')} .fdy-calendar__panel [data-key="rapat"] .fdy-calendar__move`).click();
+  await page.waitForFunction(() => document.getElementById('cal').hasAttribute('data-lifted'));
+  await page.locator(`${day('2026-12-07')} .fdy-calendar__date`).click();
+  /* Warehouse move's bar over the 8th, on the segment that starts in the 7th's cell, which is the target: picking
+     that cell would drop the lifted event there. WebKit focuses no button on this click. */
+  const bar = await page.locator(`${day('2026-12-07')} .fdy-calendar__rows [data-key="proyek"] .fdy-calendar__open`).boundingBox();
+  const eighth = await page.locator(day('2026-12-08')).boundingBox();
+  await page.mouse.click(eighth.x + eighth.width / 2, bar.y + bar.height / 2);
+  await expect.poll(() => logOf(page, 'fdy-calendar-open')).toEqual([{ key: 'proyek' }]);
+  expect(await logOf(page, 'fdy-calendar-move')).toEqual([]);
+  expect(await page.evaluate(() => document.getElementById('cal').hasAttribute('data-lifted'))).toBe(false);
+  expect(await page.evaluate(() => document.querySelector('body > [data-fdy-live="calendar"]').textContent.replace(/ /g, ''))).toBe('Move cancelled');
 });

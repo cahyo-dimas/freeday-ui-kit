@@ -2643,7 +2643,6 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
       s.pill = pill;
     }
     pill.textContent = reason;
-    pill.hidden = false;
     var rect = cell.getBoundingClientRect();
     var left = Math.min(Math.max(rect.left, 0), Math.max(0, window.innerWidth - pill.offsetWidth));
     var top = Math.min(Math.max(rect.top, 0), Math.max(0, window.innerHeight - pill.offsetHeight));
@@ -2657,9 +2656,12 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
       pill.style.top = (top + top - placed.top) + 'px';
     }
   }
+  /* Off the page, so a calendar taken away leaves no pill behind; showPill makes a new one. */
   function hidePill(root) {
-    var pill = state.get(root).pill;
-    if (pill !== null) pill.hidden = true;
+    var s = state.get(root);
+    if (s.pill === null) return;
+    s.pill.remove();
+    s.pill = null;
   }
 
   /* Start a lift (spec §8): say it, ask fdy-calendar-lift, and put the target on the start date. */
@@ -2836,6 +2838,12 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
     hidePill(root);
     root.removeAttribute('data-lifted');
     return g;
+  }
+
+  /* End a lift the user stepped away from: focus stays where they put it, and the live region says the move is off. */
+  function leaveLift(root) {
+    endGesture(root);
+    announce(root, textOf(root, 'cancelled'));
   }
 
   /* End the gesture, put focus back on the origin date when it is drawn, and say why. */
@@ -3146,10 +3154,7 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
       if (!s.kitFocusing) s.pending = null;
       /* A lift lives on the dates, and the toolbar may serve it (Previous, Next). Focus the user puts anywhere else
          in the calendar ends it. */
-      if (s.move !== null && s.move.kind === 'lift' && !s.kitFocusing && !e.target.closest('.fdy-calendar__date, .fdy-calendar__toolbar')) {
-        endGesture(root);
-        announce(root, textOf(root, 'cancelled'));
-      }
+      if (s.move !== null && s.move.kind === 'lift' && !s.kitFocusing && !e.target.closest('.fdy-calendar__date, .fdy-calendar__toolbar')) leaveLift(root);
     });
     /* Focus that leaves for something outside clears the rescue and ends a lift. Focus lost because its element was
        removed (a framework re-render) keeps both, so the observer can put focus back on the same event or date. */
@@ -3159,10 +3164,7 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
         var now = state.get(root);
         now.inside = false;
         now.pending = null;
-        if (now.move !== null && now.move.kind === 'lift') {
-          endGesture(root);
-          announce(root, textOf(root, 'cancelled'));
-        }
+        if (now.move !== null && now.move.kind === 'lift') leaveLift(root);
         return;
       }
       var left = e.target;
@@ -3173,10 +3175,7 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
         st.pending = null;
         /* Focus that really left (a click on the page) cancels a lift. A window blur leaves document.activeElement on
            the date, and a press inside the calendar off any control is no move away either. */
-        if (st.move !== null && st.move.kind === 'lift' && !st.pressInside && !root.contains(document.activeElement)) {
-          endGesture(root);
-          announce(root, textOf(root, 'cancelled'));
-        }
+        if (st.move !== null && st.move.kind === 'lift' && !st.pressInside && !root.contains(document.activeElement)) leaveLift(root);
       }, 0);
     });
     /* A press inside the calendar that lands on no control blurs the focused date; it is not focus leaving. The flag
@@ -3190,11 +3189,17 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
         document.removeEventListener('pointerup', end, true);
         document.removeEventListener('pointercancel', end, true);
         /* A press on no control (the weekday header, the gap between cells) left focus on <body>, where the root's
-           keys are not heard and no later focusout comes: the lift's date takes the kit's focus back. */
+           keys are not heard and no later focusout comes: the lift's date takes the kit's focus back. When that date is
+           not drawn (WebKit leaves no toolbar button focused after Previous or Next), the date holding the roving
+           tabindex does. */
         var now = document.activeElement;
         if (st.move !== null && st.move.kind === 'lift' && (now === null || now === document.body)) {
           var btn = dateBtn(root, st.active);
           if (btn !== null) focusDateBtn(root, st.active, btn);
+          else {
+            var roving = root.querySelector('.fdy-calendar__day[data-date] .fdy-calendar__date[tabindex="0"]');
+            if (roving !== null) kitFocus(root, roving);
+          }
         }
       };
       document.addEventListener('pointerup', end, true);
@@ -3204,11 +3209,15 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
     root.addEventListener('click', function (e) {
       var t = e.target;
       var s = state.get(root);
+      /* A click on an event in a cell, or on its "+N more", ends a lift and then opens the event or the day. Chromium
+         has already ended it by then (focus on the button, see focusin); WebKit does not focus a button on a click
+         (Safari on a desktop, a tap on an iPad), so the lift is still on here and ends the same way. */
+      if (s.move !== null && s.move.kind === 'lift' && t.closest('.fdy-calendar__rows .fdy-calendar__event, .fdy-calendar__more')) leaveLift(root);
+      var lifted = s.move !== null && s.move.kind === 'lift';
       /* While lifted, a date is a pick (or, already the target, the drop), never a day click. */
-      var picked = s.move !== null && s.move.kind === 'lift' ? t.closest('.fdy-calendar__date') : null;
-      /* The whole cell is the date: a click anywhere in it outside a panel is the same pick. A click on an event in
-         the cell never gets here lifted, since focus on it ended the lift (focusin). */
-      if (picked === null && s.move !== null && s.move.kind === 'lift' && !t.closest('.fdy-calendar__panel')) {
+      var picked = lifted ? t.closest('.fdy-calendar__date') : null;
+      /* The whole cell is the date: a click anywhere else in it outside a panel is the same pick. */
+      if (picked === null && lifted && !t.closest('.fdy-calendar__panel')) {
         var tapped = t.closest('.fdy-calendar__day[data-date]');
         if (tapped !== null) picked = tapped.querySelector('.fdy-calendar__date');
       }
