@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Freeday: level components</title>
 <link rel="stylesheet" href="../../dist/freeday.bundle.css">
-<style>body{padding:24px;width:900px}.ref{display:inline-block;width:8px;height:8px}</style>
+<style>body{padding:48px 24px 24px;width:900px}.ref{display:inline-block;width:8px;height:8px}</style>
 </head>
 <body>
   <!-- References painted straight from the tokens. -->
@@ -21,6 +21,8 @@
   <span class="ref" id="r-soft-danger" style="background:var(--color-danger-soft);color:var(--color-danger-strong)"></span>
   <span class="ref" id="r-soft-info" style="background:var(--color-info-soft);color:var(--color-info-strong)"></span>
   <span class="ref" id="r-muted" style="color:var(--color-text-muted)"></span>
+  <span class="ref" id="r-text" style="background:var(--color-text)"></span>
+  <span class="ref" id="r-surface" style="background:var(--color-surface)"></span>
 
   <p id="statuses">
     <span class="fdy-status" id="s-neutral">Neutral</span>
@@ -55,6 +57,24 @@
   <div class="fdy-meter" id="m3" role="img" aria-label="over" style="width:200px">
     <span class="fdy-meter__part" id="p-a" style="--fdy-meter-part:80%"></span>
     <span class="fdy-meter__part fdy-meter__part--danger" id="p-b" style="--fdy-meter-part:40%"></span>
+  </div>
+
+  <div class="fdy-meter-wrap" id="mw" style="width:200px;margin-top:24px">
+    <div class="fdy-meter" id="mm" role="img" aria-label="Within limit 30%, over limit 50%; limit at 30%">
+      <span class="fdy-meter__part" style="--fdy-meter-part:30%"></span>
+      <span class="fdy-meter__part fdy-meter__part--danger" style="--fdy-meter-part:50%"></span>
+    </div>
+    <span class="fdy-meter__mark" id="mk" style="--fdy-meter-mark:30%" aria-hidden="true"></span>
+  </div>
+  <div class="fdy-meter-wrap" id="mw-rtl" dir="rtl" style="width:200px;margin-top:24px">
+    <div class="fdy-meter" id="mm-rtl" role="img" aria-label="Within limit 30%, over limit 50%; limit at 30%">
+      <span class="fdy-meter__part" style="--fdy-meter-part:30%"></span>
+      <span class="fdy-meter__part fdy-meter__part--danger" style="--fdy-meter-part:50%"></span>
+    </div>
+    <span class="fdy-meter__mark" id="mk-rtl" style="--fdy-meter-mark:30%" aria-hidden="true"></span>
+  </div>
+  <div class="fdy-meter-wrap fdy-stat__meter" id="mw-stat" style="width:200px">
+    <div class="fdy-meter" role="img" aria-label="x"></div>
   </div>
 
   <div class="fdy-stats fdy-stats--boxed" id="boxed" style="margin-top:24px">

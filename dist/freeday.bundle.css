@@ -3552,7 +3552,8 @@ a { color: var(--color-primary-strong); }
    status lines of a row line up whatever the content above them. */
 .fdy-stat__status{margin:0;font-size:var(--text-sm);}
 .fdy-stats--boxed .fdy-stat__status{margin-top:auto;}
-/* Put on the .fdy-meter itself: <div class="fdy-meter fdy-stat__meter" role="img" aria-label="…">. */
+/* Put on the .fdy-meter itself, or on its .fdy-meter-wrap when the meter has a limit mark:
+   <div class="fdy-meter fdy-stat__meter" role="img" aria-label="…"> */
 .fdy-stat__meter{margin-top:var(--space-1);}
 
 /* Icon box (#001 §4). The kit ships no icons on purpose, but every icon slot it DOES ship
@@ -4129,13 +4130,19 @@ button.fdy-link:disabled{opacity:.5;cursor:not-allowed;}
  * --fdy-meter-part; parts should sum to at most 100%: the rest shows the track and anything past 100% is
  * clipped. The meter is an image: give it role="img" and an aria-label that states every part, and show
  * the same values as text nearby, since the parts are told apart by colour. Levels use the badge's
- * modifier names; no modifier is neutral. --fdy-meter-h sets the height. */
+ * modifier names; no modifier is neutral. --fdy-meter-h sets the height.
+ * A limit, target or threshold goes in a .fdy-meter-wrap around the meter, as a sibling .fdy-meter__mark: the
+ * meter clips, so a line inside it would be cut to the bar's height. The mark is centred on --fdy-meter-mark, a
+ * percentage of the meter's width, and reaches --space-1 past the bar on both sides. It is aria-hidden; the
+ * meter's aria-label says where the limit is. */
 .fdy-meter{position:relative;display:flex;gap:calc(2 * var(--bw));height:var(--fdy-meter-h,var(--space-1));border-radius:var(--radius-full);overflow:hidden;background:var(--color-surface-3);}
 .fdy-meter__part{flex:0 0 var(--fdy-meter-part,0%);min-width:0;background:var(--color-border-strong);}
 .fdy-meter__part--success{background:var(--color-success);}
 .fdy-meter__part--warning{background:var(--color-warning);}
 .fdy-meter__part--danger{background:var(--color-danger);}
 .fdy-meter__part--info{background:var(--color-info);}
+.fdy-meter-wrap{position:relative;}
+.fdy-meter__mark{position:absolute;inset-block:calc(-1 * var(--space-1));inset-inline-start:var(--fdy-meter-mark,0%);width:calc(2 * var(--bw));margin-inline-start:calc(-1 * var(--bw));background:var(--color-text);box-shadow:0 0 0 var(--bw) var(--color-surface);pointer-events:none;}
 
 /* Freeday. Modal (native <dialog>) */
 /* 100vh then 100dvh: on iOS Safari 100vh is the LARGE viewport, as if the toolbar were gone, so a box sized by it runs under the toolbar. An engine without dvh keeps the first value. */

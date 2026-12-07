@@ -1729,7 +1729,7 @@
 
     <section class="doc-section" id="sec-level">
       <h2>Level</h2>
-      <p class="doc-desc">Satu kosakata level untuk tiga tempat: titik status bersama teks, chip ikon di tiap poin, dan meter bertumpuk di bawah stat. Nama modifier-nya sama dengan badge; tanpa modifier berarti netral.</p>
+      <p class="doc-desc">Satu kosakata level untuk tiga tempat: titik status bersama teks, chip ikon di tiap poin, dan meter bertumpuk di bawah stat, dengan garis limit yang tidak terpotong meter. Nama modifier-nya sama dengan badge; tanpa modifier berarti netral.</p>
       <div class="doc-demo" style="display:block">
         <ul class="fdy-list-reset" style="display:grid;gap:var(--space-2)">
           <li style="display:flex;align-items:center;gap:var(--space-2)"><span class="fdy-icon-chip fdy-icon-chip--danger" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></span><span class="fdy-visually-hidden">Memblokir: </span>PO belum ada</li>
@@ -1743,9 +1743,12 @@
             <span class="fdy-stat__label">Eksposur</span>
             <span class="fdy-stat__value">189,6 M</span>
             <span class="fdy-stat__meta">16% dalam limit 30 M, 84% di atasnya</span>
-            <div class="fdy-meter fdy-stat__meter" role="img" aria-label="Dalam limit 16%, di atas limit 84%">
-              <span class="fdy-meter__part" style="--fdy-meter-part:16%"></span>
-              <span class="fdy-meter__part fdy-meter__part--danger" style="--fdy-meter-part:84%"></span>
+            <div class="fdy-meter-wrap fdy-stat__meter">
+              <div class="fdy-meter" role="img" aria-label="Dalam limit 16%, di atas limit 84%; limit di 16%">
+                <span class="fdy-meter__part" style="--fdy-meter-part:16%"></span>
+                <span class="fdy-meter__part fdy-meter__part--danger" style="--fdy-meter-part:84%"></span>
+              </div>
+              <span class="fdy-meter__mark" style="--fdy-meter-mark:16%" aria-hidden="true"></span>
             </div>
             <p class="fdy-stat__status"><span class="fdy-status fdy-status--danger">Memblokir rilis (R1)</span></p>
           </div>
@@ -2712,7 +2715,7 @@
   // state text, menu items). Sample DATA (company names, amounts, invoice ids)
   // stays as-is on purpose.
   const TXT = {
-    'Memblokir:': 'Blocks:', 'Perlu perhatian:': 'Needs attention:', 'Mendukung:': 'Supports:', 'Dalam limit 16%, di atas limit 84%': 'Within limit 16%, over limit 84%', 'PO belum ada': 'Missing PO', 'Harga di atas kontrak': 'Price above contract', 'Vendor terverifikasi': 'Vendor verified', 'Eksposur': 'Exposure', '16% dalam limit 30 M, 84% di atasnya': '16% within the 30 M limit, 84% over', 'Memblokir rilis (R1)': 'Blocks release (R1)', 'Umur': 'Age', 'Perlu perhatian': 'Needs attention', 'Pelanggan': 'Customer', 'Nama pelanggan': 'Customer name', 'Nominal (error)': 'Amount (error)', 'Kode pelanggan': 'Customer code', 'Tanggal faktur': 'Invoice date', 'Periode laporan': 'Report period', 'Tanpa ikon': 'No icon', 'Ikon custom': 'Custom icon', 'Jam mulai': 'Start time', 'Tiap 15 menit, 08:00–17:00': 'Every 15 min, 08:00–17:00', 'Jadwal kirim faktur': 'Invoice send schedule', 'Item pertama': 'First item', 'Diskon': 'Discount', 'Anggaran': 'Budget', 'Kata sandi': 'Password', 'Ulangi kata sandi': 'Repeat password', 'Nomor kartu': 'Card number', 'Tanggal (HH/BB/TTTT)': 'Date (DD/MM/YYYY)', 'Status faktur (default)': 'Invoice status (default)',
+    'Memblokir:': 'Blocks:', 'Perlu perhatian:': 'Needs attention:', 'Mendukung:': 'Supports:', 'Dalam limit 16%, di atas limit 84%; limit di 16%': 'Within limit 16%, over limit 84%; limit at 16%', 'PO belum ada': 'Missing PO', 'Harga di atas kontrak': 'Price above contract', 'Vendor terverifikasi': 'Vendor verified', 'Eksposur': 'Exposure', '16% dalam limit 30 M, 84% di atasnya': '16% within the 30 M limit, 84% over', 'Memblokir rilis (R1)': 'Blocks release (R1)', 'Umur': 'Age', 'Perlu perhatian': 'Needs attention', 'Pelanggan': 'Customer', 'Nama pelanggan': 'Customer name', 'Nominal (error)': 'Amount (error)', 'Kode pelanggan': 'Customer code', 'Tanggal faktur': 'Invoice date', 'Periode laporan': 'Report period', 'Tanpa ikon': 'No icon', 'Ikon custom': 'Custom icon', 'Jam mulai': 'Start time', 'Tiap 15 menit, 08:00–17:00': 'Every 15 min, 08:00–17:00', 'Jadwal kirim faktur': 'Invoice send schedule', 'Item pertama': 'First item', 'Diskon': 'Discount', 'Anggaran': 'Budget', 'Kata sandi': 'Password', 'Ulangi kata sandi': 'Repeat password', 'Nomor kartu': 'Card number', 'Tanggal (HH/BB/TTTT)': 'Date (DD/MM/YYYY)', 'Status faktur (default)': 'Invoice status (default)',
     'cth. PT Sumber Makmur': 'e.g. PT Sumber Makmur', 'Cari…': 'Search…', 'Pilih pelanggan…': 'Pick a customer…', 'Pilih item…': 'Pick an item…', 'Cari kode / nama…': 'Search code / name…', 'Dari': 'From', 'Sampai': 'To', 'Pilih jam': 'Pick a time', 'Kode / nama item': 'Item code / name', 'Ketik nama…': 'Type a name…', 'Pilih kategori': 'Pick a category', 'Cari faktur / pelanggan…': 'Search invoices / customers…',
     'Tanggal mulai': 'Start date', 'Tanggal akhir': 'End date', 'Tanggal default': 'Default date', 'Tanggal tanpa ikon': 'Date without icon', 'Tanggal ikon custom': 'Date custom icon', 'Jam rapat': 'Meeting time', 'Waktu default': 'Default time', 'Waktu tanpa ikon': 'Time without icon', 'Waktu ikon custom': 'Time custom icon', 'Jadwal kirim': 'Send schedule', 'Tanggal kirim': 'Send date', 'Jam kirim': 'Send time', 'Jadwal tanpa ikon': 'Schedule without icon', 'Tanggal': 'Date', 'Jam': 'Time', 'Kategori produk': 'Product category', 'Rentang waktu': 'Time range', 'Filter status': 'Status filter',
     'Simpan': 'Save', 'Batal': 'Cancel', 'Unduh': 'Download', 'Ubah': 'Edit', 'Tambah baris': 'Add row', 'Kiri': 'Left', 'Tengah': 'Center', 'Kanan': 'Right', 'Transfer bank': 'Bank transfer', 'Tunai': 'Cash', 'Tindakan': 'Actions', '+ Baru': '+ New', 'Tutup': 'Close', 'Pilih': 'Select', 'Kembali': 'Back', 'Lanjut': 'Next', 'Toast sukses': 'Toast success', 'Arahkan / fokus': 'Hover / focus', 'Ekspor': 'Export', 'Hapus': 'Delete', 'Bersihkan': 'Clear', 'Buat faktur': 'Create invoice', 'Coba lagi': 'Try again', 'Bayar': 'Pay', 'Buka drawer kiri': 'Open left drawer', 'Buka drawer kanan': 'Open right drawer', 'Terapkan': 'Apply', 'Buka modal': 'Open modal', '+ Faktur baru': '+ New invoice',

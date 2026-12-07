@@ -2851,7 +2851,7 @@ against what is behind it: a badge whose shape you cannot see. The semantic fill
 `--warning`, `--dot` for a bare dot, `--top-left` / `--bottom-right` / `--bottom-left` to move it).
 Put the count in the wrapper's `aria-label` and mark the overlay `aria-hidden="true"`.
 
-## Level: status, icon chip, meter — `.fdy-status` · `.fdy-icon-chip` · `.fdy-meter`
+## Level: status, icon chip, meter — `.fdy-status` · `.fdy-icon-chip` · `.fdy-meter` · `.fdy-meter-wrap` · `.fdy-meter__mark`
 Three ways to show a level (blocks, needs attention, supports) with one vocabulary: the badge's modifier
 names `--success`, `--warning`, `--danger`, `--info`, and no modifier for neutral. Map your level to one of
 those words once and use it as the suffix everywhere: `fdy-status--${level}`, `fdy-icon-chip--${level}`,
@@ -2870,6 +2870,14 @@ those words once and use it as the suffix everywhere: `fdy-status--${level}`, `f
   `aria-label` that states every part, and show the same values as text near it: the parts differ only by
   colour. The 2-hairline gaps between parts come out of the track, so parts that sum to exactly 100% lose a
   few pixels at the end of the last part.
+- **`.fdy-meter-wrap`** and **`.fdy-meter__mark`** put a limit, target or threshold on the meter. The meter clips
+  its overflow, so a line inside it would be cut to the bar's height; the wrap holds the meter and the mark as
+  siblings instead. `--fdy-meter-mark` is the mark's position as a percentage of the meter's width, measured from the
+  inline start (it mirrors in RTL), and the mark is centred on it. It reaches `--space-1` above and below the bar and
+  is never clipped. It carries a one-hairline ring of the surface colour so it stays visible over every level part
+  in both themes. Mark it `aria-hidden="true"`: the meter stays the image, and its `aria-label` names the limit in
+  words, as should the text near it. In a stat, put `fdy-stat__meter` on the wrap when there is one, on the meter
+  otherwise.
 
 ```html
 <span class="fdy-icon-chip fdy-icon-chip--danger" aria-hidden="true"><svg …></svg></span><span class="fdy-visually-hidden">Blocks: </span> Missing PO
@@ -2879,9 +2887,12 @@ those words once and use it as the suffix everywhere: `fdy-status--${level}`, `f
     <span class="fdy-stat__label">Exposure</span>
     <span class="fdy-stat__value">189.6 M</span>
     <span class="fdy-stat__meta">16% within the 30 M limit, 84% over</span>
-    <div class="fdy-meter fdy-stat__meter" role="img" aria-label="Within limit 16%, over limit 84%">
-      <span class="fdy-meter__part" style="--fdy-meter-part:16%"></span>
-      <span class="fdy-meter__part fdy-meter__part--danger" style="--fdy-meter-part:84%"></span>
+    <div class="fdy-meter-wrap fdy-stat__meter">
+      <div class="fdy-meter" role="img" aria-label="Within limit 16%, over limit 84%; limit at 16%">
+        <span class="fdy-meter__part" style="--fdy-meter-part:16%"></span>
+        <span class="fdy-meter__part fdy-meter__part--danger" style="--fdy-meter-part:84%"></span>
+      </div>
+      <span class="fdy-meter__mark" style="--fdy-meter-mark:16%" aria-hidden="true"></span>
     </div>
     <p class="fdy-stat__status"><span class="fdy-status fdy-status--danger">Blocks release (R1)</span></p>
   </div>

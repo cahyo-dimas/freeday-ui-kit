@@ -112,6 +112,14 @@ add('--color-on-success', '--color-success-btn', AA_TEXT, 'success button label 
    its hover and pressed fill is border-strong, a ground no text sat on before. */
 add('--color-text', '--color-border-strong', AA_TEXT, 'neutral button label on hover and pressed (#140)');
 add('--color-on-accent', '--color-accent', AA_UI, 'accent FAB icon (icon-only, non-text 3:1)');
+/* The meter's limit mark (#142) is a non-text mark: --color-text over the track and over the page above and below
+ * the meter. Over the level parts --color-text alone is only 1.88-2.42:1 in the dark theme, so the mark carries a
+ * one-hairline ring of --color-surface, and it is that ring which has to clear 3:1 against each part. The neutral
+ * part is covered by the --color-text on --color-border-strong pair above, at a stricter minimum. */
+add('--color-text', '--color-surface-3', AA_UI, 'meter limit mark over the track (#142)');
+add('--color-text', '--color-surface', AA_UI, 'meter limit mark above and below the meter (#142)');
+for (const l of ['success', 'warning', 'danger', 'info'])
+  add('--color-surface', `--color-${l}`, AA_UI, `meter limit mark halo against the ${l} part (#142)`);
 /* A control's boundary is a UI component boundary (WCAG 1.4.11, 3:1), and it must hold on the
  * DARKEST surface it can sit on, not just the lightest. surface-3 was the missing one; it is the
  * case that pinned the dark theme to 3.02 before --slate-450. */

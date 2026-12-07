@@ -12,6 +12,8 @@ const fixture = 'file://' + join(HERE, 'fixtures', 'vanilla-level.html');
 const skip = findChrome() === null ? 'no Chrome binary (set CHROME_BIN to run browser tests)' : false;
 const css = (p, id, prop, pseudo) => p.evalJS(`getComputedStyle(document.getElementById('${id}')${pseudo ? `, '${pseudo}'` : ''})['${prop}']`);
 const box = async (p, id) => JSON.parse(await p.evalJS(`JSON.stringify(document.getElementById('${id}').getBoundingClientRect())`));
+/** A length token resolved to pixels, by sizing a probe with it. */
+const tokenPx = async (p, name) => parseFloat(await p.evalJS(`(() => { const e = document.createElement('i'); e.style.cssText = 'display:block;width:var(${name})'; document.body.append(e); const w = getComputedStyle(e).width; e.remove(); return w; })()`));
 const LEVELS = ['success', 'warning', 'danger', 'info'];
 const THEMES = ['light', 'dark'];
 const theme = (p, t) => p.evalJS(`document.documentElement.setAttribute('data-theme', '${t}'), true`);
@@ -91,5 +93,53 @@ test('stat slots: the status line sits on the boxed tile floor, the meter is spa
     const short = await box(p, 'st-short');
     assert.ok(Math.abs(tall.bottom - short.bottom) <= 0.5, `status lines end at ${tall.bottom} and ${short.bottom}`);
     assert.notEqual(await css(p, 'sm', 'marginTop'), '0px', '.fdy-stat__meter adds space above the meter');
+  });
+});
+
+test('limit mark: not clipped by the meter, it reaches --space-1 above and below and paints on top', { skip }, async () => {
+  await withPage(fixture, async (p) => {
+    const space1 = await tokenPx(p, '--space-1');
+    for (const [mk, mm] of [['mk', 'mm'], ['mk-rtl', 'mm-rtl']]) {
+      const k = await box(p, mk);
+      const m = await box(p, mm);
+      assert.ok(space1 > 0, 'read --space-1');
+      assert.ok(Math.abs(k.top - (m.top - space1)) <= 0.5, `${mk}: top ${k.top} vs meter top ${m.top} minus ${space1}`);
+      assert.ok(Math.abs(k.bottom - (m.bottom + space1)) <= 0.5, `${mk}: bottom ${k.bottom} vs meter bottom ${m.bottom} plus ${space1}`);
+      // The mark is click-through by design, so hit-test it with pointer events switched on for the probe.
+      const hit = await p.evalJS(`(() => { const k = document.getElementById('${mk}'); k.style.pointerEvents = 'auto'; const e = document.elementFromPoint(${k.left + k.width / 2}, ${m.top - 2}); k.style.pointerEvents = ''; return e ? e.id : null; })()`);
+      assert.equal(hit, mk, `${mk}: the mark is what paints above the meter`);
+    }
+  });
+});
+
+test('limit mark: centred on --fdy-meter-mark of the meter width, from the inline start (RTL mirrors)', { skip }, async () => {
+  await withPage(fixture, async (p) => {
+    const m = await box(p, 'mm');
+    const k = await box(p, 'mk');
+    assert.ok(Math.abs(k.left + k.width / 2 - (m.left + m.width * 0.3)) <= 0.5, `ltr centre ${k.left + k.width / 2}`);
+    const mr = await box(p, 'mm-rtl');
+    const kr = await box(p, 'mk-rtl');
+    assert.ok(Math.abs(kr.left + kr.width / 2 - (mr.right - mr.width * 0.3)) <= 0.5, `rtl centre ${kr.left + kr.width / 2}`);
+  });
+});
+
+test('limit mark: text-coloured line with a surface halo, two borders wide, in both themes', { skip }, async () => {
+  await withPage(fixture, async (p) => {
+    for (const t of THEMES) {
+      await theme(p, t);
+      assert.equal(await css(p, 'mk', 'backgroundColor'), await css(p, 'r-text', 'backgroundColor'), `${t}: mark colour`);
+      const halo = await css(p, 'mk', 'boxShadow');
+      const surface = await css(p, 'r-surface', 'backgroundColor');
+      assert.ok(halo.startsWith(surface), `${t}: halo ${halo} starts with ${surface}`);
+      const bw = await tokenPx(p, '--bw');
+      assert.equal((await box(p, 'mk')).width, 2 * bw, `${t}: width is 2 x --bw`);
+    }
+  });
+});
+
+test('stat slot on the wrap: the wrap gets the same top margin a bare meter gets', { skip }, async () => {
+  await withPage(fixture, async (p) => {
+    assert.equal(await css(p, 'mw-stat', 'marginTop'), await css(p, 'sm', 'marginTop'));
+    assert.notEqual(await css(p, 'mw-stat', 'marginTop'), '0px');
   });
 });

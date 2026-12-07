@@ -39,6 +39,11 @@ perpindahan, lalu app menerapkannya dan merender ulang.
 - **Wrapper:** `movable`, `canMove(event, to)` dan `move` di Vue dan React; `Movable`, `CanMove` dan `OnMove` di
   Blazor. Tipe baru `FdyCalendarDates` dan `FdyCalendarMove`; di C# record `FdyCalendarDates`, `FdyCalendarMove`,
   `FdyCalendarTarget` dan `FdyCalendarLift`. `FreedayBlazor.calendarOn` menerima `lift` dan `move`.
+- **Penanda limit di meter** (`#142`, dari sebuah app konsumen). `.fdy-meter-wrap` membungkus `.fdy-meter` dan
+  `.fdy-meter__mark` menjadi garis tegak di `--fdy-meter-mark` (persen lebar meter). Meter memotong isinya, jadi garis
+  di dalamnya terpotong setinggi bar; penanda ini saudara meter, tidak terpotong, dan menjulur `--space-1` di atas dan
+  di bawah bar. Ia punya cincin `--color-surface` setipis satu hairline, karena `--color-text` saja hanya 1,88 sampai
+  2,42:1 di atas bagian level di tema gelap. Gerbang kontras mengukur cincin itu terhadap tiap bagian level.
 
 ### Catatan
 - `CanMove` di Blazor dijalankan di .NET sekali per gerakan dan lagi tiap kali bulan yang tampil berganti, untuk
@@ -61,6 +66,8 @@ perpindahan, lalu app menerapkannya dan merender ulang.
 - App yang membuat drag-and-drop sendiri di grid bulan, atau menggeser tanggal mulai dan selesai sendiri, bisa
   memakai `movable` dan `applyCalendarMove` (`FdyCalendarLayout.ApplyMove` di Blazor). Cara menyimpan perpindahan lewat
   zona waktu pengguna ada di `USAGE.md`, "Dates and time".
+- App yang menggambar garis limitnya sendiri di pembungkus `.fdy-meter` bisa beralih ke `.fdy-meter-wrap` dan
+  `.fdy-meter__mark`. `fdy-stat__meter` pindah ke pembungkusnya.
 
 ## [3.38.0] - 2026-12-07
 
