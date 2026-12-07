@@ -94,4 +94,17 @@ for (const theme of THEMES) {
       }
     });
   });
+  test(`ghost on the primary bar (${theme}): a real hover is a light wash with no edge and no shadow`, { skip }, async () => {
+    await withPage(PAGE, async (p) => {
+      await setTheme(p, theme);
+      const restEdge = await style(p, 'bar-ghost', 'borderTopColor');
+      await p.hoverCenter('#bar-ghost');
+      const wash = await paint(p, 'rgba(var(--color-on-primary-rgb), .16)');
+      assert.ok(await p.waitFor(`${STYLE('bar-ghost', 'backgroundColor')} === ${JSON.stringify(wash)}`),
+        `the hover wash never arrived: got ${await style(p, 'bar-ghost', 'backgroundColor')}, want ${wash}`);
+      assert.equal(await style(p, 'bar-ghost', 'borderTopColor'), restEdge, 'the hover grows no edge on the bar');
+      assert.equal(await style(p, 'bar-ghost', 'boxShadow'), 'none');
+      await away(p);
+    });
+  });
 }
