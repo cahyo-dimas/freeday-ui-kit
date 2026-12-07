@@ -11,11 +11,16 @@ ada di [`docs/superpowers/specs/2026-07-21-freeday-ui-kit-design.md`](docs/super
 
 ## Di mana kita sekarang
 
+**`3.38.0`, tombol netral dan tombol sukses** (2026-12-07). Tiga catatan dari app konsumen (`#138` sampai `#140`),
+CSS dan token saja: `.fdy-btn--neutral`, `.fdy-btn--success` dengan tokennya, dan `<img>` di `.fdy-appbar__brand`.
+`Freeday.confirm()` kini memakai `--neutral` untuk tombol tolaknya. Uji `browser/button-tones.mjs` membandingkan warna
+hasil hitung dengan tokennya di bawah `amber` dan fill `deep`. Memindah acara bergeser ke 3.39.0.
+
 **`3.37.0`, wrapper `FdyCalendar`** (2026-12-06). Fitur 2 dari daftar owner, bagian kedua dari tiga.
 `FdyCalendar<T>` di Vue, React dan Blazor merender markup kalender 3.36.0 dari props lewat inti layout yang sama.
 `month` dan `view` terkendali, event `open` dan `day`, dan "hari ini" di Blazor dibaca dari browser lewat
 `FreedayBlazor.today()`. Uji paritas `browser/calendar-wrappers.mjs` membandingkan DOM wrapper dengan `render`.
-Berikutnya memindah acara (3.38.0).
+Berikutnya memindah acara (3.39.0).
 
 **`3.36.0`, kalender acara, jalur vanilla** (2026-12-05). Fitur 2 dari daftar owner, bagian pertama dari tiga.
 `.fdy-calendar` dengan tampilan Bulan dan Agenda, `FreedayCalendar.render`/`init`/`openDay`, inti layout

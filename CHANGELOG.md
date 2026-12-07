@@ -9,6 +9,38 @@ benar. Perubahan seperti itu ditulis di bawah `### Changed: BREAKING (types)` �
 lama → tipe baru, dan cara menyempitkannya — bukan di bawah `### Added`, betapapun aditifnya dari
 sisi kit.
 
+## [3.38.0] - 2026-12-07
+
+**Tombol netral, tombol sukses, dan logo raster di app bar.** Tiga catatan dari sebuah app konsumen (`#138`,
+`#139`, `#140`), semuanya CSS dan token. App itu memakai `data-primary="amber"`, dan di palet itu setiap
+tombol yang membaca token primary berwarna cokelat-emas, termasuk Batal di samping Tolak yang merah.
+
+### Added
+- **`.fdy-btn--neutral`** (`#140`): isi abu-abu `--color-surface-3`, tinta `--color-text`, tanpa tepi dan
+  bayangan, dan tanpa token primary sama sekali, jadi tampak sama di semua palet. Dipakai untuk jawaban yang tidak
+  mengubah apa pun (Batal, Tutup) di samping aksi sebuah dialog. Hover dan pressed memakai
+  `--color-border-strong`. Usulan awalnya `--color-border`, tapi di tema gelap nilainya sama persis dengan
+  `surface-3`, sehingga hover tidak terlihat.
+- **`.fdy-btn--success`** (`#139`): kembaran `--danger` untuk Setujui di samping Tolak. Solid bila sendiri, tenang
+  dengan `--ghost` atau `--text`, pressed lewat `aria-pressed`. Token baru `--color-success-btn` (green 700 di
+  kedua tema), `--color-on-success` dan `--color-success-btn-rgb`. Warnanya bukan green 600 (`--color-success`),
+  karena label putih di atasnya hanya 3,30:1. Green 700 terukur 5,02:1, dan pasangan itu masuk gerbang kontras.
+- **`<img>` di `.fdy-appbar__brand`** (`#138`): tingginya 1.5rem seperti `svg`, lebarnya mengikuti gambar, jadi
+  logo yang tidak persegi tetap utuh bentuknya.
+
+### Changed
+- **Tombol tolak `Freeday.confirm()` kini `--neutral`**, bukan `--ghost`. Tampilannya berubah: Batal di dialog
+  konfirmasi jadi abu-abu, tidak lagi bertinta primary. Atribut dan perilakunya tetap.
+- Contoh dialog di `COMPONENTS.md`, `docs/index.html` dan `docs/reference-screen.html` memakai `--neutral` untuk
+  Batal.
+
+### Untuk app
+- App yang menulis kelas Batal, Setujui, atau aturan ukuran logo sendiri bisa beralih ke `fdy-btn--neutral`,
+  `fdy-btn--success` dan `<img>` biasa di `__brand`, lalu menghapus CSS lokalnya.
+- Ketiga catatan ini dikirim dengan nomor `#114` sampai `#116`, yang sudah dipakai catatan lama, jadi kit
+  memberinya `#138` sampai `#140`. Nomor catatan berikutnya diambil dari CHANGELOG ini dan dari folder catatan
+  kit, mana yang lebih tinggi.
+
 ## [3.37.0] - 2026-12-06
 
 **`FdyCalendar`, kalender acara bertipe.** Lanjutan fitur 2 dari daftar owner. Spec:
