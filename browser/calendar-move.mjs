@@ -420,3 +420,225 @@ test('move-check: refuse() after the dispatch throws a TypeError, as wait() does
     assert.equal(await has(p, cell('2026-12-04'), 'is-drop-refused'), false, 'the late call changed nothing');
   });
 });
+
+/* ---------- the pointer drag (Task 3) ---------- */
+
+const centerOf = (p, sel) => json(p, `(() => { const r = document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; })()`);
+/* Raw CDP mouse, as browser/harness.mjs dragFromTo sends it, split so a spec can hold the button between moves. */
+const mouse = (p, type, at) => p.cmd('Input.dispatchMouseEvent', type === 'mouseMoved'
+  ? { type, x: at.x, y: at.y, button: 'left', buttons: 1 }
+  : { type, x: at.x, y: at.y, button: 'left', buttons: 1, clickCount: 1 });
+const press = async (p, at) => {
+  await p.cmd('Input.dispatchMouseEvent', { type: 'mouseMoved', x: at.x, y: at.y });
+  await mouse(p, 'mousePressed', at);
+};
+const glide = async (p, from, to) => {
+  for (let i = 1; i <= 8; i++) {
+    await mouse(p, 'mouseMoved', { x: Math.round(from.x + ((to.x - from.x) * i) / 8), y: Math.round(from.y + ((to.y - from.y) * i) / 8) });
+    await sleep(16);
+  }
+};
+const release = async (p, at) => {
+  await mouse(p, 'mouseReleased', at);
+  await sleep(60);
+};
+const ghost = (p) => json(p, `(() => { const g = document.querySelector('body > .fdy-calendar__ghost'); if (g === null) return null; const r = g.getBoundingClientRect();
+  return { cls: g.className, text: g.textContent, ariaHidden: g.getAttribute('aria-hidden'), position: getComputedStyle(g).position, left: r.left, right: r.right, top: r.top, bottom: r.bottom }; })()`);
+const RAPAT = `${cell('2026-12-03')} .fdy-calendar__rows [data-key="rapat"] .fdy-calendar__open`;
+
+test('drag: a single-date event dropped on another day moves by whole days, with a ghost and a target mark; the release opens nothing', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await open(p);
+    const from = await centerOf(p, RAPAT);
+    const to = await centerOf(p, cell('2026-12-10'));
+    await press(p, from);
+    await glide(p, from, to);
+    assert.equal(await lifted(p), true);
+    const g = await ghost(p);
+    assert.equal(g.cls, 'fdy-calendar__ghost fdy-calendar__event');
+    assert.equal(g.text, 'Standup');
+    assert.equal(g.ariaHidden, 'true');
+    assert.equal(g.position, 'fixed');
+    assert.ok(to.x >= g.left && to.x <= g.right && to.y >= g.top && to.y <= g.bottom, 'the ghost is under the pointer: ' + JSON.stringify({ g, to }));
+    assert.equal(await has(p, cell('2026-12-10'), 'is-drop-target'), true);
+    assert.equal(await said(p), 'To Thursday, December 10, 2026');
+    const lifts = await logOf(p, 'fdy-calendar-lift');
+    assert.equal(lifts.length, 1);
+    assert.equal(lifts[0].key, 'rapat');
+
+    await release(p, to);
+    assert.deepEqual(await logOf(p, 'fdy-calendar-move'),
+      [{ key: 'rapat', days: 7, from: { start: '2026-12-03T09:00', end: '2026-12-03T10:00' }, to: { start: '2026-12-10T09:00', end: '2026-12-10T10:00' } }]);
+    assert.equal(await ghost(p), null);
+    assert.equal(await lifted(p), false);
+    await p.waitFor(`document.activeElement === document.querySelector('${cell('2026-12-10')} .fdy-calendar__rows [data-key="rapat"] .fdy-calendar__open')`);
+    assert.equal(await said(p), 'Standup moved to Thursday, December 10, 2026');
+    assert.deepEqual(await logOf(p, 'fdy-calendar-open'), [], 'the release is no click on the event');
+  });
+});
+
+test('drag: a bar is held by the date under the pointer', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await open(p);
+    /* Over the 4th, on the bar that starts in the 3rd's cell: the 3rd to the 5th, grabbed on the 4th. */
+    const at = await json(p, `(() => { const b = document.querySelector('${cell('2026-12-03')} .fdy-calendar__rows [data-key="cuti"] .fdy-calendar__open').getBoundingClientRect();
+      const c = document.querySelector('${cell('2026-12-04')}').getBoundingClientRect(); return { x: Math.round(c.left + c.width / 2), y: Math.round(b.top + b.height / 2) }; })()`);
+    assert.equal(await p.evalJS(`document.elementFromPoint(${at.x}, ${at.y}).closest('[data-key]').getAttribute('data-key')`), 'cuti', 'the point is on the bar');
+    const to = await centerOf(p, cell('2026-12-10'));
+    await press(p, at);
+    await glide(p, at, to);
+    const lifts = await logOf(p, 'fdy-calendar-lift');
+    assert.deepEqual(lifts[0].targets.find((x) => x.date === '2026-12-10'), { date: '2026-12-10', to: { start: '2026-12-09', end: '2026-12-11' } });
+    await release(p, to);
+    assert.deepEqual(await logOf(p, 'fdy-calendar-move'),
+      [{ key: 'cuti', days: 6, from: { start: '2026-12-03', end: '2026-12-05' }, to: { start: '2026-12-09', end: '2026-12-11' } }]);
+    await p.waitFor(`document.activeElement === document.querySelector('${cell('2026-12-09')} .fdy-calendar__rows [data-key="cuti"] .fdy-calendar__open')`);
+  });
+});
+
+test('drag: a click without travel opens the event; a locked event never lifts', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await open(p);
+    await p.clickCenter(RAPAT);
+    assert.deepEqual(await logOf(p, 'fdy-calendar-open'), [{ key: 'rapat' }]);
+    assert.deepEqual(await logOf(p, 'fdy-calendar-lift'), []);
+
+    const from = await centerOf(p, `${cell('2026-12-25')} .fdy-calendar__rows [data-key="libur"] .fdy-calendar__open`);
+    const to = await centerOf(p, cell('2026-12-26'));
+    await press(p, from);
+    await glide(p, from, to);
+    assert.equal(await lifted(p), false);
+    assert.equal(await ghost(p), null);
+    await release(p, to);
+    assert.deepEqual(await logOf(p, 'fdy-calendar-lift'), []);
+    assert.deepEqual(await logOf(p, 'fdy-calendar-move'), []);
+  });
+});
+
+test('drag: a release outside the grid cancels; Escape cancels mid-drag', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await open(p);
+    const from = await centerOf(p, RAPAT);
+    const d10 = await centerOf(p, cell('2026-12-10'));
+    const title = await centerOf(p, '#cal .fdy-calendar__title');
+    await press(p, from);
+    await glide(p, from, d10);
+    await glide(p, d10, title);
+    assert.equal(await p.evalJS(`document.querySelectorAll('#cal .is-drop-target, #cal .is-drop-refused').length`), 0, 'no cell under the pointer, no target');
+    await release(p, title);
+    assert.deepEqual(await logOf(p, 'fdy-calendar-move'), []);
+    assert.equal(await said(p), 'Move cancelled');
+    assert.equal(await ghost(p), null);
+    assert.equal(await lifted(p), false);
+    assert.equal(await focused(p), 'fdy-calendar__date@2026-12-03', 'focus on the grabbed date');
+
+    await press(p, from);
+    await glide(p, from, d10);
+    assert.equal(await lifted(p), true);
+    await p.pressKey('Escape');
+    assert.equal(await lifted(p), false);
+    assert.equal(await ghost(p), null);
+    await release(p, d10);
+    assert.deepEqual(await logOf(p, 'fdy-calendar-move'), []);
+  });
+});
+
+test('drag: resting on Next changes the month, and again after another FLIP_MS; the drag carries on into it', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await open(p);
+    const from = await centerOf(p, RAPAT);
+    const next = await centerOf(p, '#cal .fdy-calendar__next');
+    await press(p, from);
+    await glide(p, from, next);
+    await p.waitFor(`document.querySelector('#cal .fdy-calendar__title').textContent === 'January 2027'`, { timeout: 3000 });
+    assert.equal(await said(p), 'January 2027', 'no target under the pointer: the flip says the month, as Next does');
+    /* The pointer rests on Next: the render after the flip tracks it again and starts the next FLIP_MS. */
+    await p.waitFor(`document.querySelector('#cal .fdy-calendar__title').textContent === 'February 2027'`, { timeout: 3000 });
+    assert.equal(await said(p), 'February 2027');
+    assert.deepEqual((await logOf(p, 'fdy-calendar-navigate')).slice(-2),
+      [{ month: '2027-01', view: 'month', reason: 'drag' }, { month: '2027-02', view: 'month', reason: 'drag' }]);
+    const lifts = await logOf(p, 'fdy-calendar-lift');
+    assert.equal(lifts.length, 3, 'asked again for each month drawn');
+    assert.equal(lifts[1].targets[0].date, '2026-12-28');
+    assert.equal(lifts[2].targets.length, 28, 'February 2027 is four weeks');
+    assert.equal(lifts[2].targets[0].date, '2027-02-01');
+    const to = await centerOf(p, cell('2027-02-11'));
+    await glide(p, next, to);
+    assert.equal(await has(p, cell('2027-02-11'), 'is-drop-target'), true);
+    await release(p, to);
+    assert.deepEqual(await logOf(p, 'fdy-calendar-move'),
+      [{ key: 'rapat', days: 70, from: { start: '2026-12-03T09:00', end: '2026-12-03T10:00' }, to: { start: '2027-02-11T09:00', end: '2027-02-11T10:00' } }]);
+    await p.waitFor(`document.activeElement === document.querySelector('${cell('2027-02-11')} .fdy-calendar__rows [data-key="rapat"] .fdy-calendar__open')`);
+    assert.equal(await p.evalJS(`document.querySelector('#cal .fdy-calendar__title').textContent`), 'February 2027');
+  });
+});
+
+test('drag: released on a refused date it stays lifted there; a tap picks another date and a second tap drops', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await open(p);
+    await p.evalJS(`window.refuse = { '2026-12-10': 'Stocktake day' }`);
+    const from = await centerOf(p, RAPAT);
+    const d10 = await centerOf(p, cell('2026-12-10'));
+    await press(p, from);
+    await glide(p, from, d10);
+    assert.equal(await has(p, cell('2026-12-10'), 'is-drop-refused'), true);
+    await release(p, d10);
+    assert.deepEqual(await logOf(p, 'fdy-calendar-move'), []);
+    assert.equal(await lifted(p), true, 'the gesture stays on');
+    assert.equal(await ghost(p), null);
+    assert.equal(await focused(p), 'fdy-calendar__date@2026-12-10');
+    assert.deepEqual(await pill(p), { hidden: false, text: 'Stocktake day', ariaHidden: 'true' });
+    assert.equal(await said(p), 'To Thursday, December 10, 2026: Stocktake day');
+
+    await p.clickCenter(`${cell('2026-12-11')} .fdy-calendar__date`);
+    assert.equal(await has(p, cell('2026-12-11'), 'is-drop-target'), true);
+    assert.equal(await focused(p), 'fdy-calendar__date@2026-12-11');
+    assert.deepEqual(await logOf(p, 'fdy-calendar-move'), [], 'the first tap only picks');
+    await p.clickCenter(`${cell('2026-12-11')} .fdy-calendar__date`);
+    assert.deepEqual(await logOf(p, 'fdy-calendar-move'),
+      [{ key: 'rapat', days: 8, from: { start: '2026-12-03T09:00', end: '2026-12-03T10:00' }, to: { start: '2026-12-11T09:00', end: '2026-12-11T10:00' } }]);
+    await p.waitFor(`document.activeElement === document.querySelector('${cell('2026-12-11')} .fdy-calendar__rows [data-key="rapat"] .fdy-calendar__open')`);
+  });
+});
+
+test('touch: a press held HOLD_MS drags the event; a swipe lifts nothing', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await open(p, 1024);
+    const from = await centerOf(p, RAPAT);
+    const to = await centerOf(p, cell('2026-12-10'));
+    await p.touchDrag(from.x, from.y, to.x, to.y, 400);
+    assert.deepEqual(await logOf(p, 'fdy-calendar-move'),
+      [{ key: 'rapat', days: 7, from: { start: '2026-12-03T09:00', end: '2026-12-03T10:00' }, to: { start: '2026-12-10T09:00', end: '2026-12-10T10:00' } }]);
+    assert.equal(await lifted(p), false);
+
+    const bar = await centerOf(p, `${cell('2026-12-03')} .fdy-calendar__rows [data-key="cuti"] .fdy-calendar__open`);
+    const far = await centerOf(p, cell('2026-12-17'));
+    await p.touchDrag(bar.x, bar.y, far.x, far.y, 0);
+    assert.equal((await logOf(p, 'fdy-calendar-lift')).length, 1, 'the swipe started no gesture');
+    assert.equal((await logOf(p, 'fdy-calendar-move')).length, 1);
+  });
+});
+
+test('drag: a release outside the calendar cancels and leaves no press behind, so a later lift still ends on a click outside', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await open(p);
+    const from = await centerOf(p, RAPAT);
+    const d10 = await centerOf(p, cell('2026-12-10'));
+    const out = { x: 5, y: 5 };
+    assert.equal(await p.evalJS(`document.getElementById('cal').contains(document.elementFromPoint(5, 5))`), false, 'the point is outside the calendar');
+    await press(p, from);
+    await glide(p, from, d10);
+    assert.equal(await lifted(p), true);
+    await glide(p, d10, out);
+    await release(p, out);
+    assert.equal(await lifted(p), false, 'the root heard the release outside it');
+    assert.equal(await ghost(p), null);
+    assert.equal(await said(p), 'Move cancelled');
+    assert.deepEqual(await logOf(p, 'fdy-calendar-move'), []);
+
+    await liftFromPanel(p, '2026-12-03', 'rapat');
+    await p.clickAt(out.x, out.y);
+    await sleep(150);
+    assert.equal(await lifted(p), false, 'the drag left no press inside behind');
+  });
+});

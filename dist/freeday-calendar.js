@@ -73,6 +73,12 @@
      for the app's render (freeday-sortable.js waits FOCUS_WAIT_MS, the same 2s, for its moved item). */
   var MOVE = 'data-fdy-calendar-move';
   var WAIT_MS = 2000;
+  /* The drag (spec §8). SLOP_PX and HOLD_MS are freeday-sortable.js's values, so a drag starts the same way in every
+     kit list: past 6px of travel with a mouse or pen, after a 250ms hold with a finger. FLIP_MS is how long a drag
+     rests on Previous or Next before the month changes. */
+  var SLOP_PX = 6;
+  var HOLD_MS = 250;
+  var FLIP_MS = 700;
   var MARKS = ['is-drop-target', 'is-drop-refused', 'is-drop-checking'];
 
   var state = new WeakMap();
@@ -488,11 +494,17 @@
     if (root.dataset.fdyCalendarReady === '1') return;
     if (root.closest('[data-fdy-ignore]')) return;
     root.dataset.fdyCalendarReady = '1';
-    state.set(root, {
+    var st = {
       active: null, pending: null, open: null, inside: false, mark: null, awaitMonth: false, kitFocusing: false, month: root.getAttribute('data-month'),
-      /* Rescheduling: the gesture (lift or drag), a drop's result being watched, a Move from Agenda waiting for Month. */
-      move: null, result: null, liftWait: null, pressInside: false
-    });
+      /* Rescheduling: the gesture (lift or drag), a drop's result being watched, a Move from Agenda waiting for Month,
+         a press inside the calendar, a pointer press on an event that may become a drag, and the touch listener that
+         keeps a held finger from scrolling. */
+      move: null, result: null, liftWait: null, pressInside: false, press: null, blockTouch: null
+    };
+    /* Once a held finger has become a drag, its touchmoves are cancelled so the engine never pans and never sends
+       pointercancel (freeday-sortable.js does the same). Non-passive by necessity, registered at the press. */
+    st.blockTouch = function (ev) { if (st.move !== null && st.move.kind === 'drag' && ev.cancelable) ev.preventDefault(); };
+    state.set(root, st);
     paint(root);
     new MutationObserver(function (records) {
       /* FreedayPopover.attach rewrites the panel's inline style on show, scroll and resize: only a bar's own
@@ -1026,6 +1038,8 @@
     var g = s.move;
     if (g === null) return null;
     s.move = null;
+    if (g.unbind) g.unbind();
+    if (g.ghost) g.ghost.remove();
     q(root, '.fdy-calendar__day[data-date]').forEach(function (cell) { cell.classList.remove.apply(cell.classList, MARKS); });
     hidePill();
     root.removeAttribute('data-lifted');
@@ -1064,10 +1078,222 @@
           setTarget(root, want);
           sayTarget(root);
         }
-        paintTarget(root);
+        /* A drag's target is whichever cell the pointer is over in the new DOM. */
+        if (g.kind === 'drag') track(root);
+        else paintTarget(root);
       }
     }
     checkResult(root);
+  }
+
+  /* ---------- rescheduling: the pointer drag (Month view, 600px and wider) ---------- */
+
+  /* The day cell under a point. A bar overlaps the cells after its first, so the topmost element there is often the
+     bar, inside an earlier cell: walk the whole stack and take the cell whose own box holds the point. */
+  function dateAt(root, x, y) {
+    var stack = document.elementsFromPoint(x, y);
+    for (var i = 0; i < stack.length; i++) {
+      var n = stack[i];
+      if (!n.matches('.fdy-calendar__day[data-date]') || !root.contains(n)) continue;
+      var r = n.getBoundingClientRect();
+      if (x >= r.left && x < r.right && y >= r.top && y < r.bottom) return n.getAttribute('data-date');
+    }
+    return null;
+  }
+
+  /* -1 over Previous, 1 over Next, 0 anywhere else. The ghost and the pill take no pointer events. */
+  function flipAt(root, x, y) {
+    var hit = document.elementFromPoint(x, y);
+    var b = hit && hit.closest ? hit.closest('.fdy-calendar__prev, .fdy-calendar__next') : null;
+    if (b === null || !root.contains(b)) return 0;
+    return b.classList.contains('fdy-calendar__prev') ? -1 : 1;
+  }
+
+  /* A press on an event in a day cell (spec §8). It becomes a drag past SLOP_PX of travel with a mouse or pen, or
+     after HOLD_MS with a finger; otherwise it stays a click, which still opens the event. The press listens on the
+     document, so travel that leaves the calendar still counts, and takes no pointer capture, which would retarget
+     that click. Locked events, the phone layout and a calendar without the attribute never press. */
+  function pressEvent(root, e) {
+    var s = state.get(root);
+    if (s.press !== null) dropPress(root);
+    if (e.button !== 0 || !e.isPrimary || !movable(root) || window.matchMedia(PHONE).matches) return;
+    if (s.move !== null && s.move.kind === 'drag') return;
+    var open = e.target.closest ? e.target.closest('.fdy-calendar__rows .fdy-calendar__event[data-key] > .fdy-calendar__open') : null;
+    if (open === null || !root.contains(open) || open.parentElement.hasAttribute('data-locked')) return;
+    var grab = dateAt(root, e.clientX, e.clientY);
+    if (grab === null) return;
+    var p = { li: open.parentElement, open: open, id: e.pointerId, x: e.clientX, y: e.clientY, grab: grab, touch: e.pointerType === 'touch', timer: 0, off: null };
+    var onMove = function (ev) { if (ev.pointerId === p.id && s.press === p) pressMove(root, ev); };
+    var onEnd = function (ev) { if (ev.pointerId === p.id && s.press === p) dropPress(root); };
+    document.addEventListener('pointermove', onMove, true);
+    document.addEventListener('pointerup', onEnd, true);
+    document.addEventListener('pointercancel', onEnd, true);
+    p.off = function () {
+      document.removeEventListener('pointermove', onMove, true);
+      document.removeEventListener('pointerup', onEnd, true);
+      document.removeEventListener('pointercancel', onEnd, true);
+    };
+    s.press = p;
+    if (p.touch) {
+      /* Registered at the press, not the drag: the engine decides at touchstart whether a move may be cancelled. */
+      document.addEventListener('touchmove', s.blockTouch, { passive: false });
+      p.timer = setTimeout(function () { if (s.press === p) beginDrag(root, p.x, p.y); }, HOLD_MS);
+    }
+  }
+
+  function pressMove(root, e) {
+    var p = state.get(root).press;
+    var far = Math.abs(e.clientX - p.x) > SLOP_PX || Math.abs(e.clientY - p.y) > SLOP_PX;
+    /* A finger that travels before the hold completes is scrolling: leave it to the engine. */
+    if (p.touch) { if (far) dropPress(root); return; }
+    /* The release happened where this press never heard it: no button is held, so no press. */
+    if ((e.buttons & 1) === 0) { dropPress(root); return; }
+    if (far) beginDrag(root, e.clientX, e.clientY);
+  }
+
+  function dropPress(root) {
+    var s = state.get(root);
+    var p = s.press;
+    if (p === null) return;
+    s.press = null;
+    clearTimeout(p.timer);
+    p.off();
+    if (p.touch) document.removeEventListener('touchmove', s.blockTouch, { passive: false });
+  }
+
+  /* The press became a drag: the pointer is captured on the root (which outlives a re-render, while the event's own
+     button does not), the ghost appears, fdy-calendar-lift is asked, and the pointer is followed. */
+  function beginDrag(root, x, y) {
+    var s = state.get(root);
+    var p = s.press;
+    s.press = null;
+    clearTimeout(p.timer);
+    p.off();
+    if (!p.li.isConnected) {
+      if (p.touch) document.removeEventListener('touchmove', s.blockTouch, { passive: false });
+      return;
+    }
+    if (s.move !== null) endGesture(root);
+    if (s.open) hideDay(root);
+    clearLiftWait(s);
+    var g = gestureOf(p.li);
+    var r = p.open.getBoundingClientRect();
+    g.kind = 'drag';
+    g.grab = p.grab;
+    g.origin = p.grab;
+    g.id = p.id;
+    g.touch = p.touch;
+    g.x = x;
+    g.y = y;
+    g.dx = p.x - r.left;
+    g.dy = p.y - r.top;
+    g.width = r.width;
+    g.host = root.closest('dialog[open]') || document.body;
+    g.ghost = null;
+    g.ox = 0;
+    g.oy = 0;
+    g.flip = 0;
+    g.flipDir = 0;
+    s.move = g;
+    root.setAttribute('data-lifted', '');
+    root.setPointerCapture(g.id);
+    var onMove = function (ev) {
+      if (ev.pointerId !== g.id) return;
+      g.x = ev.clientX;
+      g.y = ev.clientY;
+      track(root);
+    };
+    var onUp = function (ev) { if (ev.pointerId === g.id) releaseDrag(root); };
+    var onCancel = function (ev) { if (ev.pointerId === g.id) cancelGesture(root, textOf(root, 'cancelled')); };
+    var onKey = function (ev) {
+      if (ev.key !== 'Escape') return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      cancelGesture(root, textOf(root, 'cancelled'));
+    };
+    root.addEventListener('pointermove', onMove);
+    root.addEventListener('pointerup', onUp);
+    root.addEventListener('pointercancel', onCancel);
+    root.addEventListener('lostpointercapture', onCancel);
+    document.addEventListener('keydown', onKey, true);
+    g.unbind = function () {
+      root.removeEventListener('pointermove', onMove);
+      root.removeEventListener('pointerup', onUp);
+      root.removeEventListener('pointercancel', onCancel);
+      root.removeEventListener('lostpointercapture', onCancel);
+      document.removeEventListener('keydown', onKey, true);
+      if (g.touch) document.removeEventListener('touchmove', s.blockTouch, { passive: false });
+      clearTimeout(g.flip);
+      if (root.hasPointerCapture(g.id)) root.releasePointerCapture(g.id);
+    };
+    askLift(root);
+    track(root);
+  }
+
+  /* Follow the pointer: move the ghost, make the cell under it the target, and over Previous or Next start the
+     FLIP_MS timer that changes the month. After a flip the new render calls this again (settle), so a pointer
+     still resting on Next flips once more after another FLIP_MS. */
+  function track(root) {
+    var s = state.get(root);
+    var g = s.move;
+    showGhost(g);
+    var flip = flipAt(root, g.x, g.y);
+    if (flip !== g.flipDir) {
+      clearTimeout(g.flip);
+      g.flip = 0;
+      g.flipDir = flip;
+      if (flip !== 0) {
+        g.flip = setTimeout(function () {
+          if (s.move !== g) return;
+          g.flip = 0;
+          g.flipDir = 0;
+          navigate(root, addMonths(root.getAttribute('data-month'), flip), 'month', 'drag');
+        }, FLIP_MS);
+      }
+    }
+    var date = dateAt(root, g.x, g.y);
+    if (date !== g.target) {
+      setTarget(root, date);
+      sayTarget(root);
+    } else {
+      paintTarget(root);
+    }
+  }
+
+  /* The ghost (spec §8): kit-owned, aria-hidden, fixed, the event's level class and its label's text, no cloned
+     nodes, following the pointer with no transition. */
+  function showGhost(g) {
+    if (g.ghost === null) {
+      g.ghost = el('div', 'fdy-calendar__ghost fdy-calendar__event' + (g.level !== null ? ' fdy-calendar__event--' + g.level : ''), { 'aria-hidden': 'true' });
+      g.ghost.textContent = g.label;
+      g.ghost.style.width = g.width + 'px';
+      g.ghost.style.left = (g.x - g.dx) + 'px';
+      g.ghost.style.top = (g.y - g.dy) + 'px';
+      g.host.appendChild(g.ghost);
+      /* An ancestor with a transform or a backdrop-filter (a glass dialog) is the containing block of a fixed box:
+         measure how far the first placement missed and correct every one after it. */
+      var placed = g.ghost.getBoundingClientRect();
+      g.ox = (g.x - g.dx) - placed.left;
+      g.oy = (g.y - g.dy) - placed.top;
+    }
+    g.ghost.style.left = (g.x - g.dx + g.ox) + 'px';
+    g.ghost.style.top = (g.y - g.dy + g.oy) + 'px';
+  }
+
+  /* The pointer is up. The drag becomes a lift on the date it was released over, and drops: an allowed target moves,
+     home or nowhere cancels, and a refused or still-checking target keeps the event lifted on that date with focus on
+     it (the gesture stays on, spec §8), so a tap or the keyboard can pick another. */
+  function releaseDrag(root) {
+    var s = state.get(root);
+    var g = s.move;
+    g.unbind();
+    g.unbind = null;
+    if (g.ghost !== null) { g.ghost.remove(); g.ghost = null; }
+    g.kind = 'lift';
+    drop(root);
+    if (s.move !== g) return;
+    var btn = dateBtn(root, g.target);
+    if (btn !== null) focusDateBtn(root, g.target, btn);
   }
 
   /* ---------- wiring ---------- */
@@ -1175,6 +1401,17 @@
         e.preventDefault(); e.stopPropagation(); closeDay(root); return;
       }
       onGridKey(root, e);
+    });
+
+    root.addEventListener('pointerdown', function (e) { pressEvent(root, e); });
+    /* A long press opens the browser's menu on a touch screen: not while it is becoming a drag. */
+    root.addEventListener('contextmenu', function (e) {
+      var s = state.get(root);
+      if (s.press !== null || (s.move !== null && s.move.kind === 'drag')) e.preventDefault();
+    });
+    /* The browser's own drag (of a selection or an image in event content) would cancel the pointer stream. */
+    root.addEventListener('dragstart', function (e) {
+      if (movable(root) && e.target.closest && e.target.closest('.fdy-calendar__rows .fdy-calendar__event')) e.preventDefault();
     });
   }
 
