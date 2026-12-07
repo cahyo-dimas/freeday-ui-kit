@@ -80,4 +80,13 @@ public class FdyCalendarMoveLayoutTests
         Assert.Same(input[0], output[0]);
         Assert.Equal(new Ev("b", "2026-12-05", "2026-12-07"), output[1]);
     }
+
+    [Fact]
+    public void ApplyMove_throws_ArgumentNullException_for_a_move_without_To()
+    {
+        JsonNode c = Case("apply", "the moved event is replaced in place");
+        FdyCalendarMove move = MoveOf(c["move"]!) with { To = null! };
+        ArgumentNullException error = Assert.Throws<ArgumentNullException>(() => Apply(Events(c), move));
+        Assert.Equal("move.To", error.ParamName);
+    }
 }

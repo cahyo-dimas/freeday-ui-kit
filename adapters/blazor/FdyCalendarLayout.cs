@@ -306,12 +306,14 @@ public static class FdyCalendarLayout
     /// <summary>The events after <paramref name="move"/>: a new list in which the event whose key is
     /// <c>move.Key</c> is replaced, in place, by <paramref name="withDates"/>(event, To.Start, To.End). The input list
     /// and every other event are untouched. Mirrors <c>applyCalendarMove</c>.</summary>
+    /// <exception cref="ArgumentNullException">An argument, or move.To, is null.</exception>
     /// <exception cref="ArgumentException">move.To is not move.From moved by move.Days, or no event has move.Key.</exception>
     public static IReadOnlyList<T> ApplyMove<T>(IReadOnlyList<T> events, FdyCalendarMove move,
         Func<T, string> eventKey, Func<T, string, string?, T> withDates)
     {
         ArgumentNullException.ThrowIfNull(events);
         ArgumentNullException.ThrowIfNull(move);
+        ArgumentNullException.ThrowIfNull(move.To);
         ArgumentNullException.ThrowIfNull(eventKey);
         ArgumentNullException.ThrowIfNull(withDates);
         FdyCalendarDates want = ShiftDates(move.From, move.Days);
