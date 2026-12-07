@@ -11,6 +11,10 @@ ada di [`docs/superpowers/specs/2026-07-21-freeday-ui-kit-design.md`](docs/super
 
 ## Di mana kita sekarang
 
+**`3.39.1`, dua perbaikan dari app konsumen** (2026-12-07). `FdyCalendar.vue` lolos `vue-tsc` dengan `strict: true`
+(`#144`), dan `<img>` di `.fdy-app__brand-mark` setinggi 1.5rem dengan lebar mengikuti gambarnya (`#143`). CI kini
+menjalankan `npm run typecheck:vue` dari `tools/vue-strict/`, dengan TypeScript 5.9 sendiri.
+
 **`3.39.0`, memindah acara di kalender** (2026-12-07). Fitur 2 dari daftar owner, bagian ketiga dan terakhir, jadi
 kalender acara selesai. Acara dipindah ke tanggal lain lewat seret (600px ke atas), tombol Pindah dengan papan ketik,
 atau ketukan, dengan veto app lewat `fdy-calendar-lift`, `fdy-calendar-move-check` dan `fdy-calendar-move`. Inti
