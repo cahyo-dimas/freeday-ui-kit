@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>Freeday: quiet defaults (4.0.0)</title>
+<link rel="stylesheet" href="../../dist/freeday.bundle.css">
+<style>body { padding: 24px; display: flex; flex-direction: column; gap: 16px; align-items: flex-start; }</style>
+</head>
+<body>
+<!-- #145: the accent marks the one primary action. A ghost button is a secondary action and reads
+     no primary token unless it asks for one with --primary. -->
+<button id="solid" class="fdy-btn" type="button">Save</button>
+<button id="solid-primary" class="fdy-btn fdy-btn--primary" type="button">Save</button>
+<button id="ghost" class="fdy-btn fdy-btn--ghost" type="button">Export</button>
+<button id="ghost-primary" class="fdy-btn fdy-btn--ghost fdy-btn--primary" type="button">Export</button>
+<button id="ghost-danger" class="fdy-btn fdy-btn--ghost fdy-btn--danger" type="button">Delete</button>
+<button id="ghost-success" class="fdy-btn fdy-btn--ghost fdy-btn--success" type="button">Approve</button>
+<button id="ghost-pressed" class="fdy-btn fdy-btn--ghost" type="button" aria-pressed="true">List</button>
+<button id="text" class="fdy-btn fdy-btn--text" type="button">More</button>
+<header class="fdy-appbar fdy-appbar--primary">
+  <button id="bar-ghost" class="fdy-btn fdy-btn--ghost" type="button">Help</button>
+</header>
+<div id="away" style="height:40px">away</div>
+</body>
+</html>

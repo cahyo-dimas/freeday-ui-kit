@@ -1,0 +1,97 @@
+/* Browser regression spec: the 4.0.0 quiet defaults (#145). Run via `npm run test:browser`.
+ * The accent marks the one primary action, the current nav item, focus and a pressed toggle. A ghost
+ * button reads no primary token unless it carries --primary. Every colour is compared with the
+ * token the engine resolves in the same scope, in the light and the dark theme, and every hover is a
+ * real CDP pointer move. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { findChrome, withPage } from './harness.mjs';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const PAGE = 'file://' + join(HERE, 'fixtures', 'quiet-defaults.html');
+const skip = findChrome() === null ? 'no Chrome binary (set CHROME_BIN to run browser tests)' : false;
+const TRANSPARENT = 'rgba(0, 0, 0, 0)';
+const THEMES = ['light', 'dark'];
+
+/* Any colour expression resolved by the engine: a probe paints it, the computed rgb() is the answer. */
+const PAINT = (expr) => `(() => { const d = document.createElement('div'); d.style.color = ${JSON.stringify(expr)};
+  document.body.appendChild(d); const c = getComputedStyle(d).color; d.remove(); return c; })()`;
+const TOKEN = (name) => PAINT(`var(${name})`);
+const STYLE = (id, prop) => `getComputedStyle(document.getElementById('${id}'))[${JSON.stringify(prop)}]`;
+const style = (p, id, prop) => p.evalJS(STYLE(id, prop));
+const token = (p, name) => p.evalJS(TOKEN(name));
+const paint = (p, expr) => p.evalJS(PAINT(expr));
+/* The button transitions its background, so a read waits for the value instead of sleeping. */
+const settles = async (p, id, prop, name) => {
+  assert.ok(await p.waitFor(`${STYLE(id, prop)} === ${TOKEN(name)}`),
+    `${id} ${prop} never reached ${name}: got ${await style(p, id, prop)}, want ${await token(p, name)}`);
+};
+const setTheme = (p, theme) => p.evalJS(`document.documentElement.setAttribute('data-theme', '${theme}'), true`);
+const away = (p) => p.hoverCenter('#away');
+
+for (const theme of THEMES) {
+  test(`ghost (${theme}): rest inks with the text colour on the surface, edged with border-strong`, { skip }, async () => {
+    await withPage(PAGE, async (p) => {
+      await setTheme(p, theme);
+      await settles(p, 'ghost', 'backgroundColor', '--color-surface');
+      assert.equal(await style(p, 'ghost', 'color'), await token(p, '--color-text'));
+      assert.equal(await style(p, 'ghost', 'borderTopColor'), await token(p, '--color-border-strong'));
+      assert.notEqual(await style(p, 'ghost', 'color'), await token(p, '--color-primary-strong'),
+        'a ghost is a secondary action and reads no primary token (#145)');
+    });
+  });
+
+  test(`ghost (${theme}): a real hover moves to surface-2 and keeps the border-strong edge`, { skip }, async () => {
+    await withPage(PAGE, async (p) => {
+      await setTheme(p, theme);
+      await settles(p, 'ghost', 'backgroundColor', '--color-surface');
+      const rest = await style(p, 'ghost', 'backgroundColor');
+      await p.hoverCenter('#ghost');
+      await settles(p, 'ghost', 'backgroundColor', '--color-surface-2');
+      assert.notEqual(await style(p, 'ghost', 'backgroundColor'), rest, 'the hover must be visible in this theme');
+      assert.equal(await style(p, 'ghost', 'borderTopColor'), await token(p, '--color-border-strong'));
+      assert.equal(await style(p, 'ghost', 'color'), await token(p, '--color-text'));
+    });
+  });
+
+  test(`ghost --primary (${theme}): the 3.x accent ghost, at rest and under a real hover`, { skip }, async () => {
+    await withPage(PAGE, async (p) => {
+      await setTheme(p, theme);
+      await settles(p, 'ghost-primary', 'backgroundColor', '--color-surface');
+      assert.equal(await style(p, 'ghost-primary', 'color'), await token(p, '--color-primary-strong'));
+      assert.equal(await style(p, 'ghost-primary', 'borderTopColor'), await token(p, '--color-border-strong'));
+      await p.hoverCenter('#ghost-primary');
+      await settles(p, 'ghost-primary', 'backgroundColor', '--color-primary-soft');
+      assert.equal(await style(p, 'ghost-primary', 'borderTopColor'), await token(p, '--color-primary-border'));
+      assert.equal(await style(p, 'ghost-primary', 'color'), await token(p, '--color-primary-strong'));
+    });
+  });
+
+  test(`unchanged (${theme}): ghost danger and success, pressed ghost, app bar ghost, text, solid --primary`, { skip }, async () => {
+    await withPage(PAGE, async (p) => {
+      await setTheme(p, theme);
+      await settles(p, 'ghost-pressed', 'backgroundColor', '--color-primary-soft');
+      assert.equal(await style(p, 'ghost-pressed', 'color'), await token(p, '--color-primary-strong'));
+      assert.equal(await style(p, 'ghost-pressed', 'borderTopColor'), await token(p, '--color-primary-border'));
+      await p.hoverCenter('#ghost-pressed');
+      await settles(p, 'ghost-pressed', 'backgroundColor', '--color-primary-soft');
+      assert.equal(await style(p, 'ghost-pressed', 'borderTopColor'), await token(p, '--color-primary-border'),
+        'the pressed rule comes after the ghost hover and keeps its accent edge');
+      await away(p);
+      assert.equal(await style(p, 'ghost-danger', 'color'), await token(p, '--color-danger-strong'));
+      assert.equal(await style(p, 'ghost-danger', 'backgroundColor'), TRANSPARENT);
+      assert.equal(await style(p, 'ghost-success', 'color'), await token(p, '--color-success-strong'));
+      assert.equal(await style(p, 'ghost-success', 'backgroundColor'), TRANSPARENT);
+      assert.equal(await style(p, 'bar-ghost', 'color'), await token(p, '--color-on-primary'));
+      assert.equal(await style(p, 'bar-ghost', 'backgroundColor'), TRANSPARENT);
+      assert.equal(await style(p, 'text', 'color'), await token(p, '--color-primary-strong'),
+        'a text button reads as a link and keeps its accent ink');
+      for (const prop of ['backgroundColor', 'backgroundImage', 'color', 'boxShadow']) {
+        assert.equal(await style(p, 'solid-primary', prop), await style(p, 'solid', prop),
+          `--primary on the solid button changes nothing (${prop})`);
+      }
+    });
+  });
+}

@@ -31,8 +31,11 @@
 .fdy-btn[aria-pressed="true"]{background:var(--color-primary) linear-gradient(180deg,rgba(var(--color-primary-veil-rgb),.12),rgba(var(--color-primary-veil-rgb),0));box-shadow:inset 0 2px 6px rgba(0,0,0,.22);}
 .fdy-btn[aria-pressed="true"]:hover{transform:none;box-shadow:inset 0 2px 6px rgba(0,0,0,.22);}
 
-.fdy-btn--ghost{background:var(--color-surface);color:var(--color-primary-strong);border-color:var(--color-border-strong);box-shadow:var(--shadow-1);}
-.fdy-btn--ghost:hover{transform:none;background:var(--color-primary-soft);border-color:var(--color-primary-border);box-shadow:var(--shadow-1);}
+/* Ghost (4.0.0, #145): the secondary action, in text ink on the surface. The accent belongs to the
+   one primary action, so a ghost reads no primary token unless it asks for one with --primary
+   (below the --success block). Hover moves one surface step. */
+.fdy-btn--ghost{background:var(--color-surface);color:var(--color-text);border-color:var(--color-border-strong);box-shadow:var(--shadow-1);}
+.fdy-btn--ghost:hover{transform:none;background:var(--color-surface-2);border-color:var(--color-border-strong);box-shadow:var(--shadow-1);}
 .fdy-btn--ghost:active{transform:translateY(1px);}
 
 /* --danger used to be the SOLID treatment and nothing else, so `fdy-btn--ghost fdy-btn--danger`,
@@ -62,11 +65,18 @@
 .fdy-btn--text.fdy-btn--success:hover{background:var(--color-success-soft);color:var(--color-success-strong);}
 .fdy-btn--success[aria-pressed="true"]{background:var(--color-success-btn) linear-gradient(180deg,rgba(0,0,0,.14),rgba(0,0,0,0));box-shadow:inset 0 2px 6px rgba(0,0,0,.24);}
 
-/* Neutral (#140): the quiet partner of a dialog's action, Cancel beside Delete or Approve. --ghost
-   and --text carry primary ink, which beside a red or green action reads as a third colour and
-   changes with every palette; this reads no primary token at all. Hover and pressed take
-   border-strong, not border: in the dark theme border and surface-3 are the same shade, and the
-   hover would not show. */
+/* Accent ghost: the 3.x ghost, for the one place an accent outline is meant. --primary means
+   something only with --ghost; the solid button is already primary and has no rule for it. Placed
+   after --danger and --success so the three never combine in a meaningful way (combining them is
+   not supported), and before the pressed rule below, which wins. */
+.fdy-btn--ghost.fdy-btn--primary{color:var(--color-primary-strong);}
+.fdy-btn--ghost.fdy-btn--primary:hover{background:var(--color-primary-soft);border-color:var(--color-primary-border);}
+
+/* Neutral (#140): the quiet partner of a dialog's action, Cancel beside Delete or Approve. --text
+   carries primary ink, which beside a red or green action reads as a third colour and changes with
+   every palette; this reads no primary token at all, and unlike --ghost it has no edge and no
+   shadow. Hover and pressed take border-strong, not border: in the dark theme border and surface-3
+   are the same shade, and the hover would not show. */
 .fdy-btn--neutral{background:var(--color-surface-3);color:var(--color-text);border-color:transparent;box-shadow:none;}
 .fdy-btn--neutral:hover{transform:none;background:var(--color-border-strong);box-shadow:none;}
 .fdy-btn--neutral:active{transform:translateY(1px);box-shadow:none;}
