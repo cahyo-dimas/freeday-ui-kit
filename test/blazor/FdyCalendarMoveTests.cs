@@ -83,16 +83,16 @@ public class FdyCalendarMoveTests : BunitContext
     }
 
     [Fact]
-    public void Without_Movable_the_markup_and_the_bridge_methods_are_the_3_37_ones()
+    public void Without_Movable_the_markup_is_the_3_37_one_and_move_is_still_wired()
     {
         var cut = Calendar(p => { });
         Assert.False(cut.Find(".fdy-calendar").HasAttribute("data-fdy-calendar-move"));
         Assert.Empty(cut.FindAll("[data-start], [data-end], .fdy-calendar__move"));
-        Assert.Equal("{\"navigate\":\"HandleNavigate\",\"open\":\"HandleOpen\",\"day\":null}", Methods(0));
+        Assert.Equal("{\"navigate\":\"HandleNavigate\",\"open\":\"HandleOpen\",\"day\":null,\"lift\":null,\"move\":\"HandleMove\"}", Methods(0));
     }
 
     [Fact]
-    public void Movable_wires_move_and_wires_lift_only_with_CanMove()
+    public void Move_is_always_wired_and_lift_only_with_CanMove()
     {
         Calendar(p => p.Add(c => c.Movable, true).Add(c => c.CanMove, (Ev e, FdyCalendarDates to) => (string?)null));
         Calendar(p => p.Add(c => c.Movable, true));
@@ -135,6 +135,22 @@ public class FdyCalendarMoveTests : BunitContext
         FdyCalendarMove? got = null;
         var cut = Calendar(p => p.Add(c => c.Movable, true)
             .Add(c => c.OnMove, EventCallback.Factory.Create<FdyCalendarMove>(this, m => got = m)));
+        FdyCalendarMove move = new("audit", 8, AuditDates, new FdyCalendarDates("2026-12-11T13:30", "2026-12-11T15:00"));
+        await cut.InvokeAsync(() => cut.Instance.HandleMove(move));
+        Assert.Equal(move, got);
+    }
+
+    [Fact]
+    public async Task Movable_turned_on_after_the_first_render_still_reaches_OnMove()
+    {
+        FdyCalendarMove? got = null;
+        var cut = Calendar(p => p.Add(c => c.OnMove, EventCallback.Factory.Create<FdyCalendarMove>(this, m => got = m)));
+        Assert.False(cut.Find(".fdy-calendar").HasAttribute("data-fdy-calendar-move"));
+        cut.Render(p => p.Add(c => c.Movable, true));
+        Assert.True(cut.Find(".fdy-calendar").HasAttribute("data-fdy-calendar-move"));
+        Assert.NotEmpty(cut.FindAll(".fdy-calendar__event[data-start]"));
+        Assert.Single(JSInterop.Invocations["FreedayBlazor.calendarOn"]);
+        Assert.Contains("\"move\":\"HandleMove\"", Methods(0));
         FdyCalendarMove move = new("audit", 8, AuditDates, new FdyCalendarDates("2026-12-11T13:30", "2026-12-11T15:00"));
         await cut.InvokeAsync(() => cut.Instance.HandleMove(move));
         Assert.Equal(move, got);

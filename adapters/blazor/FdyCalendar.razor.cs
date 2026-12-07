@@ -66,7 +66,7 @@ public partial class FdyCalendar<TEvent>
 
     /// <summary>Turns rescheduling on (<c>data-fdy-calendar-move</c>): events can be dragged to another date, and each
     /// one in the day panel and the agenda gets a Move button the keyboard reaches. Only the date changes; the move
-    /// reaches <see cref="OnMove"/> and changes nothing until you apply it.</summary>
+    /// reaches <see cref="OnMove"/> and changes nothing until you apply it. It can be turned on or off at any time.</summary>
     [Parameter] public bool Movable { get; set; }
 
     /// <summary>The veto: null allows a date, a string refuses it with that reason, shown in a pill and announced. It
@@ -185,11 +185,8 @@ public partial class FdyCalendar<TEvent>
     protected override async ValueTask OnHydratedAsync()
     {
         string? day = OnDay.HasDelegate ? nameof(HandleDay) : null;
-        /* Movable adds move, and lift when CanMove is set (.NET answers the veto once per lift). A calendar that is not
-           movable hands the bridge exactly the 3.37.0 methods. */
-        object methods = Movable
-            ? new { navigate = nameof(HandleNavigate), open = nameof(HandleOpen), day, lift = CanMove is null ? null : nameof(HandleLift), move = nameof(HandleMove) }
-            : new { navigate = nameof(HandleNavigate), open = nameof(HandleOpen), day };
+        /* The kit only starts a move when the root carries data-fdy-calendar-move, so wiring move always lets Movable change at any time. */
+        object methods = new { navigate = nameof(HandleNavigate), open = nameof(HandleOpen), day, lift = CanMove is null ? null : nameof(HandleLift), move = nameof(HandleMove) };
         int token = await JS.InvokeAsync<int>("FreedayBlazor.calendarOn", Root, Self, methods);
         if (_disposed)
         {

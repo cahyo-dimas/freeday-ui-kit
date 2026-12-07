@@ -222,7 +222,7 @@ public class FdyCalendarTests : BunitContext
             .Add(c => c.OnOpen, EventCallback.Factory.Create<string>(this, k => opened = k))
             .Add(c => c.OnDay, EventCallback.Factory.Create<FdyCalendarDayRequest>(this, r => { days.Add(r.Date); if (prevent) r.PreventDefault(); })));
         var methods = JsonSerializer.Serialize(JSInterop.Invocations["FreedayBlazor.calendarOn"].Single().Arguments[2]);
-        Assert.Equal("{\"navigate\":\"HandleNavigate\",\"open\":\"HandleOpen\",\"day\":\"HandleDay\"}", methods);
+        Assert.Equal("{\"navigate\":\"HandleNavigate\",\"open\":\"HandleOpen\",\"day\":\"HandleDay\",\"lift\":null,\"move\":\"HandleMove\"}", methods);
 
         await cut.InvokeAsync(() => cut.Instance.HandleOpen(new FdyCalendarOpen("audit")));
         Assert.Equal("audit", opened);
@@ -241,7 +241,7 @@ public class FdyCalendarTests : BunitContext
     {
         Calendar(December, "2026-12", p => p.Add(c => c.Today, "2026-12-05"));
         var methods = JsonSerializer.Serialize(JSInterop.Invocations["FreedayBlazor.calendarOn"].Single().Arguments[2]);
-        Assert.Equal("{\"navigate\":\"HandleNavigate\",\"open\":\"HandleOpen\",\"day\":null}", methods);
+        Assert.Equal("{\"navigate\":\"HandleNavigate\",\"open\":\"HandleOpen\",\"day\":null,\"lift\":null,\"move\":\"HandleMove\"}", methods);
     }
 
     [Fact]
