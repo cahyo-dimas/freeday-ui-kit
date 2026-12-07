@@ -1,8 +1,6 @@
 <script lang="ts">
 /* The one format this component speaks, re-exported from the shared core so the name has a single
-   home. `FdyDatepicker` cannot use it: its `modelValue` holds `YYYY-MM-DD` or `YYYY-MM` depending
-   on `mode`, and a `defineProps<{...}>` cannot carry a union discriminated by another prop. That
-   is the whole reason this component exists. */
+   home. `FdyDatepicker` answers with a day, `YYYY-MM-DD`; a month is this component's value. */
 export type { FdyMonth } from '../../core/month-grid';
 </script>
 

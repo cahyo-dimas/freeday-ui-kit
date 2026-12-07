@@ -6,28 +6,24 @@
  * `<input type="month">`, which names the month in the BROWSER's language and ignores
  * `<html lang="id">` entirely. An app shipped two arrows and a label rather than use it.
  *
- * Asserted in a browser, on all three paths, because none of the three claims can be read off the
- * source. Whether a grid STOPS is a question about what renders; whether a month name follows the
- * page is a question only `Intl` in a real engine can answer; and a `mode` prop that is declared
- * but never consulted type-checks perfectly.
+ * This file covers the raw path, `data-mode="month"` on a `data-fdy-datepicker` div. The typed
+ * stacks answer a month with `FdyMonthpicker` (browser/monthpicker.mjs). Asserted in a browser
+ * because neither claim can be read off the source: whether a grid STOPS is a question about what
+ * renders, and whether a month name follows the page is one only `Intl` in a real engine can answer.
  *
  * Every fixture here is `<html lang="id">` and passes no locale. Chrome runs en-US, so Indonesian
  * month names can only have come from the page. That is the whole point of the item: the one
  * direction `<input type="month">` cannot be pushed.
  */
-import test, { before } from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildEntries, findChrome, withPage } from './harness.mjs';
+import { findChrome, withPage } from './harness.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const fixture = (name) => 'file://' + join(HERE, 'fixtures', name);
 const skip = findChrome() === null ? 'no Chrome binary (set CHROME_BIN to run browser tests)' : false;
-
-before(async () => {
-  if (skip === false) await buildEntries();
-});
 
 /* waitFor RETURNS false on timeout rather than throwing, so an unmet condition sails on and fails
    some later assertion with a message about the wrong thing. Say which wait expired. */
@@ -139,92 +135,4 @@ test('vanilla: a picker with no mode is the day picker it always was', { skip },
     assert.match(changes[0].value, /^\d{4}-\d{2}-\d{2}$/,
       `the day path still reports a full ISO date, got ${changes[0].value}`);
   });
-});
-
-/* Vue and React re-implement the calendar rather than wrap the enhancer, so each has to be driven
- * on its own. `window.__month` / `window.__day` are the bound values, which is what a host sees. */
-async function assertTypedMonthMode(fixtureName, valueKey) {
-  await withPage(fixture(fixtureName), async (p) => {
-    await until(p, 'document.querySelectorAll(".fdy-datepicker__trigger").length === 2', 'both pickers to mount');
-    assert.notEqual(await p.evalJS(BROWSER_LANG), 'id',
-      'this engine already speaks Indonesian, so nothing below proves the page decided it');
-
-    /* The typed adapters took `locale` and handed `undefined` straight to Intl when it was absent,
-       so the fallback was the BROWSER's language while COMPONENTS.md promised the page's. Nothing
-       here passes `locale`, so this is the fallback being measured. */
-    assert.equal(await p.evalJS('document.querySelector("#mp .fdy-datepicker__value").textContent.trim()'), 'Oktober 2026',
-      'the trigger must name the month through <html lang>, not through the browser language');
-
-    await p.clickCenter('#mp .fdy-datepicker__trigger');
-    await until(p, 'document.querySelector("#mp .fdy-datepicker__trigger").getAttribute("aria-expanded") === "true"',
-      'the panel to open');
-    assert.equal(await count(p, '#mp .fdy-cal__month'), 12, 'twelve month cells');
-    /* These components render their grid whether the panel is open or not, so zero day cells is a
-       claim about the WHOLE component: in day mode this selector counts 42. */
-    assert.equal(await count(p, '#mp .fdy-cal__day'), 0,
-      'month mode must never render a day grid, not even behind the one on screen');
-    assert.equal(await p.evalJS('document.activeElement.className.includes("fdy-cal__month")'), true,
-      'focus must land in the month grid, or a keyboard user opens a panel they cannot reach');
-    assert.equal(
-      await p.evalJS(`document.querySelector('#mp .fdy-cal__month[aria-selected="true"]').getAttribute('aria-label')`),
-      'Oktober 2026', 'the selected cell is named in the page\'s language and states its state in aria');
-
-    // A click answers with YYYY-MM.
-    await p.clickCenter('#mp .fdy-cal__month:nth-child(11)');
-    await until(p, `window.${valueKey} === '2026-11'`, 'the month to be committed');
-    assert.equal(await count(p, '#mp .fdy-cal__day'), 0, 'committing a month does not drop into days');
-    assert.equal(await p.evalJS('document.querySelector("#mp .fdy-datepicker__value").textContent.trim()'), 'November 2026',
-      'and the trigger follows the new month');
-
-    // The keyboard answers too: reopen, step one cell, press Enter.
-    await p.clickCenter('#mp .fdy-datepicker__trigger');
-    await until(p, 'document.activeElement.className.includes("fdy-cal__month")', 'focus back in the grid');
-    await p.pressKey('ArrowLeft');
-    await p.pressKey('Enter');
-    await until(p, `window.${valueKey} === '2026-10'`, 'the keyboard commit');
-  });
-}
-
-test('Vue FdyDatepicker: mode="month" stops at months and answers YYYY-MM', { skip }, async () => {
-  await assertTypedMonthMode('vue-month-mode.html', '__month');
-});
-
-test('React FdyDatepicker: mode="month" stops at months and answers YYYY-MM', { skip }, async () => {
-  await assertTypedMonthMode('react-month-mode.html', '__month');
-});
-
-/* The same guard the raw path gets: without the prop, the component on the same page is the day
- * picker it has always been. Two instances in one mount, so a mode that leaked into the component
- * instead of the instance would show up here. */
-async function assertTypedDayUnchanged(fixtureName, valueKey) {
-  await withPage(fixture(fixtureName), async (p) => {
-    await until(p, 'document.querySelectorAll(".fdy-datepicker__trigger").length === 2', 'both pickers to mount');
-
-    await p.clickCenter('#dp .fdy-datepicker__trigger');
-    await until(p, 'document.querySelector("#dp .fdy-datepicker__trigger").getAttribute("aria-expanded") === "true"',
-      'the panel to open');
-    assert.equal(await count(p, '#dp .fdy-cal__day'), 42, 'forty two day cells, the grid it always had');
-    assert.equal(await count(p, '#dp .fdy-cal__month'), 0, 'it opens on days, not on months');
-    assert.equal(await p.evalJS('document.activeElement.className.includes("fdy-cal__day")'), true,
-      'and focus lands on a day, exactly as before');
-
-    await p.clickCenter('#dp .fdy-cal__title');
-    await until(p, 'document.querySelectorAll("#dp .fdy-cal__month").length === 12', 'the month grid');
-    await p.clickCenter('#dp .fdy-cal__month:nth-child(3)');
-    await until(p, 'document.querySelectorAll("#dp .fdy-cal__day").length === 42', 'the day grid again');
-    assert.equal(await p.evalJS(`window.${valueKey}`), '2026-10-21',
-      'a month is still navigation here, nothing may be committed until a DAY is chosen');
-
-    await p.clickCenter('#dp .fdy-cal__day:not(.is-outside)');
-    await until(p, `/^\\d{4}-\\d{2}-\\d{2}$/.test(window.${valueKey}) && window.${valueKey} !== '2026-10-21'`,
-      'the day commit');
-  });
-}
-
-test('Vue FdyDatepicker: no mode is the day picker it always was', { skip }, async () => {
-  await assertTypedDayUnchanged('vue-month-mode.html', '__day');
-});
-
-test('React FdyDatepicker: no mode is the day picker it always was', { skip }, async () => {
-  await assertTypedDayUnchanged('react-month-mode.html', '__day');
 });

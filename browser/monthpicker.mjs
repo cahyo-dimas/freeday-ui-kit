@@ -1,20 +1,13 @@
 /* Browser regression specs: `FdyMonthpicker`, the component that answers a MONTH.
  * Run via `npm run test:browser`; auto-skips without Chrome.
  *
- * 3.8.0 shipped `mode?: 'day' | 'month'` on `FdyDatepicker`, and the shape was wrong. One prop
- * carried two string formats, `YYYY-MM-DD` and `YYYY-MM`, and the prop that chose between them was
- * a DIFFERENT prop, so `modelValue: string | null` told a reader nothing about what to store there.
- * A discriminated union would say it, and that is not a shape `defineProps<{...}>` or an exported
- * `interface FdyDatepickerProps` can hold. A separate component can: one prop, one format.
+ * One prop, one format: the value is `YYYY-MM`, and nothing on the component can change that. The
+ * month and year grids come from adapters/core/month-grid.js, the module `FdyDatepicker` drills
+ * through too.
  *
- * `mode="month"` already shipped, so it stays and keeps working. Half of this file is about that:
- * the deprecated prop sits on the same page as its replacement, given the same value and the same
- * bounds, and the two have to agree cell for cell. That is what "zero consumers break" means when
- * the month grid logic has just been moved out into adapters/core/month-grid.js underneath both.
- *
- * Asserted in a browser, as browser/month-mode.mjs is, because none of the claims can be read off
- * the source: whether a grid STOPS is a question about what renders, and whether a month name
- * follows the page is one only `Intl` in a real engine can answer.
+ * Asserted in a browser, as browser/month-mode.mjs is for the raw path, because none of the claims
+ * can be read off the source: whether a grid STOPS is a question about what renders, and whether a
+ * month name follows the page is one only `Intl` in a real engine can answer.
  *
  * Every fixture here is `<html lang="id">` and passes no locale. Chrome runs en-US, so Indonesian
  * month names can only have come from the page.
@@ -76,7 +69,7 @@ const monthCells = (p, id) => p.evalJS(
 
 async function assertMonthpicker(fixtureName) {
   await withPage(fixture(fixtureName), async (p) => {
-    await until(p, 'document.querySelectorAll(".fdy-datepicker__trigger").length === 4', 'all four pickers to mount');
+    await until(p, 'document.querySelectorAll(".fdy-datepicker__trigger").length === 2', 'both pickers to mount');
     assert.notEqual(await p.evalJS(BROWSER_LANG), 'id',
       'this engine already speaks Indonesian, so nothing below proves the page decided it');
 
@@ -127,7 +120,7 @@ async function assertMonthpicker(fixtureName) {
 
 async function assertYearDrill(fixtureName) {
   await withPage(fixture(fixtureName), async (p) => {
-    await until(p, 'document.querySelectorAll(".fdy-datepicker__trigger").length === 4', 'all four pickers to mount');
+    await until(p, 'document.querySelectorAll(".fdy-datepicker__trigger").length === 2', 'both pickers to mount');
 
     await openPicker(p, 'mp');
 
@@ -160,7 +153,7 @@ async function assertYearDrill(fixtureName) {
 
 async function assertBounds(fixtureName) {
   await withPage(fixture(fixtureName), async (p) => {
-    await until(p, 'document.querySelectorAll(".fdy-datepicker__trigger").length === 4', 'all four pickers to mount');
+    await until(p, 'document.querySelectorAll(".fdy-datepicker__trigger").length === 2', 'both pickers to mount');
 
     /* A bound that sits INSIDE a month leaves that month pickable, the rule the month grid has
        always applied. min 2026-03 and max 2026-10 disable February and November. */
@@ -173,42 +166,6 @@ async function assertBounds(fixtureName) {
     // A disabled cell cannot answer, and the panel stays open rather than committing silently.
     await p.clickCenter('#mp-bound .fdy-cal__month:nth-child(1)');
     assert.equal(await p.evalJS('window.__bound'), '2026-10', 'a disabled month commits nothing');
-  });
-}
-
-/* The guard on every app that already shipped. `mode="month"` is deprecated, which means its TYPE
- * is wrong and its BEHAVIOUR is promised: the grid logic now lives in adapters/core/month-grid.js
- * and feeds both components, so the old path has to come out the far side unchanged. Cell for cell,
- * since "it still works" is the kind of claim that passes while an aria-label quietly moves. */
-async function assertDeprecatedParity(fixtureName) {
-  await withPage(fixture(fixtureName), async (p) => {
-    await until(p, 'document.querySelectorAll(".fdy-datepicker__trigger").length === 4', 'all four pickers to mount');
-
-    assert.equal(await triggerText(p, 'dep'), await triggerText(p, 'mp'),
-      'the deprecated prop and its replacement read the same, or one of them regressed');
-
-    await openPicker(p, 'mp');
-    const fresh = await monthCells(p, 'mp');
-    await openPicker(p, 'dep');
-    const old = await monthCells(p, 'dep');
-    assert.deepEqual(old, fresh,
-      'mode="month" must render the month grid it always did, down to the labels and the roving tabindex');
-
-    assert.equal(await count(p, '#dep .fdy-cal__day'), 0,
-      'mode="month" still never builds a day grid');
-    assert.equal(await p.evalJS('document.activeElement.className.includes("fdy-cal__month")'), true,
-      'and focus still lands in the month grid');
-
-    await p.clickCenter('#dep .fdy-cal__month:nth-child(11)');
-    await until(p, `window.__dep === '2026-11'`, 'the deprecated path to commit');
-    assert.equal(await triggerText(p, 'dep'), 'November 2026', 'and to re-read its trigger');
-
-    // Bounds too, which is where a moved predicate would show up first.
-    await openPicker(p, 'mp-bound');
-    const freshBound = await monthCells(p, 'mp-bound');
-    await openPicker(p, 'dep-bound');
-    assert.deepEqual(await monthCells(p, 'dep-bound'), freshBound,
-      'the bounds rule is one function now, so both paths must disable exactly the same months');
   });
 }
 
@@ -234,12 +191,4 @@ test('Vue FdyMonthpicker: a bound inside a month leaves that month pickable', { 
 
 test('React FdyMonthpicker: a bound inside a month leaves that month pickable', { skip }, async () => {
   await assertBounds('react-monthpicker.html');
-});
-
-test('Vue: deprecated mode="month" behaves exactly as before', { skip }, async () => {
-  await assertDeprecatedParity('vue-monthpicker.html');
-});
-
-test('React: deprecated mode="month" behaves exactly as before', { skip }, async () => {
-  await assertDeprecatedParity('react-monthpicker.html');
 });

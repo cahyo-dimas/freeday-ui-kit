@@ -7,11 +7,8 @@ namespace Freeday.Blazor;
 /// A picker that answers with a whole month (<c>yyyy-MM</c>).
 /// </summary>
 /// <remarks>
-/// <para>This is the replacement for <c>FdyDatepicker</c> with <c>Mode="FdyDatepickerMode.Month"</c>,
-/// which shipped in 3.8.0 and is deprecated. There, <c>Value</c> is one <c>string?</c> holding
-/// <c>yyyy-MM-dd</c> or <c>yyyy-MM</c> and a different parameter decides which, so nothing about
-/// the binding tells a caller what to store in it. Here it has one format and there is no
-/// <c>Mode</c>. The deprecated spelling keeps working until 4.0.</para>
+/// <para>The Blazor month picker. <c>FdyDatepicker</c> answers with a day; here <c>Value</c> has
+/// one format, <c>yyyy-MM</c>, and there is no mode parameter to read.</para>
 /// <para>It is a separate seed rather than a wrapper around <c>FdyDatepicker</c>: that component
 /// renders once and then hands its DOM to the enhancer (<c>ShouldRender =&gt; !Hydrated</c>), so
 /// nesting it would mean forwarding an <c>ElementReference</c> and an event subscription through a

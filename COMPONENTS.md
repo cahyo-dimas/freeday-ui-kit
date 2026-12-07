@@ -1148,10 +1148,9 @@ a new class.
 
 | Prop | Type | What it does |
 |---|---|---|
-| `modelValue` · `value` | `string \| null` | ISO `YYYY-MM-DD`, or `YYYY-MM` under `mode="month"`. `''`/`null` for empty. |
+| `modelValue` · `value` | `string \| null` | ISO `YYYY-MM-DD`. `''`/`null` for empty. For a month use `<FdyMonthpicker>`. |
 | `onChange` | `(value: string) => void` | React. Vue emits `update:modelValue` and `change`. Clearing sends `''`. |
-| `mode?` | `'day' \| 'month'` | **Deprecated, use `<FdyMonthpicker>`.** `day` is the calendar as it always was. `month` opens on the month grid, stops there, and answers with `YYYY-MM`. Blazor takes the enum `FdyDatepickerMode`. Still works, unchanged; removed in 4.0. See below for why, and for the raw path, which keeps `data-mode="month"`. |
-| `min?` · `max?` | `string` | ISO bounds; days outside them cannot be picked. Month mode also accepts `YYYY-MM`, and a bound inside a month leaves that month pickable. |
+| `min?` · `max?` | `string` | ISO bounds; days outside them cannot be picked. |
 | `locale?` | `string` | BCP-47 tag deciding month and weekday names. Defaults to the page's `<html lang>`, then `en`. |
 | `placeholder?` | `string` | |
 | `id?` · `ariaLabelledby?` · `describedby?` | `string` | Trigger id; the element that labels it; the help/error text it points at. |
@@ -1286,23 +1285,17 @@ configured. Keyboard in the month grid: arrows move one and three months, `Home`
 January and December, `PageUp`/`PageDown` step a year, and `Enter`/`Space` commits. The cell keeps
 its name when it becomes selected and carries the state in `aria-selected`, as the day cells do.
 
-**`mode="month"` on `<FdyDatepicker>` is deprecated, and still works.** It shipped in 3.8.0 and
-behaves exactly as it did, so nothing has to move today; it goes in 4.0. The type was the defect.
-That prop left `modelValue` / `value`, `min` and `max` each carrying `YYYY-MM-DD` or `YYYY-MM` while
-a *different* prop decided which, and a union discriminated by a sibling prop is a shape neither
-`defineProps<{...}>` nor an exported `FdyDatepickerProps` can hold. A separate component states it
-in one line per prop. A consumer's editor says so as well: `mode` is marked `@deprecated` in both
-adapters, and `Mode` together with `FdyDatepickerMode.Month` carries `[Obsolete]` in Blazor, each
-naming `FdyMonthpicker`.
+**`<FdyDatepicker>` answers with a day.** Its month mode (`mode="month"`, and `Mode` with
+`FdyDatepickerMode` in Blazor) was removed in 4.0.0. That prop left `modelValue` / `value`, `min`
+and `max` each carrying `YYYY-MM-DD` or `YYYY-MM` while a *different* prop decided which, a shape
+neither `defineProps<{...}>` nor an exported `FdyDatepickerProps` can hold. `<FdyMonthpicker>`
+states it in one line per prop.
 
-**The raw path keeps `data-mode="month"`, and it is not deprecated.** `data-mode` is a string
-attribute with no type to be wrong about: a reader of the markup sees `data-mode` and `data-value`
-side by side and can tell what the value holds. The typed signatures were what could not say it, so
-the retirement is theirs. Shipping a second attribute would leave two spellings of one feature on
-the one path that never had the problem.
-
-Nothing changes without either of them. A picker with no `mode` and no `data-mode` is the day picker
-it has always been, down to the `YYYY-MM-DD` it reports.
+**The raw path keeps `data-mode="month"`.** `data-mode` is a string attribute with no type to be
+wrong about: a reader of the markup sees `data-mode` and `data-value` side by side and can tell what
+the value holds. The typed signatures were what could not say it, so the removal was theirs. A
+second attribute would leave two spellings of one feature on the one path that never had the
+problem. A picker with no `data-mode` is the day picker, down to the `YYYY-MM-DD` it reports.
 
 - Attributes: `data-value="YYYY-MM-DD"`, `data-mode="month"`, `data-placeholder`, `data-label`,
   `data-fdy-no-icon`

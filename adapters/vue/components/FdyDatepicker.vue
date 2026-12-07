@@ -12,14 +12,11 @@ import {
   YEARS_PER_PAGE,
   addMonths,
   monthCells as buildMonthCells,
-  monthDisabled,
   monthFormatters,
   monthKeyIntent,
   pageLocale,
-  parseISOMonth,
   startOfDay,
   startOfMonth,
-  toISOMonth,
   yearCells as buildYearCells,
   yearKeyIntent,
   yearPageStart,
@@ -44,9 +41,6 @@ import {
 /** Which grid is on screen. The drill goes days -> months -> years and back down. */
 type CalendarLevel = 'days' | 'months' | 'years';
 
-/** What the picker answers with: a day (`YYYY-MM-DD`) or a whole month (`YYYY-MM`). */
-type FdyDatepickerMode = 'day' | 'month';
-
 interface DayCell {
   date: Date;
   iso: string;
@@ -64,18 +58,8 @@ interface DayCell {
 }
 
 const props = defineProps<{
-  /** ISO `YYYY-MM-DD`, or `YYYY-MM` when `mode` is `'month'`. `''`/`null` for empty. */
+  /** ISO `YYYY-MM-DD`. `''`/`null` for empty. A month is `FdyMonthpicker`. */
   modelValue: string | null;
-  /**
-   * `'day'` (default) answers with a date. `'month'` opens on the month grid, stops there, and
-   * answers with `YYYY-MM`.
-   *
-   * @deprecated Use `FdyMonthpicker` for a month. This prop makes `modelValue`, `min` and `max`
-   * carry two different formats while a *different* prop decides which, so the type cannot state
-   * what to store in them. `FdyMonthpicker` has one format per prop and no mode to read. Still
-   * works, unchanged, and removed in 4.0.
-   */
-  mode?: FdyDatepickerMode;
   min?: string;
   max?: string;
   locale?: string;
@@ -160,22 +144,15 @@ const open: Ref<boolean> = ref(false);
 // scroll container; positions against the trigger.
 usePopover(panelEl, triggerEl, open);
 
-const isMonthMode: ComputedRef<boolean> = computed((): boolean => props.mode === 'month');
 /** Resolved once here so every formatter below reads the same tag. */
 const activeLocale: ComputedRef<string> = computed((): string => props.locale ?? pageLocale());
-/** Reading `props.mode` inside the computeds below is what keeps them in step with it. */
-function parseValue(s: string | null | undefined): Date | null {
-  return props.mode === 'month' ? parseISOMonth(s) : parseISO(s);
-}
-const selectedDate: ComputedRef<Date | null> = computed((): Date | null => parseValue(props.modelValue));
-const minDate: ComputedRef<Date | null> = computed((): Date | null => parseValue(props.min));
-const maxDate: ComputedRef<Date | null> = computed((): Date | null => parseValue(props.max));
+const selectedDate: ComputedRef<Date | null> = computed((): Date | null => parseISO(props.modelValue));
+const minDate: ComputedRef<Date | null> = computed((): Date | null => parseISO(props.min));
+const maxDate: ComputedRef<Date | null> = computed((): Date | null => parseISO(props.max));
 const isDisabled: ComputedRef<boolean> = computed((): boolean => props.disabled === true);
 const isReadonly: ComputedRef<boolean> = computed((): boolean => props.readonly === true);
 const isInvalid: ComputedRef<boolean> = computed((): boolean => props.invalid === true);
-const displayPlaceholder: ComputedRef<string> = computed(
-  (): string => props.placeholder ?? (isMonthMode.value ? 'Select month' : 'Select date'),
-);
+const displayPlaceholder: ComputedRef<string> = computed((): string => props.placeholder ?? 'Select date');
 const showClear: ComputedRef<boolean> = computed(
   (): boolean => props.clearable === true && selectedDate.value !== null && isDisabled.value === false && isReadonly.value === false,
 );
@@ -230,16 +207,8 @@ const effectiveFocusDate: ComputedRef<Date> = computed((): Date => {
 
 /* Which grid is showing, and the calendar drills one level up instead of growing furniture beside
    the title. Before this the only pointer route to another month was one click per month: August
-   2026 to March 2022 is fifty-three of them, and the Shift+PageUp jump had no affordance at all.
-   Named `level`, not `mode`: `mode` is the PROP that decides what the picker answers with, and one
-   name for both would read as the same thing in a template that mentions them together.
-
-   Month mode has no level below months, so the day grid is unreachable by construction rather
-   than by every path remembering not to ask for it. */
-function startLevel(): CalendarLevel {
-  return props.mode === 'month' ? 'months' : 'days';
-}
-const level: Ref<CalendarLevel> = ref(startLevel());
+   2026 to March 2022 is fifty-three of them, and the Shift+PageUp jump had no affordance at all. */
+const level: Ref<CalendarLevel> = ref('days');
 const focusMonth: Ref<number> = ref(0);
 const focusYear: Ref<number> = ref(0);
 
@@ -281,17 +250,13 @@ const dowFmt: ComputedRef<Intl.DateTimeFormat> = computed(
   (): Intl.DateTimeFormat => new Intl.DateTimeFormat(activeLocale.value, { weekday: 'short' }),
 );
 
-/* Month mode shows the month through the SAME formatter the month cells and the day grid's title
-   already use, which is the whole point of the mode: <input type="month"> names the month in the
-   browser's language, this names it in the page's. */
 const displayValue: ComputedRef<string> = computed((): string => {
   if (range !== null) {
     const { start, end } = committedRange.value;
     return start === null || end === null ? displayPlaceholder.value : `${valueFmt.value.format(start)} – ${valueFmt.value.format(end)}`;
   }
   if (selectedDate.value === null) return displayPlaceholder.value;
-  const fmt: Intl.DateTimeFormat = isMonthMode.value ? formatters.value.name : valueFmt.value;
-  return fmt.format(selectedDate.value);
+  return valueFmt.value.format(selectedDate.value);
 });
 
 const weekdayHeaders: ComputedRef<string[]> = computed((): string[] => {
@@ -388,25 +353,6 @@ function focusMonthCell(): void {
   cell?.focus();
 }
 
-/* What a month cell DOES, decided in one place for the click handler and the Enter key alike. In
-   day mode a month is a step on the way down; in month mode it is the answer. */
-function chooseMonth(index: number): void {
-  if (isMonthMode.value) pickMonth(index);
-  else openMonth(index);
-}
-
-function pickMonth(index: number): void {
-  const year: number = view.value.getFullYear();
-  if (monthDisabled(year, index, minDate.value, maxDate.value)) return;
-  const first: Date = new Date(year, index, 1);
-  focusMonth.value = index;
-  focusDate.value = first;
-  const iso: string = toISOMonth(first);
-  emit('update:modelValue', iso);
-  emit('change', iso);
-  closePanel(true);
-}
-
 /* Picking a month is NAVIGATION, not selection: it drops back to the day grid with the roving cell
    clamped into the new month, so nothing is committed until a day is chosen. */
 function openMonth(index: number): void {
@@ -467,7 +413,7 @@ function onMonthKeydown(e: KeyboardEvent): void {
   if (intent.action === 'none') return;
   e.preventDefault();
   if (intent.action === 'focus') moveMonthFocus(intent.index, intent.yearDelta);
-  else if (intent.action === 'choose') chooseMonth(intent.index);
+  else if (intent.action === 'choose') openMonth(intent.index);
   else closePanel(true);
 }
 
@@ -497,16 +443,10 @@ function openPanel(): void {
   if (isDisabled.value || isReadonly.value || open.value) return;
   focusDate.value = selectedDate.value ?? focusDate.value ?? new Date();
   view.value = new Date(focusDate.value.getFullYear(), focusDate.value.getMonth(), 1);
-  /* Reopening starts at the mode's own floor. Without this a month picker that drilled to the year
-     grid and was dismissed would open on years the next time, and a keyboard user would land on a
-     grid that cannot answer. */
-  level.value = startLevel();
+  /* Reopening starts on the day grid. Without this a picker that drilled to the year grid and was
+     dismissed would open on years the next time. */
+  level.value = 'days';
   open.value = true;
-  if (isMonthMode.value) {
-    focusMonth.value = view.value.getMonth();
-    void nextTick((): void => focusMonthCell());
-    return;
-  }
   void nextTick((): void => focusCell());
 }
 
@@ -715,7 +655,7 @@ onBeforeUnmount((): void => {
           :aria-selected="cell.selected ? 'true' : undefined"
           :disabled="cell.disabled"
           :tabindex="cell.focusable ? 0 : -1"
-          @click="chooseMonth(cell.index)"
+          @click="openMonth(cell.index)"
         >{{ cell.label }}</button>
       </div>
       <div v-else class="fdy-cal__grid" role="grid" :aria-labelledby="titleId" @keydown="onGridKeydown">

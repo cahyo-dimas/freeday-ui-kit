@@ -95,9 +95,8 @@ export interface FdyTableChangeDetail { page: number; sort: string | null; query
 // Re-exports of React components and hooks
 export { usePopover, type FdyPopoverAlign } from './usePopover';
 export { FdyCombo, type FdyComboProps, type FdyComboOption } from './components/FdyCombo';
-export { FdyDatepicker, type FdyDatepickerProps, type FdyDatepickerMode } from './components/FdyDatepicker';
-/** A picker that answers with a whole month, `YYYY-MM`. Replaces `FdyDatepicker`'s deprecated
- *  `mode="month"`, where one prop carried two formats and another prop chose between them. */
+export { FdyDatepicker, type FdyDatepickerProps } from './components/FdyDatepicker';
+/** A picker that answers with a whole month, `YYYY-MM`. `FdyDatepicker` answers with a day. */
 export { FdyMonthpicker, type FdyMonthpickerProps } from './components/FdyMonthpicker';
 export type { FdyMonth } from '../core/month-grid';
 export { FdyDateRange, type FdyDateRangeProps, type DateRangeValue, type FdyDateRangeLayout } from './components/FdyDateRange';
