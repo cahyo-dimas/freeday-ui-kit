@@ -295,6 +295,31 @@ test('result: a move the app ignores leaves focus on the origin date, and a late
   });
 });
 
+test('result: a kit navigation inside the wait window is not the app\'s render: no "not moved", and focus stays where it went', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await open(p);
+    await p.evalJS('window.apply = false');
+    await liftFromPanel(p, '2026-12-31', 'tahun');
+    await p.pressKey('ArrowLeft');
+    await p.pressEnter();
+    assert.deepEqual(await preventedOf(p, 'fdy-calendar-move'), [false]);
+    assert.equal(await focused(p), 'fdy-calendar__date@2026-12-31');
+    await p.evalJS(`(() => { const live = document.querySelector('body > [data-fdy-live="calendar"]'); window.heard = [];
+      new MutationObserver(() => window.heard.push(live.textContent.replace(/ /g, ''))).observe(live, { childList: true, characterData: true, subtree: true }); })()`);
+    /* January 2027 draws the year-end event again from 2026-12-31, its old start. */
+    await p.pressKey('PageDown');
+    await p.waitFor(`document.querySelector('#cal .fdy-calendar__title').textContent === 'January 2027'`);
+    assert.equal(await p.evalJS(`document.querySelector('${cell('2026-12-31')} .fdy-calendar__rows [data-key="tahun"]') !== null`), true);
+    await sleep(100);
+    assert.equal(await focused(p), 'fdy-calendar__date@2027-01-31', 'where PageDown put it');
+    assert.deepEqual(await json(p, 'window.heard'), ['January 2027'], 'the month, and no "not moved"');
+
+    /* The app's own render inside the window is still judged. */
+    await p.evalJS(`window.draw('2027-01', 'month')`);
+    await p.waitFor(`window.heard[window.heard.length - 1] === 'Year end was not moved'`);
+  });
+});
+
 test('lift: PageDown past the drawn month asks for the next one and asks fdy-calendar-lift again; the drop lands there', { skip }, async () => {
   await withPage(PAGE, async (p) => {
     await open(p);
@@ -354,6 +379,45 @@ test('lift (phone): a tap on a cell outside its date button picks that date; it 
     const moves = await logOf(p, 'fdy-calendar-move');
     assert.equal(moves.length, 1, 'a second tap on the target drops');
     assert.equal(moves[0].days, 7);
+  });
+});
+
+test('lift (desktop): a click on a cell outside its date button picks that date, focus goes to its date button, and Escape cancels', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await open(p, 1024);
+    await liftFromPanel(p, '2026-12-03', 'rapat');
+    const r = await json(p, `(() => { const c = document.querySelector('${cell('2026-12-15')}').getBoundingClientRect(); return [c.left + c.width / 2, c.top + c.height - 4]; })()`);
+    const hit = await p.evalJS(`(() => { const e = document.elementFromPoint(${r[0]}, ${r[1]}); return e.closest('.fdy-calendar__date, .fdy-calendar__event, .fdy-calendar__more') === null && e.closest('[data-date]').getAttribute('data-date'); })()`);
+    assert.equal(hit, '2026-12-15', 'the click lands on the cell, off its date button and its events');
+    await p.clickAt(r[0], r[1]);
+    assert.equal(await lifted(p), true, 'the lift stays on');
+    assert.equal(await has(p, cell('2026-12-15'), 'is-drop-target'), true);
+    assert.equal(await focused(p), 'fdy-calendar__date@2026-12-15');
+    assert.equal(await said(p), 'To Tuesday, December 15, 2026');
+    assert.equal((await logOf(p, 'fdy-calendar-day')).some((d) => d.date === '2026-12-15'), false, 'a pick is not a day click');
+    await p.pressKey('Escape');
+    assert.equal(await lifted(p), false);
+    assert.equal(await marks(p), 0);
+    assert.equal(await said(p), 'Move cancelled');
+    assert.equal(await focused(p), 'fdy-calendar__date@2026-12-03', 'back on the origin date');
+  });
+});
+
+test('lift: a press inside the calendar that picks nothing gives focus back to the lift\'s date, and Escape still cancels', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await open(p, 1024);
+    await liftFromPanel(p, '2026-12-03', 'rapat');
+    await p.pressKey('ArrowRight');
+    assert.equal(await focused(p), 'fdy-calendar__date@2026-12-04');
+    await p.clickCenter('#cal .fdy-calendar__weekdays [data-weekday]');
+    await sleep(100);
+    assert.equal(await lifted(p), true, 'a press inside the calendar is no move away');
+    assert.equal(await focused(p), 'fdy-calendar__date@2026-12-04', 'not left on <body>');
+    assert.equal(await has(p, cell('2026-12-04'), 'is-drop-target'), true);
+    await p.pressKey('Escape');
+    assert.equal(await lifted(p), false);
+    assert.equal(await marks(p), 0);
+    assert.equal(await said(p), 'Move cancelled');
   });
 });
 

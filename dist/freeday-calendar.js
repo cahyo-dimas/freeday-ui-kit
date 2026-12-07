@@ -481,7 +481,15 @@
     next.month = month;
     next.view = view;
     var before = root.getAttribute('data-month');
+    /* This redraw of the events the kit holds is no answer from the app: a drop's result watch sits it out, then
+       counts the nodes it drew as seen, so only the app's next render is judged. */
+    var watch = s ? s.result : null;
+    if (watch !== null) s.result = null;
     render(root, drawn.events, next);
+    if (watch !== null && s.result === null) {
+      watch.seen = q(root, '.fdy-calendar__event[data-key="' + esc(watch.key) + '"]');
+      s.result = watch;
+    }
     /* A keyboard step during a lift is followed by the target announcement, which names the month; the title read
        after it would hide it. Previous, Next and Today move no target, so they say the month. */
     if (month !== before && !(s && s.move !== null && s.move.kind === 'lift' && reason === 'keyboard')) announceMonth(root);
@@ -499,7 +507,7 @@
       /* Rescheduling: the gesture (lift or drag), a drop's result being watched, a Move from Agenda waiting for Month,
          a press inside the calendar, a pointer press on an event that may become a drag, and the touch listener that
          keeps a held finger from scrolling. */
-      move: null, result: null, liftWait: null, pressInside: false, press: null, blockTouch: null
+      move: null, result: null, liftWait: null, pressInside: false, press: null, blockTouch: null, pill: null
     };
     /* Once a held finger has become a drag, its touchmoves are cancelled so the engine never pans and never sends
        pointercancel (freeday-sortable.js does the same). Non-passive by necessity, registered at the press. */
@@ -825,7 +833,7 @@
     });
     var cell = g.target === null ? null : cellOf(root, g.target);
     if (verdict === 'refused' && reasonOf(g) !== '' && cell !== null) showPill(root, cell, reasonOf(g));
-    else hidePill();
+    else hidePill(root);
   }
 
   /* Say where the gesture is: "To {date}", "To {date}: {reason}", or "Checking" while the answer is out. Home is not
@@ -845,11 +853,15 @@
      at the cell's corner, kept in the viewport, inside the open modal <dialog> when the calendar is in one. Spoken
      through the live region, so aria-hidden; pointer-events:none in CSS, or a hit test would find it. */
   function showPill(root, cell, reason) {
+    var s = state.get(root);
     var host = root.closest('dialog[open]') || document.body;
-    var pill = host.querySelector(':scope > .fdy-calendar__refusal');
-    if (pill === null) {
+    var pill = s.pill;
+    /* Each calendar keeps its own pill, so ending one gesture never hides another calendar's. */
+    if (pill === null || pill.parentNode !== host) {
+      if (pill !== null) pill.remove();
       pill = el('div', 'fdy-calendar__refusal', { 'aria-hidden': 'true' });
       host.appendChild(pill);
+      s.pill = pill;
     }
     pill.textContent = reason;
     pill.hidden = false;
@@ -866,8 +878,9 @@
       pill.style.top = (top + top - placed.top) + 'px';
     }
   }
-  function hidePill() {
-    q(document, '.fdy-calendar__refusal').forEach(function (pill) { pill.hidden = true; });
+  function hidePill(root) {
+    var pill = state.get(root).pill;
+    if (pill !== null) pill.hidden = true;
   }
 
   /* Start a lift (spec §8): say it, ask fdy-calendar-lift, and put the target on the start date. */
@@ -1041,7 +1054,7 @@
     if (g.unbind) g.unbind();
     if (g.ghost) g.ghost.remove();
     q(root, '.fdy-calendar__day[data-date]').forEach(function (cell) { cell.classList.remove.apply(cell.classList, MARKS); });
-    hidePill();
+    hidePill(root);
     root.removeAttribute('data-lifted');
     return g;
   }
@@ -1397,6 +1410,13 @@
         st.pressInside = false;
         document.removeEventListener('pointerup', end, true);
         document.removeEventListener('pointercancel', end, true);
+        /* A press on no control (the weekday header, the gap between cells) left focus on <body>, where the root's
+           keys are not heard and no later focusout comes: the lift's date takes the kit's focus back. */
+        var now = document.activeElement;
+        if (st.move !== null && st.move.kind === 'lift' && (now === null || now === document.body)) {
+          var btn = dateBtn(root, st.active);
+          if (btn !== null) focusDateBtn(root, st.active, btn);
+        }
       };
       document.addEventListener('pointerup', end, true);
       document.addEventListener('pointercancel', end, true);
@@ -1407,8 +1427,9 @@
       var s = state.get(root);
       /* While lifted, a date is a pick (or, already the target, the drop), never a day click. */
       var picked = s.move !== null && s.move.kind === 'lift' ? t.closest('.fdy-calendar__date') : null;
-      /* On a phone the whole cell is the date: a tap anywhere in it outside a panel is the same pick. */
-      if (picked === null && s.move !== null && s.move.kind === 'lift' && !t.closest('.fdy-calendar__panel') && window.matchMedia(PHONE).matches) {
+      /* The whole cell is the date: a click anywhere in it outside a panel is the same pick. A click on an event in
+         the cell never gets here lifted, since focus on it ended the lift (focusin). */
+      if (picked === null && s.move !== null && s.move.kind === 'lift' && !t.closest('.fdy-calendar__panel')) {
         var tapped = t.closest('.fdy-calendar__day[data-date]');
         if (tapped !== null) picked = tapped.querySelector('.fdy-calendar__date');
       }
