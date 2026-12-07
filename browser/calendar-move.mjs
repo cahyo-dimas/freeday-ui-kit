@@ -610,6 +610,12 @@ test('touch: a press held HOLD_MS drags the event; a swipe lifts nothing', { ski
     assert.deepEqual(await logOf(p, 'fdy-calendar-move'),
       [{ key: 'rapat', days: 7, from: { start: '2026-12-03T09:00', end: '2026-12-03T10:00' }, to: { start: '2026-12-10T09:00', end: '2026-12-10T10:00' } }]);
     assert.equal(await lifted(p), false);
+    assert.deepEqual(await logOf(p, 'fdy-calendar-open'), [], 'the drag opens nothing');
+    /* The drag armed the click swallow, and a finger that travelled sends no click to use it up. A keyboard click
+       (detail 0) inside that window is no tap's click: it goes through. */
+    await p.waitFor(`document.activeElement === document.querySelector('${cell('2026-12-10')} .fdy-calendar__rows [data-key="rapat"] .fdy-calendar__open')`);
+    await p.pressEnter();
+    assert.deepEqual(await logOf(p, 'fdy-calendar-open'), [{ key: 'rapat' }], 'a keyboard click right after a drag is not swallowed');
 
     const bar = await centerOf(p, `${cell('2026-12-03')} .fdy-calendar__rows [data-key="cuti"] .fdy-calendar__open`);
     const far = await centerOf(p, cell('2026-12-17'));
@@ -640,5 +646,174 @@ test('drag: a release outside the calendar cancels and leaves no press behind, s
     await p.clickAt(out.x, out.y);
     await sleep(150);
     assert.equal(await lifted(p), false, 'the drag left no press inside behind');
+  });
+});
+
+/* ---------- fix round 1 ---------- */
+
+/* A finger held down through CDP touch, split so a spec can act between the hold and the lift. */
+const touchStart = async (p, at) => {
+  await p.cmd('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
+  await p.cmd('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: at.x, y: at.y }] });
+};
+const touchGlide = async (p, from, to) => {
+  for (let i = 1; i <= 10; i++) {
+    await p.cmd('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: Math.round(from.x + ((to.x - from.x) * i) / 10), y: Math.round(from.y + ((to.y - from.y) * i) / 10) }] });
+    await sleep(16);
+  }
+};
+const touchEnd = async (p) => {
+  await p.cmd('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await sleep(300);
+  await p.cmd('Emulation.setTouchEmulationEnabled', { enabled: false });
+};
+
+test('touch: a hold released in place cancels and opens nothing', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await open(p, 1024);
+    const from = await centerOf(p, RAPAT);
+    await touchStart(p, from);
+    await sleep(330);
+    assert.equal(await lifted(p), true, 'the hold became a drag');
+    assert.notEqual(await ghost(p), null);
+    await touchEnd(p);
+    assert.equal(await lifted(p), false);
+    assert.equal(await said(p), 'Move cancelled');
+    assert.deepEqual(await logOf(p, 'fdy-calendar-open'), [], "the tap's click after the hold is swallowed");
+    assert.deepEqual(await logOf(p, 'fdy-calendar-move'), []);
+    await p.clickCenter(RAPAT);
+    assert.deepEqual(await logOf(p, 'fdy-calendar-open'), [{ key: 'rapat' }], 'the next press ends the swallow');
+  });
+});
+
+test('touch: a calendar removed mid-drag ends it: no ghost, no flip on the detached root, page touch not blocked', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await open(p, 1024);
+    await p.evalJS(`window.navs = 0; document.getElementById('cal').addEventListener('fdy-calendar-navigate', () => { window.navs++; });
+      window.tm = []; window.addEventListener('touchmove', (e) => { window.tm.push(e.defaultPrevented); }, { passive: true }); true`);
+    const from = await centerOf(p, RAPAT);
+    const next = await centerOf(p, '#cal .fdy-calendar__next');
+    await touchStart(p, from);
+    await sleep(330);
+    await touchGlide(p, from, next);
+    assert.equal(await lifted(p), true);
+    assert.equal((await json(p, 'window.tm')).slice(-1)[0], true, 'while the drag is on, its touchmoves are cancelled');
+    await p.evalJS(`window.keep = document.getElementById('cal'); window.keep.remove(); true`);
+    await sleep(1100);
+    assert.equal(await ghost(p), null, 'the ghost went with the calendar');
+    assert.equal(await p.evalJS('window.navs'), 0, 'no flip on the detached root after FLIP_MS');
+    assert.equal(await p.evalJS(`window.keep.hasAttribute('data-lifted')`), false);
+    /* That finger's events go to the node it touched, now off the page: a new finger on the page asks the question. */
+    await touchEnd(p);
+    const seen = (await json(p, 'window.tm')).length;
+    const spot = { x: 40, y: 20 };
+    assert.equal(await p.evalJS(`document.elementFromPoint(${spot.x}, ${spot.y}) === document.body`), true, 'the new finger lands on the page');
+    await touchStart(p, spot);
+    await touchGlide(p, spot, { x: 40, y: 60 });
+    const after = (await json(p, 'window.tm')).slice(seen);
+    assert.ok(after.length > 0, 'the page heard the new finger');
+    assert.deepEqual(after.filter((x) => x), [], 'a touchmove on the page is not blocked any more');
+    await touchEnd(p);
+  });
+});
+
+test('drag: a bubbling lostpointercapture from the pressed button does not cancel while the root holds the capture', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await open(p);
+    await p.evalJS(`document.addEventListener('pointerdown', (e) => { window.pid = e.pointerId; }, true); true`);
+    const from = await centerOf(p, RAPAT);
+    const d10 = await centerOf(p, cell('2026-12-10'));
+    await press(p, from);
+    await glide(p, from, d10);
+    assert.equal(await lifted(p), true);
+    /* Synthetic on purpose: an engine that captures a touch implicitly on the pressed __open fires this when the root
+       takes the capture, and no engine this suite drives produces it for real. */
+    await p.evalJS(`document.querySelector(${JSON.stringify(RAPAT)}).dispatchEvent(new PointerEvent('lostpointercapture', { bubbles: true, pointerId: window.pid })); true`);
+    assert.equal(await lifted(p), true, 'the drag carries on');
+    assert.notEqual(await ghost(p), null);
+    await release(p, d10);
+    assert.equal((await logOf(p, 'fdy-calendar-move')).length, 1);
+  });
+});
+
+test('drag: the drop lands where the pointer is released', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await open(p);
+    const from = await centerOf(p, RAPAT);
+    const d10 = await centerOf(p, cell('2026-12-10'));
+    const d11 = await centerOf(p, cell('2026-12-11'));
+    await press(p, from);
+    await glide(p, from, d10);
+    assert.equal(await has(p, cell('2026-12-10'), 'is-drop-target'), true);
+    await release(p, d11);
+    assert.deepEqual(await logOf(p, 'fdy-calendar-move'),
+      [{ key: 'rapat', days: 8, from: { start: '2026-12-03T09:00', end: '2026-12-03T10:00' }, to: { start: '2026-12-11T09:00', end: '2026-12-11T10:00' } }]);
+  });
+});
+
+test('touch: a hold that replaces a lift says the lift was cancelled', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await open(p, 1024);
+    await liftFromPanel(p, '2026-12-03', 'rapat');
+    assert.equal(await said(p), 'Standup lifted. Arrow keys pick a date, Enter drops, Escape cancels.');
+    const bar = await centerOf(p, `${cell('2026-12-03')} .fdy-calendar__rows [data-key="cuti"] .fdy-calendar__open`);
+    await touchStart(p, bar);
+    await sleep(330);
+    assert.equal(await lifted(p), true);
+    assert.equal(await said(p), 'Move cancelled');
+    const lifts = await logOf(p, 'fdy-calendar-lift');
+    assert.deepEqual(lifts.map((l) => l.key), ['rapat', 'cuti']);
+    await touchEnd(p);
+    assert.equal(await lifted(p), false);
+  });
+});
+
+test('drag: a re-render between the press and the slop still drags the event, found again by its key', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await open(p);
+    const from = await centerOf(p, RAPAT);
+    const d10 = await centerOf(p, cell('2026-12-10'));
+    await press(p, from);
+    await p.evalJS(`window.draw('2026-12', 'month'); true`);
+    await glide(p, from, d10);
+    assert.equal(await lifted(p), true, 'the drag started on the redrawn event');
+    await release(p, d10);
+    assert.deepEqual(await logOf(p, 'fdy-calendar-move'),
+      [{ key: 'rapat', days: 7, from: { start: '2026-12-03T09:00', end: '2026-12-03T10:00' }, to: { start: '2026-12-10T09:00', end: '2026-12-10T10:00' } }]);
+  });
+});
+
+test('press: presses inside the calendar leave no document listeners behind', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await open(p);
+    const count = async () => {
+      /* cmd resolves with the whole CDP message: the answer is in .result. */
+      const d = await p.cmd('Runtime.evaluate', { expression: 'document' });
+      const l = await p.cmd('DOMDebugger.getEventListeners', { objectId: d.result.result.objectId });
+      if (!l.result) throw new Error('DOMDebugger.getEventListeners failed: ' + JSON.stringify(l));
+      return l.result.listeners.filter((x) => x.type === 'pointerup' || x.type === 'pointercancel').length;
+    };
+    await p.clickCenter('#cal .fdy-calendar__title');
+    const before = await count();
+    for (let i = 0; i < 3; i++) await p.clickCenter('#cal .fdy-calendar__title');
+    assert.equal(await count(), before);
+  });
+});
+
+test('drag: a calendar removed mid-drag loses the capture on the document, and the drag ends at the next move', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await open(p);
+    const from = await centerOf(p, RAPAT);
+    const d10 = await centerOf(p, cell('2026-12-10'));
+    await press(p, from);
+    await glide(p, from, d10);
+    assert.notEqual(await ghost(p), null);
+    await p.evalJS(`window.keep = document.getElementById('cal'); window.keep.remove(); true`);
+    await mouse(p, 'mouseMoved', { x: 20, y: 20 });
+    await sleep(50);
+    assert.equal(await ghost(p), null, 'the ghost went with the calendar');
+    assert.equal(await p.evalJS(`window.keep.hasAttribute('data-lifted')`), false);
+    await release(p, { x: 20, y: 20 });
+    assert.deepEqual(await logOf(p, 'fdy-calendar-move'), []);
   });
 });

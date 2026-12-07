@@ -1122,7 +1122,11 @@
     if (open === null || !root.contains(open) || open.parentElement.hasAttribute('data-locked')) return;
     var grab = dateAt(root, e.clientX, e.clientY);
     if (grab === null) return;
-    var p = { li: open.parentElement, open: open, id: e.pointerId, x: e.clientX, y: e.clientY, grab: grab, touch: e.pointerType === 'touch', timer: 0, off: null };
+    var r = open.getBoundingClientRect();
+    var p = {
+      li: open.parentElement, key: open.parentElement.getAttribute('data-key'), id: e.pointerId, x: e.clientX, y: e.clientY,
+      dx: e.clientX - r.left, dy: e.clientY - r.top, width: r.width, grab: grab, touch: e.pointerType === 'touch', timer: 0, off: null
+    };
     var onMove = function (ev) { if (ev.pointerId === p.id && s.press === p) pressMove(root, ev); };
     var onEnd = function (ev) { if (ev.pointerId === p.id && s.press === p) dropPress(root); };
     document.addEventListener('pointermove', onMove, true);
@@ -1169,15 +1173,18 @@
     s.press = null;
     clearTimeout(p.timer);
     p.off();
-    if (!p.li.isConnected) {
+    /* The gesture is keyed: an app that drew the calendar again since the press drew the same event anew, so find it
+       by its key. Only an event that is gone (or now locked), or a calendar taken off the page, drops the press. */
+    var li = p.li.isConnected ? p.li : root.querySelector('.fdy-calendar__rows .fdy-calendar__event[data-key="' + esc(p.key) + '"]');
+    if (!root.isConnected || li === null || li.hasAttribute('data-locked')) {
       if (p.touch) document.removeEventListener('touchmove', s.blockTouch, { passive: false });
       return;
     }
-    if (s.move !== null) endGesture(root);
+    /* A hold on another event while a lift is on replaces the lift: say so, as any other way out of a lift does. */
+    if (s.move !== null && endGesture(root).kind === 'lift') announce(root, textOf(root, 'cancelled'));
     if (s.open) hideDay(root);
     clearLiftWait(s);
-    var g = gestureOf(p.li);
-    var r = p.open.getBoundingClientRect();
+    var g = gestureOf(li);
     g.kind = 'drag';
     g.grab = p.grab;
     g.origin = p.grab;
@@ -1185,9 +1192,9 @@
     g.touch = p.touch;
     g.x = x;
     g.y = y;
-    g.dx = p.x - r.left;
-    g.dy = p.y - r.top;
-    g.width = r.width;
+    g.dx = p.dx;
+    g.dy = p.dy;
+    g.width = p.width;
     g.host = root.closest('dialog[open]') || document.body;
     g.ghost = null;
     g.ox = 0;
@@ -1203,8 +1210,22 @@
       g.y = ev.clientY;
       track(root);
     };
-    var onUp = function (ev) { if (ev.pointerId === g.id) releaseDrag(root); };
+    /* The release point is the drop point: a pointerup can land somewhere no pointermove reported. */
+    var onUp = function (ev) {
+      if (ev.pointerId !== g.id) return;
+      g.x = ev.clientX;
+      g.y = ev.clientY;
+      track(root);
+      if (s.move === g) releaseDrag(root);
+    };
     var onCancel = function (ev) { if (ev.pointerId === g.id) cancelGesture(root, textOf(root, 'cancelled')); };
+    /* As freeday-sortable.js does: losing the capture ends the drag, heard on the document, since a calendar taken off
+       the page (a wrapper unmounting it) loses the capture there and the root never hears it. The element pressed
+       first loses a touch's implicit capture when the root takes it, and that event bubbles to the root: it is not
+       ours while the root still holds the capture. */
+    var onLost = function (ev) {
+      if (ev.pointerId === g.id && !root.hasPointerCapture(ev.pointerId)) cancelGesture(root, textOf(root, 'cancelled'));
+    };
     var onKey = function (ev) {
       if (ev.key !== 'Escape') return;
       ev.preventDefault();
@@ -1214,13 +1235,13 @@
     root.addEventListener('pointermove', onMove);
     root.addEventListener('pointerup', onUp);
     root.addEventListener('pointercancel', onCancel);
-    root.addEventListener('lostpointercapture', onCancel);
+    document.addEventListener('lostpointercapture', onLost, true);
     document.addEventListener('keydown', onKey, true);
     g.unbind = function () {
       root.removeEventListener('pointermove', onMove);
       root.removeEventListener('pointerup', onUp);
       root.removeEventListener('pointercancel', onCancel);
-      root.removeEventListener('lostpointercapture', onCancel);
+      document.removeEventListener('lostpointercapture', onLost, true);
       document.removeEventListener('keydown', onKey, true);
       if (g.touch) document.removeEventListener('touchmove', s.blockTouch, { passive: false });
       clearTimeout(g.flip);
@@ -1245,6 +1266,9 @@
       if (flip !== 0) {
         g.flip = setTimeout(function () {
           if (s.move !== g) return;
+          /* A calendar taken off the page under a resting pointer: the engine reports the lost capture only with the
+             pointer's next event, so end the drag here rather than draw months on a detached root. */
+          if (!root.isConnected) { cancelGesture(root, textOf(root, 'cancelled')); return; }
           g.flip = 0;
           g.flipDir = 0;
           navigate(root, addMonths(root.getAttribute('data-month'), flip), 'month', 'drag');
@@ -1288,12 +1312,35 @@
     var g = s.move;
     g.unbind();
     g.unbind = null;
+    swallowNextClick(root);
     if (g.ghost !== null) { g.ghost.remove(); g.ghost = null; }
     g.kind = 'lift';
     drop(root);
     if (s.move !== g) return;
     var btn = dateBtn(root, g.target);
     if (btn !== null) focusDateBtn(root, g.target, btn);
+  }
+
+  /* A released drag can be followed by a click: a finger's tap after a hold, on the event it pressed (pointer capture
+     does not retarget a click the engine makes from a tap). Drop that one click before it opens the event. Copied
+     from freeday-sortable.js's swallowNextClick: a keyboard or assistive-tech click (detail 0) goes through, and the
+     window closes at the next press or after 1s, since a tap's click comes after touchend. */
+  function swallowNextClick(root) {
+    var timer = 0;
+    var stop = function () {
+      clearTimeout(timer);
+      root.removeEventListener('click', drop, true);
+      document.removeEventListener('pointerdown', stop, true);
+    };
+    var drop = function (e) {
+      if (e.detail === 0) { stop(); return; }
+      e.stopPropagation();
+      e.preventDefault();
+      stop();
+    };
+    timer = setTimeout(stop, 1000);
+    root.addEventListener('click', drop, true);
+    document.addEventListener('pointerdown', stop, true);
   }
 
   /* ---------- wiring ---------- */
@@ -1345,9 +1392,14 @@
     root.addEventListener('pointerdown', function () {
       var st = state.get(root);
       st.pressInside = true;
-      var end = function () { st.pressInside = false; };
-      document.addEventListener('pointerup', end, { once: true, capture: true });
-      document.addEventListener('pointercancel', end, { once: true, capture: true });
+      /* Whichever of the two ends the press removes both, or the other one would stay behind on every press. */
+      var end = function () {
+        st.pressInside = false;
+        document.removeEventListener('pointerup', end, true);
+        document.removeEventListener('pointercancel', end, true);
+      };
+      document.addEventListener('pointerup', end, true);
+      document.addEventListener('pointercancel', end, true);
     });
 
     root.addEventListener('click', function (e) {
