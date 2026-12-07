@@ -109,6 +109,30 @@ for (const theme of THEMES) {
   });
 }
 
+for (const theme of THEMES) {
+  test(`ghost --primary on the primary bar (${theme}): renders exactly like the plain bar ghost, at rest and under a real hover`, { skip }, async () => {
+    await withPage(PAGE, async (p) => {
+      await setTheme(p, theme);
+      const PROPS = ['color', 'backgroundColor', 'borderTopColor', 'boxShadow', 'transform'];
+      const read = async (id) => Object.fromEntries(await Promise.all(PROPS.map(async (prop) => [prop, await style(p, id, prop)])));
+      const wash = await paint(p, 'rgba(var(--color-on-primary-rgb), .16)');
+      const hoverState = async (id) => {
+        await p.hoverCenter('#' + id);
+        assert.ok(await p.waitFor(`${STYLE(id, 'backgroundColor')} === ${JSON.stringify(wash)}`),
+          `${id}: the hover wash never arrived: got ${await style(p, id, 'backgroundColor')}, want ${wash}`);
+        const state = await read(id);
+        await away(p);
+        assert.ok(await p.waitFor(`${STYLE(id, 'backgroundColor')} === ${JSON.stringify(TRANSPARENT)}`));
+        return state;
+      };
+      const rest = await read('bar-ghost-primary');
+      assert.deepEqual(rest, await read('bar-ghost'), 'rest');
+      assert.equal(rest.color, await token(p, '--color-on-primary'));
+      assert.deepEqual(await hoverState('bar-ghost-primary'), await hoverState('bar-ghost'), 'hover');
+    });
+  });
+}
+
 const height = (p, id) => p.evalJS(`document.getElementById('${id}').getBoundingClientRect().height`);
 
 for (const theme of THEMES) {

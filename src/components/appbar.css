@@ -16,8 +16,10 @@
    `.fdy-nav__item` links (see app-shell.css). The bar ships no link class of its own, a nav link
    is the same component whether the nav is a sidebar column or a top row. */
 /* Controls on a coloured app bar go on-colour (icons stay legible, hover is a light wash) */
-.fdy-appbar--primary .fdy-btn--ghost{background:transparent;border-color:transparent;color:var(--color-on-primary);box-shadow:none;}
-.fdy-appbar--primary .fdy-btn--ghost:hover{background:rgba(var(--color-on-primary-rgb),.16);color:var(--color-on-primary);border-color:transparent;box-shadow:none;transform:none;}
+.fdy-appbar--primary .fdy-btn--ghost,
+.fdy-appbar--primary .fdy-btn--ghost.fdy-btn--primary{background:transparent;border-color:transparent;color:var(--color-on-primary);box-shadow:none;}
+.fdy-appbar--primary .fdy-btn--ghost:hover,
+.fdy-appbar--primary .fdy-btn--ghost.fdy-btn--primary:hover{background:rgba(var(--color-on-primary-rgb),.16);color:var(--color-on-primary);border-color:transparent;box-shadow:none;transform:none;}
 /* Nav links on a coloured bar: full on-colour ink in every state (a dimmed variant would trade away
    the contrast the bar's own token pair guarantees). The current page is carried by the background
    wash plus the semibold weight the base rule already applies, and by `aria-current` itself. */

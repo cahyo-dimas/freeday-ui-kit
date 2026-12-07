@@ -390,8 +390,10 @@ a { color: var(--color-primary-strong); }
    `.fdy-nav__item` links (see app-shell.css). The bar ships no link class of its own, a nav link
    is the same component whether the nav is a sidebar column or a top row. */
 /* Controls on a coloured app bar go on-colour (icons stay legible, hover is a light wash) */
-.fdy-appbar--primary .fdy-btn--ghost{background:transparent;border-color:transparent;color:var(--color-on-primary);box-shadow:none;}
-.fdy-appbar--primary .fdy-btn--ghost:hover{background:rgba(var(--color-on-primary-rgb),.16);color:var(--color-on-primary);border-color:transparent;box-shadow:none;transform:none;}
+.fdy-appbar--primary .fdy-btn--ghost,
+.fdy-appbar--primary .fdy-btn--ghost.fdy-btn--primary{background:transparent;border-color:transparent;color:var(--color-on-primary);box-shadow:none;}
+.fdy-appbar--primary .fdy-btn--ghost:hover,
+.fdy-appbar--primary .fdy-btn--ghost.fdy-btn--primary:hover{background:rgba(var(--color-on-primary-rgb),.16);color:var(--color-on-primary);border-color:transparent;box-shadow:none;transform:none;}
 /* Nav links on a coloured bar: full on-colour ink in every state (a dimmed variant would trade away
    the contrast the bar's own token pair guarantees). The current page is carried by the background
    wash plus the semibold weight the base rule already applies, and by `aria-current` itself. */
@@ -2385,6 +2387,10 @@ button.fdy-link:disabled{opacity:.5;cursor:not-allowed;}
    purpose, which the frozen column below depends on. */
 /* The resting colour is also published as --_fdy-row-rest, so a row that must not answer the
    pointer can hover back to exactly what it was (see the hover default below). */
+/* Both row-state properties are inherited, so a nested table (a table in a detail row) would read its
+   outer row's. Every row starts fresh and its own table's rules below decide; the child
+   combinators in the hover default keep the outer table's rules off the nested one's rows. */
+.fdy-table tbody tr{--_fdy-row-rest:initial;--_fdy-row-hover:initial;}
 .fdy-table--striped tbody tr:nth-child(even){--_fdy-row-rest:var(--fdy-table-stripe,var(--color-surface-stripe));background:var(--_fdy-row-rest);}
 .fdy-table tbody tr:hover{background:var(--_fdy-row-hover,var(--color-surface-2));}
 /* Default since 4.0.0 (#16, #064 in 3.x numbering): only a row that DOES something answers the
@@ -2395,8 +2401,8 @@ button.fdy-link:disabled{opacity:.5;cursor:not-allowed;}
    resolves to its own resting colour, so a stripe survives it; a frozen cell falls back to its
    opaque surface, because it scrolls over its neighbours. --hover-all opts out of both rules, so the
    base rule above answers every row again, frozen cells included. */
-.fdy-table:not(.fdy-table--hover-all) tbody tr:not(.fdy-table__row--activatable){--_fdy-row-hover:var(--_fdy-row-rest,transparent);}
-.fdy-table:not(.fdy-table--hover-all) tbody tr:not(.fdy-table__row--activatable) td.fdy-table__freeze{--_fdy-row-hover:var(--_fdy-row-rest,var(--color-surface));}
+.fdy-table:not(.fdy-table--hover-all) > tbody > tr:not(.fdy-table__row--activatable){--_fdy-row-hover:var(--_fdy-row-rest,transparent);}
+.fdy-table:not(.fdy-table--hover-all) > tbody > tr:not(.fdy-table__row--activatable) > td.fdy-table__freeze{--_fdy-row-hover:var(--_fdy-row-rest,var(--color-surface));}
 /* Monospace data, ids, codes, IPs, timestamps. Alignment-neutral so it works in any cell
    or inline (`<span class="fdy-mono">`), not just numeric columns. */
 .fdy-mono{font-family:var(--font-mono);font-variant-numeric:tabular-nums;}
