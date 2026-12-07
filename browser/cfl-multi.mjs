@@ -125,3 +125,45 @@ for (const stack of ['vue', 'react']) {
     });
   });
 }
+
+/* CFL rows sit inside a `.fdy-table`, where since 4.0.0 only an `--activatable` row answers the
+   pointer. A CFL row is clickable, so cfl.css keeps its own hover; a real mouse move proves the
+   engine resolves it, and the selected row must keep its selected colour under the pointer. */
+const PROBE = (token) => `(function () {
+  var el = document.createElement('div');
+  el.style.background = 'var(${token})';
+  document.body.appendChild(el);
+  var c = getComputedStyle(el).backgroundColor;
+  el.remove();
+  return c;
+})()`;
+const settle = () => new Promise((r) => setTimeout(r, 300));
+const rowBg = (p, i) => p.evalJS(`getComputedStyle(document.querySelectorAll('.fdy-cfl__row')[${i}]).backgroundColor`);
+
+for (const theme of ['light', 'dark']) {
+  test(`vue: a CFL row hovers to surface-2 and a selected one keeps its selected colour (${theme})`, { skip }, async () => {
+    await buildEntries();
+    await withPage(fixture('vue-cfl-multi.html'), async (p) => {
+      await p.waitFor('document.readyState === "complete" && document.querySelector(".fdy-input-group__btn")');
+      await p.evalJS(`document.documentElement.setAttribute('data-theme', '${theme}')`);
+      await p.evalJS('document.querySelector(".fdy-input-group__btn").click()');
+      await p.waitFor('document.querySelectorAll(".fdy-cfl__row").length === 3');
+      await settle();
+      const surface2 = await p.evalJS(PROBE('--color-surface-2'));
+      const soft = await p.evalJS(PROBE('--color-primary-soft'));
+      const resting = await rowBg(p, 2);
+      assert.notEqual(resting, surface2, 'the row rests on something else, or this proves nothing');
+
+      await p.hoverCenter('.fdy-cfl__row:nth-child(3)');
+      await settle();
+      assert.equal(await rowBg(p, 2), surface2, 'an unselected CFL row hovers to surface-2');
+
+      await p.clickCenter('.fdy-cfl__row:nth-child(1)');
+      await until(p, 'document.querySelector(".fdy-cfl__row").getAttribute("aria-selected") === "true"', 'row 1 selected');
+      await p.hoverCenter('.fdy-cfl__row:nth-child(3)');
+      await p.hoverCenter('.fdy-cfl__row:nth-child(1)');
+      await settle();
+      assert.equal(await rowBg(p, 0), soft, 'a selected CFL row keeps its selected colour on hover');
+    });
+  });
+}

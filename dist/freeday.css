@@ -1155,6 +1155,10 @@ a { color: var(--color-primary-strong); }
 
 .fdy-cfl__row{cursor:pointer;}
 .fdy-cfl__row:hover{background:var(--color-surface-2);}
+/* A CFL row is clickable but is not `--activatable` (that class would bring its own focus outline over
+   the row focus style below), so the table's inert-row hover default would leave it still. This
+   outranks the table's base hover rule (0,2,2); the selected-row rule in table.css keeps winning. */
+.fdy-table > tbody > tr.fdy-cfl__row:hover{background:var(--color-surface-2);}
 .fdy-cfl__row:focus-visible{outline:none;background:var(--color-primary-soft);box-shadow:inset 2px 0 0 var(--color-primary);}
 .fdy-cfl__row[aria-selected="true"]{background:var(--color-primary-soft);}
 .fdy-cfl__row[aria-selected="true"] td:first-child{font-weight:var(--weight-semibold);}
