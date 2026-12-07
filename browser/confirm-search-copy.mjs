@@ -31,6 +31,8 @@ test('confirm: accept answers true, reject answers false, and the dialog leaves 
     assert.equal(await p.evalJS(`document.activeElement.hasAttribute('data-fdy-confirm-reject')`), true,
       'focus starts on the reject button, so a stray Enter never confirms');
     assert.equal(await p.evalJS(`document.querySelector('[data-fdy-confirm-accept]').textContent`), 'Delete order');
+    assert.equal(await p.evalJS(`document.querySelector('[data-fdy-confirm-reject]').className`), 'fdy-btn fdy-btn--neutral',
+      'the answer that changes nothing is the neutral button, not primary ink beside the action (#140)');
     await p.clickCenter('[data-fdy-confirm-accept]');
     assert.ok(await gone(p), 'the dialog is removed once answered');
     assert.equal(await p.evalJS(`document.activeElement.id`), 'ask', 'focus returns to the opener');

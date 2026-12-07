@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-primary="amber" data-primary-fill="deep">
+<head>
+<meta charset="utf-8">
+<title>Freeday: neutral and success buttons, app bar brand image</title>
+<link rel="stylesheet" href="../../dist/freeday.bundle.css">
+<style>body { padding: 24px; display: flex; flex-direction: column; gap: 16px; align-items: flex-start; }</style>
+</head>
+<body>
+<header class="fdy-appbar">
+  <a class="fdy-appbar__brand" href="#"><img id="mark" alt="" width="137" height="100" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='137' height='100'%3E%3Crect width='137' height='100' fill='%23c2740a'/%3E%3C/svg%3E">Approval</a>
+</header>
+<div class="fdy-btn-group" role="group" aria-label="Decision">
+  <button id="neutral" class="fdy-btn fdy-btn--neutral" type="button">Cancel</button>
+  <button id="success" class="fdy-btn fdy-btn--success" type="button">Approve</button>
+  <button id="danger" class="fdy-btn fdy-btn--danger" type="button">Reject</button>
+</div>
+<button id="success-ghost" class="fdy-btn fdy-btn--ghost fdy-btn--success" type="button">Approve</button>
+<button id="success-text" class="fdy-btn fdy-btn--text fdy-btn--success" type="button">Approve</button>
+<button id="neutral-pressed" class="fdy-btn fdy-btn--neutral" type="button" aria-pressed="true">Pressed</button>
+<button id="success-pressed" class="fdy-btn fdy-btn--success" type="button" aria-pressed="true">Pressed</button>
+</body>
+</html>

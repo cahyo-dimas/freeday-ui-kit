@@ -594,11 +594,13 @@
 
     <section class="doc-section" id="sec-tombol">
       <h2>Tombol</h2>
-      <p class="doc-desc">Gradient gelap-ke-bawah + colored-glow. Satu aksi primer per layar; sisanya ghost.</p>
+      <p class="doc-desc">Gradient gelap-ke-bawah + colored-glow. Satu aksi primer per layar; sisanya ghost. Batal di dialog memakai <code>--neutral</code> (abu-abu, sama di semua palet); Setujui di sebelah Tolak memakai <code>--success</code>.</p>
       <div class="doc-demo">
         <button class="fdy-btn">Primary</button>
         <button class="fdy-btn fdy-btn--ghost">Ghost</button>
         <button class="fdy-btn fdy-btn--danger">Danger</button>
+        <button class="fdy-btn fdy-btn--success">Success</button>
+        <button class="fdy-btn fdy-btn--neutral">Neutral</button>
         <button class="fdy-btn fdy-btn--sm">Small</button>
         <button class="fdy-btn fdy-btn--lg">Large</button>
         <button class="fdy-btn" disabled>Disabled</button>
@@ -857,7 +859,7 @@
         </div>
         <div class="fdy-modal__footer">
           <span class="fdy-cfl__count" data-fdy-cfl-count>0 dipilih</span>
-          <div class="fdy-cfl__actions"><button class="fdy-btn fdy-btn--ghost" type="button" data-close>Batal</button><button class="fdy-btn" type="button" data-fdy-cfl-confirm>Pilih</button></div>
+          <div class="fdy-cfl__actions"><button class="fdy-btn fdy-btn--neutral" type="button" data-close>Batal</button><button class="fdy-btn" type="button" data-fdy-cfl-confirm>Pilih</button></div>
         </div>
       </dialog>
 
@@ -2319,7 +2321,7 @@
             <button class="fdy-modal__close" aria-label="Tutup" data-close>&times;</button>
           </div>
           <div class="fdy-modal__body"><p style="margin:0;color:var(--color-text-muted)">Faktur INV-1042 akan dihapus permanen. Tindakan ini tidak bisa dibatalkan.</p></div>
-          <div class="fdy-modal__footer"><button class="fdy-btn fdy-btn--ghost" data-close>Batal</button><button class="fdy-btn fdy-btn--danger" data-close>Hapus</button></div>
+          <div class="fdy-modal__footer"><button class="fdy-btn fdy-btn--neutral" data-close>Batal</button><button class="fdy-btn fdy-btn--danger" data-close>Hapus</button></div>
         </dialog>
       </div>
     </section>
@@ -2385,7 +2387,7 @@
                 <label class="fdy-switch"><input type="checkbox" checked> Kirim ke email pelanggan</label>
               </div>
             </div>
-            <div class="fdy-modal__footer"><button class="fdy-btn fdy-btn--ghost" value="cancel">Batal</button><button class="fdy-btn" value="save">Simpan</button></div>
+            <div class="fdy-modal__footer"><button class="fdy-btn fdy-btn--neutral" value="cancel">Batal</button><button class="fdy-btn" value="save">Simpan</button></div>
           </form>
         </dialog>
       </div>

@@ -103,6 +103,10 @@ for (const strong of ['--color-success-strong', '--color-warning-strong', '--col
     add(strong, s, AA_TEXT, `inline state text ${strong.replace('--color-', '')} on ${s.replace('--color-surface', 'surf')}`);
 add('--color-on-primary', '--color-primary', AA_TEXT, 'primary button label');
 add('--color-on-danger', '--color-danger-btn', AA_TEXT, 'danger button label');
+add('--color-on-success', '--color-success-btn', AA_TEXT, 'success button label (#139)');
+/* The neutral button (#140) rests on surface-3, which the body-text pairing above already covers;
+   its hover and pressed fill is border-strong, a ground no text sat on before. */
+add('--color-text', '--color-border-strong', AA_TEXT, 'neutral button label on hover and pressed (#140)');
 add('--color-on-accent', '--color-accent', AA_UI, 'accent FAB icon (icon-only, non-text 3:1)');
 /* A control's boundary is a UI component boundary (WCAG 1.4.11, 3:1), and it must hold on the
  * DARKEST surface it can sit on, not just the lightest. surface-3 was the missing one; it is the

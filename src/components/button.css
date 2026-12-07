@@ -47,6 +47,27 @@
 .fdy-btn--text.fdy-btn--danger:hover{background:var(--color-danger-soft);color:var(--color-danger-strong);}
 .fdy-btn--danger[aria-pressed="true"]{background:var(--color-danger-btn) linear-gradient(180deg,rgba(0,0,0,.14),rgba(0,0,0,0));box-shadow:inset 0 2px 6px rgba(0,0,0,.24);}
 
+/* Success (#139): --danger's twin, so Approve stays green beside a red Reject in every palette. The
+   solid, the quiet pairings and the pressed state mirror the danger rules above one for one. */
+.fdy-btn--success{background:var(--color-success-btn) linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.12));color:var(--color-on-success);box-shadow:0 2px 9px -1px rgba(var(--color-success-btn-rgb),.46),inset 0 1px 0 rgba(255,255,255,.22);}
+.fdy-btn--success:hover{transform:translateY(-1px);box-shadow:0 6px 18px -2px rgba(var(--color-success-btn-rgb),.54),inset 0 1px 0 rgba(255,255,255,.22);}
+.fdy-btn--success:active{transform:translateY(1px);}
+.fdy-btn--ghost.fdy-btn--success{background:transparent;color:var(--color-success-strong);border-color:rgba(var(--color-success-rgb),.4);box-shadow:none;}
+.fdy-btn--ghost.fdy-btn--success:hover{background:var(--color-success-soft);border-color:var(--color-success);color:var(--color-success-strong);}
+.fdy-btn--text.fdy-btn--success{background:none;color:var(--color-success-strong);border-color:transparent;box-shadow:none;}
+.fdy-btn--text.fdy-btn--success:hover{background:var(--color-success-soft);color:var(--color-success-strong);}
+.fdy-btn--success[aria-pressed="true"]{background:var(--color-success-btn) linear-gradient(180deg,rgba(0,0,0,.14),rgba(0,0,0,0));box-shadow:inset 0 2px 6px rgba(0,0,0,.24);}
+
+/* Neutral (#140): the quiet partner of a dialog's action, Cancel beside Delete or Approve. --ghost
+   and --text carry primary ink, which beside a red or green action reads as a third colour and
+   changes with every palette; this reads no primary token at all. Hover and pressed take
+   border-strong, not border: in the dark theme border and surface-3 are the same shade, and the
+   hover would not show. */
+.fdy-btn--neutral{background:var(--color-surface-3);color:var(--color-text);border-color:transparent;box-shadow:none;}
+.fdy-btn--neutral:hover{transform:none;background:var(--color-border-strong);box-shadow:none;}
+.fdy-btn--neutral:active{transform:translateY(1px);box-shadow:none;}
+.fdy-btn--neutral[aria-pressed="true"],.fdy-btn--neutral[aria-pressed="true"]:hover{background:var(--color-border-strong);color:var(--color-text);transform:none;box-shadow:inset 0 2px 6px rgba(0,0,0,.12);}
+
 .fdy-btn--sm{height:calc(var(--control-h) - var(--space-2));padding:0 var(--space-3);font-size:var(--text-xs);border-radius:var(--radius-sm);}
 .fdy-btn--lg{height:calc(var(--control-h) + var(--space-2));padding:0 var(--space-6);font-size:var(--text-base);border-radius:var(--radius-lg);}
 

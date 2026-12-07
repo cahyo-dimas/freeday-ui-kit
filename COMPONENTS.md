@@ -627,7 +627,7 @@ spacing; put `touch` on a comfortable ancestor to avoid that. `comfortable` rese
 ## Button — `.fdy-btn`
 **The base class is already the primary action.** There is no `--primary`. Use it once per screen.
 
-- Modifiers: `--ghost` `--danger` `--text` `--icon` (square, icon-only) `--sm` `--lg`
+- Modifiers: `--ghost` `--danger` `--success` `--neutral` `--text` `--icon` (square, icon-only) `--sm` `--lg`
 - Parts: `.fdy-btn__icon` (wraps the `<svg>`) · `.fdy-btn-group` (segmented row, `role="group"` +
   `aria-label`)
 - **Stacked group:** `.fdy-btn-group--stack` turns the group into a full-width column with the same
@@ -643,7 +643,7 @@ spacing; put `touch` on a comfortable ancestor to avoid that. `comfortable` rese
 
 ```html
 <button class="fdy-btn"><span class="fdy-btn__icon"><!--svg--></span>Save</button>
-<button class="fdy-btn fdy-btn--ghost">Cancel</button>
+<button class="fdy-btn fdy-btn--ghost">Export</button>
 <button class="fdy-btn fdy-btn--ghost fdy-btn--icon" type="button" aria-label="Settings">
   <span class="fdy-btn__icon"><!--svg--></span>
 </button>
@@ -658,6 +658,26 @@ spacing; put `touch` on a comfortable ancestor to avoid that. `comfortable` rese
 the ink turns red. `.fdy-menu__item--danger` has always worked this way. Use it whenever Delete
 shares a screen with the one primary action; a solid Delete beside Save is a second primary in all
 but name.
+
+**Cancel in a dialog is `--neutral`.** A grey fill (`--color-surface-3`) with the text colour, no edge,
+no shadow, and no primary token anywhere, so it looks the same under every `data-primary`. Use it for
+the answer that changes nothing (Cancel, Keep, Close) beside the dialog's action, and anywhere a
+quiet button sits next to a red or green one. `--ghost` and `--text` carry primary ink: beside Reject
+they read as a third colour, and under `amber` they turn brown-gold. They stay right for secondary
+actions on a page. `Freeday.confirm()` renders its reject button with `--neutral`.
+
+**Approve is `--success`**, the twin of `--danger`: solid on its own, quiet with `--ghost` or
+`--text`, pressed through `aria-pressed`. It exists because the base button follows the palette, and
+an Approve that turns orange under `amber` reads as a warning. The label is `--color-on-success` on
+`--color-success-btn` (green 700 in both themes, 5.02:1), both in the contrast gate.
+
+```html
+<div class="fdy-modal__footer">
+  <button class="fdy-btn fdy-btn--neutral" type="button">Cancel</button>
+  <button class="fdy-btn fdy-btn--ghost fdy-btn--danger" type="button">Reject</button>
+  <button class="fdy-btn fdy-btn--success" type="button">Approve</button>
+</div>
+```
 
 ## FAB — `.fdy-fab`
 Floating circular action. Modifiers: `--sm` `--accent` `--danger` `--extended` (pill with a label).
@@ -2326,6 +2346,8 @@ Nested groups are native `<details>`:
 Standalone top bar (distinct from the shell's `.fdy-app__topbar`). Modifiers `--sticky`
 `--elevated` `--dense` `--primary` (on-colour controls), and `--framed`, which lines the bar's
 contents up with a `.fdy-frame` below it (see Frame). Parts `__brand` `__spacer` `__actions`.
+A mark in `__brand` is an `<svg>` (1.5rem square) or an `<img>` (1.5rem tall at its own width, so a
+logo that is not square keeps its shape).
 It ships **no link class of its own**. Put `<nav class="fdy-nav fdy-nav--horizontal">` in it
 for primary navigation (see Nav above).
 

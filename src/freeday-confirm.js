@@ -62,7 +62,7 @@
       }
 
       var footer = el('footer', 'fdy-modal__footer');
-      var reject = el('button', 'fdy-btn fdy-btn--ghost', opts.rejectText || TEXT.reject);
+      var reject = el('button', 'fdy-btn fdy-btn--neutral', opts.rejectText || TEXT.reject);
       reject.type = 'button';
       reject.setAttribute('data-fdy-confirm-reject', '');
       var accept = el('button', opts.tone === 'danger' ? 'fdy-btn fdy-btn--danger' : 'fdy-btn', opts.acceptText || TEXT.accept);

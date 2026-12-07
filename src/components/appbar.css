@@ -8,6 +8,8 @@
 .fdy-appbar--primary{background:var(--color-primary);color:var(--color-on-primary);border-bottom-color:transparent;}
 .fdy-appbar__brand{display:inline-flex;align-items:center;gap:var(--space-2);font-family:var(--font-display);font-weight:var(--weight-bold);font-size:var(--text-lg);color:inherit;white-space:nowrap;}
 .fdy-appbar__brand svg{display:block;width:1.5rem;height:1.5rem;}
+/* A raster mark (#138): the svg's height, its own width, so a logo that is not square keeps its shape. */
+.fdy-appbar__brand img{display:block;width:auto;height:1.5rem;}
 .fdy-appbar__spacer{flex:1;}
 .fdy-appbar__actions{display:inline-flex;align-items:center;gap:var(--space-1);}
 /* Primary navigation inside the bar: `<nav class="fdy-nav fdy-nav--horizontal">` with
