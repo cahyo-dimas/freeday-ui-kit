@@ -65,7 +65,8 @@ test('a click on another event during a lift ends the lift and opens that event'
   await page.waitForFunction(() => document.getElementById('cal').hasAttribute('data-lifted'));
   await page.locator(`${day('2026-12-07')} .fdy-calendar__date`).click();
   /* Warehouse move's bar over the 8th, on the segment that starts in the 7th's cell, which is the target: picking
-     that cell would drop the lifted event there. WebKit focuses no button on this click. */
+     that cell would drop the lifted event there. Safari focuses no button on a click; this WebKit build may, and the
+     outcome must be the same either way (browser/calendar-move.mjs imitates Safari's focus in Chrome). */
   const bar = await page.locator(`${day('2026-12-07')} .fdy-calendar__rows [data-key="proyek"] .fdy-calendar__open`).boundingBox();
   const eighth = await page.locator(day('2026-12-08')).boundingBox();
   await page.mouse.click(eighth.x + eighth.width / 2, bar.y + bar.height / 2);
