@@ -9,6 +9,53 @@ benar. Perubahan seperti itu ditulis di bawah `### Changed: BREAKING (types)` �
 lama → tipe baru, dan cara menyempitkannya — bukan di bawah `### Added`, betapapun aditifnya dari
 sisi kit.
 
+## [Unreleased]
+
+**Memindah acara di kalender.** Fitur 2 dari daftar owner, rilis ketiga dan terakhirnya. Spec:
+`docs/superpowers/specs/2026-12-05-event-calendar-design.md` §8. Dengan `data-fdy-calendar-move` di root (`movable` di
+Vue dan React, `Movable` di Blazor), acara bisa dipindah ke tanggal lain lewat seret atau papan ketik. Yang berubah
+hanya tanggalnya: jam, `allDay` dan `end` yang null tetap seperti ditulis. Kit tidak mengubah data. Ia melaporkan
+perpindahan, lalu app menerapkannya dan merender ulang.
+
+### Added
+- **Seret** di tampilan Bulan pada lebar 600px ke atas: geser lebih dari 6px dengan mouse, atau tahan 250ms dengan
+  jari (nilai yang sama dengan sortable). Bar beberapa hari dipegang pada tanggal di bawah pointer. Ghost mengikuti
+  pointer, dan diam di atas Sebelumnya atau Berikutnya selama 700ms mengganti bulan sementara seretan berlanjut. Klik
+  tanpa pergeseran tetap membuka acara.
+- **Angkat lewat papan ketik atau ketukan.** Tombol Pindah di panel hari dan Agenda mengangkat acara ke tanggal
+  mulainya. Panah dan PageUp/PageDown memilih tujuan; Enter, Spasi atau ketukan kedua menaruh; Escape atau Tab
+  membatalkan. Dari Agenda, kalender pindah ke tampilan Bulan dulu.
+- **Veto dalam tiga event:** `fdy-calendar-lift` dengan `wait(promise)` untuk aturan yang tinggal di server,
+  `fdy-calendar-move-check` dengan `refuse(reason)` untuk aturan sinkron, dan `fdy-calendar-move` yang bisa
+  dibatalkan. Tanggal yang ditolak ditandai `is-drop-refused`, alasannya tampil di pil dan dibacakan.
+- **Hasil dan fokus.** Begitu app merender acara di tanggal barunya, fokus pindah ke acara itu dan perpindahannya
+  dibacakan. Di jalur mentah, kalau app menggambar acara itu baru dengan tanggal lama, kalender bilang acara tidak
+  dipindah. Wrapper Vue, React dan Blazor menambal node yang ada, jadi setelah simpan yang gagal kalender diam dan
+  fokus tetap di tanggal asal; app melaporkan kegagalannya sendiri, misalnya lewat toast.
+- **Inti:** `shiftCalendarDates` dan `applyCalendarMove` di `@cahyo-dimas/freeday/calendar-layout`, diekspor ulang dari
+  entri Vue dan React, dengan cermin C# `FdyCalendarLayout.ShiftDates` dan `ApplyMove`. Keduanya menjalankan fixture
+  yang sama, `test/fixtures/calendar/moves.json`.
+- **Wrapper:** `movable`, `canMove(event, to)` dan `move` di Vue dan React; `Movable`, `CanMove` dan `OnMove` di
+  Blazor. Tipe baru `FdyCalendarDates` dan `FdyCalendarMove`; di C# record `FdyCalendarDates`, `FdyCalendarMove`,
+  `FdyCalendarTarget` dan `FdyCalendarLift`. `FreedayBlazor.calendarOn` menerima `lift` dan `move`.
+
+### Catatan
+- `CanMove` di Blazor dijalankan di .NET sekali per angkatan untuk semua tanggal yang tampil, karena .NET tidak bisa
+  menjawab seretan secara sinkron. Selama jawabannya belum datang, sel ditandai `is-drop-checking`. `Movable` bisa
+  dihidupkan atau dimatikan kapan saja; `CanMove` dipasang saat render pertama, seperti `OnDay`.
+- Kalender tanpa `data-fdy-calendar-move` merender markup yang sama persis dengan 3.37.0.
+- String baru di tabel `TEXT`, bisa diganti lewat `data-fdy-text-*`: `move`, `move-label`, `lifted`, `target`,
+  `target-refused`, `checking`, `moved`, `not-moved`, `cancelled`, `check-failed`.
+- Ghost dan pil penolakan berada di `<body>` (atau `<dialog>` modal yang terbuka), jadi atribut tema di region sekitar
+  kalender tidak sampai ke sana; keduanya mengikuti atribut `<html>` halaman.
+- Tahan-sentuh tidak bisa diuji di WebKit (Playwright WebKit tidak punya input seret sentuh sungguhan). Jalur itu diuji
+  lewat sentuhan CDP di `browser/calendar-move.mjs`; spec WebKit menguji seret mouse dan ketukan.
+
+### Untuk app
+- App yang membuat drag-and-drop sendiri di grid bulan, atau menggeser tanggal mulai dan selesai sendiri, bisa
+  memakai `movable` dan `applyCalendarMove` (`FdyCalendarLayout.ApplyMove` di Blazor). Cara menyimpan perpindahan lewat
+  zona waktu pengguna ada di `USAGE.md`, "Dates and time".
+
 ## [3.38.0] - 2026-12-07
 
 **Tombol netral, tombol sukses, logo raster di app bar, dan label tombol primary yang lolos AA di seluruh

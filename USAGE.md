@@ -459,6 +459,37 @@ DateTimeOffset Utc(string wall) => new(TimeZoneInfo.ConvertTimeToUtc(
     DateTime.ParseExact(wall, "yyyy-MM-dd'T'HH:mm", CultureInfo.InvariantCulture), zone), TimeSpan.Zero);
 ```
 
+A move from the event calendar (`fdy-calendar-move`; `move` in Vue, `onMove` in React, `OnMove` in Blazor) carries
+`to.start` and `to.end` in the same wall-clock forms the event came in with: the kit shifted the dates by whole days
+and kept every time as written. Apply it to your own list with `applyCalendarMove` (C#: `FdyCalendarLayout.ApplyMove`),
+render the new list, and go back through the user's zone only to save. An all-day event's dates are dates: save them
+as they are. A timed one goes back as instants:
+
+```js
+import { applyCalendarMove } from '@cahyo-dimas/freeday/calendar-layout';
+
+// The raw path; in Vue the same body goes in @move, in React in onMove.
+cal.addEventListener('fdy-calendar-move', async (e) => {
+  const move = e.detail;
+  events = applyCalendarMove(events, move, { eventKey: (x) => x.key, withDates: (x, start, end) => ({ ...x, start, end }) });
+  FreedayCalendar.render(cal, events, { month: cal.getAttribute('data-month') });
+  await api.reschedule(move.key, utc(move.to.start, zone), move.to.end === null ? null : utc(move.to.end, zone));
+});
+```
+
+```csharp
+private async Task OnMove(FdyCalendarMove move)
+{
+    _events = FdyCalendarLayout.ApplyMove(_events, move, e => e.Id, (e, start, end) => e with { Start = start, End = end }).ToList();
+    await Api.RescheduleAsync(move.Key, Utc(move.To.Start), move.To.End is null ? (DateTimeOffset?)null : Utc(move.To.End));
+}
+```
+
+Apply first and save after: the kit gives focus to the moved event on the render that draws it, within 2 seconds of
+the drop. A save that fails needs a second render with the old list. On the raw path, when that render draws the event
+afresh with its old dates, the calendar says it was not moved. The Vue, React and Blazor wrappers patch the existing
+nodes in place and the calendar says nothing, so the app reports the failed save itself, for example with a toast.
+
 "Today" is also an input. The raw path and the Vue and React `FdyCalendar` default it to the browser's own date. The
 Blazor `FdyCalendar` reads `FreedayBlazor.today()` after its first render when `Today` is null, and anything else in a
 Blazor app that needs the user's date should do the same: `DateTime.Today` on Blazor Server is the server's date.

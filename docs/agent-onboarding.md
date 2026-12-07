@@ -138,6 +138,7 @@ Recent additions most likely to replace something an app hand-rolled (all detail
 | `.fdy-board` | kanban columns hand-built from sortable lists, with your own counts, WIP limits and "Move to…" menu |
 | `FdyKanban` + `applyBoardMove` (`FdyBoard.ApplyMove` on Blazor) | a hand-written board template and the index arithmetic that turns a `move` event into the next cards array |
 | `FdyCalendar` over `.fdy-calendar` (raw: `FreedayCalendar.render`) | a hand-built month grid with your own multi-day bars, "+N more" and day popup, and date arithmetic in the browser's zone that moves an event by a day |
+| `movable` on `FdyCalendar` (raw: `data-fdy-calendar-move`) + `applyCalendarMove` (`FdyCalendarLayout.ApplyMove` on Blazor) | your own drag-and-drop on a month grid, a keyboard path written for it, and shifting an event's start and end by hand |
 | `data-fdy-sortable` + `.fdy-sortable__handle` | SortableJS plus a hand-written arrow-key path, or a number box for an `order` column |
 | `data-fdy-ignore` | narrowing `useFreeday()` to dodge kit markup the app drives itself, which leaves every form outside the scope dead |
 | `.fdy-btn--stretch` | a hand-rolled overlay to make a card or list row clickable |

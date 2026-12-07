@@ -2000,9 +2000,9 @@
 
     <section class="doc-section" id="sec-calendar">
       <h2>Kalender acara</h2>
-      <p class="doc-desc">Grid bulan dan daftar agenda untuk pekerjaan yang punya tanggal. Acara beberapa hari jadi satu bar yang terpotong di tepi minggu, hari yang penuh menyisakan "+N lagi", dan klik pada tanggal atau "+N lagi" membuka panel berisi semua acara hari itu. Panah, <kbd class="fdy-kbd">Home</kbd>, <kbd class="fdy-kbd">End</kbd>, <kbd class="fdy-kbd">PageUp</kbd> dan <kbd class="fdy-kbd">PageDown</kbd> menjelajahi grid; di bawah 600px sel hanya menampilkan tanggal dan titik level, dan satu ketukan membuka panel. Kit tidak mengubah acara: ia mengirim <code>fdy-calendar-navigate</code>, <code>fdy-calendar-day</code> dan <code>fdy-calendar-open</code>. Waktu selalu jam dinding tanpa zona. Butuh <code>freeday-calendar.js</code>, <code>freeday-calendar-layout.js</code> dan <code>freeday-popover.js</code>.</p>
+      <p class="doc-desc">Grid bulan dan daftar agenda untuk pekerjaan yang punya tanggal. Acara beberapa hari jadi satu bar yang terpotong di tepi minggu, hari yang penuh menyisakan "+N lagi", dan klik pada tanggal atau "+N lagi" membuka panel berisi semua acara hari itu. Panah, <kbd class="fdy-kbd">Home</kbd>, <kbd class="fdy-kbd">End</kbd>, <kbd class="fdy-kbd">PageUp</kbd> dan <kbd class="fdy-kbd">PageDown</kbd> menjelajahi grid; di bawah 600px sel hanya menampilkan tanggal dan titik level, dan satu ketukan membuka panel. Kit tidak mengubah acara: ia mengirim <code>fdy-calendar-navigate</code>, <code>fdy-calendar-day</code> dan <code>fdy-calendar-open</code>. Dengan <code>data-fdy-calendar-move</code> acara bisa dipindah ke tanggal lain: diseret di tampilan Bulan, atau diangkat dengan tombol Pindah di panel hari dan Agenda lalu ditaruh dengan panah dan Enter. Kit melaporkan <code>fdy-calendar-move</code> tanpa mengubah data; demo ini menerapkannya dengan <code>applyCalendarMove</code>, menggambar ulang, dan menolak hari libur bengkel. Waktu selalu jam dinding tanpa zona. Butuh <code>freeday-calendar.js</code>, <code>freeday-calendar-layout.js</code> dan <code>freeday-popover.js</code>.</p>
       <div class="doc-demo doc-demo--block">
-        <div id="demo-calendar"></div>
+        <div id="demo-calendar" data-fdy-calendar-move></div>
       </div>
     </section>
 
@@ -2538,7 +2538,10 @@
     var TEXT_ID = {
       previous: 'Bulan sebelumnya', next: 'Bulan berikutnya', today: 'Hari ini', views: 'Tampilan', month: 'Bulan',
       agenda: 'Agenda', more: '+{count} lagi', 'date-one': '{date}, 1 acara', 'date-many': '{date}, {count} acara',
-      part: 'Hari {part} dari {parts}', empty: 'Tidak ada acara bulan ini'
+      part: 'Hari {part} dari {parts}', empty: 'Tidak ada acara bulan ini',
+      move: 'Pindah', 'move-label': 'Pindahkan {event}', lifted: '{event} diangkat. Panah memilih tanggal, Enter menaruh, Escape membatalkan.',
+      target: 'Ke {date}', 'target-refused': 'Ke {date}: {reason}', checking: 'Memeriksa', moved: '{event} dipindah ke {date}',
+      'not-moved': '{event} tidak dipindah', cancelled: 'Pemindahan dibatalkan', 'check-failed': 'Tidak bisa memeriksa ke mana {event} boleh pindah'
     };
     var EVENTS = [
       { key: 'cuti-ani', title: 'Cuti Ani', start: date(monday - 2), end: date(monday + 1), level: 'warning' },
@@ -2552,18 +2555,33 @@
       { key: 'pelatihan', title: 'Pelatihan teknisi', start: date(22), end: date(23), level: 'success' },
       { key: 'audit-stok', title: 'Audit stok gudang', start: at(26, '09:00'), end: at(26, '15:00'), level: 'warning' },
       { key: 'servis-berkala', title: 'Servis berkala armada', start: at(27, '08:00'), end: at(28, '17:00') },
-      { key: 'libur', title: 'Libur bengkel', start: date(28), level: 'danger' }
+      { key: 'libur', title: 'Libur bengkel', start: date(28), level: 'danger', locked: true }
     ];
-    /* tr turns an Indonesian title into the page language: the identity, or the TXT lookup of the EN toggle. */
+    /* tr turns an Indonesian title into the page language: the identity, or the TXT lookup of the EN toggle. The
+       language last drawn is kept, so a move draws again in it. */
+    var lang = { en: false, tr: function (t) { return t; } };
     var draw = function (en, tr) {
+      lang = { en: en, tr: tr };
       Object.keys(TEXT_ID).forEach(function (k) {
         if (en) host.removeAttribute('data-fdy-text-' + k); else host.setAttribute('data-fdy-text-' + k, TEXT_ID[k]);
       });
       var events = EVENTS.map(function (e) { return Object.assign({}, e, { title: tr(e.title) }); });
       FreedayCalendar.render(host, events, { month: host.getAttribute('data-month') || ym, view: host.getAttribute('data-view') || 'month' });
     };
+    /* Rescheduling: the kit reports a move and changes nothing. The page refuses the day the workshop is closed,
+       applies an allowed move to its own list with the core, and draws again. */
+    host.addEventListener('fdy-calendar-move-check', function (e) {
+      if (e.detail.date === date(28)) e.detail.refuse(lang.tr('Libur bengkel'));
+    });
+    host.addEventListener('fdy-calendar-move', function (e) {
+      EVENTS = FreedayCalendarLayout.applyCalendarMove(EVENTS, e.detail, {
+        eventKey: function (x) { return x.key; },
+        withDates: function (x, start, end) { return Object.assign({}, x, { start: start, end: end }); }
+      });
+      draw(lang.en, lang.tr);
+    });
     window.demoCalendar = { draw: draw };
-    draw(false, function (t) { return t; });
+    draw(false, lang.tr);
   })();
 </script>
 <script>
@@ -2658,7 +2676,7 @@
     'sec-list': { h2: 'List (flat rows)', desc: 'The FLAT row container: one bordered surface, hairline dividers, no shadow. This is what a .fdy-datatable should become below md, not a stack of .fdy-card, which carries --shadow-lift and turns ten rows into ten floating objects. A row can BE the control: render it as a &lt;button&gt; plus --button. Zero JS.' },
     'sec-sortable': { h2: 'Sortable list', desc: 'Reorder by dragging the handle, or focus the handle and press <kbd class="fdy-kbd">↑</kbd> / <kbd class="fdy-kbd">↓</kbd>. A line shows where the row will land, and nothing moves until the button is released; Escape cancels. <code>fdy-sort-change</code> is cancelable: a static page lets it through and the kit moves the element, a framework cancels it and reorders its own state. A <code>data-fdy-sort-fixed</code> row cannot be passed. Needs <code>freeday-sortable.js</code>.' },
     'sec-board': { h2: 'Kanban board', desc: 'Columns of cards that move by dragging the card itself (a mouse after a few pixels, a touch screen after a short hold), by the grip from the keyboard (<kbd class="fdy-kbd">Space</kbd> lifts, <kbd class="fdy-kbd">←</kbd> <kbd class="fdy-kbd">→</kbd> change column, <kbd class="fdy-kbd">Space</kbd> drops), or by the ⋮ <em>Move to…</em> menu. The title opens the card. <code>data-limit</code> only warns (QC: limit 1), <code>data-limit-strict</code> refuses (Dikerjakan: limit 2), and the reason shows in the menu and while dragging. Ganti oli is refused by Dikerjakan through <code>fdy-sort-check</code>. <code>fdy-board-move</code> is cancelable; this static page lets it through and the kit moves the element. Needs <code>freeday-board.js</code>, <code>freeday-sortable.js</code> and <code>freeday-popover.js</code>.' },
-    'sec-calendar': { h2: 'Event calendar', desc: 'A month grid and an agenda list for dated work. A multi-day event is one bar that breaks at the week edge, a crowded day keeps a "+N more", and clicking a date or "+N more" opens a panel with every event of that day. Arrow keys, <kbd class="fdy-kbd">Home</kbd>, <kbd class="fdy-kbd">End</kbd>, <kbd class="fdy-kbd">PageUp</kbd> and <kbd class="fdy-kbd">PageDown</kbd> move through the grid; below 600px a cell shows only its date and level dots, and one tap opens the panel. The kit never changes events: it dispatches <code>fdy-calendar-navigate</code>, <code>fdy-calendar-day</code> and <code>fdy-calendar-open</code>. Time is always wall-clock, with no zone. Needs <code>freeday-calendar.js</code>, <code>freeday-calendar-layout.js</code> and <code>freeday-popover.js</code>.' },
+    'sec-calendar': { h2: 'Event calendar', desc: 'A month grid and an agenda list for dated work. A multi-day event is one bar that breaks at the week edge, a crowded day keeps a "+N more", and clicking a date or "+N more" opens a panel with every event of that day. Arrow keys, <kbd class="fdy-kbd">Home</kbd>, <kbd class="fdy-kbd">End</kbd>, <kbd class="fdy-kbd">PageUp</kbd> and <kbd class="fdy-kbd">PageDown</kbd> move through the grid; below 600px a cell shows only its date and level dots, and one tap opens the panel. The kit never changes events: it dispatches <code>fdy-calendar-navigate</code>, <code>fdy-calendar-day</code> and <code>fdy-calendar-open</code>. With <code>data-fdy-calendar-move</code> an event can move to another date: dragged in the Month view, or lifted with its Move button in the day panel or the Agenda and placed with the arrow keys and Enter. The kit reports <code>fdy-calendar-move</code> and changes no data; this demo applies it with <code>applyCalendarMove</code>, draws again, and refuses the day the workshop is closed. Time is always wall-clock, with no zone. Needs <code>freeday-calendar.js</code>, <code>freeday-calendar-layout.js</code> and <code>freeday-popover.js</code>.' },
     'sec-dl': { h2: 'Detail (key-value)', desc: 'A compact view for invoice / customer detail pages. A value the reader takes elsewhere (a document number, an event ID) gets a copy button: <code>data-fdy-copy="&lt;value&gt;"</code> copies it and says so with a toast, including when the clipboard is unavailable (http).' },
     'sec-progress': { h2: 'Progress &amp; Spinner' },
     'sec-skeleton': { h2: 'Skeleton', desc: '<code>--title</code>/<code>--text</code> for text, <code>--circle</code> for round shapes, and <strong><code>--avatar</code></strong> (+<code>--avatar-sm</code>/<code>--avatar-lg</code>) which are <strong>size-matched to <code>.fdy-avatar</code></strong>, so the placeholder reserves the exact same box and data landing causes no layout shift.' },

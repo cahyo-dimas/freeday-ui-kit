@@ -2919,7 +2919,7 @@ also importable as `@cahyo-dimas/freeday/calendar-layout`, and `FdyCalendarLayou
   (`:ss` and a fraction are kept as written) and its `end` is **exclusive**. Without `end` an event covers one date.
   A timed event ending at 00:00 covers only the dates before it; one ending at 02:00 the next morning covers two.
 - `allDay` defaults to whether `start` has no time. `level` is `success`, `warning`, `danger` or `info` (the badge
-  vocabulary; none is neutral). `locked` sets `data-locked`, which the move layer of 3.38.0 reads.
+  vocabulary; none is neutral). `locked` sets `data-locked`: a locked event never moves (see "Rescheduling").
 - A value with `Z` or an offset, a time on an all-day event, a date-only value on a timed one, an `end` before the
   `start` and a duplicate `key` each throw a `TypeError` that names the event. Nothing is dropped silently. Convert
   zones at your app's edge: see `USAGE.md`, "Dates and time".
@@ -3047,9 +3047,12 @@ Arrow, Home, End and Page keys held with Ctrl, Alt or Meta are left to the brows
 
 | Event | `detail` | Cancelable | Default |
 |---|---|---|---|
-| `fdy-calendar-navigate` | `{ month, view, reason }`; `reason` is `prev`, `next`, `today`, `view` or `keyboard` | yes | on a calendar `render` drew, it renders again with the last events; on markup another stack drew, nothing (that stack renders) |
+| `fdy-calendar-navigate` | `{ month, view, reason }`; `reason` is `prev`, `next`, `today`, `view`, `keyboard` or `drag` | yes | on a calendar `render` drew, it renders again with the last events; on markup another stack drew, nothing (that stack renders) |
 | `fdy-calendar-day` | `{ date }` | yes | opens the day panel |
 | `fdy-calendar-open` | `{ key }` | no | none: open your detail |
+| `fdy-calendar-lift` | `{ key, from, targets, wait(promise) }`; `targets` is `{ date, to: { start, end } }[]`, one per drawn day | no | none |
+| `fdy-calendar-move-check` | `{ key, from, to, date, refuse(reason) }` | no | none |
+| `fdy-calendar-move` | `{ key, days, from: { start, end }, to: { start, end } }` | yes | none: apply it and render; cancelling it refuses the drop |
 
 - A cancelled `fdy-calendar-navigate` leaves the month as it was. An app that loads per month listens for it and calls
   `render` again with the new month's events.
@@ -3059,21 +3062,88 @@ Arrow, Home, End and Page keys held with Ctrl, Alt or Meta are left to the brows
 - `FreedayPopover` is looked up when it is used (`render`, `openDay`), so `init` and script order never fail. When it
   is missing, `render` and `openDay` throw a `TypeError` naming `freeday-popover.js`.
 
+**Rescheduling.** Put `data-fdy-calendar-move` on the calendar root (before `render`, which keeps it; a wrapper's
+`movable`) and an event can be moved to another date with the pointer or the keyboard. Only the date changes: start
+and end shift by whole days, and times, `allDay` and a null `end` stay as written. The kit changes no data. It reports
+the move, you apply it with `applyCalendarMove` and render again.
+
+- Every event then carries `data-start` and, unless its end is null, `data-end`, in your own string forms. Each
+  event in the day panel and the agenda gets a Move button after its `__open`, rendered empty; the kit writes "Move"
+  and the name "Move Ani on leave". A `data-locked` event gets no button and never starts a drag.
+
+  ```html
+  <li class="fdy-calendar__event" data-key="cuti-ani" data-all-day data-start="2026-12-03" data-end="2026-12-05">
+    <button class="fdy-calendar__open" type="button"><span class="fdy-calendar__label">Ani on leave</span></button>
+    <button class="fdy-btn fdy-btn--ghost fdy-btn--sm fdy-calendar__move" type="button"></button>  <!-- kit-owned: render it EMPTY -->
+  </li>
+  ```
+- **Drag** (Month view, 600px and wider): press an event in a day cell and move it past 6px, or hold it for 250ms on
+  touch. A click without travel still opens the event. A bar is held by the date under the pointer: grabbed on the
+  4th and dropped on the 10th, a bar from the 3rd to the 5th becomes the 9th to the 11th. The day cell under the
+  pointer is the target, outside days included, and a ghost (`.fdy-calendar__ghost`) follows the pointer. A release
+  anywhere else cancels. Resting on Previous or Next for 700ms changes the month (`fdy-calendar-navigate`, reason
+  `drag`) and the drag carries on. A drag announces each target as the pointer reaches it ("To Monday, December 7,
+  2026"), not the lift text the Move button announces.
+- **Lift** (the keyboard, and touch on a phone, where the grid shows dots): the Move button closes the day panel and
+  lifts the event onto its start date. From Agenda it switches to Month first (`fdy-calendar-navigate`, reason
+  `view`); an app that keeps Agenda gets "Move cancelled". Arrows, Home, End and the Page keys pick the target as they
+  move focus, a tap on a date picks it, and Enter, Space or a second tap on the same date drops. Escape or Tab
+  cancels, as does moving focus anywhere but the dates and the toolbar. The root carries `data-lifted` while a lift
+  or a drag is on.
+- **Veto.** `fdy-calendar-move-check` asks on every target: call `detail.refuse(reason)` for a rule you can answer at
+  once. `fdy-calendar-lift` fires when a gesture starts and whenever the drawn month changes during it, with every
+  drawn date and the dates the event would get there. For a rule that lives on a server, call
+  `detail.wait(promise)` inside the listener with a promise of `{ 'YYYY-MM-DD': reason }` (a date left out is
+  allowed). Until it settles the cells are `is-drop-checking` and a drop waits. A rejected promise, or one that
+  resolves to anything else, cancels the gesture, says "Could not check where Ani on leave can go" and reports the
+  cause through `reportError`. Called after the listener returned, `wait` throws a `TypeError`.
+- A refused target is `is-drop-refused`; its reason shows in a pill (`.fdy-calendar__refusal`) and in the live
+  region. A drop there does nothing and the gesture stays on, so the user can pick another date. A drag released on a
+  refused date stays lifted on it. Cancelling `fdy-calendar-move` refuses the drop the same way, with no reason shown.
+- The ghost and the pill live in `<body>`, or in the open modal `<dialog>`, so they do not inherit `data-theme`,
+  `data-primary` or any other theme attribute set on a region around the calendar. They follow the attributes of the
+  page's `<html>`.
+- **Result.** After an allowed drop focus goes to the origin date (the panel's date, the start date from Agenda, the
+  grabbed date for a drag) and the kit watches your next render for 2 seconds. Drawn with its new `data-start`, the
+  event takes focus and the region says "Ani on leave moved to Monday, December 7, 2026". When your renderer draws
+  the event afresh (new DOM nodes) with the old one, the region says "Ani on leave was not moved". With no render,
+  focus stays on the origin date. A renderer that patches the existing nodes in place, as the Vue, React and Blazor
+  wrappers do, gets no "not moved" after a failed save: the calendar says nothing and focus stays on the origin date.
+- Under `prefers-reduced-motion` the target marks do not animate; the ghost never does.
+- `FreedayCalendarLayout.shiftCalendarDates(dates, days)` and `applyCalendarMove(events, move, { eventKey, withDates })`
+  (also `@cahyo-dimas/freeday/calendar-layout`) do the date arithmetic. `applyCalendarMove` returns a new array with
+  the moved event replaced in place by `withDates(event, to.start, to.end)`, and throws a `TypeError` for a key no
+  event has or a `to` that is not `from` moved by `days`.
+
+```js
+cal.addEventListener('fdy-calendar-move', (e) => {
+  events = FreedayCalendarLayout.applyCalendarMove(events, e.detail, {
+    eventKey: (x) => x.key,
+    withDates: (x, start, end) => ({ ...x, start, end }),
+  });
+  FreedayCalendar.render(cal, events, { month: cal.getAttribute('data-month') });
+});
+```
+
 **Text.** Every string lives in the enhancer's `TEXT` table and is replaced with `data-fdy-text-<key>` on the root:
 `previous`, `next`, `today`, `views`, `month`, `agenda`, `more` (`+{count} more`), `date-one` (`{date}, 1 event`),
-`date-many` (`{date}, {count} events`), `part` (`Day {part} of {parts}`) and `empty`. Month and weekday names come
+`date-many` (`{date}, {count} events`), `part` (`Day {part} of {parts}`), `empty`, and for rescheduling `move`,
+`move-label` (`Move {event}`), `lifted`, `target` (`To {date}`), `target-refused` (`To {date}: {reason}`),
+`checking`, `moved` (`{event} moved to {date}`), `not-moved`, `cancelled` and `check-failed`. Month and weekday names come
 from `Intl` and `<html lang>`, read once when the script loads.
 
 **Tokens:** `--fdy-calendar-row-h` (one event row, default `--space-5`), `--fdy-calendar-day-h` (a day cell's minimum
 height) and `--fdy-calendar-panel-w` (the day panel's width, default 18rem).
 
-**Blazor.** `FreedayBlazor.calendarOn(root, dotNetRef, { navigate, open, day? })` forwards the three events to named
-`[JSInvokable]` methods and returns a token that `FreedayBlazor.off(token)` releases (there is no `calendarOff`).
+**Blazor.** `FreedayBlazor.calendarOn(root, dotNetRef, { navigate, open, day?, lift?, move? })` forwards the events to
+named `[JSInvokable]` methods and returns a token that `FreedayBlazor.off(token)` releases (there is no `calendarOff`).
+`lift` hands the promise of the method's answer (refused date to reason) to `wait`, since .NET cannot answer a drag in
+the same turn; `move` forwards the drop and never cancels it.
 `navigate` and `day` are cancelled in the same turn, because the markup is Blazor's: .NET answers by rendering the
 month it accepts, and opens a panel with `FreedayCalendar.openDay`. Without `day`, the kit opens the panel itself.
 `FreedayBlazor.today()` returns the browser's local date; use it instead of `DateTime.Today`, which on Blazor Server is
 the server's date. The C# layout mirror throws `ArgumentException` where the JS throws `TypeError` and
-`ArgumentOutOfRangeException` where the JS throws `RangeError`. On Vue, React and Blazor use `FdyCalendar`, below. Rescheduling arrives in 3.38.0.
+`ArgumentOutOfRangeException` where the JS throws `RangeError`. On Vue, React and Blazor use `FdyCalendar`, below.
 
 ## Event calendar (typed) — `FdyCalendar`
 The event calendar above, rendered from props. Hand it `events`, a few accessors and `month`, and it draws the month
@@ -3096,7 +3166,7 @@ back, and the calendar renders it.
 | `endOf?` | `(event: T) => string \| null` | The end, in the same forms: **inclusive** for an all-day event, **exclusive** for a timed one. `null`, or no `endOf`, is one day or a point in time. |
 | `allDayOf?` | `(event: T) => boolean` | Whether the event is all-day. Default: whether `startOf` has no time. |
 | `levelOf?` | `(event: T) => FdyCalendarLevel \| null` | `'success'`, `'warning'`, `'danger'` or `'info'`, the badge vocabulary; `null` is neutral. Any other value throws a `TypeError` naming the event. Blazor: `FdyCalendarLevel?`. |
-| `lockedOf?` | `(event: T) => boolean` | Marks the event `data-locked`. Nothing reads it before rescheduling arrives in 3.38.0, which will never move a locked event. |
+| `lockedOf?` | `(event: T) => boolean` | Marks the event `data-locked`: with `movable` it gets no Move button and never starts a drag. |
 | `month` | `string` | The month shown, `'YYYY-MM'`; required and always controlled. Vue: `v-model:month`. React: with `onMonthChange`. Blazor: `@bind-Month`. |
 | `onMonthChange?` | `(month: string) => void` | React only: a month was asked for. Vue emits `update:month`, Blazor raises `MonthChanged`. |
 | `view?` | `FdyCalendarView` | `'month'` (the default) or `'agenda'`. React: controlled when given (without `onViewChange` it stays put), kept by the wrapper when left out. Vue: `v-model:view` makes the parent own it; `:view` without a listener sets the view, the wrapper keeps the view buttons' choice locally, and a later change of `:view` replaces it (Vue's `defineModel` rule). Blazor: `View` with `ViewChanged` (`@bind-View`); without `ViewChanged` the component keeps the view, starting from `View`, and ignores a later change of `View`. |
@@ -3104,6 +3174,9 @@ back, and the calendar renders it.
 | `weekStart?` | `'monday' \| 'sunday'` | The grid's first column. Default `'monday'`. Blazor: `FdyWeekStart`. |
 | `maxPerDay?` | `number` | Rows a day shows before "+N more", an integer of at least 2. Default 3. |
 | `today?` | `string` | `'YYYY-MM-DD'`: the day marked, and where Today goes. Default: the browser's local date, see "Today" below. |
+| `movable?` | `boolean` | Turns rescheduling on: drag in the Month view, a Move button in the day panel and the agenda. Default off, which renders the markup of a calendar without rescheduling. Blazor: `Movable`. |
+| `canMove?` | `(event: T, to: FdyCalendarDates) => string \| null` | The veto for each date a gesture reaches: `null` allows, a string refuses with that reason. A rule that throws refuses and is reported once. Blazor: `CanMove` (`Func<TEvent, FdyCalendarDates, string?>`), run in .NET once per lift for every date the grid shows. |
+| `onMove?` | `(move: FdyCalendarMove) => void` | React only: an allowed drop, `{ key, days, from, to }`. Vue emits `move`, Blazor raises `OnMove` (`EventCallback<FdyCalendarMove>`). The wrapper never cancels it. |
 | `renderEvent?` | `(event: T) => ReactNode` | React only: the event's content. Vue uses the `event` slot, Blazor `EventContent`. Default: the key. |
 | `onOpen?` | `(key: string) => void` | React only: an event was activated. Vue emits `open`, Blazor raises `OnOpen` (`EventCallback<string>`). |
 | `onDay?` | `(request: FdyCalendarDayRequest) => void` | React only: a day click, with `request.date`; `request.preventDefault()` keeps the kit's day panel shut. Vue emits `day`, Blazor raises `OnDay`. |
@@ -3130,6 +3203,19 @@ back, and the calendar renders it.
   it later has no effect.
 - **Opening an event.** `open` (Vue), `onOpen` (React) and `OnOpen` (Blazor) receive the event's key. The kit has no
   default action.
+- **Rescheduling.** With `movable` (Blazor `Movable`) an event can be dragged to another date or lifted with its Move
+  button, as the raw section above describes. `canMove(event, to)` refuses a date with a reason. Blazor's `CanMove`
+  is asked from .NET once per lift for every date the grid shows, since .NET cannot answer a drag in the same turn;
+  until it answers, the cells show they are being checked. The drop arrives as `move` (Vue), `onMove` (React) or
+  `OnMove` (Blazor) with `{ key, days, from, to }`. Nothing changes until you apply it with `applyCalendarMove`
+  (re-exported from the Vue and React entries) or `FdyCalendarLayout.ApplyMove` and pass the new events back; focus
+  then goes to the moved event. `Movable` can be turned on or off at any time; Blazor's `CanMove` is wired when the
+  component first renders, like `OnDay`, so bind it from the start.
+- **A key the layout no longer has.** If the events change under a gesture and `canMove` is asked about a key that
+  is gone, Vue and React refuse the move with no reason shown, and Blazor's `HandleLift` throws an
+  `ArgumentException`, which cancels the gesture and reports the error.
+- **A failed save.** The wrappers patch the existing nodes in place, so after a failed save the calendar announces
+  nothing and focus stays on the origin date. Report the failure yourself, for example with a toast.
 - **Today.** Leave `today` out and Vue and React use the browser's local date, read again each time the layout is
   computed. Blazor reads `FreedayBlazor.today()` after the first render, so the server's `DateTime.Today` never
   reaches the calendar; until it arrives no date is marked.
@@ -3144,8 +3230,9 @@ back, and the calendar renders it.
 - **Blazor is not render-once.** The markup is Blazor's, each week, day and event rendered with `@key`, and the
   enhancer only observes it. Re-render freely. The types are `FdyCalendarView` (`Month`, `Agenda`),
   `FdyCalendarLevel` (`Success`, `Warning`, `Danger`, `Info`), `FdyWeekStart` and `FdyCalendarDayRequest` (`Date`,
-  `PreventDefault()`, `DefaultPrevented`). `FdyCalendarNavigate`, `FdyCalendarOpen` and `FdyCalendarDayClick` carry the
-  bridge's payloads to the component's `[JSInvokable]` methods; an app does not need them.
+  `PreventDefault()`, `DefaultPrevented`), `FdyCalendarDates` (`Start`, `End`) and `FdyCalendarMove` (`Key`, `Days`,
+  `From`, `To`). `FdyCalendarNavigate`, `FdyCalendarOpen`, `FdyCalendarDayClick`, `FdyCalendarTarget` and
+  `FdyCalendarLift` carry the bridge's payloads to the component's `[JSInvokable]` methods; an app does not need them.
 
 ```vue
 <script setup lang="ts">
@@ -3190,6 +3277,45 @@ const [month, setMonth] = useState('2026-12');
     protected override Task OnInitializedAsync() => LoadMonth();
 
     private async Task LoadMonth() => _leave = await Api.LeaveAsync(_month);
+}
+```
+
+A movable calendar, the move applied and passed back:
+
+```vue
+<script setup lang="ts">
+import { applyCalendarMove, type FdyCalendarMove } from '@cahyo-dimas/freeday/vue';
+
+function onMove(m: FdyCalendarMove): void {
+  leave.value = applyCalendarMove(leave.value, m, { eventKey: (l) => l.id, withDates: (l, from, to) => ({ ...l, from, to: to ?? from }) });
+}
+</script>
+
+<template>
+  <FdyCalendar v-model:month="month" :events="leave" :event-key="(l) => l.id" :start-of="(l) => l.from" :end-of="(l) => l.to"
+               movable :can-move="(l, to) => (l.approved ? 'Approved leave cannot move' : null)" @move="onMove" />
+</template>
+```
+
+```tsx
+<FdyCalendar<Leave> month={month} onMonthChange={setMonth} events={leave} eventKey={(l) => l.id}
+                    startOf={(l) => l.from} endOf={(l) => l.to} movable
+                    canMove={(l, to) => (l.approved ? 'Approved leave cannot move' : null)}
+                    onMove={(m) => setLeave((prev) => applyCalendarMove(prev, m, {
+                      eventKey: (l) => l.id, withDates: (l, from, to) => ({ ...l, from, to: to ?? from }) }))} />
+```
+
+```razor
+<FdyCalendar TEvent="Leave" Events="_leave" EventKey="l => l.Id" StartOf="l => l.From" EndOf="l => l.To"
+             @bind-Month="_month" Movable="true" CanMove="RefuseApproved" OnMove="ApplyMove">
+    <EventContent Context="leave">@leave.Who</EventContent>
+</FdyCalendar>
+
+@code {
+    private static string? RefuseApproved(Leave leave, FdyCalendarDates to) => leave.Approved ? "Approved leave cannot move" : null;
+
+    private void ApplyMove(FdyCalendarMove move) => _leave = FdyCalendarLayout.ApplyMove(_leave, move, l => l.Id,
+        (l, from, to) => l with { From = from, To = to ?? from });
 }
 ```
 
