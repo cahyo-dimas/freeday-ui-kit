@@ -11,6 +11,12 @@ ada di [`docs/superpowers/specs/2026-07-21-freeday-ui-kit-design.md`](docs/super
 
 ## Di mana kita sekarang
 
+**`3.37.0`, wrapper `FdyCalendar`** (2026-12-06). Fitur 2 dari daftar owner, bagian kedua dari tiga.
+`FdyCalendar<T>` di Vue, React dan Blazor merender markup kalender 3.36.0 dari props lewat inti layout yang sama.
+`month` dan `view` terkendali, event `open` dan `day`, dan "hari ini" di Blazor dibaca dari browser lewat
+`FreedayBlazor.today()`. Uji paritas `browser/calendar-wrappers.mjs` membandingkan DOM wrapper dengan `render`.
+Berikutnya memindah acara (3.38.0).
+
 **`3.36.0`, kalender acara, jalur vanilla** (2026-12-05). Fitur 2 dari daftar owner, bagian pertama dari tiga.
 `.fdy-calendar` dengan tampilan Bulan dan Agenda, `FreedayCalendar.render`/`init`/`openDay`, inti layout
 `@cahyo-dimas/freeday/calendar-layout` dengan cermin C# `FdyCalendarLayout` di atas fixture yang sama, dan
@@ -346,6 +352,13 @@ npm run test:blazor-server 4 test  · Blazor Server SUNGGUHAN + prerender, lewat
   karena menduga-duga alih-alih memanggil endpoint itu.
 - **Engine sengaja berbeda**: CI memakai Chrome stable bawaan runner (yang dipakai konsumen), lokal
   memakai Chromium 133 dari cache puppeteer. `CHROME_BIN=<Chrome mana pun>` bisa dipakai langsung.
+- **CI menjalankan Chrome berjendela di bawah Xvfb** (`CHROME_HEADFUL=1`) sejak 3.37.0, dalam tiga shard
+  `--test-shard` yang masing-masing punya display `xvfb-run` sendiri. Alasannya: Chrome 158.0.8127.108 dalam mode
+  headless kehilangan event `close` dialog setelah satu Escape, sedangkan mode berjendela tidak. Jangan kembalikan ke
+  satu display: tanpa window manager, Chrome yang berbagi display saling merebut fokus, dan percobaan pertama gagal
+  42 dari 609 tes, dengan tes yang berbeda tiap kali. Di Mac, `CHROME_HEADFUL=1` bisa gagal sesekali di
+  `modal-locked.mjs` karena jendela yang tertutup jendela lain menunda event `close` sampai sekitar 330 ms, lebih
+  lama dari jeda 150 ms di spec itu.
 - Paralelisme suite dibatasi `--test-concurrency=3`: delapan Chrome tidak lebih cepat dari tiga
   (terukur 66s vs 64s), hanya lebih goyah.
 

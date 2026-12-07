@@ -20,7 +20,7 @@ didahulukan dari fitur.
 
 | # | Pekerjaan | Kenapa sekarang | Selesai bila |
 |---|---|---|---|
-| 1 | **Fitur yang diminta owner (2026-11-20).** Lihat §5. Fitur 0 terkirim di 3.28.0, papan di 3.29.0, wrapper `FdyKanban` di 3.30.0, swimlane dan lipat kolom di 3.34.0, kalender acara jalur vanilla di 3.36.0; berikutnya **wrapper `FdyCalendar` (3.37.0)**, lalu memindah acara (3.38.0) | Diminta, dan urutannya sudah disepakati | Per fitur: brainstorm, spec, rencana, lalu rilis |
+| 1 | **Fitur yang diminta owner (2026-11-20).** Lihat §5. Fitur 0 terkirim di 3.28.0, papan di 3.29.0, wrapper `FdyKanban` di 3.30.0, swimlane dan lipat kolom di 3.34.0, kalender acara jalur vanilla di 3.36.0, wrapper `FdyCalendar` di 3.37.0; berikutnya **memindah acara (3.38.0)** | Diminta, dan urutannya sudah disepakati | Per fitur: brainstorm, spec, rencana, lalu rilis |
 
 ---
 

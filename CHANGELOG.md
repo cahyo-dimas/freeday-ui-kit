@@ -9,7 +9,7 @@ benar. Perubahan seperti itu ditulis di bawah `### Changed: BREAKING (types)` �
 lama → tipe baru, dan cara menyempitkannya — bukan di bawah `### Added`, betapapun aditifnya dari
 sisi kit.
 
-## [Unreleased]
+## [3.37.0] - 2026-12-06
 
 **`FdyCalendar`, kalender acara bertipe.** Lanjutan fitur 2 dari daftar owner. Spec:
 `docs/superpowers/specs/2026-12-05-event-calendar-design.md` §9. Wrapper ini merender markup kalender 3.36.0 dari
@@ -39,6 +39,12 @@ props lewat inti layout yang sama, lalu enhancer mengisi semua string kit dan me
   digambar.
 - Uji browser baru `browser/calendar-wrappers.mjs` membandingkan DOM wrapper Vue dan React dengan hasil
   `FreedayCalendar.render` untuk acara yang sama, di tampilan Bulan dan Agenda.
+- **CI menjalankan suite browser dengan Chrome berjendela di bawah Xvfb** (`CHROME_HEADFUL=1`). Chrome
+  158.0.8127.108 dalam mode `--headless=new` berhenti mengirim event `close` sebuah `<dialog>` setelah dialog modal
+  mana pun ditutup dengan Escape. Tiga tes lama gagal karenanya, padahal Chrome yang sama dengan jendela, seperti
+  browser pengguna, meloloskannya. Suite dibagi tiga shard, masing-masing dengan display sendiri dan satu Chrome pada
+  satu waktu: Xvfb tidak punya window manager, dan Chrome yang berbagi display saling merebut fokus dan pointer.
+  Kode kit tidak berubah.
 
 ### Untuk app
 - App yang menulis markup kalender sendiri lalu memanggil `FreedayCalendar.init` di Vue, React atau Blazor bisa
