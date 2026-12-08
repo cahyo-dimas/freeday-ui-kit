@@ -1,4 +1,4 @@
-# Freeday 4.2.0: menu header, labelled groups, disabled triggers
+# Freeday 4.2.0: menu header, labelled groups, disabled triggers, pane resizer
 
 Status: design agreed with the owner 2026-12-08. Source: consumer note `#149`, raised after both consuming apps moved
 to `FdyMenu` in 4.1.0. Every change adds API, so the release is a minor.
@@ -20,6 +20,8 @@ back:
 | 2 | `.fdy-menu__label` over a `role="group"`, and a typed group row in `items` | raw, Vue, React, Blazor |
 | 3 | `triggerDisabled` / `TriggerDisabled` on `FdyMenu` | Vue, React, Blazor |
 | 4 | `triggerDisabled` / `TriggerDisabled` on `FdyPopover` (owner: keep the two wrappers alike) | Vue, React, Blazor |
+| 5 | Resizer look knobs and an accent variant, shared by the shell handle and the new pane resizer (`#150` item 1, §9) | raw CSS |
+| 6 | `.fdy-resizer` + `freeday-resizer.js`, a resizer for any pane edge, and a typed `FdyResizer` (`#150` item 2, §9) | raw, Vue, React, Blazor |
 
 Out of scope: a header in `FdyPopover` (it already takes free content), a panel wrapper around `<ul role="menu">`
 (owner chose the header inside the menu), changes to `src/freeday-menu.js` or `src/freeday-popover.js` beyond what a
@@ -149,3 +151,132 @@ Real Chrome with CDP input, both themes where colour is read.
   scope label back as a group, drop a disabled-button fallback beside `FdyMenu`.
 - `NEXT-UP.md`: remove "typed `FdyMenu` cannot make several radio sets" from the 4.1 leftovers row.
 - `docs/agent-onboarding.md`: the recent-additions table.
+
+## 9. Resizer look and a pane resizer (`#150`)
+
+Added 2026-12-08, owner decisions: a new primitive with typed wrappers while the shell keeps its own handle code
+(refactoring the shell onto the primitive goes to `NEXT-UP.md`), and knobs plus an accent variant.
+
+A chat screen has two drag edges side by side: the shell's sidebar handle and the left edge of a panel on the
+right. The app restyled the shell handle through `.fdy-app__resizer::after`, an internal detail, and wrote its own
+panel resizer, which looks different and behaves differently (Home resets, End and double-click do nothing).
+
+### 9.1 Look knobs, shared
+
+Three custom properties, read by `.fdy-app__resizer` and `.fdy-resizer` alike, so one setting restyles both:
+
+| Knob | Default | Paints |
+|---|---|---|
+| `--fdy-resizer-color` | `var(--color-control-border)` | the line (`::after`) |
+| `--fdy-resizer-w` | `var(--bw)` | the line's thickness |
+| `--fdy-resizer-band` | `transparent` | a band behind the line, the 8px hit area (`::before`) |
+
+- Both are painted on `:hover`, `:focus-visible` and while dragging (`.fdy-app--resizing` for the shell,
+  `.fdy-resizer--resizing` for the pane handle), as the shell does today.
+- With no knob set, the shell handle renders exactly as in 4.1.0 (a test reads the computed line colour, width and
+  offset, and a transparent band).
+- `.fdy-resizer--accent` sets `--fdy-resizer-color: var(--color-primary)` and
+  `--fdy-resizer-band: var(--color-primary-soft)`. A band of `--color-primary-soft` alone almost vanishes on a white
+  surface (about 1.08:1, measured in the note), so the accent keeps a 1px primary line in the middle. The class only
+  sets inherited custom properties, so it works on a handle or on any ancestor: `.fdy-app` for the shell handle, the
+  root element for every handle on the page.
+- The line is a state indicator (WCAG 1.4.11, 3:1). `--color-primary` on `--color-surface` is already gated under
+  every palette. The plan adds the line against the band composited on the surfaces a handle sits on (the surface
+  and the sidebar's own background), in both themes and under every palette and neutral.
+
+### 9.2 Raw markup and enhancer
+
+```html
+<div class="chat-split">                    <!-- display:flex; the panel reads var(--art-w, 420px) -->
+  <section class="chat">…</section>
+  <div class="fdy-resizer" data-fdy-resizer aria-controls="art"
+       data-fdy-resizer-edge="left" data-fdy-resizer-var="--art-w"
+       data-fdy-resizer-min="320" data-fdy-resizer-max="720"></div>
+  <aside id="art" class="art" style="width:var(--art-w, 420px)">…</aside>
+</div>
+```
+
+- **Where it sits.** A zero-size flex or grid item next to the pane it resizes, with an 8px hit area drawn by
+  `::before`, like the shell handle. `data-fdy-resizer-edge` says which edge of the pane it sits on: `left` and `right`
+  make a vertical splitter (`col-resize`), `top` and `bottom` a horizontal one (`row-resize`); the CSS keys the
+  orientation off this attribute, so it is right before the enhancer runs.
+- **What it writes.** The property named in `data-fdy-resizer-var` (it must start with `--`), on the handle's
+  **parent** element, in px. The parent is the element both the container's grid template and the pane (by
+  inheritance) can read. The pane's CSS supplies the default size as the property's fallback.
+- **What it measures.** The current size is the pane's border box (`aria-controls`), width for `left`/`right`, height
+  for `top`/`bottom`, rounded.
+- **Bounds.** `data-fdy-resizer-min` and `data-fdy-resizer-max` in px, default 192 and 480 (the shell's), read on every
+  use so the app can change them without re-init.
+- **Input, the shell's rules.** A pointer drag writes the property on every move. The arrow keys of the splitter's axis
+  move the handle 16px in the arrow's direction, so the pane grows when the handle moves away from it: for `left`,
+  ArrowLeft grows the pane and ArrowRight shrinks it; for `bottom`, ArrowDown grows it. Home goes to the minimum,
+  End to the maximum, a double-click removes the property (back to the stylesheet's default). Enter is left alone.
+- **Event.** A bubbling `fdy-resize` on the handle, `detail { size }`, when the size settles: each key that changed
+  it, the end of a drag that changed it, and `null` after a reset that removed a property. Never per pointer move.
+- **ARIA**, set at init: `role="separator"`, `tabindex="0"`, `aria-orientation` (`vertical` for left/right,
+  `horizontal` for top/bottom), `aria-valuemin`, `aria-valuemax`, `aria-valuenow` (the size). A handle without
+  `aria-label` or `aria-labelledby` gets `Resize panel` from `TEXT`; `data-fdy-text-resize` on the handle changes it.
+- **Errors.** `init` throws a `TypeError` naming the handle's attribute when `aria-controls` names no element, the edge
+  is not one of the four, or the property name does not start with `--`. A misconfigured handle is a markup bug, and a
+  handle that silently does nothing is the failure the note describes.
+- **API.** `window.FreedayResizer`: `init(root)` for late-mounted markup (every `[data-fdy-resizer]` inside, once each,
+  marked `data-fdy-resizer-ready`), and `setSize(handle, px)` with the same rules as `FreedayAppShell.setWidth`
+  (a finite number is clamped and written, `null` removes the property, anything else throws `TypeError`; no event).
+- **Out of scope:** a collapse button on the handle, Shift for bigger steps, persisting the size (the app stores what
+  `fdy-resize` reports), RTL, and hiding the handle with its pane (the handle is the app's markup, so the app hides
+  both).
+
+### 9.3 `FdyResizer`
+
+Renders the handle only; the app places it between its panes.
+
+| Vue / React | Blazor | Type | Default |
+|---|---|---|---|
+| `controls` | `Controls` | string, the pane's id (required) | |
+| `edge` | `Edge` | `'left' \| 'right' \| 'top' \| 'bottom'` (Blazor `FdyResizerEdge`) (required) | |
+| `property` | `Property` | string starting with `--` (required) | |
+| `min` · `max` | `Min` · `Max` | number (`int`) | 192 · 480 |
+| `size` | `Size` | number, `undefined` (Blazor `int?` null) is the stylesheet's default | `undefined` |
+| `onSizeChange` (React) | `SizeChanged` | `(size: number \| undefined) => void` | |
+| `label` | `Label` | string | `Resize panel` |
+| `accent` | `Accent` | boolean, adds `fdy-resizer--accent` | `false` |
+
+- Vue binds `v-model:size`, Blazor `@bind-Size`. The same settle rules as the raw event: a key, the end of a drag,
+  `undefined` after a double-click reset.
+- A `size` outside the bounds is clamped when the wrapper applies it, and the clamped value is reported, as
+  `FdyAppShell` does with `sidebarWidth`.
+- A missing `controls`, `edge` or `property`, or a `property` without `--`, throws `Error` (Vue, React) or
+  `ArgumentException` (Blazor) naming the prop.
+- Vue and React drive the handle through a new `adapters/core/resizer.js` (pure helpers plus a `bindPaneResizer`
+  binding), the same split as `adapters/core/app-shell.js`; Blazor binds the raw enhancer through
+  `adapters/blazor/freeday-blazor.js`, as it does for the menu and popover.
+- `FdyAppShell` gets no new prop: the app adds `fdy-resizer--accent` on the shell's root or any ancestor.
+
+### 9.4 Tests
+
+Real Chrome, CDP input.
+
+- **Raw** (`browser/resizer.mjs`): each edge, a real drag grows and shrinks the pane in the right direction and writes
+  the property on the parent; the axis arrows, Home, End and a double-click, each reporting once (and not at all when
+  nothing changed); the bounds hold and a changed `data-fdy-resizer-max` applies without re-init; the ARIA values
+  follow; each `init` error; `setSize`.
+- **Look** (same file, both themes): default computed line colour equals `--color-control-border` and the band is
+  transparent; `.fdy-resizer--accent` on an ancestor gives line `--color-primary` and band `--color-primary-soft` to
+  both the pane handle and the shell handle; a knob on the root element restyles both; the shell handle with no knob
+  matches 4.1.0.
+- **Vue and React** (`browser/resizer-wrappers.mjs`): `size` round trip, clamp on apply reports the clamped value, a
+  reset reports `undefined`, each prop error.
+- **Blazor**: bUnit for the markup, the parameters and the errors; one `browser/blazor-server.mjs` case where a drag
+  updates `@bind-Size`.
+- `test/docs.test.mjs` keeps prop parity across stacks and `COMPONENTS.md`, and the enhancer registry.
+
+### 9.5 Docs
+
+- `COMPONENTS.md`: a Resizer section (markup, attributes, keys, event, knobs, accent, `FdyResizer` props table), and
+  the knobs and accent sentence in the shell's "Resizable sidebar" paragraph.
+- `docs/index.html`: a pane resizer demo next to the shell one, default and accent. Indonesian `doc-desc`, EN entries.
+- `CHANGELOG.md` "Untuk app": drop the `.fdy-app__resizer::after` override for a knob or the accent class, and
+  replace a hand-written pane resizer with `.fdy-resizer` or `FdyResizer`.
+- `NEXT-UP.md`: a row for moving the shell handle onto the primitive, with its trigger (a third behaviour change that
+  would have to land twice), and the WCAG 2.5.8 row now covers both handles.
+- `docs/agent-onboarding.md` and `USAGE.md` §7 (which primitive for a resizable pane).
