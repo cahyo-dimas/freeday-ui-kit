@@ -224,9 +224,13 @@ Three custom properties, read by `.fdy-app__resizer` and `.fdy-resizer` alike, s
   `aria-label` or `aria-labelledby` gets `Resize panel` from `TEXT`; `data-fdy-text-resize` on the handle changes it.
 - **Errors.** `init` throws a `TypeError` naming the handle's attribute when `aria-controls` names no element, the edge
   is not one of the four, or the property name does not start with `--`. A misconfigured handle is a markup bug, and a
-  handle that silently does nothing is the failure the note describes.
+  handle that silently does nothing is the failure the note describes. The page-wide scan (`initAll`, the auto-init,
+  `useFreeday`, `FreedayBlazor.initAll`) reports each handle's error through `reportError` and goes on with the next
+  handle, as `FreedaySortable` does: those helpers run every enhancer in one loop, so a throw there would leave every
+  enhancer after it unhydrated. `window.FreedayResizer` is defined before the auto-init runs.
 - **API.** `window.FreedayResizer`: `init(root)` for late-mounted markup (every `[data-fdy-resizer]` inside, once each,
-  marked `data-fdy-resizer-ready`), and `setSize(handle, px)` with the same rules as `FreedayAppShell.setWidth`
+  marked `data-fdy-resizer-ready`; throws on the first misconfigured handle), `initAll(root)` (the same scan,
+  reporting instead of throwing), and `setSize(handle, px)` with the same rules as `FreedayAppShell.setWidth`
   (a finite number is clamped and written, `null` removes the property, anything else throws `TypeError`; no event).
 - **Out of scope:** a collapse button on the handle, Shift for bigger steps, persisting the size (the app stores what
   `fdy-resize` reports), RTL, and hiding the handle with its pane (the handle is the app's markup, so the app hides
