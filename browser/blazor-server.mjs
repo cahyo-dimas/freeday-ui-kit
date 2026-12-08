@@ -369,3 +369,43 @@ test('FdyMenu: a radio chosen by keyboard reaches the app, and the menu closes o
     assert.equal(await p.evalJS(`document.activeElement === document.querySelector('${TRIGGER}')`), true);
   });
 });
+
+test('FdyMenu: a raw menu nested in an item template opens and closes on its own; the outer Open is unchanged (#148)', { skip }, async () => {
+  await withPage(URL, async (p) => {
+    await p.waitFor('window.__interactive === true');
+    await p.waitFor(`document.querySelector('#bn [data-fdy-menu]').dataset.fdyMenuReady === '1'`);
+    await p.waitFor(`document.getElementById('raw-nested').dataset.fdyMenuReady === '1'`);
+    await p.clickCenter('#bn > [data-fdy-menu] > button');
+    await p.waitFor(`document.getElementById('bn-state').textContent === 'open'`);
+    await p.clickCenter('#raw-trigger');
+    await p.waitFor(`!document.getElementById('raw-list').hidden`);
+    await p.clickCenter('#raw-item');
+    await p.waitFor(`document.getElementById('raw-list').hidden`);
+    assert.equal(await p.evalJS(`document.getElementById('bn-state').textContent`), 'open');
+    assert.equal(await p.evalJS(`document.getElementById('bn-picked').textContent`), '');
+    assert.equal(await p.evalJS(`!document.querySelector('#bn .fdy-menu').hidden`), true);
+  });
+});
+
+test('FdyMenu: Shift+Tab from an item lands on the trigger, and the app\'s false finds the menu closed (#148)', { skip }, async () => {
+  await withPage(URL, async (p) => {
+    const TRIGGER = '#bm [aria-haspopup="menu"]';
+    await p.waitFor('window.__interactive === true');
+    await p.waitFor(`document.querySelector('#bm [data-fdy-menu]').dataset.fdyMenuReady === '1'`);
+    await p.evalJS(`document.querySelector('${TRIGGER}').focus()`);
+    await p.pressKey('ArrowDown');
+    await p.waitFor(`document.activeElement && document.activeElement.dataset.key === 'new'`);
+    await p.pressKey('Tab', { shift: true });
+    await p.waitFor(`document.querySelector('#bm .fdy-menu').hidden`);
+    assert.equal(await p.evalJS(`document.activeElement === document.querySelector('${TRIGGER}')`), true);
+    await p.evalJS(`new Promise((r) => setTimeout(r, 300))`);
+    assert.equal(await p.evalJS(`document.activeElement === document.querySelector('${TRIGGER}')`), true);
+    // Reopen, then Tab: focus must not return to the trigger when .NET's false arrives afterwards.
+    await p.pressKey('ArrowDown');
+    await p.waitFor(`document.activeElement && document.activeElement.dataset.key === 'new'`);
+    await p.pressKey('Tab');
+    await p.waitFor(`document.querySelector('#bm .fdy-menu').hidden`);
+    await p.evalJS(`new Promise((r) => setTimeout(r, 300))`);
+    assert.equal(await p.evalJS(`document.activeElement === document.querySelector('${TRIGGER}')`), false);
+  });
+});

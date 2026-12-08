@@ -63,6 +63,22 @@
         </ul>
       </div>
     </div>
+
+    <!-- A raw menu nested in an item of another one (#148): each root answers only for its own items. -->
+    <div class="fdy-menu-wrap" id="wo" data-fdy-menu>
+      <button class="fdy-btn fdy-btn--ghost" id="to" type="button" aria-haspopup="menu" aria-expanded="false">Outer</button>
+      <ul class="fdy-menu" role="menu" aria-labelledby="to" hidden>
+        <li role="none"><button class="fdy-menu__item" id="o-one" type="button" role="menuitem">Outer item</button></li>
+        <li role="none">
+          <div class="fdy-menu-wrap" id="wn" data-fdy-menu>
+            <button class="fdy-btn fdy-btn--ghost" id="tn" type="button" aria-haspopup="menu" aria-expanded="false">Inner</button>
+            <ul class="fdy-menu" role="menu" aria-labelledby="tn" hidden>
+              <li role="none"><button class="fdy-menu__item" id="n-one" type="button" role="menuitem">Inner item</button></li>
+            </ul>
+          </div>
+        </li>
+      </ul>
+    </div>
   </div>
   <button class="fdy-btn" id="outside" type="button">Outside</button>
 

@@ -81,8 +81,17 @@ public partial class FdyMenu
         if (_token != 0) await JS.InvokeVoidAsync("FreedayBlazor.menuOff", _token);
     }
 
-    /// <summary>Called from JS with the requested state; raises <see cref="OpenChanged"/>.</summary>
-    [JSInvokable] public Task HandleRequest(bool open) => OpenChanged.InvokeAsync(open);
+    /// <summary>Called from JS with the requested state; raises <see cref="OpenChanged"/>, and applies
+    /// the request itself when the app already holds that value.</summary>
+    [JSInvokable]
+    public async Task HandleRequest(bool open)
+    {
+        bool held = open == Open;
+        await OpenChanged.InvokeAsync(open);
+        // A request for the value the app already holds changes no parameter, so nothing would
+        // re-apply it (a menu hidden behind the app's back): apply it directly.
+        if (held) await JS.InvokeVoidAsync(open ? "FreedayMenu.open" : "FreedayMenu.close", Root);
+    }
 
     /// <summary>Called from JS with the chosen item's key; raises <see cref="OnSelect"/>, then asks to
     /// close unless the item is a checkbox (the bridge has already given it focus).</summary>

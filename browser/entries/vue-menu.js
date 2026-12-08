@@ -2,7 +2,8 @@
 // disabled action) with an app-side veto (window.menu.lock) that keeps it open while "saving", a
 // menu that fills its items through the item slot, and one inside a data-fdy-ignore element
 // (standing in for a drawer) to prove it still binds. A fourth menu holds a raw nested menu in its
-// item slot to prove the outer wrapper ignores events that bubble up from it.
+// item slot to prove the outer wrapper ignores events that bubble up from it, and a fifth whose items
+// turn into a duplicate key on demand (window.menu.setDup) to prove the wrapper throws.
 import { createApp, h, ref } from 'vue';
 import { FdyMenu } from '../../adapters/vue/index.js';
 
@@ -12,7 +13,8 @@ const openInside = ref(false);
 const openOuter = ref(false);
 const sort = ref('new');
 const showWh = ref(false);
-window.menu = { lock: false, reported: [], selected: [], outerReported: [] };
+const dup = ref(false);
+window.menu = { lock: false, reported: [], selected: [], outerReported: [], errors: [], setDup: (v) => { dup.value = v; } };
 
 const items = () => [
   { key: 'new', label: 'Newest', kind: 'radio', checked: sort.value === 'new' },
@@ -28,7 +30,7 @@ const onSelect = (key) => {
   if (key === 'wh') showWh.value = !showWh.value;
 };
 
-createApp({
+const app = createApp({
   setup() {
     return () => h('div', null, [
       h(FdyMenu, {
@@ -55,12 +57,18 @@ createApp({
       }, {
         trigger: () => 'Outer',
         item: () => h('div', { id: 'raw-nested', class: 'fdy-menu-wrap', 'data-fdy-menu': '' }, [
-          h('button', { id: 'raw-trigger', class: 'fdy-btn', type: 'button', 'aria-haspopup': 'menu', 'aria-expanded': 'false', 'aria-controls': 'raw-list' }, 'Raw'),
+          h('span', { id: 'raw-trigger', class: 'fdy-btn', role: 'button', tabindex: '0', 'aria-haspopup': 'menu', 'aria-expanded': 'false', 'aria-controls': 'raw-list' }, 'Raw'),
           h('ul', { id: 'raw-list', class: 'fdy-menu', role: 'menu', 'aria-labelledby': 'raw-trigger', hidden: true }, [
-            h('li', { role: 'none' }, [h('button', { type: 'button', class: 'fdy-menu__item', role: 'menuitem', tabindex: '-1', 'data-key': 'r' }, 'Raw item')]),
+            h('li', { role: 'none' }, [h('span', { id: 'raw-item', class: 'fdy-menu__item', role: 'menuitem', tabindex: '-1', 'data-key': 'r' }, 'Raw item')]),
           ]),
         ]),
       }),
+      h(FdyMenu, {
+        id: 'wm-dup', items: dup.value ? [{ key: 'x', label: 'One' }, { key: 'x', label: 'Two' }] : [{ key: 'x', label: 'One' }],
+        open: false, 'onUpdate:open': () => {},
+      }, { trigger: () => 'Dup' }),
     ]);
   },
-}).mount('#app');
+});
+app.config.errorHandler = (err) => { window.menu.errors.push(String(err && err.message)); };
+app.mount('#app');

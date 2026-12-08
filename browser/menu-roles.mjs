@@ -251,3 +251,23 @@ test('a menu with radios or checkboxes lines every label up behind a currentColo
     assert.equal(await p.evalJS(`getComputedStyle(document.getElementById('p-one'), '::before').content`), 'none');
   });
 });
+
+test('a nested raw menu answers for its own items; the outer menu ignores its clicks and Escape', { skip }, async () => {
+  await withPage(FILE, async (p) => {
+    await ready(p);
+    await p.waitFor(`document.getElementById('wn').dataset.fdyMenuReady === '1'`);
+    await openByClick(p, 'to', 'wo');
+    await openByClick(p, 'tn', 'wn');
+    await p.evalJS('window.log.length = 0');
+    await p.clickCenter('#n-one');
+    await p.waitFor(`document.querySelector('#wn .fdy-menu').hidden`);
+    assert.deepEqual(await json(p, 'window.log'), ['select:menuitem:n-one', 'close:select']);
+    assert.equal(await shown(p, 'wo'), true);
+    await openByClick(p, 'tn', 'wn');
+    await p.evalJS('window.log.length = 0');
+    await p.pressKey('Escape');
+    await p.waitFor(`document.querySelector('#wn .fdy-menu').hidden`);
+    assert.deepEqual(await json(p, 'window.log'), ['close:escape']);
+    assert.equal(await shown(p, 'wo'), true);
+  });
+});

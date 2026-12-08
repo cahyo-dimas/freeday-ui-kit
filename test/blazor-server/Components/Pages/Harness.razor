@@ -71,6 +71,23 @@
             </div>
             <span id="bm-sort">@_sort</span>
 
+            <div id="bn">
+                <FdyMenu @bind-Open="_nestOpen" Items="NestItems" OnSelect="PickNest">
+                    <TriggerContent>Outer</TriggerContent>
+                    <ItemTemplate>
+                        <span>@context.Label</span>
+                        <span id="raw-nested" class="fdy-menu-wrap" data-fdy-menu="">
+                            <span id="raw-trigger" class="fdy-btn" role="button" tabindex="0" aria-haspopup="menu" aria-expanded="false" aria-controls="raw-list">Raw</span>
+                            <ul id="raw-list" class="fdy-menu" role="menu" aria-labelledby="raw-trigger" hidden>
+                                <li role="none"><span id="raw-item" class="fdy-menu__item" role="menuitem" tabindex="-1" data-key="r">Raw item</span></li>
+                            </ul>
+                        </span>
+                    </ItemTemplate>
+                </FdyMenu>
+            </div>
+            <span id="bn-state">@(_nestOpen ? "open" : "closed")</span>
+            <span id="bn-picked">@_nestPicked</span>
+
             <button class="fdy-btn" type="button" id="open-modal" @onclick="() => _modalOpen = true">Open modal</button>
             <FdyModal @bind-Open="_modalOpen" Title="Confirm">
                 <ChildContent><p id="modal-body">Body</p></ChildContent>
@@ -147,6 +164,11 @@
     private bool _popShown = true;
     private bool _menuOpen;
     private string _sort = "new";
+    private bool _nestOpen;
+    private string _nestPicked = "";
+
+    private IReadOnlyList<FdyMenuItem> NestItems => new[] { new FdyMenuItem("o", "Outer item") };
+    private void PickNest(string key) => _nestPicked += key;
 
     private IReadOnlyList<FdyMenuItem> SortItems => new[]
     {

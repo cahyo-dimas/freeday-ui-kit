@@ -218,7 +218,13 @@
     // The requests bubble: a raw menu nested in an item template reaches this root too, so only
     // events dispatched on the root itself are answered.
     var onOpen = function (e) { if (e.target !== root) return; e.preventDefault(); dotNetRef.invokeMethodAsync(requestMethod, true); };
-    var onClose = function (e) { if (e.target !== root) return; e.preventDefault(); dotNetRef.invokeMethodAsync(requestMethod, false); };
+    // Tab is not cancelled: the enhancer hides the menu without moving focus, so the browser's Tab
+    // leaves from the item. .NET's false then finds the menu closed and moves nothing.
+    var onClose = function (e) {
+      if (e.target !== root) return;
+      if (e.detail.reason !== 'tab') e.preventDefault();
+      dotNetRef.invokeMethodAsync(requestMethod, false);
+    };
     var onSelect = function (e) {
       if (e.target !== root) return;
       e.preventDefault();

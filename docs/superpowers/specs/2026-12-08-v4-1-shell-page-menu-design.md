@@ -209,7 +209,7 @@ type FdyMenuItem =
 
 - In Blazor, `FdyMenuItem` is a record with a `Kind` enum (`Action`, `Radio`, `Checkbox`, `Separator`).
 - The wrapper renders the role from `kind`, `aria-checked` from `checked`, `.fdy-menu__item--danger` from `danger`,
-  and `<li role="separator" class="fdy-menu__sep">` for a separator.
+  and `<li role="none"><hr class="fdy-menu__sep"></li>` for a separator.
 - Radio and checkbox state is the app's: `select` reports the key and the app updates `items`.
 - After a `radio` or `action` select the wrapper requests close. After a `checkbox` select the menu stays open, as on
   the raw path.

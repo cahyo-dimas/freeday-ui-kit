@@ -56,11 +56,25 @@ function checkedOf(entry: FdyMenuEntry): 'true' | 'false' | undefined {
   return entry.checked === true ? 'true' : 'false';
 }
 
+/* The keys identify items to the app and to React, so a repeat is a bug in `items`. */
+function assertUniqueKeys(items: FdyMenuItem[]): void {
+  const seen: Set<string> = new Set<string>();
+  for (const item of items) {
+    if ('separator' in item) continue;
+    if (seen.has(item.key)) throw new Error(`FdyMenu: duplicate item key "${item.key}". Every item needs its own key.`);
+    seen.add(item.key);
+  }
+}
+
 export function FdyMenu(props: FdyMenuProps): JSX.Element {
+  assertUniqueKeys(props.items);
   const root = useRef<HTMLDivElement | null>(null);
   useFreeday(root);
   const menuId: string = 'fdy-menu-' + useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const triggerId: string = `${menuId}-trigger`;
+  /* True while a Tab close is being answered: the enhancer has not hidden the menu yet, and an
+     app that flushes its state inside the event would re-apply `false` too early and refocus. */
+  const tabClosing = useRef<boolean>(false);
   const latest = useRef<FdyMenuProps>(props);
   latest.current = props;
 
@@ -70,8 +84,28 @@ export function FdyMenu(props: FdyMenuProps): JSX.Element {
     if (el === null) return undefined;
     /* The requests bubble, so a raw menu nested in renderItem reaches this root too: only answer
        events dispatched on the root itself. */
-    const onOpen = (e: Event): void => { if (e.target !== el) return; e.preventDefault(); latest.current.onOpenChange(true); };
-    const onClose = (e: Event): void => { if (e.target !== el) return; e.preventDefault(); latest.current.onOpenChange(false); };
+    /* A request for the value the app already holds changes no state, so nothing would re-apply it
+       (a menu hidden behind the app's back): apply it directly. */
+    const onOpen = (e: Event): void => {
+      if (e.target !== el) return;
+      e.preventDefault();
+      latest.current.onOpenChange(true);
+      if (latest.current.open) kit().open(el);
+    };
+    /* Tab is not cancelled: the enhancer hides the menu without moving focus, so the browser's Tab
+       leaves from the item. The app's `false` then finds the menu closed and moves nothing. */
+    const onClose = (e: Event): void => {
+      if (e.target !== el) return;
+      if ((e as CustomEvent<{ reason: string }>).detail.reason === 'tab') {
+        tabClosing.current = true;
+        queueMicrotask((): void => { tabClosing.current = false; });
+        latest.current.onOpenChange(false);
+        return;
+      }
+      e.preventDefault();
+      latest.current.onOpenChange(false);
+      if (!latest.current.open) kit().close(el);
+    };
     /* Cancelled, so the enhancer flips no aria-checked: the app's `items` decide. A checkbox keeps
        the menu open, so its item gets focus back; anything else asks to close. */
     const onSelect = (e: Event): void => {
@@ -104,7 +138,8 @@ export function FdyMenu(props: FdyMenuProps): JSX.Element {
   useEffect((): void => {
     const el: HTMLDivElement | null = root.current;
     if (el === null) return;
-    if (props.open) kit().open(el); else kit().close(el);
+    if (props.open) kit().open(el);
+    else if (!tabClosing.current) kit().close(el);
   }, [props.open]);
 
   return (

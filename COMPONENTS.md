@@ -759,12 +759,18 @@ items, and calls `FreedayMenu.init`, `open` and `close`. Vue and React render ov
 </FdyMenu>
 ```
 
-The app owns `checked`. A select reports the item's key and nothing else changes until the app updates
-`items`; then a radio or an action asks to close, and a checkbox keeps the menu open with focus on it. Leaving
-`open` unchanged refuses a request. Vue and React throw a `TypeError` naming the missing import when
-`window.FreedayMenu` is not loaded. Blazor throws an `InvalidOperationException` when `FreedayMenu.init` returns
-`false` or a reported key matches no item, and an `ArgumentException` for an `Align` other than `"start"` or
-`"end"`.
+The app owns `checked`. A select reports the item's key; right after it, a radio or an action asks to close
+through `open` / `onOpenChange` / `OpenChanged` whatever the app does with `items`, and a checkbox keeps the menu
+open with focus on it. Leaving `open` unchanged refuses a request. A request for the value the app already holds
+(a trigger click asking for `true` while `open` is still `true`, after the menu was hidden behind the app's back)
+is applied directly, so the menu does not stay stuck. Tab closes the menu without being refused: the menu hides
+where focus sits, Shift+Tab lands on the trigger and Tab on whatever follows the menu, and the app still hears
+`false`. A typed item's `disabled` renders the native `disabled` attribute, which the arrows skip; raw markup may
+use `aria-disabled="true"` instead, which keeps the item focusable and inert. Two items with one `key` throw an
+`Error` in Vue and React and an exception in Blazor. Vue and React throw a `TypeError` naming the missing import
+when `window.FreedayMenu` is not loaded. Blazor throws an `InvalidOperationException` when `FreedayMenu.init`
+returns `false` or a reported key matches no item, and an `ArgumentException` for an `Align` other than `"start"`
+or `"end"`.
 
 ### Props — `<FdyMenu>`
 

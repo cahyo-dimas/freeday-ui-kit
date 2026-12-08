@@ -142,6 +142,56 @@ for (const [stack, file] of [['Vue', 'vue-menu.html'], ['React', 'react-menu.htm
       await p.waitFor(`document.getElementById('raw-list').hidden`);
       assert.equal(await shown(p, 'wm-outer'), true);
       assert.deepEqual(await json(p, 'window.menu.outerReported'), before);
+      // An item of the nested menu selects there only: the outer wrapper reports no key and no close.
+      await p.clickCenter('#raw-trigger');
+      await p.waitFor(`!document.getElementById('raw-list').hidden`);
+      await p.clickCenter('#raw-item');
+      await p.waitFor(`document.getElementById('raw-list').hidden`);
+      assert.equal(await shown(p, 'wm-outer'), true);
+      assert.deepEqual(await json(p, 'window.menu.selected'), []);
+      assert.deepEqual(await json(p, 'window.menu.outerReported'), before);
+    });
+  });
+
+  test(`${stack}: Shift+Tab from an item lands on the trigger and Tab on what follows; the model reads false`, { skip }, async () => {
+    await withPage(fixture(file), async (p) => {
+      await ready(p);
+      // React only: a flushed update is the app's fastest possible answer, so effects run inside the keydown.
+      await p.evalJS('window.menu.flush = true');
+      await p.evalJS(`document.querySelector('#wm > button').focus()`);
+      await p.pressKey('ArrowDown');
+      await p.waitFor(`document.activeElement.dataset.key === 'new'`);
+      await p.pressKey('Tab', { shift: true });
+      await p.waitFor(`document.querySelector('#wm .fdy-menu').hidden`);
+      assert.equal(await onTrigger(p, 'wm'), true, 'Shift+Tab lands on the trigger');
+      assert.deepEqual(await json(p, 'window.menu.reported'), [true, false]);
+      await p.pressKey('ArrowDown');
+      await p.waitFor(`document.activeElement.dataset.key === 'new'`);
+      await p.pressKey('Tab');
+      await p.waitFor(`document.querySelector('#wm .fdy-menu').hidden`);
+      assert.equal(await p.evalJS(`document.activeElement === document.querySelector('#wm-slot > button')`), true, 'Tab lands on what follows the menu');
+      assert.deepEqual(await json(p, 'window.menu.reported'), [true, false, true, false]);
+    });
+  });
+
+  test(`${stack}: a menu hidden behind the app's back opens on the next trigger click`, { skip }, async () => {
+    await withPage(fixture(file), async (p) => {
+      await ready(p);
+      await openByClick(p, 'wm');
+      await p.evalJS(`window.FreedayMenu.close(document.getElementById('wm'))`);
+      assert.equal(await shown(p, 'wm'), false);
+      await p.clickCenter('#wm > button');
+      await p.waitFor(`!document.querySelector('#wm .fdy-menu').hidden`);
+      assert.equal(await activeKey(p), 'new');
+    });
+  });
+
+  test(`${stack}: two items with one key throw an Error naming the key`, { skip }, async () => {
+    await withPage(fixture(file), async (p) => {
+      await ready(p);
+      await p.evalJS('window.menu.setDup(true)');
+      await p.waitFor('window.menu.errors.length > 0');
+      assert.match(await p.evalJS('window.menu.errors[0]'), /duplicate.*"x"/i);
     });
   });
 }

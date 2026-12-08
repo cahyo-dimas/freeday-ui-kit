@@ -41,7 +41,17 @@ useFreeday(root);
 const menuId: string = `fdy-menu-${useId()}`;
 const triggerId: string = `${menuId}-trigger`;
 
-const rows: ComputedRef<MenuRow[]> = computed((): MenuRow[] => props.items.map((item: FdyMenuItem, index: number): MenuRow =>
+/* The keys identify items to the app and to Vue, so a repeat is a bug in `items`. */
+function assertUniqueKeys(items: FdyMenuItem[]): void {
+  const seen: Set<string> = new Set<string>();
+  for (const item of items) {
+    if ('separator' in item) continue;
+    if (seen.has(item.key)) throw new Error(`FdyMenu: duplicate item key "${item.key}". Every item needs its own key.`);
+    seen.add(item.key);
+  }
+}
+
+const rows: ComputedRef<MenuRow[]> = computed((): MenuRow[] => (assertUniqueKeys(props.items), props.items).map((item: FdyMenuItem, index: number): MenuRow =>
   ('separator' in item) ? { id: `sep-${index}`, kind: 'separator' } : { id: `item-${item.key}`, kind: 'entry', entry: item }));
 
 function roleOf(entry: FdyMenuEntry): string {
@@ -69,8 +79,27 @@ function apply(open: boolean): void {
 /* The requests bubble, so a raw menu nested in an item slot reaches this root too: only answer
    events dispatched on the root itself. */
 function isOwn(e: Event): boolean { return e.target === root.value; }
-function onOpenRequest(e: Event): void { if (!isOwn(e)) return; e.preventDefault(); emit('update:open', true); }
-function onCloseRequest(e: Event): void { if (!isOwn(e)) return; e.preventDefault(); emit('update:open', false); }
+/* A request for the value the app already holds changes no model, so nothing would re-apply it
+   (a menu hidden behind the app's back, as <KeepAlive> can do): apply it directly. */
+function onOpenRequest(e: Event): void {
+  if (!isOwn(e)) return;
+  e.preventDefault();
+  emit('update:open', true);
+  if (props.open) apply(true);
+}
+/* Tab is not cancelled: the enhancer hides the menu without moving focus, so the browser's Tab
+   leaves from the item. The app's `false` then finds the menu closed and moves nothing. */
+function onCloseRequest(e: Event): void {
+  if (!isOwn(e)) return;
+  const reason: string = (e as CustomEvent<{ reason: string }>).detail.reason;
+  if (reason === 'tab') {
+    emit('update:open', false);
+    return;
+  }
+  e.preventDefault();
+  emit('update:open', false);
+  if (!props.open) apply(false);
+}
 /* Cancelled, so the enhancer flips no aria-checked: the app's `items` decide. A checkbox keeps the
    menu open, so its item gets focus back; anything else asks to close. */
 function onSelect(e: Event): void {

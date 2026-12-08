@@ -6797,7 +6797,12 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
       if (request(root, 'fdy-menu-open', { reason: 'key' })) openMenu(root);
     });
 
+    /* A raw menu can nest in an item of another one: its events bubble here, and each root
+       answers only for the items and keys of its own subtree. */
+    var isOwn = function (el) { return el.closest('[data-fdy-menu]') === root; };
+
     menu.addEventListener('keydown', function (e) {
+      if (!isOwn(e.target)) return;
       var its = menuItems(menu);
       var cur = its.indexOf(document.activeElement);
       switch (e.key) {
@@ -6821,7 +6826,7 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
     menu.addEventListener('click', function (e) {
       var item = e.target.closest(ITEM);
       /* aria-disabled keeps an item focusable (APG) but it must not act. */
-      if (!item || item.disabled || item.getAttribute('aria-disabled') === 'true' || !menu.contains(item)) return;
+      if (!item || !isOwn(item) || item.disabled || item.getAttribute('aria-disabled') === 'true' || !menu.contains(item)) return;
       var role = item.getAttribute('role');
       if (!request(root, 'fdy-menu-select', { item: item, role: role })) return;
       /* A checkbox stays open so several can be flipped in one visit (APG). */
