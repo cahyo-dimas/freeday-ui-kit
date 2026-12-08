@@ -7307,7 +7307,10 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
  * does not start with -- throws a TypeError at init: a handle that silently does nothing is the bug
  * #150 reported.
  *
- * API: window.FreedayResizer.init(root?) for late markup (initAll is the same scan), and
+ * API: window.FreedayResizer.init(root?) scans root (root included) and throws the TypeError of the
+ * first misconfigured handle: it is the explicit call an app or a wrapper makes. initAll(root?) is the
+ * same scan for the page-wide callers (the auto-init, useFreeday, FreedayBlazor.initAll): it reports
+ * each handle's error through reportError and goes on with the next handle. And
  * setSize(handle, px): a finite number is clamped and written, null removes the property, anything
  * else throws a TypeError. setSize reports nothing. */
 (function () {
@@ -7444,13 +7447,16 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
     handle.addEventListener('lostpointercapture', endOwnDrag);
 
     handle.addEventListener('keydown', function (e) {
+      /* Match the key first: size() forces a layout, and Tab should not pay for one. */
+      var step;
+      if (e.key === GROW[c.edge]) step = STEP;
+      else if (e.key === SHRINK[c.edge]) step = -STEP;
+      else if (e.key !== 'Home' && e.key !== 'End') return;
       var before = size();
       var next;
-      if (e.key === GROW[c.edge]) next = before + STEP;
-      else if (e.key === SHRINK[c.edge]) next = before - STEP;
+      if (step !== undefined) next = before + step;
       else if (e.key === 'Home') next = bound('min', SIZE_MIN);
-      else if (e.key === 'End') next = bound('max', SIZE_MAX);
-      else return;
+      else next = bound('max', SIZE_MAX);
       e.preventDefault();
       write(clamp(next));
       var after = size();
@@ -7475,22 +7481,36 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
     sync();
   }
 
-  function initAll(context) {
-    var ctx = context || document;
-    /* root included: querySelectorAll never matches its own root, and a framework ref often sits ON
-       the handle. */
-    if (ctx.matches && ctx.matches('[data-fdy-resizer]')) initHandle(ctx);
-    Array.prototype.forEach.call(ctx.querySelectorAll('[data-fdy-resizer]'), initHandle);
+  /* An uncaught error that does not unwind the caller: useFreeday and FreedayBlazor.initAll run every
+     enhancer in one loop, and a throw from this one would leave every enhancer after it unhydrated. */
+  function report(err) {
+    if (typeof window.reportError === 'function') window.reportError(err);
+    else setTimeout(function () { throw err; }, 0);
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', function () { initAll(); });
-  } else {
-    initAll();
+  function handlesIn(context) {
+    var ctx = context || document;
+    var handles = Array.prototype.slice.call(ctx.querySelectorAll('[data-fdy-resizer]'));
+    /* root included: querySelectorAll never matches its own root, and a framework ref often sits ON
+       the handle. */
+    if (ctx.matches && ctx.matches('[data-fdy-resizer]')) handles.unshift(ctx);
+    return handles;
+  }
+
+  /* The explicit call: throws the TypeError of the first misconfigured handle. */
+  function init(context) {
+    handlesIn(context).forEach(initHandle);
+  }
+
+  /* The page-wide scan: a bad handle is reported and the scan goes on. */
+  function initAll(context) {
+    handlesIn(context).forEach(function (handle) {
+      try { initHandle(handle); } catch (err) { report(err); }
+    });
   }
 
   window.FreedayResizer = {
-    init: initAll,
+    init: init,
     initAll: initAll,
     /* The pane size in px, or null for the stylesheet's default. An un-initialised handle is a
        no-op, as FreedayAppShell.setWidth is for a root: a host may race the enhancer on first render. */
@@ -7499,6 +7519,12 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
       if (handle && handle._fdyResizer) handle._fdyResizer.setSize(px);
     },
   };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { initAll(); });
+  } else {
+    initAll();
+  }
 })();
 
 /* Freeday, list search enhancer (optional, zero-dependency). Note #061.

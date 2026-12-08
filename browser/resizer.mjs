@@ -152,7 +152,6 @@ test('init turns each handle into a labelled separator with its bounds and size'
       ['separator', '0', 'horizontal', '100', '300', '150', 'Resize panel'],
     ]);
     assert.equal(await p.axName('#h-right'), 'Resize the list');
-    assert.equal(await p.evalJS(`window.FreedayResizer.init === window.FreedayResizer.initAll`), true);
     /* A second init binds nothing twice: one key press still reports once. */
     await p.evalJS(`window.FreedayResizer.init(document)`);
     await focusHandle(p, 'left');
@@ -252,6 +251,41 @@ test('init throws a TypeError naming the attribute when a handle is misconfigure
     assert.match(await initError(ok.replace('"left"', '"middle"')), /^TypeError: .*data-fdy-resizer-edge .*"middle"/);
     assert.match(await initError(ok.replace('--bad-w', 'bad-w')), /^TypeError: .*data-fdy-resizer-var .*"bad-w"/);
     assert.equal(await initError(ok), 'no error');
+  });
+});
+
+test('initAll reports a bad handle and still enhances the next one; Enter changes nothing', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await begin(p);
+    const out = await p.evalJS(`(() => {
+      const seen = [];
+      const original = window.reportError;
+      window.reportError = (e) => { seen.push(e.constructor.name + ': ' + e.message); };
+      const box = document.createElement('div');
+      box.id = 'late';
+      box.innerHTML = '<div id="h-bad" data-fdy-resizer aria-controls="nope" data-fdy-resizer-edge="left" data-fdy-resizer-var="--bad-w"></div>'
+        + '<div id="h-good" data-fdy-resizer aria-controls="p-good" data-fdy-resizer-edge="left" data-fdy-resizer-var="--good-w"></div><div id="p-good" style="width:var(--good-w,300px)"></div>';
+      document.getElementById('main').appendChild(box);
+      let threw = 'no';
+      try { window.FreedayResizer.initAll(box); } catch (e) { threw = 'yes'; }
+      window.reportError = original;
+      return JSON.stringify({ threw, seen, bad: box.querySelector('#h-bad').dataset.fdyResizerReady || '', good: box.querySelector('#h-good').dataset.fdyResizerReady || '' });
+    })()`);
+    const r = JSON.parse(out);
+    assert.equal(r.threw, 'no');
+    assert.equal(r.seen.length, 1);
+    assert.match(r.seen[0], /^TypeError: .*aria-controls="nope" names no element/);
+    assert.equal(r.bad, '');
+    assert.equal(r.good, '1');
+    await p.evalJS(`document.getElementById('h-good').focus()`);
+    await p.pressKey('ArrowLeft');
+    assert.equal(await p.evalJS(`document.getElementById('late').style.getPropertyValue('--good-w')`), '316px');
+    /* Enter is left alone: no write, no report. */
+    await focusHandle(p, 'left');
+    await p.pressKey('Enter');
+    assert.equal(await written(p, 'left'), '');
+    assert.deepEqual(await json(p, 'window.resizes'), [['h-good', 316]]);
+    await p.evalJS(`document.getElementById('late').remove()`);
   });
 });
 
