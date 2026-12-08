@@ -19,6 +19,9 @@ const READY = `document.readyState === "complete" && document.getElementById('ap
 const json = async (p, expr) => JSON.parse(await p.evalJS(`JSON.stringify(${expr})`));
 const attr = (p, name) => p.evalJS(`document.querySelector('${HANDLE}').getAttribute(${JSON.stringify(name)})`);
 const settled = (px) => `window.sidebarWidth() === ${px}`;
+/* The sidebar's width transition has ended. The toggle sits beside the sidebar, so it slides while the
+   width runs, and clickCenter only waits for animations on its target and that target's ancestors. */
+const SIDEBAR_STILL = `document.querySelector('#app > .fdy-app__sidebar').getAnimations().length === 0`;
 
 const start = async (p) => {
   await p.setViewport(1000, 900);
@@ -125,9 +128,9 @@ test('the handle is hidden while the nav is collapsed and while it floats', { sk
   await withPage(PAGE, async (p) => {
     await start(p);
     await p.clickCenter('#toggle');
-    await p.waitFor(`document.querySelector('${HANDLE}').hidden === true`);
+    await p.waitFor(`document.querySelector('${HANDLE}').hidden === true && ${SIDEBAR_STILL}`);
     await p.clickCenter('#toggle');
-    await p.waitFor(`document.querySelector('${HANDLE}').hidden === false`);
+    await p.waitFor(`document.querySelector('${HANDLE}').hidden === false && ${SIDEBAR_STILL}`);
     await p.setViewport(420, 900);
     await p.waitFor(`document.querySelector('${HANDLE}').hidden === true`);
   });

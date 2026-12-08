@@ -19,6 +19,9 @@ const HANDLE = '.fdy-app > .fdy-app__resizer';
 const json = async (p, expr) => JSON.parse(await p.evalJS(`JSON.stringify(${expr})`));
 const inline = (p) => p.evalJS(`document.querySelector('.fdy-app').style.getPropertyValue('--fdy-app-sidebar-w')`);
 const width = `Math.round(document.querySelector('.fdy-app > .fdy-app__sidebar').getBoundingClientRect().width)`;
+/* The sidebar's width transition has ended. The toggle sits beside the sidebar, so it slides while the
+   width runs, and clickCenter only waits for animations on its target and that target's ancestors. */
+const SIDEBAR_STILL = `document.querySelector('.fdy-app > .fdy-app__sidebar').getAnimations().length === 0`;
 const start = async (p) => {
   await p.setViewport(1000, 900);
   await p.waitFor(`!!document.querySelector('${HANDLE}') && !document.querySelector('${HANDLE}').hidden`);
@@ -110,14 +113,14 @@ for (const [stack, file] of [['Vue', 'vue-shell-resize.html'], ['React', 'react-
       await p.evalJS('window.shell.setWidth(300)');
       await p.waitFor(`${width} === 300`);
       await p.clickCenter('.fdy-app__navtoggle');
-      await p.waitFor(`document.querySelector('${HANDLE}').hidden === true && ${width} === 0`);
+      await p.waitFor(`document.querySelector('${HANDLE}').hidden === true && ${width} === 0 && ${SIDEBAR_STILL}`);
       await p.clickCenter('.fdy-app__navtoggle');
-      await p.waitFor(`document.querySelector('${HANDLE}').hidden === false && ${width} === 300`);
+      await p.waitFor(`document.querySelector('${HANDLE}').hidden === false && ${width} === 300 && ${SIDEBAR_STILL}`);
       await p.setViewport(420, 900);
       await p.waitFor(`document.querySelector('${HANDLE}').hidden === true`);
       await p.setViewport(1000, 900);
       // Widening leaves the nav hidden. Wait for the column to finish collapsing, or the toggle is still sliding when the click lands.
-      await p.waitFor(`document.querySelector('.fdy-app').classList.contains('fdy-app--nav-collapsed') && document.querySelector('.fdy-app > .fdy-app__sidebar').getBoundingClientRect().width === 0`);
+      await p.waitFor(`document.querySelector('.fdy-app').classList.contains('fdy-app--nav-collapsed') && document.querySelector('.fdy-app > .fdy-app__sidebar').getBoundingClientRect().width === 0 && ${SIDEBAR_STILL}`);
       await p.evalJS('window.shell.setResizable(false)');
       await p.waitFor(`document.querySelector('${HANDLE}') === null`);
       assert.equal(await inline(p), '');
