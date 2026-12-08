@@ -117,3 +117,32 @@ for (const [stack, file] of [['Vue', 'vue-chart-count.html'], ['React', 'react-c
     });
   });
 }
+
+/* The neutral colour (#154): a category that is neither good nor bad news paints the same grey as a plain
+ * .fdy-status dot. The expected colour is read from a probe that uses var(--color-text-subtle) itself, so the
+ * assertion follows the token in both themes. */
+const probeColor = (p) => p.evalJS(`getComputedStyle(document.getElementById('probe')).color`);
+const setTheme = (p, theme) => p.evalJS(`document.documentElement.setAttribute('data-theme', '${theme}')`);
+
+for (const theme of ['light', 'dark']) {
+  test(`neutral paints the third donut slice with --color-text-subtle (${theme}, #154)`, { skip }, async () => {
+    await withPage(fixture('vanilla-chart-neutral.html'), async (p) => {
+      await p.waitFor('!!document.querySelector("#dn .fdy-donut__ring")');
+      await setTheme(p, theme);
+      const subtle = await probeColor(p);
+      const ring = await p.evalJS(`getComputedStyle(document.querySelector('#dn .fdy-donut__ring')).backgroundImage`);
+      assert.ok(ring.endsWith(`${subtle} 360deg)`) || ring.includes(`${subtle} 252.0deg`),
+        `the last stop of ${ring} should be ${subtle}`);
+    });
+  });
+
+  test(`data-fdy-color="neutral" fills a bar with --color-text-subtle (${theme}, #154)`, { skip }, async () => {
+    await withPage(fixture('vanilla-chart-neutral.html'), async (p) => {
+      await p.waitFor('!!document.querySelector("#bn .fdy-bars__bar")');
+      await setTheme(p, theme);
+      const subtle = await probeColor(p);
+      /* A single-series bar chart colours its bars through currentColor, set from --fdy-chart on the root. */
+      assert.equal(await p.evalJS(`getComputedStyle(document.getElementById('bn')).color`), subtle);
+    });
+  });
+}

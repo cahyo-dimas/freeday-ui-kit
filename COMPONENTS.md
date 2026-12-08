@@ -2313,7 +2313,7 @@ watch(month, load);
 | `format?` | `'number' \| 'percent' \| 'currency' \| 'count'` | How values are written in labels and the donut centre. `count` is for whole units and keeps the y ticks whole numbers. |
 | `stacked?` | `boolean` | Bar charts: stack the series instead of grouping them side by side. |
 | `legend?` | `'auto' \| 'always' \| 'none'` | `auto` shows one when there is more than one series. |
-| `colors?` | `ReadonlyArray<string>` | Per-series override. Each entry is a semantic token name (`primary`, `accent`, `success`, `warning`, `danger`, `info`) or a categorical slot `chart-1`…`chart-8`. Omit for the default fixed-order palette. |
+| `colors?` | `ReadonlyArray<string>` | Per-series override. Each entry is a semantic token name (`primary`, `accent`, `success`, `warning`, `danger`, `info`), `neutral` for a category that is neither good nor bad news, or a categorical slot `chart-1`…`chart-8`. Omit for the default fixed-order palette. |
 | `color?` | `string` | The same, for a single-series chart (sparkline, simple bar or line). |
 | `center?` | `string \| number` | Donut only: what to print in the middle. |
 | `aria-label?` | `string` | React. The chart's accessible name, and in practice the **whole** text alternative: a named chart's painted subtree is `aria-hidden`, see the a11y note in this section. Vue and Blazor set it as a plain attribute (Blazor's parameter is `AriaLabel`). |
@@ -2329,7 +2329,9 @@ Pure SVG/CSS, no dependency, re-colours with the theme. Needs `freeday-chart.js`
 - Data: `data-values="1,2,3"` (single series) or `data-series='[{"label":"A","values":[…]}]'`
   (multi), `data-labels="Jan,Feb"`, `data-fdy-stacked`, `data-fdy-center` (donut)
 - Colour: `data-fdy-color="primary"` or `data-fdy-colors="success,warning,danger"` for semantic token
-  names **or** `chart-1`…`chart-8` slots to pin a category's colour. Multi-series defaults to the
+  names **or** `chart-1`…`chart-8` slots to pin a category's colour. `neutral` is for a category that is
+  neither good nor bad news, such as deleted documents in a status donut; it is the same grey as a plain
+  `.fdy-status` dot. Multi-series defaults to the
   validated categorical palette `--chart-1`…`--chart-8`.
 - **Its two strings are overridable**, and until 2.2.0 neither was: a series with no `label` fell
   back to `Seri 1` — Indonesian, three months after 2.0.0 turned the enhancers English — and the

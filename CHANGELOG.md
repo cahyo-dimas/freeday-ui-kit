@@ -51,6 +51,11 @@ Spec: `docs/superpowers/specs/2026-12-08-v4-2-menu-header-design.md`.
   menyusul item lain dan di antara baris sebuah grup. Baris yang lebih padat tak butuh pengubah:
   `data-density="compact"` sudah menyetel padding baris ke 12px kali 16px.
 
+- **Warna `neutral` untuk chart** (`#154`). `color` dan `colors` menerima `neutral` untuk kategori yang bukan kabar
+  baik dan bukan kabar buruk, misalnya dokumen terhapus di donut status. Ia memakai `--color-text-subtle`, abu-abu
+  yang sama dengan titik `.fdy-status` polos, tanpa token baru. Pasangannya dengan `--color-surface` dijaga gerbang
+  kontras 3:1 di kedua tema dan di ketiga ramp neutral.
+
 ### Changed
 - **`FdyMenu` Blazor memeriksa kuncinya sendiri** (`#149`) dan melempar `ArgumentException` untuk kunci ganda, juga
   di level atas. Di 4.1 yang melempar adalah renderer Blazor.
@@ -78,6 +83,7 @@ Spec: `docs/superpowers/specs/2026-12-08-v4-2-menu-header-design.md`.
   pada chart yang isinya bilangan bulat.
 - Ganti pembungkus kotak dan pembatas `.mailrow` tulisan sendiri di panel master-detail dengan `.fdy-list--flush`,
   grup baris, dan `data-density="compact"`.
+- Ganti warna `chart-7` yang dipakai sebagai pengganti kategori netral dengan `neutral`.
 - Hapus resync manual atau komentar penyiasat `#153` di sekitar isian `[data-fdy-number]` yang diikat ke state.
 
 ## [4.1.0] - 2026-12-08

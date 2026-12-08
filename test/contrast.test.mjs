@@ -89,6 +89,11 @@ for (const s of SURF) {
   add('--color-text-muted', s, AA_TEXT, `muted text (labels/help/day-headers/timestamps) on ${s}`);
   add('--color-text-subtle', s, AA_UI, `subtle (decorative: chevrons, separators, out-of-month days, non-text 3:1) on ${s}`);
 }
+/* The neutral chart colour (#154) paints a donut slice, bar or line with --color-text-subtle. A chart mark is
+ * a graphical object (WCAG 1.4.11), so it owes 3:1 on --color-surface. This pairing runs in both themes and,
+ * through the neutral axis below, under slate, grey and stone, so a later change to the subtle tier fails here
+ * with the chart named. */
+add('--color-text-subtle', '--color-surface', AA_UI, 'neutral chart colour (#154: donut slice, bar, line)');
 /* A placeholder is not decorative (#053). It is the only thing telling an operator what an empty
  * field wants, and it is the first thing they read, so it owes AA — but only on the surface it can
  * actually appear on: `.fdy-input`/`.fdy-textarea` paint `--color-surface`, never surface-2 or -3.

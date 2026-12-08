@@ -28,7 +28,8 @@ const props = defineProps<{
   legend?: 'auto' | 'always' | 'none';
   /**
    * Per-series colour override. Each entry is a semantic token name (primary/accent/success/
-   * warning/danger/info) OR a categorical slot 'chart-1'..'chart-8' to pin a series to the
+   * warning/danger/info), 'neutral' (a category that is neither good nor bad news, the grey of a
+   * plain .fdy-status dot), OR a categorical slot 'chart-1'..'chart-8' to pin a series to the
    * validated palette. Omit to use the default fixed-order chart palette.
    */
   colors?: ReadonlyArray<string>;

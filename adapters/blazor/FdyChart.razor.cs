@@ -32,7 +32,8 @@ public partial class FdyChart : ComponentBase
     /// <summary>Legend visibility: <c>auto</c> | <c>always</c> | <c>none</c>.</summary>
     [Parameter] public string? Legend { get; set; }
 
-    /// <summary>Per-series colour override, semantic token names (primary/accent/success/…) or
+    /// <summary>Per-series colour override, semantic token names (primary/accent/success/…),
+    /// <c>neutral</c> (a category that is neither good nor bad news, the grey of a plain status dot), or
     /// categorical slots <c>chart-1</c>..<c>chart-8</c>. Omit for the default chart palette.</summary>
     [Parameter] public IReadOnlyList<string>? Colors { get; set; }
 

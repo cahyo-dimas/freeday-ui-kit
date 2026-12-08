@@ -58,8 +58,11 @@
   // danger/info) reaches --color-<name>; a slot name "chart-1".."chart-8" reaches the validated
   // categorical token --chart-N instead, so a data-fdy-colors override can pin a series to the
   // palette (stable per category) rather than being forced onto the nearest semantic hue.
+  // "neutral" is a category that is neither good nor bad news. It maps to the subtle ink, the grey a
+  // plain .fdy-status dot paints, which clears 3:1 on the surface in both themes and every neutral ramp.
   function colorVar(name) {
     name = name || 'primary';
+    if (name === 'neutral') return 'var(--color-text-subtle)';
     return name.indexOf('chart-') === 0 ? 'var(--' + name + ')' : 'var(--color-' + name + ')';
   }
 
