@@ -31,6 +31,10 @@ public partial class FdyResizer
 
     /* The Size value this component last pushed down or heard back, so an echo is not pushed again. */
     private int? _seen;
+    /* The Size parameter as it last arrived, to tell the app's change from a re-render. */
+    private int? _paramSize;
+    /* Size changed in the last parameter set and has not been looked at by a render yet. */
+    private bool _sizeChanged;
     private string HandleClass => Accent ? "fdy-resizer fdy-resizer--accent" : "fdy-resizer";
     /* OnParametersSet has refused an undefined Edge before any render reads this. */
     private string EdgeName => Edge.ToString().ToLowerInvariant();
@@ -41,8 +45,10 @@ public partial class FdyResizer
             throw new ArgumentException("FdyResizer: Controls must be the id of the pane the handle resizes.", nameof(Controls));
         if (!Enum.IsDefined(Edge))
             throw new ArgumentException($"FdyResizer: Edge must be Left, Right, Top or Bottom, got {(int)Edge}.", nameof(Edge));
-        if (!Property.StartsWith("--", StringComparison.Ordinal))
+        if (string.IsNullOrEmpty(Property) || !Property.StartsWith("--", StringComparison.Ordinal))
             throw new ArgumentException($"FdyResizer: Property must name a custom property starting with --, got \"{Property}\".", nameof(Property));
+        _sizeChanged = Size != _paramSize;
+        _paramSize = Size;
     }
 
     /// <summary>Binds this handle only, not every enhancer under it.</summary>
@@ -57,15 +63,20 @@ public partial class FdyResizer
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         await base.OnAfterRenderAsync(firstRender);
-        if (!firstRender && Hydrated && Size != _seen) await ApplySizeAsync();
+        bool sizeChanged = _sizeChanged;
+        _sizeChanged = false;
+        // Only the app's change goes down. A render for another parameter leaves an unbound or one-way
+        // Size as it was, and pushing it would snap the pane back from where the user dragged it.
+        if (!firstRender && Hydrated && sizeChanged && Size != _seen) await ApplySizeAsync();
     }
 
     /// <summary>Push the app's size down: <c>null</c> removes the property, a number is clamped, and the
-    /// clamped value is reported when it differs, so the bound copy follows.</summary>
+    /// clamped value is reported when it differs, so the bound copy follows. The clamp is the enhancer's
+    /// (Max wins when Min is above it), and the bound copy of the clamped value is not pushed again.</summary>
     private async Task ApplySizeAsync()
     {
-        _seen = Size;
-        int? clamped = Size is int px ? Math.Clamp(px, Min, Max) : null;
+        int? clamped = Size is int px ? Math.Min(Max, Math.Max(Min, px)) : null;
+        _seen = clamped;
         await JS.InvokeVoidAsync("FreedayResizer.setSize", Root, clamped);
         if (clamped != Size) await SizeChanged.InvokeAsync(clamped);
     }

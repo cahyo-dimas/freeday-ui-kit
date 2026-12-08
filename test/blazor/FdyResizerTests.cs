@@ -93,12 +93,48 @@ public class FdyResizerTests : BunitContext
     }
 
     [Fact]
+    public async Task A_render_that_leaves_Size_as_it_was_pushes_nothing()
+    {
+        // Unbound: the drag settles at 350 while Size stays null, and an unrelated parameter re-renders.
+        var cut = RenderHandle(null, _ => { });
+        await cut.InvokeAsync(() => cut.Instance.OnResized(new FdyResizer.ResizeDetail(350)));
+        cut.Render(p => p.Add(x => x.Accent, true));
+        cut.Render(p => p.Add(x => x.Label, "Resize the list"));
+        Assert.Empty(JSInterop.Invocations["FreedayResizer.setSize"]);
+    }
+
+    [Fact]
+    public void The_bound_copy_of_a_clamped_Size_is_not_pushed_again()
+    {
+        var cut = RenderHandle(900, _ => { });
+        cut.Render(p => p.Add(x => x.Size, 720));
+        Assert.Equal(720, Assert.Single(JSInterop.Invocations["FreedayResizer.setSize"]).Arguments[1]);
+    }
+
+    [Fact]
+    public void Min_above_Max_clamps_to_Max_without_throwing()
+    {
+        var reported = new List<int?>();
+        Render<FdyResizer>(p => p
+            .Add(x => x.Controls, "art")
+            .Add(x => x.Edge, FdyResizerEdge.Left)
+            .Add(x => x.Property, "--art-w")
+            .Add(x => x.Min, 500)
+            .Add(x => x.Max, 300)
+            .Add(x => x.Size, 400)
+            .Add(x => x.SizeChanged, EventCallback.Factory.Create<int?>(this, reported.Add)));
+        Assert.Equal(300, Assert.Single(JSInterop.Invocations["FreedayResizer.setSize"]).Arguments[1]);
+        Assert.Equal(new int?[] { 300 }, reported);
+    }
+
+    [Fact]
     public void A_missing_or_invalid_parameter_throws_naming_it()
     {
         var noControls = Record.Exception(() => Render<FdyResizer>(p => p.Add(x => x.Edge, FdyResizerEdge.Left).Add(x => x.Property, "--w")));
         var noEdge = Record.Exception(() => Render<FdyResizer>(p => p.Add(x => x.Controls, "art").Add(x => x.Property, "--w")));
         var badProperty = Record.Exception(() => Render<FdyResizer>(p => p.Add(x => x.Controls, "art").Add(x => x.Edge, FdyResizerEdge.Top).Add(x => x.Property, "art-w")));
-        foreach (var (ex, name) in new[] { (noControls, "Controls"), (noEdge, "Edge"), (badProperty, "Property") })
+        var nullProperty = Record.Exception(() => Render<FdyResizer>(p => p.Add(x => x.Controls, "art").Add(x => x.Edge, FdyResizerEdge.Top).Add(x => x.Property, (string)null!)));
+        foreach (var (ex, name) in new[] { (noControls, "Controls"), (noEdge, "Edge"), (badProperty, "Property"), (nullProperty, "Property") })
         {
             Assert.NotNull(ex);
             Assert.Contains("System.ArgumentException", ex!.ToString());
