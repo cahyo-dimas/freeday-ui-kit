@@ -2099,6 +2099,14 @@ button.fdy-link:disabled{opacity:.5;cursor:not-allowed;}
 .fdy-menu__item--danger{color:var(--color-danger-strong);}
 .fdy-menu__item svg{display:block;width:1rem;height:1rem;flex:none;}
 .fdy-menu__sep{height:0;margin:var(--space-1) 0;border:0;border-top:var(--bw) solid var(--color-border-muted);}
+/* Item roles (#148). A group is a plain list inside the menu; its radios form one set. */
+.fdy-menu [role="group"]{margin:0;padding:0;list-style:none;}
+/* A menu that holds a radio or a checkbox gives every item the same 1rem check column, so the labels
+   line up; a plain action menu keeps its items as they were. */
+.fdy-menu:has([role="menuitemradio"],[role="menuitemcheckbox"]) .fdy-menu__item::before{content:"";flex:none;width:1rem;height:1rem;}
+/* The check: two borders in the item's own ink, turned 45deg, so it carries the item's tested text
+   contrast in both themes. Width plus the two margins is the column's 1rem. */
+.fdy-menu:has([role="menuitemradio"],[role="menuitemcheckbox"]) .fdy-menu__item[aria-checked="true"]::before{width:.375rem;height:.625rem;margin:0 .3125rem;border-right:calc(var(--bw) * 2) solid currentColor;border-bottom:calc(var(--bw) * 2) solid currentColor;transform:rotate(45deg);}
 @media (prefers-reduced-motion:no-preference){.fdy-menu:not([hidden]){animation:fdy-combo-in var(--dur-fast) var(--ease-standard);}}
 
 /* Split button, main action + attached menu toggle (caret) */

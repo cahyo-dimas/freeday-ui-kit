@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>Freeday: menu item roles, events and API (#148)</title>
+<link rel="stylesheet" href="../../dist/freeday.bundle.css">
+<script src="../../dist/freeday.js" defer></script>
+<style>body { margin: 0; padding: 24px; } .row { display: flex; gap: 24px; align-items: flex-start; }
+    /* Pinned to the corner so no open menu can cover it: a click on it is always outside every menu. */
+    #outside { position: fixed; right: 24px; bottom: 24px; }</style>
+</head>
+<body>
+  <div class="row">
+    <!-- One ungrouped radio set. -->
+    <div class="fdy-menu-wrap" id="wr" data-fdy-menu>
+      <button class="fdy-btn fdy-btn--ghost" id="tr" type="button" aria-haspopup="menu" aria-expanded="false">Sort</button>
+      <ul class="fdy-menu" role="menu" aria-labelledby="tr" hidden>
+        <li role="none"><button class="fdy-menu__item" id="r-new" type="button" role="menuitemradio" aria-checked="true">Newest</button></li>
+        <li role="none"><button class="fdy-menu__item" id="r-old" type="button" role="menuitemradio" aria-checked="false">Oldest</button></li>
+        <li role="none"><button class="fdy-menu__item" id="r-big" type="button" role="menuitemradio" aria-checked="false">Largest</button></li>
+      </ul>
+    </div>
+
+    <!-- Two radio groups, a checkbox and an action in one menu. -->
+    <div class="fdy-menu-wrap" id="wg" data-fdy-menu>
+      <button class="fdy-btn fdy-btn--ghost" id="tg" type="button" aria-haspopup="menu" aria-expanded="false">View</button>
+      <ul class="fdy-menu" role="menu" aria-labelledby="tg" hidden>
+        <li role="none"><ul role="group" aria-label="Density">
+          <li role="none"><button class="fdy-menu__item" id="d-comf" type="button" role="menuitemradio" aria-checked="true">Comfortable</button></li>
+          <li role="none"><button class="fdy-menu__item" id="d-comp" type="button" role="menuitemradio" aria-checked="false">Compact</button></li>
+        </ul></li>
+        <li role="none"><hr class="fdy-menu__sep"></li>
+        <li role="none"><ul role="group" aria-label="Theme">
+          <li role="none"><button class="fdy-menu__item" id="t-light" type="button" role="menuitemradio" aria-checked="true">Light</button></li>
+          <li role="none"><button class="fdy-menu__item" id="t-dark" type="button" role="menuitemradio" aria-checked="false">Dark</button></li>
+        </ul></li>
+        <li role="none"><hr class="fdy-menu__sep"></li>
+        <li role="none"><button class="fdy-menu__item" id="c-wh" type="button" role="menuitemcheckbox" aria-checked="false">Show warehouse</button></li>
+        <li role="none"><button class="fdy-menu__item" id="a-reset" type="button" role="menuitem">Reset view</button></li>
+      </ul>
+    </div>
+
+    <!-- Items rendered after init (window.addLate). -->
+    <div class="fdy-menu-wrap" id="wl" data-fdy-menu>
+      <button class="fdy-btn fdy-btn--ghost" id="tl" type="button" aria-haspopup="menu" aria-expanded="false">Late</button>
+      <ul class="fdy-menu" id="ml" role="menu" aria-labelledby="tl" hidden></ul>
+    </div>
+
+    <!-- A plain action menu: no check column. -->
+    <div class="fdy-menu-wrap" id="wp" data-fdy-menu>
+      <button class="fdy-btn fdy-btn--ghost" id="tp" type="button" aria-haspopup="menu" aria-expanded="false">Plain</button>
+      <ul class="fdy-menu" role="menu" aria-labelledby="tp" hidden>
+        <li role="none"><button class="fdy-menu__item" id="p-one" type="button" role="menuitem">Edit</button></li>
+      </ul>
+    </div>
+
+    <!-- Inside data-fdy-ignore: initAll skips it, FreedayMenu.init binds it. -->
+    <div data-fdy-ignore>
+      <div class="fdy-menu-wrap" id="wi" data-fdy-menu>
+        <button class="fdy-btn fdy-btn--ghost" id="ti" type="button" aria-haspopup="menu" aria-expanded="false">Ignored</button>
+        <ul class="fdy-menu" role="menu" aria-labelledby="ti" hidden>
+          <li role="none"><button class="fdy-menu__item" id="i-one" type="button" role="menuitem">Inside</button></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <button class="fdy-btn" id="outside" type="button">Outside</button>
+
+  <script>
+    /* The spec's probe: every request the menus dispatch, in order, and two switches that refuse one. */
+    window.log = [];
+    window.veto = false;
+    window.refuseSelect = false;
+    document.addEventListener('fdy-menu-open', function (e) { window.log.push('open:' + e.detail.reason); if (window.veto) e.preventDefault(); });
+    document.addEventListener('fdy-menu-close', function (e) { window.log.push('close:' + e.detail.reason); });
+    document.addEventListener('fdy-menu-select', function (e) {
+      window.log.push('select:' + e.detail.role + ':' + e.detail.item.id);
+      if (window.refuseSelect) e.preventDefault();
+    });
+    window.checked = function (ids) {
+      var out = {};
+      ids.forEach(function (id) { out[id] = document.getElementById(id).getAttribute('aria-checked'); });
+      return out;
+    };
+    window.addLate = function () {
+      document.getElementById('ml').innerHTML =
+        '<li role="none"><button class="fdy-menu__item" id="l-a" type="button" role="menuitemradio" aria-checked="false">Late radio</button></li>' +
+        '<li role="none"><button class="fdy-menu__item" id="l-b" type="button" role="menuitemcheckbox" aria-checked="false">Late check</button></li>';
+    };
+  </script>
+</body>
+</html>
