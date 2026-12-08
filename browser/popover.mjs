@@ -188,8 +188,10 @@ test('without the Popover API it still opens, closes and returns focus through [
     /* Reload with showPopover removed before the kit runs. */
     await p.cmd('Page.enable');
     await p.cmd('Page.addScriptToEvaluateOnNewDocument', { source: 'delete HTMLElement.prototype.showPopover; delete HTMLElement.prototype.hidePopover;' });
-    await p.evalJS('location.reload(), true');
-    await p.waitFor('document.readyState === "complete" && document.querySelector("#pop[data-fdy-popover-ready]")');
+    /* Mark the old document: until the reload replaces it, it is already complete and ready, and a
+       wait that passes on it lets the next eval land on the new page before the kit has run. */
+    await p.evalJS('window.stale = true; setTimeout(() => location.reload(), 0); true');
+    await p.waitFor('!window.stale && document.readyState === "complete" && document.querySelector("#pop[data-fdy-popover-ready]")');
     assert.equal(await p.evalJS('FreedayPopover.supported'), false);
     await p.clickCenter('#trig');
     assert.equal(await shown(p, 'panel'), true);
