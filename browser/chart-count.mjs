@@ -53,6 +53,31 @@ test('a count chart tooltip shows a whole number (#151)', { skip }, async () => 
   });
 });
 
+/* An infinite value used to spin countAxis forever. The chart is added after load, so a hang shows up in
+ * this test's own reads instead of in the page load every other test here waits on. */
+test('a count chart with an infinite value still renders and the page still answers', { skip }, async () => {
+  await withPage(fixture('vanilla-chart-count.html'), async (p) => {
+    await waitDrawn(p, 'c1');
+    /* Every read is raced against a timer: a page stuck in a loop never answers, and a rejection here
+       is what lets withPage close Chrome. */
+    const answers = async (expression) => {
+      let timer;
+      const hung = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`the page stopped answering: ${expression}`)), 5000); });
+      try { return await Promise.race([p.evalJS(expression), hung]); } finally { clearTimeout(timer); }
+    };
+    assert.equal(await answers(`(() => {
+      const box = document.createElement('div');
+      box.style.width = '400px';
+      box.innerHTML = '<div id="inf" data-fdy-chart="line" data-labels="Jan,Feb" data-fdy-format="count" data-values="0,Infinity" role="img" aria-label="a"></div>';
+      document.body.appendChild(box);
+      window.FreedayChart.init(document.getElementById('inf'));
+      return 'drawn';
+    })()`), 'drawn');
+    await new Promise((r) => setTimeout(r, 200));
+    assert.equal(await answers(`!!document.querySelector('#inf .fdy-chart-xy__plot')`), true, 'the chart renders on the shared axis');
+  });
+});
+
 const plotOf = (p, id) => p.evalJS(`JSON.stringify((() => {
   const plot = document.querySelector('#${id} .fdy-chart-xy__plot');
   const r = plot.getBoundingClientRect();

@@ -4487,9 +4487,12 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
   }
 
   // Whole-number y axis for format="count": a whole base, a whole step from 1/2/2.5/5 x 10^n that is
-  // at least a quarter of the range, and only as many intervals as that step needs.
+  // at least a quarter of the range, and only as many intervals as that step needs. An infinite bound
+  // has no such step, so it returns null and the caller draws the shared axis. dataMin itself is not
+  // checked: an all-NaN series leaves it at Infinity while base is a finite 0.
   function countAxis(dataMin, dataMax) {
     var base = Math.floor(Math.min(0, dataMin));
+    if (!isFinite(base) || !isFinite(dataMax)) return null;
     var range = Math.max(1, Math.ceil(dataMax) - base);
     var factors = [1, 2, 2.5, 5], step = 0;
     for (var exp = 0; step === 0; exp++) {
