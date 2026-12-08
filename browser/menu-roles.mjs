@@ -103,6 +103,35 @@ test('a checkbox flips by click and by Enter and keeps the menu open with focus 
   });
 });
 
+test('Tab and Shift+Tab close the menu and leave from where the menu sits', { skip }, async () => {
+  await withPage(FILE, async (p) => {
+    await ready(p);
+    await focus(p, 'tr');
+    await p.pressKey('ArrowDown');
+    await p.waitFor(`document.activeElement.id === 'r-new'`);
+    await p.pressKey('Tab', { shift: true });
+    assert.equal(await shown(p, 'wr'), false);
+    assert.equal(await active(p), 'tr', 'Shift+Tab lands on the trigger');
+    await p.pressKey('ArrowDown');
+    await p.waitFor(`document.activeElement.id === 'r-new'`);
+    await p.pressKey('Tab');
+    assert.equal(await shown(p, 'wr'), false);
+    assert.equal(await active(p), 'tg', 'Tab lands on what follows the menu');
+  });
+});
+
+test('an aria-disabled item stays focusable and does nothing when clicked', { skip }, async () => {
+  await withPage(FILE, async (p) => {
+    await ready(p);
+    await p.evalJS(`document.getElementById('c-wh').setAttribute('aria-disabled', 'true')`);
+    await openByClick(p, 'tg', 'wg');
+    await p.clickCenter('#c-wh');
+    assert.equal(await p.evalJS(`document.getElementById('c-wh').getAttribute('aria-checked')`), 'false');
+    assert.equal(await shown(p, 'wg'), true);
+    assert.equal(await json(p, `window.log.some((l) => l.startsWith('select'))`), false);
+  });
+});
+
 test('a cancelled fdy-menu-select changes nothing and keeps the menu open', { skip }, async () => {
   await withPage(FILE, async (p) => {
     await ready(p);

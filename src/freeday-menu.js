@@ -154,7 +154,9 @@
           if (request(root, 'fdy-menu-close', { reason: 'escape' })) closeMenu(root);
           break;
         case 'Tab':
-          if (request(root, 'fdy-menu-close', { reason: 'tab' })) closeMenu(root);
+          /* Hide without moving focus: the browser's own Tab then leaves from the item, so
+             Shift+Tab lands on the trigger and Tab on whatever follows the menu. */
+          if (request(root, 'fdy-menu-close', { reason: 'tab' })) hideMenu(root);
           break;
         default: break;
       }
@@ -162,7 +164,8 @@
 
     menu.addEventListener('click', function (e) {
       var item = e.target.closest(ITEM);
-      if (!item || item.disabled || !menu.contains(item)) return;
+      /* aria-disabled keeps an item focusable (APG) but it must not act. */
+      if (!item || item.disabled || item.getAttribute('aria-disabled') === 'true' || !menu.contains(item)) return;
       var role = item.getAttribute('role');
       if (!request(root, 'fdy-menu-select', { item: item, role: role })) return;
       /* A checkbox stays open so several can be flipped in one visit (APG). */
