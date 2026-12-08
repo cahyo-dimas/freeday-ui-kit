@@ -3,7 +3,8 @@
 
 @* The kit's menu (freeday-menu.js, #148). The enhancer owns the keys, focus and outside click, and
    the menu's visibility: `hidden` and `aria-expanded` are rendered once and never bound. Every
-   request is cancelled in JS (FreedayBlazor.menuOn) and raised as OpenChanged or OnSelect; the
+   request except a close for `tab` (the enhancer applies that one so focus leaves naturally) is
+   cancelled in JS (FreedayBlazor.menuOn) and raised as OpenChanged or OnSelect; the
    app's Open is applied through FreedayMenu.open/close after render, and its Items set aria-checked. *@
 <div @ref="Root" class="fdy-menu-wrap" data-fdy-menu="">
     <button id="@_triggerId" class="@TriggerClass" type="button" aria-haspopup="menu" aria-expanded="false"

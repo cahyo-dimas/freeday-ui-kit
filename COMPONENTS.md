@@ -325,7 +325,9 @@ tall containing block. The brand goes in the **sidebar** (sized to match the top
   (`null` resets), or bind `sidebarWidth`. `setWidth` throws a `TypeError` for a string or a number that is
   not finite, and clamps a number outside the bounds, reporting the clamped value. The handle is named
   `Resize navigation`; `data-fdy-text-resize` on the root changes it (`resizeLabel`, Blazor `ResizeLabel`). A
-  handle you write inside the root yourself is used as written.
+  handle you write inside the root yourself is used as written, and it may hold children such as a grip
+  icon. The kit inserts a handle only at init, so set `data-fdy-app-resizable` before then, or write the
+  handle in the markup; setting the attribute later adds none.
 
 ## Standalone frame — `.fdy-standalone`
 The frame for a screen that lives outside the app shell: sign in, sign up, a password reset or its

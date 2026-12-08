@@ -15,8 +15,8 @@
  * Every request is a cancelable event dispatched on the root BEFORE anything changes, the kit's
  * app-owns-the-state pattern (the popover's): `fdy-menu-open` and `fdy-menu-close` (detail.reason:
  * trigger, key, escape, tab, outside, select) and `fdy-menu-select` (detail {item, role}). The typed
- * wrappers cancel them all and apply the app's answer through FreedayMenu.open/close, which
- * dispatch nothing. Focus on close has one rule: if it is inside the menu, it goes back to the
+ * wrappers cancel them all, except a close for `tab` which the enhancer applies so focus leaves
+ * naturally, and apply the app's answer through FreedayMenu.open/close, which dispatch nothing. Focus on close has one rule: if it is inside the menu, it goes back to the
  * trigger.
  */
 (function () {

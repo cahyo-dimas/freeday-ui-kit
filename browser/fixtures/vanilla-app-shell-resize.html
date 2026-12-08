@@ -25,7 +25,7 @@
   </div>
 <script>
   /* The query string shapes the root before the enhancer runs: ?min=&max= set the bounds, ?label=
-     overrides the handle's label, ?authored writes the handle into the markup. */
+     overrides the handle's label, ?authored writes the handle into the markup, and ?grip adds a child that covers it. */
   (function () {
     var q = new URLSearchParams(location.search);
     var app = document.getElementById('app');
@@ -34,7 +34,8 @@
     if (q.has('label')) app.setAttribute('data-fdy-text-resize', q.get('label'));
     if (q.has('authored')) {
       document.querySelector('.fdy-app__sidebar').insertAdjacentHTML('afterend',
-        '<div class="fdy-app__resizer" id="authored" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Nav width"></div>');
+        '<div class="fdy-app__resizer" id="authored" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Nav width">'
+        + (q.has('grip') ? '<span id="grip" style="position:absolute;top:0;bottom:0;left:-4px;width:8px"></span>' : '') + '</div>');
     }
     window.resizes = [];
     app.addEventListener('fdy-app-resize', function (e) { window.resizes.push(e.detail.width); });

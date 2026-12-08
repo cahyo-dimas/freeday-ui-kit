@@ -264,7 +264,7 @@ export function bindResizer(root, options) {
   let drag = null;
   const onHandle = (target) => {
     const { resizer } = shellParts(root);
-    return resizer !== null && target === resizer ? resizer : null;
+    return resizer !== null && target instanceof Node && resizer.contains(target) ? resizer : null;
   };
   const write = (px) => {
     writeSidebarWidth(root, px);

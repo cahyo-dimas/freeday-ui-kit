@@ -1,5 +1,5 @@
 // Types for the framework-agnostic app-shell behaviour (adapters/core/app-shell.js).
-// Shared by FdyAppShell in the Vue, React and Blazor adapters.
+// Shared by FdyAppShell in the Vue and React adapters; Blazor binds the raw enhancer (src/freeday-app-shell.js).
 
 /** The parts the shell's behaviour touches. Any of them may be absent from a partial shell. */
 export interface FdyShellParts {

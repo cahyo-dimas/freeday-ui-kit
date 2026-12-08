@@ -3,8 +3,9 @@ import { computed, onBeforeUnmount, onMounted, ref, useId, watch, type ComputedR
 import { useFreeday } from '../useFreeday.js';
 
 // A Vue wrapper over the kit's menu (freeday-menu.js, #148). The enhancer owns the behaviour (keys,
-// focus, outside click); this renders the markup from `items`, cancels every request, reports it
-// through v-model:open and `select`, and applies the app's answer with FreedayMenu.open/close.
+// focus, outside click); this renders the markup from `items`, cancels every request except a close
+// for `tab` (the enhancer applies that one so focus leaves naturally), reports each through
+// v-model:open and `select`, and applies the app's answer with FreedayMenu.open/close.
 // Needs `import '@cahyo-dimas/freeday'` once at app entry.
 
 /** An item the menu can act on: an action (the default), a radio or a checkbox. */

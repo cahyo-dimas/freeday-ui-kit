@@ -107,6 +107,20 @@ test('a double-click resets to the stylesheet default and reports null', { skip 
   });
 });
 
+test('a drag and a double-click that land on a child of an authored handle still resize it', { skip }, async () => {
+  await withPage(PAGE + '?authored&grip', async (p) => {
+    await start(p);
+    const { x, y } = await p.centerXY('#grip');
+    assert.equal(await p.evalJS(`document.elementFromPoint(${x}, ${y}).id`), 'grip', 'the pointer must land on the child');
+    await p.dragFromTo(x, y, x + 100, y, async () => {});
+    assert.deepEqual(await json(p, 'window.resizes'), [348]);
+    const at = await p.centerXY('#grip');
+    await dblClickAt(p, at.x, at.y);
+    await p.waitFor(`window.resizes.length === 2`);
+    assert.deepEqual(await json(p, 'window.resizes'), [348, null]);
+  });
+});
+
 test('the handle is hidden while the nav is collapsed and while it floats', { skip }, async () => {
   await withPage(PAGE, async (p) => {
     await start(p);

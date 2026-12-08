@@ -2,8 +2,9 @@ import { useEffect, useId, useRef, type JSX, type ReactNode } from 'react';
 import { useFreeday } from '../useFreeday.js';
 
 // A React wrapper over the kit's menu (freeday-menu.js, #148). The enhancer owns the behaviour; this
-// renders the markup from `items`, cancels every request, reports it through onOpenChange and
-// onSelect, and applies the app's answer with FreedayMenu.open/close. Needs
+// renders the markup from `items`, cancels every request except a close for `tab` (the enhancer
+// applies that one so focus leaves naturally), reports each through onOpenChange and onSelect, and
+// applies the app's answer with FreedayMenu.open/close. Needs
 // `import '@cahyo-dimas/freeday'` once at app entry.
 
 /** An item the menu can act on: an action (the default), a radio or a checkbox. */

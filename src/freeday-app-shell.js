@@ -264,7 +264,7 @@
     var drag = null;
     app.addEventListener('pointerdown', function (e) {
       var r = resizer();
-      if (drag || !r || e.target !== r || e.button !== 0) return;
+      if (drag || !r || !r.contains(e.target) || e.button !== 0) return;
       e.preventDefault();
       r.setPointerCapture(e.pointerId);
       /* The start width is read once here, so a move only does arithmetic. */
@@ -302,7 +302,7 @@
        the splitter pattern gives it the collapse job, and the toggle already collapses the nav. */
     app.addEventListener('keydown', function (e) {
       var r = resizer();
-      if (!r || e.target !== r) return;
+      if (!r || !r.contains(e.target)) return;
       var next;
       if (e.key === 'ArrowLeft') next = currentWidth() - STEP;
       else if (e.key === 'ArrowRight') next = currentWidth() + STEP;
@@ -317,7 +317,7 @@
     });
     app.addEventListener('dblclick', function (e) {
       var r = resizer();
-      if (!r || e.target !== r) return;
+      if (!r || !r.contains(e.target)) return;
       var overridden = app.style.getPropertyValue('--fdy-app-sidebar-w') !== '';
       writeWidth(null);
       if (overridden) report(null);
