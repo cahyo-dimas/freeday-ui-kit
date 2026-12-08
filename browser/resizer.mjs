@@ -1,6 +1,6 @@
 /* Browser regression spec: the resizer look knobs and the pane resizer (#150). The shell handle and
  * .fdy-resizer read the same three knobs; with none set, the shell handle renders exactly as in
- * 4.1.0. Task 6 appends the raw enhancer's behaviour to this file. Run via `npm run test:browser`.
+ * 4.1.0. Run via `npm run test:browser`.
  * Auto-skips without Chrome. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -112,5 +112,162 @@ test('a knob set on the root element restyles the shell handle and every pane ha
         assert.deepEqual({ line: on.line, band: on.band, ...lineOf(sel, on) }, want, `${sel} ${theme}`);
       }
     }
+  });
+});
+
+
+/* ---- The raw enhancer (Task 6). Drags, keys and double-clicks are trusted CDP input. ---- */
+
+const HANDLES = { left: '#h-left', right: '#h-right', top: '#h-top', bottom: '#h-bottom' };
+const PANE = { left: 'p-left', right: 'p-right', top: 'p-top', bottom: 'p-bottom' };
+const SPLIT = { left: 's-left', right: 's-right', top: 's-top', bottom: 's-bottom' };
+const PROP = { left: '--left-w', right: '--right-w', top: '--top-h', bottom: '--bottom-h' };
+const ENHANCED = `${READY} && [...document.querySelectorAll('[data-fdy-resizer]')].every((h) => h.dataset.fdyResizerReady === '1')`;
+const begin = async (p) => {
+  await p.setViewport(1200, 1400);
+  await p.waitFor(ENHANCED);
+};
+const sizeOf = (p, edge) => p.evalJS(`window.sizeOf('${PANE[edge]}')`);
+const written = (p, edge) => p.evalJS(`document.getElementById('${SPLIT[edge]}').style.getPropertyValue('${PROP[edge]}')`);
+const focusHandle = (p, edge) => p.evalJS(`document.querySelector('${HANDLES[edge]}').focus()`);
+/* A real double-click: two press/release pairs at one point, clickCount 1 then 2. */
+const dblClickAt = async (p, x, y) => {
+  await p.cmd('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
+  for (const clickCount of [1, 2]) {
+    await p.cmd('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount });
+    await p.cmd('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', buttons: 0, clickCount });
+  }
+};
+
+test('init turns each handle into a labelled separator with its bounds and size', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await begin(p);
+    const a = await json(p, `['#h-left', '#h-right', '#h-top', '#h-bottom'].map((s) => { const h = document.querySelector(s);
+      return [h.getAttribute('role'), h.getAttribute('tabindex'), h.getAttribute('aria-orientation'),
+              h.getAttribute('aria-valuemin'), h.getAttribute('aria-valuemax'), h.getAttribute('aria-valuenow'), h.getAttribute('aria-label')]; })`);
+    assert.deepEqual(a, [
+      ['separator', '0', 'vertical', '200', '400', '300', 'Resize panel'],
+      ['separator', '0', 'vertical', '200', '400', '300', 'Resize the list'],
+      ['separator', '0', 'horizontal', '100', '300', '150', 'Resize the console'],
+      ['separator', '0', 'horizontal', '100', '300', '150', 'Resize panel'],
+    ]);
+    assert.equal(await p.axName('#h-right'), 'Resize the list');
+    assert.equal(await p.evalJS(`window.FreedayResizer.init === window.FreedayResizer.initAll`), true);
+    /* A second init binds nothing twice: one key press still reports once. */
+    await p.evalJS(`window.FreedayResizer.init(document)`);
+    await focusHandle(p, 'left');
+    await p.pressKey('ArrowLeft');
+    assert.deepEqual(await json(p, 'window.resizes'), [['h-left', 316]]);
+  });
+});
+
+test('a drag on each edge grows the pane away from the handle, writes the property on the parent, and reports once', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await begin(p);
+    const away = { left: [-50, 0], right: [50, 0], top: [0, -50], bottom: [0, 50] };
+    const want = { left: 350, right: 350, top: 200, bottom: 200 };
+    for (const edge of ['left', 'right', 'top', 'bottom']) {
+      const { x, y } = await p.centerXY(HANDLES[edge]);
+      await p.dragFromTo(x, y, x + away[edge][0], y + away[edge][1], async () => {
+        assert.equal(await p.evalJS(`document.querySelector('${HANDLES[edge]}').classList.contains('fdy-resizer--resizing')`), true, edge);
+      });
+      assert.equal(await sizeOf(p, edge), want[edge], edge);
+      assert.equal(await written(p, edge), `${want[edge]}px`, edge);
+      assert.equal(await p.evalJS(`document.querySelector('${HANDLES[edge]}').getAttribute('aria-valuenow')`), String(want[edge]), edge);
+      assert.equal(await p.evalJS(`document.querySelector('${HANDLES[edge]}').classList.contains('fdy-resizer--resizing')`), false, edge);
+    }
+    assert.deepEqual(await json(p, 'window.resizes'), [['h-left', 350], ['h-right', 350], ['h-top', 200], ['h-bottom', 200]]);
+    /* A press and release without a move reports nothing. */
+    const { x, y } = await p.centerXY(HANDLES.left);
+    await p.dragFromTo(x, y, x, y);
+    assert.equal(await json(p, 'window.resizes.length'), 4);
+  });
+});
+
+test('the axis arrows step 16px, Home and End go to the bounds, and only a change reports', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await begin(p);
+    await focusHandle(p, 'left');
+    for (const key of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'Home', 'End']) await p.pressKey(key);
+    await focusHandle(p, 'bottom');
+    for (const key of ['ArrowDown', 'ArrowUp', 'ArrowLeft', 'End', 'End']) await p.pressKey(key);
+    assert.deepEqual(await json(p, 'window.resizes'), [
+      ['h-left', 316], ['h-left', 300], ['h-left', 200], ['h-left', 400],
+      ['h-bottom', 166], ['h-bottom', 150], ['h-bottom', 300],
+    ]);
+    assert.equal(await sizeOf(p, 'left'), 400);
+    assert.equal(await sizeOf(p, 'bottom'), 300);
+  });
+});
+
+test('a double-click removes the property and reports null, and reports nothing when none was set', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await begin(p);
+    let { x, y } = await p.centerXY(HANDLES.left);
+    await p.dragFromTo(x, y, x - 50, y);
+    ({ x, y } = await p.centerXY(HANDLES.left));
+    await dblClickAt(p, x, y);
+    await p.waitFor(`window.resizes.length === 2`);
+    assert.equal(await written(p, 'left'), '');
+    assert.equal(await sizeOf(p, 'left'), 300);
+    ({ x, y } = await p.centerXY(HANDLES.left));
+    await dblClickAt(p, x, y);
+    await p.evalJS('new Promise((r) => setTimeout(r, 200))');
+    assert.deepEqual(await json(p, 'window.resizes'), [['h-left', 350], ['h-left', null]]);
+  });
+});
+
+test('a changed data-fdy-resizer-max applies without re-init, and the ARIA values follow', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await begin(p);
+    await p.evalJS(`document.getElementById('h-left').setAttribute('data-fdy-resizer-max', '320')`);
+    await p.waitFor(`document.getElementById('h-left').getAttribute('aria-valuemax') === '320'`);
+    const { x, y } = await p.centerXY(HANDLES.left);
+    await p.dragFromTo(x, y, x - 200, y);
+    assert.equal(await sizeOf(p, 'left'), 320);
+    assert.equal(await p.evalJS(`document.getElementById('h-left').getAttribute('aria-valuenow')`), '320');
+    await focusHandle(p, 'left');
+    await p.pressKey('Home');
+    assert.equal(await sizeOf(p, 'left'), 200);
+    await p.pressKey('End');
+    /* A drag that cannot take the pane past its bound changes nothing, so it reports nothing. */
+    const again = await p.centerXY(HANDLES.left);
+    await p.dragFromTo(again.x, again.y, again.x - 100, again.y);
+    assert.deepEqual(await json(p, 'window.resizes'), [['h-left', 320], ['h-left', 200], ['h-left', 320]]);
+  });
+});
+
+test('init throws a TypeError naming the attribute when a handle is misconfigured', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await begin(p);
+    const initError = (attrs) => p.evalJS(`(() => {
+      const box = document.createElement('div');
+      box.innerHTML = '<div id="h-bad" data-fdy-resizer ${attrs}></div><div id="p-bad"></div>';
+      document.getElementById('main').appendChild(box);
+      try { window.FreedayResizer.init(box); return 'no error'; }
+      catch (e) { return e.constructor.name + ': ' + e.message; }
+      finally { box.remove(); } })()`);
+    const ok = `aria-controls="p-bad" data-fdy-resizer-edge="left" data-fdy-resizer-var="--bad-w"`;
+    assert.match(await initError(ok.replace('p-bad', 'nope')), /^TypeError: .*aria-controls="nope" names no element/);
+    assert.match(await initError(ok.replace('"left"', '"middle"')), /^TypeError: .*data-fdy-resizer-edge .*"middle"/);
+    assert.match(await initError(ok.replace('--bad-w', 'bad-w')), /^TypeError: .*data-fdy-resizer-var .*"bad-w"/);
+    assert.equal(await initError(ok), 'no error');
+  });
+});
+
+test('FreedayResizer.setSize clamps and writes a number, removes the property for null, and reports nothing', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await begin(p);
+    const set = (v) => p.evalJS(`(() => { try { window.FreedayResizer.setSize(document.getElementById('h-left'), ${v}); return 'ok'; }
+      catch (e) { return e.constructor.name; } })()`);
+    assert.equal(await set('250'), 'ok');
+    assert.deepEqual([await sizeOf(p, 'left'), await p.evalJS(`document.getElementById('h-left').getAttribute('aria-valuenow')`)], [250, '250']);
+    assert.equal(await set('999'), 'ok');
+    assert.equal(await sizeOf(p, 'left'), 400);
+    assert.equal(await set('null'), 'ok');
+    assert.deepEqual([await written(p, 'left'), await sizeOf(p, 'left')], ['', 300]);
+    assert.equal(await set(`'300'`), 'TypeError');
+    assert.equal(await set('NaN'), 'TypeError');
+    assert.deepEqual(await json(p, 'window.resizes'), []);
   });
 });

@@ -356,6 +356,29 @@ hit area around the edge.
 - **Accent.** `.fdy-resizer--accent` paints the line in `--color-primary-strong` over a
   `--color-primary-soft` band. It only sets the knobs, which inherit, so put it on a handle, on `.fdy-app` for
   the shell handle, or on the root element for every handle on the page.
+- **Size.** `freeday-resizer.js` writes the custom property named in `data-fdy-resizer-var` (it must start
+  with `--`) on the handle's parent, in px. The parent is the element both the container and the pane can
+  read; give the default size as the property's fallback in the pane's CSS. The current size is the border
+  box of the pane `aria-controls` names: its width for `left` and `right`, its height for `top` and
+  `bottom`.
+- **Bounds.** `data-fdy-resizer-min` and `data-fdy-resizer-max` in px, default 192 and 480. They are read on
+  every use, so change them whenever you like; the ARIA values follow.
+- **Input.** A drag writes the size on every move. The arrow keys of the splitter's axis move the handle
+  16px, and the pane grows when the handle moves away from it: on a `left` handle ArrowLeft grows the pane,
+  on a `bottom` handle ArrowDown does. Home goes to the minimum, End to the maximum, and a double-click
+  removes the property, which gives the stylesheet's default back. Enter does nothing.
+- **Event.** A bubbling `fdy-resize` on the handle, `detail {size}` (`null` after a reset), reports a size
+  once it settles: a key that changed it, the end of a drag that changed it, or a reset that removed a
+  property. It never fires per pointer move. The kit stores nothing: keep the size and hand it back with
+  `FreedayResizer.setSize(handle, px)`, which clamps a number, removes the property for `null`, throws a
+  `TypeError` for anything else, and reports nothing.
+- **ARIA.** The enhancer sets `role="separator"`, `tabindex="0"`, `aria-orientation`, `aria-valuemin`,
+  `aria-valuemax` and `aria-valuenow`. A handle without `aria-label` or `aria-labelledby` is named
+  `Resize panel`; `data-fdy-text-resize` on the handle changes that.
+- **Errors.** Init throws a `TypeError` naming the attribute when `aria-controls` names no element, the edge
+  is not one of the four, or the property does not start with `--`.
+- **Late markup.** `FreedayResizer.init(root)` binds every `[data-fdy-resizer]` inside `root` (and `root`
+  itself) once, marking each `data-fdy-resizer-ready`.
 
 ## Standalone frame — `.fdy-standalone`
 The frame for a screen that lives outside the app shell: sign in, sign up, a password reset or its

@@ -55,6 +55,7 @@
     ['[data-fdy-number]', 'fdyNumberReady', 'FreedayNumber'],
     ['[data-fdy-popover]', 'fdyPopoverReady', 'FreedayPopover'],
     ['[data-fdy-rating]', 'fdyRatingReady', 'FreedayRating'],
+    ['[data-fdy-resizer]', 'fdyResizerReady', 'FreedayResizer'],
     ['[data-fdy-search]', 'fdySearchReady', 'FreedaySearch'],
     ['[data-fdy-board]', 'fdyBoardReady', 'FreedayBoard'],
     ['[data-fdy-calendar]', 'fdyCalendarReady', 'FreedayCalendar'],

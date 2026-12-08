@@ -550,6 +550,9 @@ test('the enhancers ship exactly these strings (#006)', () => {
     'freeday-app-shell.js': {
       resize: 'Resize navigation',
     },
+    'freeday-resizer.js': {
+      resize: 'Resize panel',
+    },
     'freeday-board.js': {
       count: '{count}',
       countLimit: '{count} / {limit}',
