@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Freeday: flush and grouped list</title>
+<link rel="stylesheet" href="../../dist/freeday.bundle.css">
+</head>
+<body>
+  <ul class="fdy-list" id="bordered" style="width:320px">
+    <li><button type="button" class="fdy-list__row fdy-list__row--button">
+      <span class="fdy-list__main"><span class="fdy-list__title">Plain row</span></span>
+    </button></li>
+  </ul>
+  <div id="pane" style="width:320px;background:var(--color-surface-2)">
+    <ul class="fdy-list fdy-list--flush" id="flush">
+      <li><button type="button" class="fdy-list__row fdy-list__row--button" id="lead">
+        <span class="fdy-list__main"><span class="fdy-list__title">Standalone mail</span></span>
+      </button></li>
+      <li class="fdy-list__group" id="g1">
+        <div class="fdy-list__grouphead" id="g1-head">Invoice batch, 3 attachments</div>
+        <ul class="fdy-list-reset" id="g1-list" aria-labelledby="g1-head">
+          <li><button type="button" class="fdy-list__row fdy-list__row--button" id="g1-a">
+            <span class="fdy-list__main"><span class="fdy-list__title">INV-2041.pdf</span></span>
+          </button></li>
+          <li><button type="button" class="fdy-list__row fdy-list__row--button" id="g1-b" aria-current="true">
+            <span class="fdy-list__main"><span class="fdy-list__title">INV-2042.pdf</span></span>
+          </button></li>
+          <li><button type="button" class="fdy-list__row fdy-list__row--button" id="g1-c">
+            <span class="fdy-list__main"><span class="fdy-list__title">INV-2043.pdf</span></span>
+          </button></li>
+        </ul>
+      </li>
+      <li class="fdy-list__group" id="g2">
+        <div class="fdy-list__grouphead" id="g2-head">Receipts, 2 attachments</div>
+        <ul class="fdy-list-reset" id="g2-list" aria-labelledby="g2-head">
+          <li><button type="button" class="fdy-list__row fdy-list__row--button" id="g2-a">
+            <span class="fdy-list__main"><span class="fdy-list__title">R-1.pdf</span></span>
+          </button></li>
+          <li><button type="button" class="fdy-list__row fdy-list__row--button" id="g2-b">
+            <span class="fdy-list__main"><span class="fdy-list__title">R-2.pdf</span></span>
+          </button></li>
+        </ul>
+      </li>
+      <li><button type="button" class="fdy-list__row fdy-list__row--button" id="tail">
+        <span class="fdy-list__main"><span class="fdy-list__title">Closing mail</span></span>
+      </button></li>
+    </ul>
+  </div>
+  <ul class="fdy-list" id="bordered-grouped" style="width:320px;margin-top:16px">
+    <li class="fdy-list__group" id="b1">
+      <div class="fdy-list__grouphead" id="b1-head">First</div>
+      <ul class="fdy-list-reset" aria-labelledby="b1-head">
+        <li><button type="button" class="fdy-list__row fdy-list__row--button" id="b1-a"><span class="fdy-list__title">A</span></button></li>
+        <li><button type="button" class="fdy-list__row fdy-list__row--button" id="b1-b"><span class="fdy-list__title">B</span></button></li>
+      </ul>
+    </li>
+    <li class="fdy-list__group" id="b2">
+      <div class="fdy-list__grouphead" id="b2-head">Second</div>
+      <ul class="fdy-list-reset" aria-labelledby="b2-head">
+        <li><button type="button" class="fdy-list__row fdy-list__row--button" id="b2-a"><span class="fdy-list__title">C</span></button></li>
+      </ul>
+    </li>
+  </ul>
+  <div id="dense" data-density="compact" style="width:320px">
+    <ul class="fdy-list fdy-list--flush">
+      <li><button type="button" class="fdy-list__row fdy-list__row--button" id="dense-row">
+        <span class="fdy-list__main"><span class="fdy-list__title">Dense</span></span>
+      </button></li>
+    </ul>
+  </div>
+  <span id="surface2" style="background:var(--color-surface-2)"></span>
+  <span id="muted" style="border-top:var(--bw) solid var(--color-border-muted);color:var(--color-text-muted);background:var(--color-primary-soft)"></span>
+</body>
+</html>

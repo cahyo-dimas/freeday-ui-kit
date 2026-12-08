@@ -2087,6 +2087,18 @@ button.fdy-link:disabled{opacity:.5;cursor:not-allowed;}
 .fdy-list__meta{margin:0;font-size:var(--text-sm);color:var(--color-text-muted);display:flex;align-items:center;gap:var(--space-2);flex-wrap:wrap;}
 .fdy-list__aside{flex:none;display:flex;align-items:center;gap:var(--space-2);}
 /* Density: rows tighten with the rest of the kit (--space-* mid-range steps under compact). */
+/* Flush: the list fills a pane that already has its own edge and scroll, so the box goes (border, radius,
+ * surface) and so does the clip. The clip only existed for the rounded corners, and a clipping ancestor
+ * would make a sticky group header stick to the list instead of the scrolling column. Dividers, hover,
+ * focus ring, current-row paint and disabled state live on the rows and stay. Denser rows need no
+ * modifier: data-density="compact" already maps the row padding to 12px x 16px. */
+.fdy-list--flush{background:none;border:0;border-radius:0;overflow:visible;}
+/* Grouped rows: a group is a list item holding a header and a nested list named by it. A line sits above a
+ * group that follows another top-level item and between the rows inside a group. A plain row after a group
+ * already gets its line from the row rule above, so the group rule stops there. */
+.fdy-list__grouphead{padding:var(--space-2) var(--space-5);font-size:var(--text-sm);font-weight:var(--weight-semibold);color:var(--color-text-muted);}
+.fdy-list > * + .fdy-list__group{border-top:var(--bw) solid var(--color-border-muted);}
+.fdy-list__group > :is(ul,ol) > * + * > .fdy-list__row{border-top:var(--bw) solid var(--color-border-muted);}
 
 /* Freeday. Menu (action popup) + Split button. Enhanced by freeday-menu.js. */
 .fdy-menu-wrap{position:relative;display:inline-flex;}

@@ -11,7 +11,7 @@ sisi kit.
 
 ## [Unreleased]
 
-**Header menu, grup berlabel, trigger nonaktif, pengubah ukuran panel.** Rilis minor dari catatan `#149`, `#150` dan `#151`.
+**Header menu, grup berlabel, trigger nonaktif, pengubah ukuran panel.** Rilis minor dari catatan `#149`, `#150`, `#151` dan `#152`.
 Spec: `docs/superpowers/specs/2026-12-08-v4-2-menu-header-design.md`.
 
 ### Added
@@ -44,6 +44,12 @@ Spec: `docs/superpowers/specs/2026-12-08-v4-2-menu-header-design.md`.
 - **`format="count"`** (`#151`, Blazor `Format="count"`) untuk satuan utuh. Tick, tooltip, dan nilai lain ditulis
   sebagai bilangan bulat, dan sumbu y memakai langkah bulat (deret 0 dan 1 mendapat `0, 1`, bukan `0,25`, `0,5`,
   `0,75`). Format lain memakai sumbu yang sama seperti sebelumnya. Tipe `format` di Vue dan React ikut melebar.
+- **Daftar rata dan baris berkelompok** (`#152`). `.fdy-list--flush` membuang border, radius, latar, dan klip daftar
+  supaya ia mengisi panel yang sudah punya tepi dan scroll sendiri. Pembatas baris, hover, cincin fokus, dan baris
+  aktif tetap, karena semuanya ada di baris. `.fdy-list__group` (item daftar) dengan `.fdy-list__grouphead` dan satu
+  daftar bersarang yang dinamai judulnya lewat `aria-labelledby` mengelompokkan baris. Garis jatuh di atas grup yang
+  menyusul item lain dan di antara baris sebuah grup. Baris yang lebih padat tak butuh pengubah:
+  `data-density="compact"` sudah menyetel padding baris ke 12px kali 16px.
 
 ### Changed
 - **`FdyMenu` Blazor memeriksa kuncinya sendiri** (`#149`) dan melempar `ArgumentException` untuk kunci ganda, juga
@@ -57,6 +63,8 @@ Spec: `docs/superpowers/specs/2026-12-08-v4-2-menu-header-design.md`.
 - Ganti pengubah ukuran panel tulisan sendiri dengan `.fdy-resizer` atau `FdyResizer`.
 - Hapus override `.fdy-chart-xy__plot { max-height }`, lalu pakai `--fdy-chart-plot-max-h`. Pasang `format="count"`
   pada chart yang isinya bilangan bulat.
+- Ganti pembungkus kotak dan pembatas `.mailrow` tulisan sendiri di panel master-detail dengan `.fdy-list--flush`,
+  grup baris, dan `data-density="compact"`.
 
 ## [4.1.0] - 2026-12-08
 

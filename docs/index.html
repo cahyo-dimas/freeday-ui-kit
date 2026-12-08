@@ -1852,7 +1852,7 @@
 
     <section class="doc-section" id="sec-list">
       <h2>List (baris rata)</h2>
-      <p class="doc-desc">Container <strong>rata</strong> untuk baris: satu permukaan ber-border, pembatas hairline, <strong>tanpa shadow</strong>. Ini yang dipakai saat <code>.fdy-datatable</code> berubah jadi daftar di bawah <code>md</code>, <em>bukan</em> tumpukan <code>.fdy-card</code>, yang memakai <code>--shadow-lift</code> sehingga sepuluh baris jadi sepuluh objek mengapung. Baris bisa jadi kontrol: render sebagai <code>&lt;button&gt;</code> + <code>--button</code>. Nol JS.</p>
+      <p class="doc-desc">Container <strong>rata</strong> untuk baris: satu permukaan ber-border, pembatas hairline, <strong>tanpa shadow</strong>. Ini yang dipakai saat <code>.fdy-datatable</code> berubah jadi daftar di bawah <code>md</code>, <em>bukan</em> tumpukan <code>.fdy-card</code>, yang memakai <code>--shadow-lift</code> sehingga sepuluh baris jadi sepuluh objek mengapung. Baris bisa jadi kontrol: render sebagai <code>&lt;button&gt;</code> + <code>--button</code>. Di dalam panel yang sudah punya tepi dan scroll sendiri, pakai <code>.fdy-list--flush</code> agar kotak daftar hilang dan pembatas baris tetap. <code>.fdy-list__group</code> dengan <code>.fdy-list__grouphead</code> mengelompokkan baris di bawah satu judul. Nol JS.</p>
       <div class="doc-demo doc-demo--block" style="max-width:34rem">
         <ul class="fdy-list">
           <li>
@@ -1881,6 +1881,25 @@
             <span class="fdy-list__aside fdy-mono">0</span>
           </li>
         </ul>
+      </div>
+      <div class="doc-demo doc-demo--block" style="max-width:34rem">
+        <div style="border:var(--bw) solid var(--color-border);border-radius:var(--radius-lg);background:var(--color-surface-2);max-height:16rem;overflow:auto">
+          <ul class="fdy-list fdy-list--flush" data-density="compact">
+            <li class="fdy-list__group">
+              <div class="fdy-list__grouphead" id="demo-lg-1">Batch faktur, 2 lampiran</div>
+              <ul class="fdy-list-reset" aria-labelledby="demo-lg-1">
+                <li><button type="button" class="fdy-list__row fdy-list__row--button" aria-current="true"><span class="fdy-list__main"><span class="fdy-list__title">INV-2041.pdf</span></span></button></li>
+                <li><button type="button" class="fdy-list__row fdy-list__row--button"><span class="fdy-list__main"><span class="fdy-list__title">INV-2042.pdf</span></span></button></li>
+              </ul>
+            </li>
+            <li class="fdy-list__group">
+              <div class="fdy-list__grouphead" id="demo-lg-2">Kuitansi, 1 lampiran</div>
+              <ul class="fdy-list-reset" aria-labelledby="demo-lg-2">
+                <li><button type="button" class="fdy-list__row fdy-list__row--button"><span class="fdy-list__main"><span class="fdy-list__title">R-2043.pdf</span></span></button></li>
+              </ul>
+            </li>
+          </ul>
+        </div>
       </div>
       <p class="doc-desc" style="margin-top:var(--space-3)">Beda dari <code>.fdy-list-reset</code> (utilitas yang cuma membuang bullet/indent bawaan browser).</p>
     </section>
@@ -2753,7 +2772,7 @@
     'sec-level': { h2: 'Level', desc: 'One level vocabulary in three places: a status dot with text, an icon chip on each point, and a stacked meter under a stat. Modifier names match the badge; no modifier means neutral.' },
     'sec-avatar': { h2: 'Avatar', desc: 'With no modifier an avatar is neutral (grey); <code>--primary</code> gives it the accent tint. Sizes <code>--sm</code> / default / <code>--lg</code>, plus a stacked group. To tell apart same-initial avatars (e.g. many "PT …" names), use <strong><code>--tone-1</code>…<code>--tone-8</code></strong> are decorative tints that stay <strong>AA</strong>-contrast in light &amp; dark; hash a stable index off the full name (not the initials).' },
     'sec-chip': { h2: 'Chip', desc: 'Three roles: <strong>default / remove</strong> (a static tag or a removable active filter), <strong>choice</strong> (toggle-select), and <strong>filter</strong> (toggle with a check). The interactive ones are <code>&lt;button aria-pressed&gt;</code> managed by <code>freeday-chip.js</code>: wrap in <code>data-fdy-chips</code>, add <code>data-single</code> for single-select.' },
-    'sec-list': { h2: 'List (flat rows)', desc: 'The FLAT row container: one bordered surface, hairline dividers, no shadow. This is what a .fdy-datatable should become below md, not a stack of .fdy-card, which carries --shadow-lift and turns ten rows into ten floating objects. A row can BE the control: render it as a &lt;button&gt; plus --button. Zero JS.' },
+    'sec-list': { h2: 'List (flat rows)', desc: 'The FLAT row container: one bordered surface, hairline dividers, no shadow. This is what a .fdy-datatable should become below md, not a stack of .fdy-card, which carries --shadow-lift and turns ten rows into ten floating objects. A row can BE the control: render it as a &lt;button&gt; plus --button. Inside a pane that already has its own edge and scroll, use .fdy-list--flush so the list box goes and the row dividers stay. .fdy-list__group with .fdy-list__grouphead gathers rows under one heading. Zero JS.' },
     'sec-sortable': { h2: 'Sortable list', desc: 'Reorder by dragging the handle, or focus the handle and press <kbd class="fdy-kbd">↑</kbd> / <kbd class="fdy-kbd">↓</kbd>. A line shows where the row will land, and nothing moves until the button is released; Escape cancels. <code>fdy-sort-change</code> is cancelable: a static page lets it through and the kit moves the element, a framework cancels it and reorders its own state. A <code>data-fdy-sort-fixed</code> row cannot be passed. Needs <code>freeday-sortable.js</code>.' },
     'sec-board': { h2: 'Kanban board', desc: 'Columns of cards that move by dragging the card itself (a mouse after a few pixels, a touch screen after a short hold), by the grip from the keyboard (<kbd class="fdy-kbd">Space</kbd> lifts, <kbd class="fdy-kbd">←</kbd> <kbd class="fdy-kbd">→</kbd> change column, <kbd class="fdy-kbd">Space</kbd> drops), or by the ⋮ <em>Move to…</em> menu. The title opens the card. <code>data-limit</code> only warns (QC: limit 1), <code>data-limit-strict</code> refuses (Dikerjakan: limit 2), and the reason shows in the menu and while dragging. Ganti oli is refused by Dikerjakan through <code>fdy-sort-check</code>. <code>fdy-board-move</code> is cancelable; this static page lets it through and the kit moves the element. Needs <code>freeday-board.js</code>, <code>freeday-sortable.js</code> and <code>freeday-popover.js</code>.' },
     'sec-calendar': { h2: 'Event calendar', desc: 'A month grid and an agenda list for dated work. A multi-day event is one bar that breaks at the week edge, a crowded day keeps a "+N more", and clicking a date or "+N more" opens a panel with every event of that day. Arrow keys, <kbd class="fdy-kbd">Home</kbd>, <kbd class="fdy-kbd">End</kbd>, <kbd class="fdy-kbd">PageUp</kbd> and <kbd class="fdy-kbd">PageDown</kbd> move through the grid; below 600px a cell shows only its date and level dots, and one tap opens the panel. The kit never changes events: it dispatches <code>fdy-calendar-navigate</code>, <code>fdy-calendar-day</code> and <code>fdy-calendar-open</code>. With <code>data-fdy-calendar-move</code> an event can move to another date: dragged in the Month view, or lifted with its Move button in the day panel or the Agenda and placed with the arrow keys and Enter. The kit reports <code>fdy-calendar-move</code> and changes no data; this demo applies it with <code>applyCalendarMove</code>, draws again, and refuses the day the workshop is closed. Time is always wall-clock, with no zone. Needs <code>freeday-calendar.js</code>, <code>freeday-calendar-layout.js</code> and <code>freeday-popover.js</code>.' },
@@ -2799,7 +2818,7 @@
     'Simpan & baru': 'Save & new', 'Simpan sebagai draf': 'Save as draft', 'Simpan & kirim': 'Save & send',
     'Belum ada faktur': 'No invoices yet', 'Faktur yang kamu buat akan muncul di sini.': 'Invoices you create will appear here.', 'Gagal memuat': 'Failed to load', 'Tidak bisa mengambil data dari server.': "Couldn't fetch data from the server.",
     'Faktur': 'Invoice', 'Produk': 'Products', 'Gudang': 'Warehouse', 'Pajak': 'Tax', 'Laporan': 'Reports', 'Penjualan': 'Sales', 'Neraca': 'Balance sheet', 'baru': 'new',
-    'Cari komponen…': 'Search components…', 'Tidak ada hasil.': 'No results.',
+    'Cari komponen…': 'Search components…', 'Batch faktur, 2 lampiran': 'Invoice batch, 2 attachments', 'Kuitansi, 1 lampiran': 'Receipts, 1 attachment', 'Tidak ada hasil.': 'No results.',
     'Komponen': 'Component', 'Varian': 'Variant', 'Ukuran': 'Size', 'State': 'State', 'Teks bantuan': 'Helper text', 'Tombol tutup': 'Close button', 'Footer aksi': 'Action footer', 'Ikon': 'Icon', 'Nonaktif': 'Disabled', 'Salin HTML': 'Copy HTML', 'Tersalin': 'Copied',
     'Teks': 'Text', 'Bisa dihapus': 'Removable', 'Addon': 'Addon', 'Tipe': 'Type', 'Warna': 'Color', 'Jumlah': 'Count',
     'Bentuk': 'Shape', 'Mode': 'Mode', 'Nilai': 'Value', 'Level': 'Levels', 'Terbuka': 'Open',
@@ -2854,7 +2873,7 @@
     });
     // Demo UI chrome: labels, state text, buttons, menu items, nav-demo labels,
     // and enhancer-rendered placeholders, translated by their text.
-    document.querySelectorAll('.fdy-label, .fdy-state__title, .fdy-state__text, .fdy-menu__item, .fdy-menu__label, #sec-resizer .doc-pane, .fdy-nav__label, .fdy-popover__title, .doc-nav__empty, .fdy-timepicker__value, .fdy-datepicker__value, .fdy-cascade__value, .fdy-switch, .fdy-btn:not([data-i18n]), #sec-level li, #sec-level .fdy-stat__label, #sec-level .fdy-stat__meta, #sec-level .fdy-status, #sec-level .fdy-visually-hidden').forEach((el) => {
+    document.querySelectorAll('.fdy-label, .fdy-state__title, .fdy-state__text, .fdy-menu__item, .fdy-menu__label, .fdy-list__grouphead, #sec-resizer .doc-pane, .fdy-nav__label, .fdy-popover__title, .doc-nav__empty, .fdy-timepicker__value, .fdy-datepicker__value, .fdy-cascade__value, .fdy-switch, .fdy-btn:not([data-i18n]), #sec-level li, #sec-level .fdy-stat__label, #sec-level .fdy-stat__meta, #sec-level .fdy-status, #sec-level .fdy-visually-hidden').forEach((el) => {
       if (el.id === 'lang' || el.id === 'theme' || el.id === 'density') return;
       trNodes(el, en);
     });

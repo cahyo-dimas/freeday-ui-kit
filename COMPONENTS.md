@@ -2383,6 +2383,15 @@ responsive `.fdy-datatable` should become below `md`, rather than a stack of `.f
   `<div>`) dims the row and withdraws the hover tint and the pointer cursor, same as every other
   control in the kit. Do not hand-roll it: an undimmed row that still lights up under the pointer
   reads as clickable while it is refusing input.
+- **Flush:** `.fdy-list--flush` drops the list's border, radius, surface and clip, for a list that fills a pane
+  which already has its own edge and scroll. Row dividers, hover, focus ring, current-row paint and the
+  disabled state live on the rows and stay. `overflow` is `visible`, so a sticky group header sticks to the
+  scrolling column instead of the list. Denser rows need no modifier: `data-density="compact"` on the list or
+  any ancestor tightens a row to 12px by 16px padding.
+- **Groups:** `.fdy-list__group` is a list item holding a `.fdy-list__grouphead` (text, not a control) and a
+  nested list named by it with `aria-labelledby`, so a screen reader announces "list, Invoice batch, 2 items".
+  A line sits above a group that follows another top-level item and between the rows inside a group, none
+  between the header and its first row. Works in the bordered and the flush list.
 - Not `.fdy-list-reset`, which only strips UA bullets/indent from a semantic list.
 - Not for three bullet points in a dialog either. **A plain bulleted list is a plain `<ul>`/`<ol>`,
   no class**, and that is supported: `base.css` deliberately leaves lists alone, so native bullets
@@ -2399,6 +2408,20 @@ responsive `.fdy-datatable` should become below `md`, rather than a stack of `.f
       </span>
       <span class="fdy-list__aside fdy-mono">290,000</span>
     </button>
+  </li>
+</ul>
+```
+
+Flush list with a group, inside a pane:
+
+```html
+<ul class="fdy-list fdy-list--flush">
+  <li class="fdy-list__group">
+    <div class="fdy-list__grouphead" id="g-1">Invoice batch, 2 attachments</div>
+    <ul class="fdy-list-reset" aria-labelledby="g-1">
+      <li><button type="button" class="fdy-list__row fdy-list__row--button">…</button></li>
+      <li><button type="button" class="fdy-list__row fdy-list__row--button">…</button></li>
+    </ul>
   </li>
 </ul>
 ```
