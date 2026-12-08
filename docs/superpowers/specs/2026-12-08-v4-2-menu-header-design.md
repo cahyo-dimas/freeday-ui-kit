@@ -376,13 +376,15 @@ email header, which the divider selectors do not reach.
 
 ```css
 .fdy-list__grouphead{padding:var(--space-2) var(--space-5);font-size:var(--text-sm);font-weight:var(--weight-semibold);color:var(--color-text-muted);}
-.fdy-list > * + .fdy-list__group,.fdy-list__group + *{border-top:var(--bw) solid var(--color-border-muted);}
+.fdy-list > * + .fdy-list__group{border-top:var(--bw) solid var(--color-border-muted);}
 .fdy-list__group > :is(ul,ol) > * + * > .fdy-list__row{border-top:var(--bw) solid var(--color-border-muted);}
 ```
 
 - A group is a list item holding a header and a nested list named by it (`aria-labelledby`), so a screen reader
   announces "list, Invoice batch, 2 items". The header is text, not a control.
-- Dividers: between a group and whatever sits before or after it at the top level, and between rows inside a group.
+- Dividers: above a group that follows another top-level item, and between rows inside a group. A plain row
+  after a group already gets its line from the existing `.fdy-list > * + * > .fdy-list__row` rule, so the group
+  rule does not draw one too (that would double the line).
   No divider between the header and its first row, so the header reads as the group's own label.
 - The header ink is `--color-text-muted` on the list surface (`--color-surface`, or the pane behind a flush list):
   that pairing is already in the contrast gate; the plan confirms it for the surfaces a pane uses.
