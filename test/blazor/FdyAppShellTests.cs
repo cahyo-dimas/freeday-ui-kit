@@ -200,4 +200,89 @@ public class FdyAppShellTests : BunitContext
         Assert.Contains("fdy-app__main--flush", cut.Find(".fdy-app__main").ClassList);
         Assert.Empty(cut.FindAll(".fdy-app__banner"));
     }
+
+    private const string SetWidth = "FreedayAppShell.setWidth";
+
+    [Fact]
+    public void Resizable_renders_a_labelled_hidden_separator_after_the_sidebar()
+    {
+        JSInterop.Setup<bool>(IsVisible, _ => true).SetResult(true);
+
+        var cut = Render<FdyAppShell>(p => p.Add(c => c.Resizable, true));
+
+        var handle = cut.Find(".fdy-app > .fdy-app__resizer");
+        Assert.Equal("separator", handle.GetAttribute("role"));
+        Assert.Equal("vertical", handle.GetAttribute("aria-orientation"));
+        Assert.Equal("0", handle.GetAttribute("tabindex"));
+        Assert.Equal("Resize navigation", handle.GetAttribute("aria-label"));
+        // Rendered hidden; the enhancer shows it once it knows the nav is a visible column.
+        Assert.True(handle.HasAttribute("hidden"));
+        Assert.Equal("ASIDE", handle.PreviousElementSibling!.TagName);
+        var root = cut.Find(".fdy-app");
+        Assert.Equal("192", root.GetAttribute("data-fdy-app-sidebar-min"));
+        Assert.Equal("480", root.GetAttribute("data-fdy-app-sidebar-max"));
+    }
+
+    [Fact]
+    public void Without_Resizable_there_is_no_handle_and_no_width_is_pushed()
+    {
+        JSInterop.Setup<bool>(IsVisible, _ => true).SetResult(true);
+
+        var cut = Render<FdyAppShell>(p => p.Add(c => c.SidebarWidth, 300));
+
+        Assert.Empty(cut.FindAll(".fdy-app__resizer"));
+        Assert.Empty(JSInterop.Invocations[SetWidth]);
+    }
+
+    [Fact]
+    public void A_stored_width_is_pushed_on_hydrate_and_turning_Resizable_off_drops_it()
+    {
+        JSInterop.Setup<bool>(IsVisible, _ => true).SetResult(true);
+
+        var cut = Render<FdyAppShell>(p => p.Add(c => c.Resizable, true).Add(c => c.SidebarWidth, 300));
+
+        var pushed = Assert.Single(JSInterop.Invocations[SetWidth]);
+        Assert.Equal(300, pushed.Arguments[1]);
+
+        cut.Render(p => p.Add(c => c.Resizable, false).Add(c => c.SidebarWidth, 300));
+
+        Assert.Equal(2, JSInterop.Invocations[SetWidth].Count);
+        Assert.Null(JSInterop.Invocations[SetWidth].Last().Arguments[1]);
+    }
+
+    [Fact]
+    public async Task A_reported_width_reaches_the_binding_and_is_not_echoed_back()
+    {
+        // The width twin of An_event_is_not_echoed_back_down_to_the_enhancer: the enhancer reports,
+        // the binding updates, the new parameter arrives, and nothing goes back down.
+        JSInterop.Setup<bool>(IsVisible, _ => true).SetResult(true);
+        int? bound = null;
+        var reported = new List<int?>();
+
+        var cut = Render<FdyAppShell>(p => p
+            .Add(c => c.Resizable, true)
+            .Add(c => c.SidebarWidth, bound)
+            .Add(c => c.SidebarWidthChanged, EventCallback.Factory.Create<int?>(this, v => { reported.Add(v); bound = v; })));
+
+        await cut.InvokeAsync(() => cut.Instance.OnResized(new FdyAppShell.ResizeDetail(348)));
+        cut.Render(p => p.Add(c => c.Resizable, true).Add(c => c.SidebarWidth, bound));
+
+        Assert.Equal(new int?[] { 348 }, reported);
+        Assert.Empty(JSInterop.Invocations[SetWidth]);
+    }
+
+    [Fact]
+    public void A_caller_change_is_pushed_including_a_reset_to_null()
+    {
+        JSInterop.Setup<bool>(IsVisible, _ => true).SetResult(true);
+
+        var cut = Render<FdyAppShell>(p => p.Add(c => c.Resizable, true).Add(c => c.SidebarWidth, 300));
+        cut.Render(p => p.Add(c => c.Resizable, true).Add(c => c.SidebarWidth, 320));
+        cut.Render(p => p.Add(c => c.Resizable, true).Add(c => c.SidebarWidth, (int?)null));
+
+        var pushes = JSInterop.Invocations[SetWidth];
+        Assert.Equal(3, pushes.Count);
+        Assert.Equal(320, pushes[1].Arguments[1]);
+        Assert.Null(pushes[2].Arguments[1]);
+    }
 }

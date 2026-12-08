@@ -1,0 +1,115 @@
+/* Browser regression spec: the resizable sidebar in the Vue and React FdyAppShell (#146 item 4).
+ * Run via `npm run test:browser`. Auto-skips without Chrome.
+ *
+ * The same contract browser/shell-resize.mjs holds the raw enhancer to, through the wrappers'
+ * binding: the app stores the width, the kit reports it when it settles and applies what the app
+ * hands back. Drags, keys and double-clicks are trusted CDP input. */
+import test, { before } from 'node:test';
+import assert from 'node:assert/strict';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { buildEntries, findChrome, withPage } from './harness.mjs';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const fixture = (name) => 'file://' + join(HERE, 'fixtures', name);
+const skip = findChrome() === null ? 'no Chrome binary (set CHROME_BIN to run browser tests)' : false;
+before(async () => { if (skip === false) await buildEntries(); });
+
+const HANDLE = '.fdy-app > .fdy-app__resizer';
+const json = async (p, expr) => JSON.parse(await p.evalJS(`JSON.stringify(${expr})`));
+const inline = (p) => p.evalJS(`document.querySelector('.fdy-app').style.getPropertyValue('--fdy-app-sidebar-w')`);
+const width = `Math.round(document.querySelector('.fdy-app > .fdy-app__sidebar').getBoundingClientRect().width)`;
+const start = async (p) => {
+  await p.setViewport(1000, 900);
+  await p.waitFor(`!!document.querySelector('${HANDLE}') && !document.querySelector('${HANDLE}').hidden`);
+  await p.waitFor(`${width} === 248`);
+};
+const dblClickAt = async (p, x, y) => {
+  await p.cmd('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
+  for (const clickCount of [1, 2]) {
+    await p.cmd('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount });
+    await p.cmd('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', buttons: 0, clickCount });
+  }
+};
+
+for (const [stack, file] of [['Vue', 'vue-shell-resize.html'], ['React', 'react-shell-resize.html']]) {
+  test(`${stack}: resizable renders a labelled separator after the sidebar with its values`, { skip }, async () => {
+    await withPage(fixture(file), async (p) => {
+      await start(p);
+      const a = await json(p, `(() => { const r = document.querySelector('${HANDLE}'); const s = document.querySelector('.fdy-app > .fdy-app__sidebar');
+        return { after: r.previousElementSibling === s, role: r.getAttribute('role'), orientation: r.getAttribute('aria-orientation'),
+                 controls: r.getAttribute('aria-controls') === s.id, min: r.getAttribute('aria-valuemin'), max: r.getAttribute('aria-valuemax'),
+                 now: r.getAttribute('aria-valuenow') }; })()`);
+      assert.deepEqual(a, { after: true, role: 'separator', orientation: 'vertical', controls: true, min: '192', max: '480', now: '248' });
+      assert.equal(await p.axName(HANDLE), 'Resize navigation');
+    });
+  });
+
+  test(`${stack}: a drag reports once on release and the bound width follows`, { skip }, async () => {
+    await withPage(fixture(file), async (p) => {
+      await start(p);
+      const { x, y } = await p.centerXY(HANDLE);
+      await p.dragFromTo(x, y, x + 100, y, async () => {
+        assert.equal(await p.evalJS(`document.querySelector('.fdy-app').classList.contains('fdy-app--resizing')`), true);
+        assert.equal(await p.evalJS(width), 348);
+        assert.deepEqual(await json(p, 'window.shell.reported'), []);
+      });
+      await p.waitFor('window.shell.width() === 348');
+      assert.deepEqual(await json(p, 'window.shell.reported'), [348]);
+      assert.equal(await inline(p), '348px');
+    });
+  });
+
+  test(`${stack}: keys step and reach the bounds; a double-click resets to undefined`, { skip }, async () => {
+    await withPage(fixture(file), async (p) => {
+      await start(p);
+      await p.evalJS(`document.querySelector('${HANDLE}').focus()`);
+      await p.pressKey('ArrowRight');
+      await p.pressKey('Home');
+      await p.pressKey('End');
+      await p.waitFor(`${width} === 480`);
+      const { x, y } = await p.centerXY(HANDLE);
+      await dblClickAt(p, x, y);
+      await p.waitFor(`window.shell.width() === 'default'`);
+      assert.deepEqual(await json(p, 'window.shell.reported'), [264, 192, 480, 'default']);
+      assert.equal(await inline(p), '');
+    });
+  });
+
+  test(`${stack}: a stored width is applied and clamped, and only the clamp is reported`, { skip }, async () => {
+    await withPage(fixture(file), async (p) => {
+      await start(p);
+      await p.evalJS('window.shell.setWidth(300)');
+      await p.waitFor(`document.querySelector('.fdy-app').style.getPropertyValue('--fdy-app-sidebar-w') === '300px'`);
+      assert.deepEqual(await json(p, 'window.shell.reported'), []);
+      await p.evalJS('window.shell.setWidth(900)');
+      await p.waitFor(`document.querySelector('.fdy-app').style.getPropertyValue('--fdy-app-sidebar-w') === '480px'`);
+      await p.waitFor('window.shell.width() === 480');
+      assert.deepEqual(await json(p, 'window.shell.reported'), [480]);
+    });
+  });
+
+  test(`${stack}: the handle hides while the nav is collapsed or floating; resizable off removes it and the width, on brings it back`, { skip }, async () => {
+    await withPage(fixture(file), async (p) => {
+      await start(p);
+      await p.evalJS('window.shell.setWidth(300)');
+      await p.waitFor(`${width} === 300`);
+      await p.clickCenter('.fdy-app__navtoggle');
+      await p.waitFor(`document.querySelector('${HANDLE}').hidden === true && ${width} === 0`);
+      await p.clickCenter('.fdy-app__navtoggle');
+      await p.waitFor(`document.querySelector('${HANDLE}').hidden === false && ${width} === 300`);
+      await p.setViewport(420, 900);
+      await p.waitFor(`document.querySelector('${HANDLE}').hidden === true`);
+      await p.setViewport(1000, 900);
+      // Widening leaves the nav hidden. Wait for the column to finish collapsing, or the toggle is still sliding when the click lands.
+      await p.waitFor(`document.querySelector('.fdy-app').classList.contains('fdy-app--nav-collapsed') && document.querySelector('.fdy-app > .fdy-app__sidebar').getBoundingClientRect().width === 0`);
+      await p.evalJS('window.shell.setResizable(false)');
+      await p.waitFor(`document.querySelector('${HANDLE}') === null`);
+      assert.equal(await inline(p), '');
+      await p.clickCenter('.fdy-app__navtoggle');
+      await p.waitFor(`!document.querySelector('.fdy-app').classList.contains('fdy-app--nav-collapsed')`);
+      await p.evalJS('window.shell.setResizable(true)');
+      await p.waitFor(`!!document.querySelector('${HANDLE}') && document.querySelector('${HANDLE}').hidden === false`);
+    });
+  });
+}

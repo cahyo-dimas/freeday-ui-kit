@@ -25,7 +25,13 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), selec
 export const TOGGLE_SELECTOR = '.fdy-app__navtoggle, [data-fdy-app-toggle]';
 
 /* What can mount after the shell and needs its ARIA state on arrival. */
-const LATE_PARTS = TOGGLE_SELECTOR;
+const LATE_PARTS = `${TOGGLE_SELECTOR}, .fdy-app__resizer`;
+
+/** The sidebar's width range in px when the app sets none, and how far one arrow key moves it.
+ *  The same numbers as src/freeday-app-shell.js. */
+export const SIDEBAR_MIN = 192;
+export const SIDEBAR_MAX = 480;
+export const RESIZE_STEP = 16;
 
 /**
  * This shell's toggles, in document order. A shell nested inside it keeps its own.
@@ -80,6 +86,7 @@ export function shellParts(root) {
     content: root.querySelector('.fdy-app__content'),
     toggle: shellToggles(root)[0] ?? null,
     backdrop: root.querySelector('.fdy-app__backdrop'),
+    resizer: root.querySelector(':scope > .fdy-app__resizer'),
   };
 }
 
@@ -106,7 +113,9 @@ export function focusablesIn(el) {
  * @param {{navVisible: boolean, overlay: boolean}} state
  */
 export function applyShellState(root, state) {
-  const { sidebar, content } = shellParts(root);
+  const { sidebar, content, resizer } = shellParts(root);
+  /* Nothing to resize while the nav floats or is hidden. */
+  if (resizer !== null) resizer.hidden = state.overlay || !state.navVisible;
   for (const toggle of shellToggles(root)) {
     toggle.setAttribute('aria-expanded', String(state.navVisible));
     if (sidebar !== null && sidebar.id !== '') toggle.setAttribute('aria-controls', sidebar.id);
@@ -184,6 +193,129 @@ export function trapTab(root, event) {
     return true;
   }
   return false;
+}
+
+/**
+ * A width inside the bounds, in whole px.
+ * @param {number} px
+ * @param {{min: number, max: number}} bounds
+ * @returns {number}
+ */
+export function clampWidth(px, bounds) {
+  return Math.min(bounds.max, Math.max(bounds.min, Math.round(px)));
+}
+
+/**
+ * The width the stylesheet resolves now, from a probe. The sidebar's own box is 0 wide while
+ * collapsed and mid-transition after a key press. 15.5rem matches app-shell.css.
+ * @param {HTMLElement} root
+ * @returns {number}
+ */
+export function sidebarWidth(root) {
+  const probe = document.createElement('div');
+  probe.style.cssText = 'position:absolute;visibility:hidden;width:var(--fdy-app-sidebar-w,15.5rem)';
+  root.appendChild(probe);
+  const width = Math.round(probe.getBoundingClientRect().width);
+  probe.remove();
+  return width;
+}
+
+/**
+ * Write the width on the root, or clear it back to the stylesheet's default with `null`.
+ * @param {HTMLElement} root
+ * @param {number|null} px
+ */
+export function writeSidebarWidth(root, px) {
+  if (px === null) root.style.removeProperty('--fdy-app-sidebar-w');
+  else root.style.setProperty('--fdy-app-sidebar-w', `${px}px`);
+}
+
+/**
+ * The handle's ARIA values and its aria-controls, from the bounds and the current width.
+ * @param {HTMLElement} root
+ * @param {{min: number, max: number}} bounds
+ */
+export function syncResizer(root, bounds) {
+  const { sidebar, resizer } = shellParts(root);
+  if (resizer === null) return;
+  if (sidebar !== null && sidebar.id !== '') resizer.setAttribute('aria-controls', sidebar.id);
+  resizer.setAttribute('aria-valuemin', String(bounds.min));
+  resizer.setAttribute('aria-valuemax', String(bounds.max));
+  resizer.setAttribute('aria-valuenow', String(sidebarWidth(root)));
+}
+
+/**
+ * Pointer, keys and double-click on the handle, delegated on the root. The width is written while it
+ * moves and handed to `onChange` when it settles: each key, the end of a drag, and `null` after a
+ * reset. WAI-ARIA APG window splitter: arrows step, Home and End go to the bounds, Enter is left to
+ * the toggle.
+ * @param {HTMLElement} root
+ * @param {{bounds: () => {min: number, max: number}, onChange: (width: number|null) => void}} options
+ * @returns {() => void} removes the listeners
+ */
+export function bindResizer(root, options) {
+  /** @type {{x: number, w: number, moved: boolean}|null} */
+  let drag = null;
+  const onHandle = (target) => {
+    const { resizer } = shellParts(root);
+    return resizer !== null && target === resizer ? resizer : null;
+  };
+  const write = (px) => {
+    writeSidebarWidth(root, px);
+    syncResizer(root, options.bounds());
+  };
+  const onDown = (e) => {
+    const handle = onHandle(e.target);
+    if (handle === null || e.button !== 0) return;
+    e.preventDefault();
+    handle.setPointerCapture(e.pointerId);
+    drag = { x: e.clientX, w: sidebarWidth(root), moved: false };
+    root.classList.add('fdy-app--resizing');
+  };
+  const onMove = (e) => {
+    if (drag === null) return;
+    drag.moved = true;
+    write(clampWidth(drag.w + e.clientX - drag.x, options.bounds()));
+  };
+  const onUp = () => {
+    if (drag === null) return;
+    const moved = drag.moved;
+    drag = null;
+    root.classList.remove('fdy-app--resizing');
+    if (moved) options.onChange(sidebarWidth(root));
+  };
+  const onKey = (e) => {
+    if (onHandle(e.target) === null) return;
+    const bounds = options.bounds();
+    let next;
+    if (e.key === 'ArrowLeft') next = sidebarWidth(root) - RESIZE_STEP;
+    else if (e.key === 'ArrowRight') next = sidebarWidth(root) + RESIZE_STEP;
+    else if (e.key === 'Home') next = bounds.min;
+    else if (e.key === 'End') next = bounds.max;
+    else return;
+    e.preventDefault();
+    write(clampWidth(next, bounds));
+    options.onChange(sidebarWidth(root));
+  };
+  const onDouble = (e) => {
+    if (onHandle(e.target) === null) return;
+    write(null);
+    options.onChange(null);
+  };
+  root.addEventListener('pointerdown', onDown);
+  root.addEventListener('pointermove', onMove);
+  root.addEventListener('pointerup', onUp);
+  root.addEventListener('pointercancel', onUp);
+  root.addEventListener('keydown', onKey);
+  root.addEventListener('dblclick', onDouble);
+  return () => {
+    root.removeEventListener('pointerdown', onDown);
+    root.removeEventListener('pointermove', onMove);
+    root.removeEventListener('pointerup', onUp);
+    root.removeEventListener('pointercancel', onUp);
+    root.removeEventListener('keydown', onKey);
+    root.removeEventListener('dblclick', onDouble);
+  };
 }
 
 function setInert(el, on) {

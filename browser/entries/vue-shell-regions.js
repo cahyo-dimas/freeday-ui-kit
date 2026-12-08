@@ -2,11 +2,13 @@
 // the title, ?notopbar drops the topbar, ?banner adds a banner, ?flush makes <main> flush around an
 // inner log. An app-owned toggle (data-fdy-app-toggle) sits in the page in every shape;
 // window.shell.addToggle() mounts a second one after the shell, and window.shell.dropToggle()
-// removes the first one while the nav is open.
-import { createApp, h, ref } from 'vue';
+// removes the first one while the nav is open. ?emptybanner and ?emptytitle give those slots only what
+// a template with `v-if="false"` compiles to: a comment, whitespace, a fragment of a comment.
+import { Comment, Fragment, Text, createApp, h, ref } from 'vue';
 import { FdyAppShell } from '../../adapters/vue/index.js';
 
 const q = new URLSearchParams(location.search);
+const nothing = () => [h(Comment, 'v-if'), h(Text, ' '), h(Fragment, null, [h(Comment, 'v-if')])];
 const late = ref(false);
 const own = ref(true);
 window.shell = {
@@ -17,12 +19,14 @@ window.shell = {
 createApp({
   setup() {
     return () => h(FdyAppShell, {
-      title: q.has('notitle') ? '' : 'Chat',
+      title: q.has('notitle') || q.has('emptytitle') ? '' : 'Chat',
       showTopbar: !q.has('notopbar'),
       mainFlush: q.has('flush'),
     }, {
       brand: () => h('a', { class: 'fdy-app__brand', href: '#', id: 'brand' }, 'Acme'),
       nav: () => h('nav', { class: 'fdy-nav' }, [h('a', { class: 'fdy-nav__item', href: '#one', id: 'nav-one' }, 'One')]),
+      ...(q.has('emptybanner') ? { banner: nothing } : {}),
+      ...(q.has('emptytitle') ? { title: nothing } : {}),
       ...(q.has('banner')
         ? { banner: () => h('div', { class: 'fdy-alert', role: 'status', id: 'banner-body' }, 'Offline: changes are queued.') }
         : {}),

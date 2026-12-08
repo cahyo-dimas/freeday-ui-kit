@@ -657,6 +657,8 @@ export async function buildEntries() {
       join(HERE, 'entries', 'react-theme.tsx'),
       join(HERE, 'entries', 'vue-shell-regions.js'),
       join(HERE, 'entries', 'react-shell-regions.tsx'),
+      join(HERE, 'entries', 'vue-shell-resize.js'),
+      join(HERE, 'entries', 'react-shell-resize.tsx'),
     ],
     outdir: join(HERE, '.build'),
     write: false,

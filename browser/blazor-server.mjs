@@ -330,3 +330,23 @@ test('an app-owned [data-fdy-app-toggle] collapses the nav and @bind-NavOpen fol
     assert.equal(await p.evalJS(`document.querySelector('[data-fdy-app]').classList.contains('fdy-app--nav-collapsed')`), true);
   });
 });
+
+test('a resizable FdyAppShell reports a key press and a reset through @bind-SidebarWidth (#146)', { skip }, async () => {
+  await withPage(URL, async (p) => {
+    const HANDLE = '[data-fdy-app] > .fdy-app__resizer';
+    await p.waitFor('window.__interactive === true');
+    await p.waitFor(`!!document.querySelector('${HANDLE}') && !document.querySelector('${HANDLE}').hidden`);
+    await p.evalJS(`document.querySelector('${HANDLE}').focus()`);
+    await p.pressKey('ArrowRight');
+    await p.waitFor(`document.getElementById('sidebar-width').textContent === '264'`);
+    await p.waitFor(`Math.round(document.querySelector('[data-fdy-app] > .fdy-app__sidebar').getBoundingClientRect().width) === 264`);
+    const { x, y } = await p.centerXY(HANDLE);
+    await p.cmd('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
+    for (const clickCount of [1, 2]) {
+      await p.cmd('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount });
+      await p.cmd('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', buttons: 0, clickCount });
+    }
+    await p.waitFor(`document.getElementById('sidebar-width').textContent === 'default'`);
+    assert.equal(await p.evalJS(`document.querySelector('[data-fdy-app]').style.getPropertyValue('--fdy-app-sidebar-w')`), '');
+  });
+});

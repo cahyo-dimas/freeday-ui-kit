@@ -1,14 +1,20 @@
 import type { JSX, ReactNode } from 'react';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import type { FdyShellState } from '../../core/app-shell.js';
+import type { FdyShellState, FdyWidthBounds } from '../../core/app-shell.js';
 import {
   NAV_QUERY,
+  SIDEBAR_MAX,
+  SIDEBAR_MIN,
   applyShellState,
+  bindResizer,
+  clampWidth,
   focusPanel,
   restoreFocus,
+  syncResizer,
   toggleFrom,
   trapTab,
   watchParts,
+  writeSidebarWidth,
 } from '../../core/app-shell.js';
 
 // A React wrapper over freeday's `.fdy-app` shell (src/components/app-shell.css). React port of
@@ -47,11 +53,24 @@ export interface FdyAppShellProps {
   banner?: ReactNode;
   /** `<main>` without padding and without a share of the page scroll, for a screen that scrolls inside itself (#146). */
   mainFlush?: boolean;
+  /** A drag handle on the sidebar's edge: pointer, arrow keys (16px), Home and End (the bounds), double-click (the stylesheet's default) (#146). */
+  resizable?: boolean;
+  /** The narrowest the handle makes the sidebar, in px. Default 192. */
+  sidebarMin?: number;
+  /** The widest the handle makes the sidebar, in px. Default 480. */
+  sidebarMax?: number;
+  /** The width in px; `undefined` is the stylesheet's default. The app stores it; the kit reports a width when it settles and stores none itself. */
+  sidebarWidth?: number;
+  /** The width settled: a drag ended, a key moved it, a double-click reset it (`undefined`), or a stored width was clamped. */
+  onSidebarWidthChange?: (width: number | undefined) => void;
+  /** The handle's accessible name. Default `Resize navigation`. */
+  resizeLabel?: string;
 }
 
 /* An optional region renders only when it holds something: React renders nothing for these too,
    but an empty <h1> or banner box would still be in the page. */
 function hasContent(node: ReactNode): boolean {
+  if (Array.isArray(node)) return node.some(hasContent);
   return node !== undefined && node !== null && node !== false && node !== '';
 }
 
@@ -79,6 +98,15 @@ export function FdyAppShell(props: FdyAppShellProps): JSX.Element {
   const controlled: boolean = props.navOpen !== undefined;
   const navVisible: boolean = controlled ? props.navOpen === true : uncontrolled;
   const showTopbar: boolean = props.showTopbar !== false;
+  const resizable: boolean = props.resizable === true;
+  const minWidth: number = props.sidebarMin ?? SIDEBAR_MIN;
+  const maxWidth: number = props.sidebarMax ?? SIDEBAR_MAX;
+  /* Read by the resizer's listeners, which bind once per `resizable`. */
+  const boundsRef = useRef<FdyWidthBounds>({ min: minWidth, max: maxWidth });
+  boundsRef.current = { min: minWidth, max: maxWidth };
+  const onWidthRef = useRef<((width: number | undefined) => void) | undefined>(props.onSidebarWidthChange);
+  onWidthRef.current = props.onSidebarWidthChange;
+  const wasResizableRef = useRef<boolean>(false);
   /* Read by the observer below, which subscribes once. */
   const stateRef = useRef<FdyShellState>({ navVisible, overlay });
   stateRef.current = { navVisible, overlay };
@@ -153,6 +181,45 @@ export function FdyAppShell(props: FdyAppShellProps): JSX.Element {
     else restoreFocus(el, restoreToRef.current);
   }, [navVisible, overlay]);
 
+  /* The handle's listeners, bound while `resizable` is on. Turning it off drops the width the kit
+     wrote, so the stylesheet (or the app's own value) applies again. */
+  useEffect((): (() => void) | undefined => {
+    const el: HTMLDivElement | null = rootRef.current;
+    if (el === null) return undefined;
+    if (!resizable) {
+      if (wasResizableRef.current) writeSidebarWidth(el, null);
+      wasResizableRef.current = false;
+      return undefined;
+    }
+    wasResizableRef.current = true;
+    return bindResizer(el, {
+      bounds: (): FdyWidthBounds => boundsRef.current,
+      onChange: (width: number | null): void => {
+        if (onWidthRef.current !== undefined) onWidthRef.current(width === null ? undefined : width);
+      },
+    });
+  }, [resizable]);
+
+  /* A stored width, applied while the handle exists. A clamp the app did not ask for is reported
+     back, so the app's copy follows. */
+  useEffect((): void => {
+    const el: HTMLDivElement | null = rootRef.current;
+    if (el === null || !resizable) return;
+    if (props.sidebarWidth === undefined) {
+      writeSidebarWidth(el, null);
+    } else {
+      const width: number = clampWidth(props.sidebarWidth, boundsRef.current);
+      writeSidebarWidth(el, width);
+      if (width !== props.sidebarWidth && onWidthRef.current !== undefined) onWidthRef.current(width);
+    }
+    syncResizer(el, boundsRef.current);
+  }, [resizable, props.sidebarWidth]);
+
+  useEffect((): void => {
+    const el: HTMLDivElement | null = rootRef.current;
+    if (el !== null && resizable) syncResizer(el, boundsRef.current);
+  }, [resizable, minWidth, maxWidth]);
+
   /* A toggle that mounts later, a routed chat header, gets its ARIA state on arrival (#146). */
   useEffect((): (() => void) | undefined => {
     const el: HTMLDivElement | null = rootRef.current;
@@ -210,6 +277,18 @@ export function FdyAppShell(props: FdyAppShellProps): JSX.Element {
         {props.brand}
         {props.nav}
       </aside>
+
+      {/* `hidden` stays as rendered: the shell state owns it (adapters/core/app-shell.js). */}
+      {resizable ? (
+        <div
+          className="fdy-app__resizer"
+          role="separator"
+          aria-orientation="vertical"
+          tabIndex={0}
+          aria-label={props.resizeLabel ?? 'Resize navigation'}
+          hidden
+        />
+      ) : null}
 
       <div className="fdy-app__content">
         {showTopbar ? (

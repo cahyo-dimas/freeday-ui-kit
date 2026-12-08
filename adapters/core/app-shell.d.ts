@@ -8,6 +8,20 @@ export interface FdyShellParts {
   /** The first toggle that belongs to this shell. */
   toggle: HTMLElement | null;
   backdrop: HTMLElement | null;
+  /** The resize handle, a direct child of the root (#146). */
+  resizer: HTMLElement | null;
+}
+
+/** The handle's bounds in px. */
+export interface FdyWidthBounds {
+  min: number;
+  max: number;
+}
+
+/** What bindResizer needs: the bounds, read on every use, and where a settled width goes (`null` after a reset). */
+export interface FdyResizerOptions {
+  bounds: () => FdyWidthBounds;
+  onChange: (width: number | null) => void;
 }
 
 /**
@@ -38,3 +52,16 @@ export declare function applyShellState(root: HTMLElement, state: FdyShellState)
 export declare function focusPanel(root: HTMLElement): Element | null;
 export declare function restoreFocus(root: HTMLElement, previous: Element | null): void;
 export declare function trapTab(root: HTMLElement, event: KeyboardEvent): boolean;
+
+/** The sidebar's width range in px when the app sets none (192 and 480), and one arrow key's step (16). */
+export declare const SIDEBAR_MIN: number;
+export declare const SIDEBAR_MAX: number;
+export declare const RESIZE_STEP: number;
+export declare function clampWidth(px: number, bounds: FdyWidthBounds): number;
+/** The width the stylesheet resolves now, read from a probe. */
+export declare function sidebarWidth(root: HTMLElement): number;
+/** `null` clears the root's width back to the stylesheet's default. */
+export declare function writeSidebarWidth(root: HTMLElement, px: number | null): void;
+export declare function syncResizer(root: HTMLElement, bounds: FdyWidthBounds): void;
+/** Binds the handle's pointer, keys and double-click; returns the unbind function. */
+export declare function bindResizer(root: HTMLElement, options: FdyResizerOptions): () => void;

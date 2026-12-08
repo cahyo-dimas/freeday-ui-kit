@@ -121,6 +121,19 @@ for (const [stack, file] of [['Vue', 'vue-shell-regions.html'], ['React', 'react
     });
   });
 
+  test(`${stack}: a banner or title slot that renders nothing leaves no empty box or heading`, { skip }, async () => {
+    await withPage(fixture(file) + '?emptybanner', async (p) => {
+      await start(p, WIDE);
+      assert.equal(await p.evalJS(`document.querySelector('.fdy-app__banner') === null`), true, 'no banner box');
+      assert.equal(await p.evalJS(`document.querySelector('.fdy-app__title') !== null`), true, 'the title stays');
+    });
+    await withPage(fixture(file) + '?emptytitle', async (p) => {
+      await start(p, WIDE);
+      assert.equal(await p.evalJS(`document.querySelector('.fdy-app__title') === null`), true, 'no <h1>');
+      assert.equal(await p.evalJS(`document.querySelector('.fdy-app__topbar > .fdy-app__navtoggle') !== null`), true, 'the topbar stays');
+    });
+  });
+
   test(`${stack}: mainFlush drops the padding and the page scroll; the inner log scrolls`, { skip }, async () => {
     await withPage(fixture(file) + '?flush', async (p) => {
       await start(p, WIDE);

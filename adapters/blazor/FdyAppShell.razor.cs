@@ -37,6 +37,26 @@ public partial class FdyAppShell
     /// screen that scrolls inside itself (#146).</summary>
     [Parameter] public bool MainFlush { get; set; }
 
+    /// <summary>A drag handle on the sidebar's edge (#146): pointer, arrow keys (16px), Home and End
+    /// (the bounds) and a double-click (the stylesheet's default) resize the sidebar.</summary>
+    [Parameter] public bool Resizable { get; set; }
+
+    /// <summary>The narrowest the handle makes the sidebar, in px. The default matches
+    /// freeday-app-shell.js.</summary>
+    [Parameter] public int SidebarMin { get; set; } = 192;
+
+    /// <summary>The widest the handle makes the sidebar, in px.</summary>
+    [Parameter] public int SidebarMax { get; set; } = 480;
+
+    /// <summary>The sidebar width in px; <c>null</c> is the stylesheet's default. Bind it with
+    /// <c>@bind-SidebarWidth</c> to store it: the kit reports a width when it settles (a key, the
+    /// end of a drag, <c>null</c> after a double-click) and stores none itself.</summary>
+    [Parameter] public int? SidebarWidth { get; set; }
+    [Parameter] public EventCallback<int?> SidebarWidthChanged { get; set; }
+
+    /// <summary>The handle's accessible name.</summary>
+    [Parameter] public string ResizeLabel { get; set; } = "Resize navigation";
+
     /// <summary>The brand block at the top of the sidebar.</summary>
     [Parameter] public RenderFragment? BrandContent { get; set; }
 
@@ -79,6 +99,13 @@ public partial class FdyAppShell
     private bool? _lastNavOpen;
     private FdyNavMode _lastNavMode = FdyNavMode.Push;
 
+    private int _resizeToken;
+    private bool _lastResizable;
+    /// <summary>The width the enhancer holds: the last one pushed down or reported up.</summary>
+    private int? _lastWidth;
+    /// <summary>The SidebarWidth parameter as it last arrived, to tell a caller's change from a re-render.</summary>
+    private int? _paramWidth;
+
     protected override async ValueTask HydrateAsync()
     {
         await JS.InvokeVoidAsync("FreedayBlazor.initAll", Root);
@@ -99,10 +126,38 @@ public partial class FdyAppShell
             _lastNavOpen = visible;
             await SetNavOpenAsync(visible);
         }
+
+        _resizeToken = await JS.InvokeAsync<int>(
+            "FreedayBlazor.on", Root, "fdy-app-resize", Self, nameof(OnResized));
+        _lastResizable = Resizable;
+        if (Resizable && SidebarWidth is int width)
+        {
+            // A stored width is the caller's: push it down, as a bound NavOpen is.
+            _lastWidth = width;
+            await JS.InvokeVoidAsync("FreedayAppShell.setWidth", Root, width);
+        }
     }
 
     protected override async Task OnParametersSetAsync()
     {
+        bool widthChanged = SidebarWidth != _paramWidth;
+        _paramWidth = SidebarWidth;
+
+        // The handle switched on or off: on applies the stored width, off drops the kit's.
+        if (_resizeToken != 0 && Resizable != _lastResizable)
+        {
+            _lastResizable = Resizable;
+            _lastWidth = Resizable ? SidebarWidth : null;
+            await JS.InvokeVoidAsync("FreedayAppShell.setWidth", Root, _lastWidth);
+        }
+        // The caller changed the width. A value the enhancer just reported is already on screen,
+        // and pushing it back would make two owners take turns, so only a different one goes down.
+        else if (_resizeToken != 0 && Resizable && widthChanged && SidebarWidth != _lastWidth)
+        {
+            _lastWidth = SidebarWidth;
+            await JS.InvokeVoidAsync("FreedayAppShell.setWidth", Root, SidebarWidth);
+        }
+
         // Only reconcile once the shell is wired, and only when the caller actually changed it,
         // echoing our own event back down would fight the enhancer for the same state.
         if (_navToken != 0 && NavOpen is bool wanted && wanted != _lastNavOpen)
@@ -131,6 +186,15 @@ public partial class FdyAppShell
         await SetNavOpenAsync(detail.Visible);
     }
 
+    /// <summary>Invoked by the bridge when the width settles: a key, the end of a drag, a reset
+    /// (<c>null</c>), or a stored width the enhancer clamped.</summary>
+    [JSInvokable]
+    public async Task OnResized(ResizeDetail detail)
+    {
+        _lastWidth = detail.Width;
+        await SidebarWidthChanged.InvokeAsync(detail.Width);
+    }
+
     private async Task SetNavOpenAsync(bool visible)
     {
         if (NavOpenChanged.HasDelegate)
@@ -150,9 +214,15 @@ public partial class FdyAppShell
         {
             await JS.InvokeVoidAsync("FreedayBlazor.off", _navToken);
         }
+        if (_resizeToken != 0)
+        {
+            await JS.InvokeVoidAsync("FreedayBlazor.off", _resizeToken);
+        }
     }
 
     public sealed record NavDetail(bool Visible);
+
+    public sealed record ResizeDetail(int? Width);
 }
 
 /// <summary>

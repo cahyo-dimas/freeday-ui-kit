@@ -1,14 +1,24 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, useId, watch, type ComputedRef, type Ref } from 'vue';
+import {
+  Comment, Fragment, Text, computed, onBeforeUnmount, onMounted, ref, useId, useSlots, watch,
+  type ComputedRef, type Ref, type Slots, type VNode,
+} from 'vue';
 import {
   NAV_QUERY,
+  SIDEBAR_MAX,
+  SIDEBAR_MIN,
   applyShellState,
+  bindResizer,
+  clampWidth,
   focusPanel,
   restoreFocus,
+  syncResizer,
   toggleFrom,
   trapTab,
   watchParts,
+  writeSidebarWidth,
 } from '../../core/app-shell.js';
+import type { FdyWidthBounds } from '../../core/app-shell.js';
 
 // A Vue wrapper over freeday's `.fdy-app` shell (src/components/app-shell.css) that ships the
 // behaviour the CSS cannot: Escape, backdrop, focus into the panel and back, `inert`, and a Tab
@@ -39,16 +49,91 @@ const props = withDefaults(defineProps<{
   showTopbar?: boolean;
   /** `<main>` without padding and without a share of the page scroll, for a screen that scrolls inside itself (#146). */
   mainFlush?: boolean;
-}>(), { navOpen: undefined, title: '', toggleLabel: 'Toggle navigation', navMode: 'push', showTopbar: true, mainFlush: false });
+  /** A drag handle on the sidebar's edge: pointer, arrow keys (16px), Home and End (the bounds), double-click (the stylesheet's default) (#146). */
+  resizable?: boolean;
+  /** The narrowest the handle makes the sidebar, in px. */
+  sidebarMin?: number;
+  /** The widest the handle makes the sidebar, in px. */
+  sidebarMax?: number;
+  /** The width in px; `undefined` is the stylesheet's default. Bind `v-model:sidebarWidth` to store it: the kit reports a width when it settles and stores none itself. */
+  sidebarWidth?: number;
+  /** The handle's accessible name. */
+  resizeLabel?: string;
+}>(), {
+  navOpen: undefined, title: '', toggleLabel: 'Toggle navigation', navMode: 'push', showTopbar: true, mainFlush: false,
+  resizable: false, sidebarMin: SIDEBAR_MIN, sidebarMax: SIDEBAR_MAX, sidebarWidth: undefined, resizeLabel: 'Resize navigation',
+});
 
 const emit = defineEmits<{
   'update:navOpen': [boolean];
+  'update:sidebarWidth': [width: number | undefined];
 }>();
+
+const slots: Slots = useSlots();
+
+/* A vnode that shows something: not a comment (what `v-if="false"` compiles to), not whitespace, and
+   a fragment counts through its children. */
+function vnodeShows(vnode: VNode): boolean {
+  if (vnode.type === Comment) return false;
+  if (vnode.type === Text) return typeof vnode.children === 'string' && vnode.children.trim() !== '';
+  if (vnode.type === Fragment) return Array.isArray(vnode.children) && (vnode.children as VNode[]).some(vnodeShows);
+  return true;
+}
+
+/* A slot that is present but renders nothing, `<template #banner><Alert v-if="offline" /></template>`
+   while `offline` is false, must not leave an empty banner box or an empty <h1>. */
+function slotShows(name: 'banner' | 'title'): boolean {
+  const slot: Slots[string] | undefined = slots[name];
+  return slot !== undefined && slot().some(vnodeShows);
+}
 
 const root: Ref<HTMLElement | null> = ref(null);
 /* aria-controls on every toggle needs an id to point at. */
 const sidebarId: string = `fdy-app-sidebar-${useId()}`;
 let stopWatching: (() => void) | null = null;
+let stopResizer: (() => void) | null = null;
+const bounds = (): FdyWidthBounds => ({ min: props.sidebarMin, max: props.sidebarMax });
+
+/* A stored width, applied only while the handle exists: with it the kit owns --fdy-app-sidebar-w on
+   the root. A clamp the app did not ask for is reported back, so the app's copy follows. */
+function applyWidth(): void {
+  const el: HTMLElement | null = root.value;
+  if (el === null || !props.resizable) return;
+  if (props.sidebarWidth === undefined) {
+    writeSidebarWidth(el, null);
+  } else {
+    const width: number = clampWidth(props.sidebarWidth, bounds());
+    writeSidebarWidth(el, width);
+    if (width !== props.sidebarWidth) emit('update:sidebarWidth', width);
+  }
+  syncResizer(el, bounds());
+}
+
+function attachResizer(): void {
+  const el: HTMLElement | null = root.value;
+  if (el === null) return;
+  if (stopResizer !== null) {
+    stopResizer();
+    stopResizer = null;
+  }
+  if (!props.resizable) return;
+  stopResizer = bindResizer(el, {
+    bounds,
+    onChange: (width: number | null): void => emit('update:sidebarWidth', width === null ? undefined : width),
+  });
+  applyWidth();
+}
+
+watch((): boolean => props.resizable, (on: boolean): void => {
+  attachResizer();
+  /* Off: drop the width the kit wrote, so the stylesheet (or the app's own value) applies again. */
+  if (!on && root.value !== null) writeSidebarWidth(root.value, null);
+}, { flush: 'post' });
+watch((): number | undefined => props.sidebarWidth, applyWidth, { flush: 'post' });
+watch([(): number => props.sidebarMin, (): number => props.sidebarMax], (): void => {
+  const el: HTMLElement | null = root.value;
+  if (el !== null && props.resizable) syncResizer(el, bounds());
+}, { flush: 'post' });
 /* The viewport half of the answer, kept separate from `overlay` now that a prop can also decide it:
    a mode switch and a resize both change whether the nav floats, and only one of them is a viewport
    event. */
@@ -163,6 +248,7 @@ onMounted((): void => {
   if (el !== null) {
     applyShellState(el, { navVisible: navVisible.value, overlay: overlay.value });
     stopWatching = watchParts(el, (): void => applyShellState(el, { navVisible: navVisible.value, overlay: overlay.value }));
+    attachResizer();
   }
 });
 
@@ -170,6 +256,7 @@ onBeforeUnmount((): void => {
   if (media !== null) media.removeEventListener('change', onMediaChange);
   document.removeEventListener('keydown', onKeydown);
   if (stopWatching !== null) stopWatching();
+  if (stopResizer !== null) stopResizer();
 });
 </script>
 
@@ -182,6 +269,17 @@ onBeforeUnmount((): void => {
       <slot name="nav" />
     </aside>
 
+    <!-- `hidden` is static: the shell state owns it (adapters/core/app-shell.js). -->
+    <div
+      v-if="resizable"
+      class="fdy-app__resizer"
+      role="separator"
+      aria-orientation="vertical"
+      tabindex="0"
+      :aria-label="resizeLabel"
+      hidden
+    />
+
     <div class="fdy-app__content">
       <header v-if="showTopbar" class="fdy-app__topbar">
         <button
@@ -190,14 +288,14 @@ onBeforeUnmount((): void => {
           :aria-label="toggleLabel"
         ><slot name="toggle-icon">&#9776;</slot></button>
 
-        <h1 v-if="title !== '' || $slots.title" class="fdy-app__title">
+        <h1 v-if="title !== '' || slotShows('title')" class="fdy-app__title">
           <slot name="title">{{ title }}</slot>
         </h1>
 
         <slot name="topbar" />
       </header>
 
-      <div v-if="$slots.banner" class="fdy-app__banner"><slot name="banner" /></div>
+      <div v-if="slotShows('banner')" class="fdy-app__banner"><slot name="banner" /></div>
 
       <main :class="mainFlush ? 'fdy-app__main fdy-app__main--flush' : 'fdy-app__main'" id="main" tabindex="-1">
         <slot />

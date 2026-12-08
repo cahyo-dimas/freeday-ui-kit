@@ -17,10 +17,10 @@ function App(): JSX.Element {
   window.shell.dropToggle = (): void => setOwn(false);
   return (
     <FdyAppShell
-      title={q.has('notitle') ? undefined : 'Chat'}
+      title={q.has('emptytitle') ? [] : q.has('notitle') ? undefined : 'Chat'}
       showTopbar={!q.has('notopbar')}
       mainFlush={q.has('flush')}
-      banner={q.has('banner') ? <div className="fdy-alert" role="status" id="banner-body">Offline: changes are queued.</div> : undefined}
+      banner={q.has('emptybanner') ? [] : q.has('banner') ? <div className="fdy-alert" role="status" id="banner-body">Offline: changes are queued.</div> : undefined}
       brand={<a className="fdy-app__brand" href="#" id="brand">Acme</a>}
       nav={<nav className="fdy-nav"><a className="fdy-nav__item" href="#one" id="nav-one">One</a></nav>}
     >

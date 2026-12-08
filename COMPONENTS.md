@@ -181,14 +181,24 @@ which is why React's list is longer while offering the same thing.
 | `showTopbar?` | `boolean` | Default `true`. `false` renders no topbar and adds `fdy-app--no-topbar`; put a button with `data-fdy-app-toggle` in the page instead (a chat header), and the shell handles it like the built-in toggle. Blazor `ShowTopbar`. |
 | `banner?` | `ReactNode` | React. A notice between the topbar and `<main>`, sticky under the topbar. Vue: the `banner` slot. Blazor `BannerContent`. |
 | `mainFlush?` | `boolean` | `<main>` with no padding and no share of the page scroll, for a screen that scrolls inside itself. Blazor `MainFlush`. |
+| `resizable?` | `boolean` | A drag handle on the sidebar's edge (`role="separator"`). Pointer, ArrowLeft and ArrowRight (16px), Home and End (the bounds), and a double-click back to the stylesheet's default. Hidden while the nav is collapsed or floating. Blazor `Resizable`. |
+| `sidebarMin?` · `sidebarMax?` | `number` | The handle's bounds in px. Default 192 and 480. Blazor `SidebarMin`, `SidebarMax`. |
+| `sidebarWidth?` | `number` | The width in px; `undefined` is the stylesheet's default. The app stores it and hands it back; the kit reports a width when it settles and clamps one outside the bounds. Vue binds `v-model:sidebarWidth`, Blazor `@bind-SidebarWidth` (`int?`). |
+| `onSidebarWidthChange?` | `(width: number \| undefined) => void` | React. A drag ended, a key moved the width, a double-click reset it (`undefined`), or a stored width was clamped. Vue emits `update:sidebarWidth`. |
+| `resizeLabel?` | `string` | The handle's accessible name. Default `Resize navigation`. Blazor `ResizeLabel`. |
 | `toggleIcon?` | `ReactNode` | React. Replaces the default hamburger; Vue uses the slot of that name. |
 | `skip?` | `ReactNode` | React. Skip link, rendered first in the tab order. |
 | `brand?` · `nav?` · `topbar?` | `ReactNode` | React. Sidebar brand, sidebar nav, topbar contents. |
 | `children?` | `ReactNode` | React. The page itself; Vue's default slot. |
 
 Blazor takes the regions as `RenderFragment`s (`BrandContent`, `NavContent`, `TopbarContent`,
-`SkipContent`, `TitleContent`, `BannerContent`, `ChildContent`), takes `ShowTopbar` and `MainFlush`
-as parameters, and binds with `@bind-NavOpen`.
+`SkipContent`, `TitleContent`, `BannerContent`, `ChildContent`), takes `ShowTopbar`, `MainFlush`,
+`Resizable`, `SidebarMin`, `SidebarMax` and `ResizeLabel` as parameters, and binds with
+`@bind-NavOpen` and `@bind-SidebarWidth`. Omit `BannerContent` (leave it null) when there is no
+banner: a fragment that renders nothing still gets an empty banner box.
+
+The Vue and React shells must not also carry `data-fdy-app`: the raw enhancer would then handle the
+toggles a second time.
 
 The frame every application lives in. Do not hand-roll one from flexbox: the responsive sidebar,
 off-canvas drawer and backdrop are built in.
