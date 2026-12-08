@@ -40,7 +40,7 @@ permintaan owner untuk scrim modal dan drawer. Spec: `docs/superpowers/specs/202
 - **`FdyMenu`** di Vue, React dan Blazor (`#148`): item dari props (`FdyMenuItem`), `v-model:open`, `open` dengan
   `onOpenChange`, atau `@bind-Open`, dan key item lewat `select`, `onSelect` atau `OnSelect`. Isi item bisa diganti
   lewat slot `item`, `renderItem` atau `ItemTemplate`. Key item kembar melempar error, dan `disabled` jadi atribut
-  `disabled` asli.
+  `disabled` asli. Nama aksesibel trigger lewat `triggerLabel` (Blazor `TriggerLabel`), sama dengan `FdyPopover`.
 - **Knob scrim modal dan drawer** (permintaan owner 2026-12-08): `--fdy-modal-scrim` (warna) dan
   `--fdy-modal-scrim-blur` (panjang, `0` untuk tanpa blur), dipasang di `:root`, di leluhur dialog, di satu dialog,
   atau lewat `element.style.setProperty`. Tanpa keduanya scrim persis seperti sebelumnya.
@@ -54,13 +54,24 @@ permintaan owner untuk scrim modal dan drawer. Spec: `docs/superpowers/specs/202
   kini muncul di peringatan un-hydrated.
 - Shell mentah tidak lagi berhenti total tanpa `.fdy-app__navtoggle`, dan sidebar mendapat `id` bila belum punya,
   untuk `aria-controls`.
+- **Shell pembungkus tanpa judul tidak lagi merender `<h1>` kosong** (`#146`). `<h1>` itu membawa
+  `margin-right:auto`, jadi isi topbar yang bergantung padanya kini bergeser ke kiri. Pasang `.fdy-toolbar__spacer`
+  di tempat isi itu harus duduk di kanan.
+- **Shell mentah: setiap `.fdy-app__navtoggle` di dalam shell kini tombol nav** (`#146`). Di 4.0 hanya yang pertama.
+  App mentah yang memasang sendiri tombol navtoggle kedua dengan `setVisible(root, !isVisible(root))` kini membalik
+  dua kali per klik.
+- **Jarak `.fdy-page__header` berubah** (`#147`): dari 16px ke segala arah menjadi 24px antarkolom dan 12px antarbaris.
 
 ### Untuk app
 - Ganti shell tulisan sendiri dengan `FdyAppShell` atau `data-fdy-app`: breadcrumb di topbar, tanpa topbar, banner,
   main tanpa padding dan sidebar yang bisa dilebarkan kini ada di kit.
 - Ganti header halaman tulisan sendiri dengan `.fdy-page__header`.
-- Ganti `useMenu` atau menu centang buatan sendiri dengan `FdyMenu`, atau `data-fdy-menu` dengan item radio dan
-  checkbox.
+- Ganti hook atau composable menu yang kamu tulis sendiri, atau menu centang buatan sendiri, dengan `FdyMenu`, atau
+  `data-fdy-menu` dengan item radio dan checkbox.
+- Shell pembungkus tanpa judul: bila isi topbar harus tetap di kanan, tambahkan `.fdy-toolbar__spacer`.
+- Shell mentah dengan navtoggle kedua yang kamu pasang sendiri: hapus handler `setVisible(root, !isVisible(root))`
+  itu, karena kit kini sudah menanganinya.
+- Cek tata letak `.fdy-page__header`: jarak 24px antarkolom dan 12px antarbaris menggantikan 16px.
 
 ## [4.0.0] - 2026-12-08
 
