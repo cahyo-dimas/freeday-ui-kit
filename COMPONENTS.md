@@ -116,7 +116,8 @@ element is fine. Events are bubbling
 | `data-fdy-chips` | `freeday-chip.js` | `FreedayChip` | `fdy-chip-change`, `fdy-chip-remove` |
 | `data-fdy-stepper` | `freeday-stepper.js` | `FreedayStepper` | `fdy-step-change`, `fdy-step-finish` |
 | `data-fdy-carousel` | `freeday-carousel.js` | `FreedayCarousel` | `fdy-carousel-change` |
-| `data-fdy-menu` | `freeday-menu.js` | `FreedayMenu` | — |
+| `data-fdy-menu` | `freeday-menu.js` | `FreedayMenu` | `fdy-menu-open`, `fdy-menu-close`, `fdy-menu-select` |
+| `data-fdy-app` | `freeday-app-shell.js` | `FreedayAppShell` | `fdy-app-nav`, `fdy-app-resize` |
 | `data-fdy-tabs` | `freeday-tabs.js` | `FreedayTabs` | — |
 | `data-fdy-tree` | `freeday-tree.js` | `FreedayTree` | — |
 | `data-fdy-rating` | `freeday-rating.js` | `FreedayRating` | — (native `change`) |
@@ -183,7 +184,7 @@ which is why React's list is longer while offering the same thing.
 | `mainFlush?` | `boolean` | `<main>` with no padding and no share of the page scroll, for a screen that scrolls inside itself. Blazor `MainFlush`. |
 | `resizable?` | `boolean` | A drag handle on the sidebar's edge (`role="separator"`). Pointer, ArrowLeft and ArrowRight (16px), Home and End (the bounds), and a double-click back to the stylesheet's default. Hidden while the nav is collapsed or floating. Blazor `Resizable`. |
 | `sidebarMin?` · `sidebarMax?` | `number` | The handle's bounds in px. Default 192 and 480. Blazor `SidebarMin`, `SidebarMax`. |
-| `sidebarWidth?` | `number` | The width in px; `undefined` is the stylesheet's default. The app stores it and hands it back; the kit reports a width when it settles and clamps one outside the bounds. Vue binds `v-model:sidebarWidth`, Blazor `@bind-SidebarWidth` (`int?`). |
+| `sidebarWidth?` | `number` | The width in px; `undefined` is the stylesheet's default. The app stores it and hands it back; the kit reports a width when it settles. It clamps a width outside the bounds when it applies one, so changing `sidebarMin` or `sidebarMax` later leaves a stored width where it is. Vue binds `v-model:sidebarWidth`, Blazor `@bind-SidebarWidth` (`int?`). |
 | `onSidebarWidthChange?` | `(width: number \| undefined) => void` | React. A drag ended, a key moved the width, a double-click reset it (`undefined`), or a stored width was clamped. Vue emits `update:sidebarWidth`. |
 | `resizeLabel?` | `string` | The handle's accessible name. Default `Resize navigation`. Blazor `ResizeLabel`. |
 | `toggleIcon?` | `ReactNode` | React. Replaces the default hamburger; Vue uses the slot of that name. |
@@ -204,13 +205,14 @@ The frame every application lives in. Do not hand-roll one from flexbox: the res
 off-canvas drawer and backdrop are built in.
 
 - Parts: `__sidebar` `__brand` (`__brand-mark` `__brand-text` `__brand-title` `__brand-subtitle`)
-  `__content` `__topbar` `__navtoggle` `__title` `__main` `__backdrop`
+  `__content` `__topbar` `__navtoggle` `__title` `__banner` `__main` (`--flush`) `__backdrop` `__resizer`
 - Sidebar width: `--fdy-app-sidebar-w` on `.fdy-app` (default `15.5rem`). Set it rather than
   overriding `width` on `.fdy-app__sidebar`, whose value also feeds the collapse transition.
 - Modifiers: `--nav-open` (drawer open) · `--nav-collapsed` (collapse to zero width, ≥721px) ·
   `--nav-overlay` (≥721px: float the nav over the content instead of displacing it) · `--static`
   (embed the shell in a page instead of filling the viewport) · `--navtoggle-end` (move the nav
-  toggle to the far side of the topbar) · `--has-bottomnav` (reserve room for `.fdy-bottomnav`)
+  toggle to the far side of the topbar) · `--has-bottomnav` (reserve room for `.fdy-bottomnav`) ·
+  `--no-topbar` (the shell has no `__topbar`) · `--resizing` (set by the enhancer during a resize drag)
 - **`--navtoggle-end`** is ergonomics, not taste: on a large phone held in one hand the top-LEFT
   corner is the hardest place on the screen for a right thumb to reach, and the toggle is the
   control pressed there most. Opt-in, because a desktop shell that also puts an avatar on the right
@@ -291,6 +293,40 @@ tall containing block. The brand goes in the **sidebar** (sized to match the top
 </div>
 ```
 
+### Regions: title, topbar, banner, flush main, resizable sidebar (`#146`)
+
+- **Title.** `__title` renders only when there is one (`title`, the `title` slot, `TitleContent`), so the topbar
+  can hold a breadcrumb instead. Nothing then pushes the topbar's content to the end: put a
+  `.fdy-toolbar__spacer` where the gap belongs.
+- **No topbar.** `showTopbar={false}` (Blazor `ShowTopbar="false"`) renders no `__topbar` and sets
+  `--no-topbar`; on the raw path, leave the `__topbar` out and add the class yourself. Any button with
+  `data-fdy-app-toggle` inside the shell is then a nav toggle, on every path: it collapses or opens the nav,
+  carries `aria-expanded` and `aria-controls`, and gets focus back when the overlay closes. A toggle rendered
+  later, such as a routed chat header, gets its state on arrival. A toggle belongs to its nearest `.fdy-app`,
+  so a shell nested in another leaves the outer one alone. When the toggle that opened the overlay is gone,
+  focus goes to the first visible toggle, then to `#main`. `#main` takes focus only with `tabindex="-1"`,
+  which the typed wrappers render and a raw shell has to write.
+- **Banner.** `.fdy-app__banner` (the `banner` slot, Blazor `BannerContent`) sits between the topbar and
+  `__main` and sticks under the topbar while the page scrolls: at the top with `--no-topbar`, and it scrolls
+  away in a `--static` shell. It sticks at `--fdy-app-topbar-h` (default `var(--space-16)`); set that if
+  your topbar is taller.
+- **Flush main.** `.fdy-app__main--flush` (`mainFlush`, Blazor `MainFlush`) drops the page padding and
+  bounds the content to the viewport, so the page does not scroll and a scroller inside it does: a chat
+  thread, a map, a board.
+- **Resizable sidebar.** `data-fdy-app-resizable` on the root (`resizable`, Blazor `Resizable`) adds
+  `.fdy-app__resizer`, a `role="separator"` handle on the sidebar's edge. A drag, ArrowLeft and ArrowRight
+  (16px), Home and End (the bounds) and a double-click (back to the stylesheet's default) resize the
+  sidebar. The bounds are `data-fdy-app-sidebar-min` and `data-fdy-app-sidebar-max` in px, default 192 and
+  480 (`sidebarMin`, `sidebarMax`). The handle is hidden while the nav is collapsed or floating. The width is
+  written as `--fdy-app-sidebar-w` on the root. A bubbling `fdy-app-resize` event (`detail {width}`, `null`
+  after a reset) reports a change once it settles: a key press, a reset, or the end of a drag, and a drag only
+  if the width changed. Home at the minimum, or a double-click while the width is already the default, report
+  nothing. The kit stores nothing: keep the width and hand it back with `FreedayAppShell.setWidth(root, px)`
+  (`null` resets), or bind `sidebarWidth`. `setWidth` throws a `TypeError` for a string or a number that is
+  not finite, and clamps a number outside the bounds, reporting the clamped value. The handle is named
+  `Resize navigation`; `data-fdy-text-resize` on the root changes it (`resizeLabel`, Blazor `ResizeLabel`). A
+  handle you write inside the root yourself is used as written.
+
 ## Standalone frame — `.fdy-standalone`
 The frame for a screen that lives outside the app shell: sign in, sign up, a password reset or its
 expired link, maintenance, a 404 for someone not signed in. One `.fdy-standalone__panel`, centred on
@@ -322,7 +358,10 @@ carry the doctrine in markup.
 
 - `.fdy-page` is the screen body
 - `.fdy-page__header` holds `.fdy-page__heading` (eyebrow + page title + `.fdy-page__desc`) on the
-  left, `.fdy-page__actions` (**one** primary button) on the right
+  left, `.fdy-page__actions` (**one** primary button) on the right. The actions stay beside the heading
+  while the heading keeps at least `--fdy-page-heading-min` (default `16rem`), and drop to a line of their
+  own below that. They sit on the bottom edge, so a labelled `.fdy-field` among them lines its control up
+  with the button beside it (`#147`).
 - `.fdy-page-section` is a region: `.fdy-page-section__head` + body, `--space-4` rhythm
 - `.fdy-toolbar` is a horizontal control row; `__spacer` (flex filler), `__search` (capped width).
   It is `align-items:center`, so it is for **bare** controls. A `.fdy-field` with a *visible* label
@@ -715,7 +754,21 @@ WAI-ARIA APG menu-button. Keyboard ↑/↓/Home/End/Esc handled by the enhancer.
   back inside the viewport instead of hanging off the left edge), items `.fdy-menu__item`
   (`--danger`), separator `<hr class="fdy-menu__sep">`
 - A11y: trigger gets `aria-haspopup="menu"` + `aria-expanded="false"`; `<ul role="menu" hidden>`;
-  each `<li role="none">` wraps a `<button role="menuitem">`.
+  each `<li role="none">` wraps a `<button>` with `role="menuitem"`, `role="menuitemradio"` or
+  `role="menuitemcheckbox"` (`#148`), the last two with `aria-checked`.
+- Radios: a `<ul role="group" aria-label="…">` inside the menu holds one set, and outside any group the
+  menu's radios are one set. Choosing a radio checks it, unchecks the rest of its set and closes the menu.
+  A checkbox flips and keeps the menu open with focus on it. A menu that holds either gives every item a
+  1rem check column, so the labels line up; the check is drawn in the item's own colour.
+- Events, on the root, bubbling and cancelable, before anything changes: `fdy-menu-open` and
+  `fdy-menu-close` (`detail.reason`: `trigger`, `key`, `escape`, `tab`, `outside`, `select`) and
+  `fdy-menu-select` (`detail {item, role}`). Cancel one to refuse it. `FreedayMenu.open(root)` and
+  `FreedayMenu.close(root)` apply a state and dispatch nothing; `FreedayMenu.init(root)` binds one root,
+  also inside `data-fdy-ignore`, stamps `data-fdy-menu-ready` only outside one, and returns whether it found
+  a trigger and a list. Items rendered after init work without another init.
+- Tab hides the menu without moving focus: Shift+Tab lands on the trigger and Tab on what follows it. An
+  item with `aria-disabled="true"` stays focusable and does nothing. A `[data-fdy-menu]` nested inside an
+  item handles its own clicks and keys, and the outer menu ignores them.
 
 ```html
 <div class="fdy-menu-wrap" data-fdy-menu>
@@ -736,6 +789,22 @@ when it is not. An account menu beside its avatar in a 24px gutter opened 20px f
 the avatar and stopped 4px off the screen edge, and the app's own `translate` patch for it was keyed
 to a constant inside the kit. For a control the kit does not ship, the same option is
 `FreedayPopover.attach(panel, trigger, { align: 'end' })`.
+
+A view menu with a radio group and a checkbox:
+
+```html
+<div class="fdy-menu-wrap" data-fdy-menu>
+  <button class="fdy-btn fdy-btn--ghost" id="view-t" aria-haspopup="menu" aria-expanded="false">View</button>
+  <ul class="fdy-menu" role="menu" aria-labelledby="view-t" hidden>
+    <li role="none"><ul role="group" aria-label="Density">
+      <li role="none"><button class="fdy-menu__item" role="menuitemradio" aria-checked="true">Comfortable</button></li>
+      <li role="none"><button class="fdy-menu__item" role="menuitemradio" aria-checked="false">Compact</button></li>
+    </ul></li>
+    <li role="none"><hr class="fdy-menu__sep"></li>
+    <li role="none"><button class="fdy-menu__item" role="menuitemcheckbox" aria-checked="false">Show warehouse</button></li>
+  </ul>
+</div>
+```
 
 ### Typed wrapper: `<FdyMenu>`
 Vue (`v-model:open`, `@select`) · React (`open` + `onOpenChange`, `onSelect`) · Blazor (`@bind-Open`, `OnSelect`).
@@ -774,7 +843,7 @@ or `"end"`.
 
 ### Props — `<FdyMenu>`
 
-Vue (`v-model:open`, `@select`) · React (`open` + `onOpenChange`, `onSelect`). The wrapper cancels every request and applies the app's answer.
+Vue (`v-model:open`, `@select`) · React (`open` + `onOpenChange`, `onSelect`). The wrapper cancels every request except a close for `tab`, which the enhancer applies so focus leaves naturally, and applies the app's answer to the rest. It still reports `false` for that close.
 
 | Prop | Type | What it does |
 |---|---|---|
@@ -2753,13 +2822,19 @@ all three stacks carry it now.
 Native `<dialog>`: focus trap, Esc and backdrop come from the browser. Sizes `--sm` `--md` `--lg`
 `--wide`; `--cfl` for the choose-from-list dialog.
 
-**Scrim.** The backdrop is `rgba(10,12,25,.5)` with a 2px blur. Two component tokens change it, set on
-`:root` for every modal and drawer or on one `<dialog>` for that one: `--fdy-modal-scrim` (a colour) and
-`--fdy-modal-scrim-blur` (a length). The drawer reads the same pair, so the two overlays agree. With neither
-set, the scrim is the one above, and an engine whose `::backdrop` does not inherit custom properties keeps it.
+**Scrim.** The backdrop is `rgba(10,12,25,.5)` with a 2px blur. Two component tokens change it:
+`--fdy-modal-scrim` takes a colour and `--fdy-modal-scrim-blur` takes a length (`0` for none). Set them on
+`:root` for the whole app, on any ancestor of the dialog for one region, on the `<dialog>` for that one, or at
+runtime with `element.style.setProperty`. The nearest one wins. The drawer reads the same pair, so the two
+overlays agree. With neither set, the scrim is the one above, and an engine whose `::backdrop` does not inherit
+custom properties keeps it.
 
 ```css
 :root { --fdy-modal-scrim: rgba(0,0,0,.2); --fdy-modal-scrim-blur: 8px; }
+```
+
+```js
+dialog.style.setProperty('--fdy-modal-scrim-blur', '0');
 ```
 
 **It is in the TOP LAYER.** `showModal()` paints the dialog above every stacking context on the

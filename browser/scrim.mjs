@@ -46,3 +46,12 @@ for (const id of ['modal', 'drawer']) {
     });
   });
 }
+
+test('knobs set on an ancestor region reach the scrim of both dialogs', { skip }, async () => {
+  for (const id of ['modal', 'drawer']) {
+    await withPage(FILE, async (p) => {
+      await setKnobs(p, "document.getElementById('region')", 'rgba(0,0,0,.2)', '8px');
+      assert.deepEqual(await openAndRead(p, id), { background: 'rgba(0, 0, 0, 0.2)', filter: 'blur(8px)' });
+    });
+  }
+});

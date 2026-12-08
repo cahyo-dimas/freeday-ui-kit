@@ -173,8 +173,8 @@ nothing on the handle.
 - **API.** `FreedayMenu.open(root)` and `FreedayMenu.close(root)` apply a host's answer, as `FreedayPopover` does.
 - **CSS.**
   - A menu that contains a checkable item gives every item a leading `1rem` column, so labels stay aligned.
-  - `[aria-checked="true"]` draws a check mark in it with CSS borders in `currentColor`, with no icon file and no
-    raw values.
+  - `[aria-checked="true"]` draws a check mark in it with CSS borders in `currentColor`, with no icon file. Its
+    size and offsets are rem literals, as the item's own icon column is; no raw hex or px.
   - `menuitemradio` and `menuitemcheckbox` share the mark. The role, not the glyph, tells assistive tech which is
     which.
 - **Docs.** `COMPONENTS.md` gains a `menuitemradio` example.
@@ -184,7 +184,8 @@ nothing on the handle.
 A wrapper over the enhancer, in the same pattern as `FdyPopover`:
 
 - It renders the markup and binds explicitly with `FreedayMenu.init`.
-- It cancels every request and reports it through `v-model:open` / `onOpenChange` / `@bind-Open`.
+- It cancels every request except a close for `tab`, which the enhancer applies so focus leaves naturally, and
+  reports each one through `v-model:open` / `onOpenChange` / `@bind-Open` (`false` for the Tab close).
 - It applies the answer with `FreedayMenu.open` / `close`.
 - Placement goes through `FreedayPopover`, as the enhancer's own top-layer path does.
 

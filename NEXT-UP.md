@@ -20,8 +20,7 @@ didahulukan dari fitur.
 
 | # | Pekerjaan | Kenapa sekarang | Selesai bila |
 |---|---|---|---|
-| 1 | **`#146`, region `FdyAppShell` (owner 2026-12-08: 4.1.0 sesudah 4.0.0).** Empat item: `<h1>` hanya dirender bila ada judul (breadcrumb di topbar), shell tanpa topbar dengan tombol nav milik app (enhancer kini berhenti total tanpa `.fdy-app__navtoggle`), slot banner sebelum `__main` plus `__main` tanpa padding, dan sidebar yang bisa dilebarkan. Item 4 dibuat lengkap oleh kit: `resizable` dengan batas min/max, `role="separator"`, panah, Home, klik ganda untuk reset, tersembunyi saat nav collapsed atau berupa drawer. Empat stack | Dua app konsumen masih menulis shell sendiri dan kehilangan Escape, focus trap dan `inert` | Brainstorm, spec, rencana, lalu rilis 4.1.0 |
-| 2 | **Fitur yang diminta owner (2026-11-20).** Lihat §5. Fitur 0 terkirim di 3.28.0, papan di 3.29.0, wrapper `FdyKanban` di 3.30.0, swimlane dan lipat kolom di 3.34.0, kalender acara jalur vanilla di 3.36.0, wrapper `FdyCalendar` di 3.37.0, memindah acara di 3.39.0. Fitur 3 dan 4 **ditunda sampai ada kebutuhan dari app** | Fitur 0 sampai 2 selesai | Bila app meminta: brainstorm, spec, rencana, lalu rilis |
+| 1 | **Fitur yang diminta owner (2026-11-20).** Lihat §5. Fitur 0 terkirim di 3.28.0, papan di 3.29.0, wrapper `FdyKanban` di 3.30.0, swimlane dan lipat kolom di 3.34.0, kalender acara jalur vanilla di 3.36.0, wrapper `FdyCalendar` di 3.37.0, memindah acara di 3.39.0. Fitur 3 dan 4 **ditunda sampai ada kebutuhan dari app** | Fitur 0 sampai 2 selesai | Bila app meminta: brainstorm, spec, rencana, lalu rilis |
 
 ---
 

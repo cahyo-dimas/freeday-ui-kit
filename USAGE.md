@@ -344,6 +344,12 @@ buttons with exactly one `aria-pressed="true"` **is** the segmented control; don
    two copies in this repo's own docs had already drifted apart; a nav panel you cannot escape from
    with the keyboard is the usual result. Skeleton: `COMPONENTS.md` §App shell; a working screen:
    `docs/reference-screen.html`.
+   **Title or breadcrumb.** The topbar's `<h1>` names the current page. A screen deep in a hierarchy (a
+   line inside a document inside a module) can put a `.fdy-breadcrumb` in the topbar instead and leave the
+   title empty; the page's own `.fdy-title-page` is then the `<h1>`. One level deep, the title is enough.
+   **Resizable sidebar.** Turn on `resizable` when the nav holds long labels or a long list the reader
+   scans (customers, projects, chat threads) and the default width cuts them off. Store the width the
+   shell reports and hand it back on the next visit; the kit keeps nothing.
 2. **Page:** wrap the screen body in **`.fdy-page`** (vertical section rhythm), opening with a
    **`.fdy-page__header`** (eyebrow + `.fdy-title-page` + `.fdy-page__desc` on the left, the one
    primary action on the right).
@@ -391,7 +397,7 @@ the work for 15 common web-app archetypes:
 | 14 | **File manager** | folders = `.fdy-tree` · upload = `.fdy-dropzone` + `.fdy-filelist` + `.fdy-file` · actions = `.fdy-menu` · `.fdy-breadcrumb` | the icon grid |
 | 15 | **Community / forum** | threads = `.fdy-card` · `.fdy-avatar--tone-N` · tags = `.fdy-chip` · `.fdy-pagination` · replies = `.fdy-timeline` | the thread list layout |
 
-**Which overlay.** Choices the user changes several times in a row go in a popover (`.fdy-popover`); one action and done is a menu (`.fdy-menu`); navigation or a long form is a drawer; a decision that must block the page is a modal.
+**Which overlay.** Choices the user changes several times in a row go in a popover (`.fdy-popover`); one action and done, a sort order or a few on/off options is a menu (`.fdy-menu`, with radio and checkbox items); navigation or a long form is a drawer; a decision that must block the page is a modal.
 
 **Lightening the scrim.** Lighten it (`--fdy-modal-scrim`, `--fdy-modal-scrim-blur`, COMPONENTS → Modal) when the page behind the dialog is part of the task, such as a drawer of filters over the list it filters. Keep the default for a blocking decision, where the dimmed page tells the reader nothing else can be done yet. The dialog's text sits on the dialog's own raised surface, so the scrim does not change its contrast; under `data-style="glass"` that surface is translucent, so check the dialog over the busiest screen it opens on.
 

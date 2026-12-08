@@ -9,6 +9,58 @@ benar. Perubahan seperti itu ditulis di bawah `### Changed: BREAKING (types)` �
 lama → tipe baru, dan cara menyempitkannya — bukan di bawah `### Added`, betapapun aditifnya dari
 sisi kit.
 
+## [Unreleased]
+
+**Region shell, header halaman, peran item menu.** Rilis minor dari catatan `#146`, `#147` dan `#148`, ditambah satu
+permintaan owner untuk scrim modal dan drawer. Spec: `docs/superpowers/specs/2026-12-08-v4-1-shell-page-menu-design.md`.
+
+### Added
+- **`FdyAppShell` tanpa judul** (`#146`). `<h1 class="fdy-app__title">` hanya dirender bila ada judul, jadi topbar bisa
+  memuat breadcrumb. Isi topbar tidak lagi terdorong ke kanan dengan sendirinya; pakai `.fdy-toolbar__spacer`.
+- **Shell tanpa topbar** (`#146`): `showTopbar` (Blazor `ShowTopbar`) dan `.fdy-app--no-topbar`. Tombol apa pun dengan
+  `data-fdy-app-toggle` di dalam shell menjadi tombol nav di keempat jalur, lengkap dengan `aria-expanded`,
+  `aria-controls` dan fokus yang kembali. Tombol yang dirender belakangan langsung mendapat state-nya.
+- **Banner dan main tanpa padding** (`#146`). `.fdy-app__banner` (slot `banner`, Blazor `BannerContent`) menempel di
+  bawah topbar pada tinggi `--fdy-app-topbar-h`. `.fdy-app__main--flush` (`mainFlush`, `MainFlush`) menahan halaman
+  agar tidak bergulir, sehingga scroller di dalamnya yang bergulir.
+- **Sidebar yang bisa dilebarkan** (`#146`). `data-fdy-app-resizable` (`resizable`, `Resizable`) memasang
+  `.fdy-app__resizer` dengan `role="separator"`. Seret, panah (16px), Home dan End ke batas, klik ganda kembali ke
+  bawaan. Batasnya `data-fdy-app-sidebar-min` dan `-max` (192 dan 480). Lebar dilaporkan lewat `fdy-app-resize` saat
+  berhenti, dan seretan hanya melapor sekali di akhir bila lebarnya berubah. Lebar disimpan oleh app:
+  `v-model:sidebarWidth`, `sidebarWidth` dengan `onSidebarWidthChange`, `@bind-SidebarWidth`, atau
+  `FreedayAppShell.setWidth(root, px)`, yang melempar `TypeError` untuk string atau angka tak terhingga.
+- **Item menu `menuitemradio` dan `menuitemcheckbox`** (`#148`). Radio membentuk satu set per `role="group"` (atau per
+  menu) dan menutup menu; checkbox berbalik dan menu tetap terbuka. Menu yang memuat salah satunya mendapat kolom
+  centang 1rem di setiap item.
+- **Event dan API menu** (`#148`): `fdy-menu-open`, `fdy-menu-close` (dengan `reason`) dan `fdy-menu-select`, semuanya
+  bisa dibatalkan, serta `FreedayMenu.open(root)` dan `FreedayMenu.close(root)`. Tab menyembunyikan menu tanpa memindahkan
+  fokus, item `aria-disabled="true"` tetap bisa difokus dan tidak melakukan apa-apa, dan menu bersarang menangani
+  klik dan tombolnya sendiri.
+- **`FdyMenu`** di Vue, React dan Blazor (`#148`): item dari props (`FdyMenuItem`), `v-model:open`, `open` dengan
+  `onOpenChange`, atau `@bind-Open`, dan key item lewat `select`, `onSelect` atau `OnSelect`. Isi item bisa diganti
+  lewat slot `item`, `renderItem` atau `ItemTemplate`. Key item kembar melempar error, dan `disabled` jadi atribut
+  `disabled` asli.
+- **Knob scrim modal dan drawer** (permintaan owner 2026-12-08): `--fdy-modal-scrim` (warna) dan
+  `--fdy-modal-scrim-blur` (panjang, `0` untuk tanpa blur), dipasang di `:root`, di leluhur dialog, di satu dialog,
+  atau lewat `element.style.setProperty`. Tanpa keduanya scrim persis seperti sebelumnya.
+
+### Changed
+- **`.fdy-page__header` membungkus di ambang** (`#147`). Aksi turun ke baris sendiri hanya bila judul akan lebih sempit
+  dari `--fdy-page-heading-min` (bawaan `16rem`). Aksi duduk di garis bawah, jadi `.fdy-field` berlabel sejajar dengan
+  tombol di sebelahnya.
+- **`FreedayMenu.init(root)` kini init eksplisit** yang mengembalikan boolean, seperti `FreedayPopover.init`, dan
+  mengikat juga di dalam `data-fdy-ignore`. `[data-fdy-menu]` tanpa trigger atau daftar tidak lagi dicap ready, jadi
+  kini muncul di peringatan un-hydrated.
+- Shell mentah tidak lagi berhenti total tanpa `.fdy-app__navtoggle`, dan sidebar mendapat `id` bila belum punya,
+  untuk `aria-controls`.
+
+### Untuk app
+- Ganti shell tulisan sendiri dengan `FdyAppShell` atau `data-fdy-app`: breadcrumb di topbar, tanpa topbar, banner,
+  main tanpa padding dan sidebar yang bisa dilebarkan kini ada di kit.
+- Ganti header halaman tulisan sendiri dengan `.fdy-page__header`.
+- Ganti `useMenu` atau menu centang buatan sendiri dengan `FdyMenu`, atau `data-fdy-menu` dengan item radio dan
+  checkbox.
+
 ## [4.0.0] - 2026-12-08
 
 **Bawaan yang tenang.** Rilis mayor dari catatan `#145`: aksen muncul di tombol sekunder, badge polos dan

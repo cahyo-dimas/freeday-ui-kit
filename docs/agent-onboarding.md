@@ -139,6 +139,10 @@ Recent additions most likely to replace something an app hand-rolled (all detail
 | `fdy-badge--primary` / `fdy-avatar--primary` | a bare `.fdy-badge` or `.fdy-avatar` relied on for the accent tint: since 4.0.0 both are neutral |
 | `hoverAll` on `FdyTable` (`.fdy-table--hover-all`) | `hoverActionable`, removed in 4.0.0: only activatable rows hover by default, and a row whose only actions are buttons gets no tint |
 | `FdyMonthpicker` | `mode="month"` on `FdyDatepicker`, removed in 4.0.0 |
+| `kind: 'radio'` / `'checkbox'` items in `FdyMenu` (raw: `role="menuitemradio"` / `"menuitemcheckbox"`) | a menu of actions with hand-drawn ticks and your own "which one is on" bookkeeping |
+| `resizable` on `FdyAppShell` (raw: `data-fdy-app-resizable`) | your own drag handle on the sidebar edge, with a mousemove listener and no keyboard path |
+| `showTopbar={false}` plus a `[data-fdy-app-toggle]` button | a topbar kept only for its toggle, or a toggle wired to `setVisible` by hand |
+| `.fdy-page__header` with `--fdy-page-heading-min` | a header row whose title is crushed or whose actions wrap at the wrong width |
 | `.fdy-board` | kanban columns hand-built from sortable lists, with your own counts, WIP limits and "Move to…" menu |
 | `FdyKanban` + `applyBoardMove` (`FdyBoard.ApplyMove` on Blazor) | a hand-written board template and the index arithmetic that turns a `move` event into the next cards array |
 | `FdyCalendar` over `.fdy-calendar` (raw: `FreedayCalendar.render`) | a hand-built month grid with your own multi-day bars, "+N more" and day popup, and date arithmetic in the browser's zone that moves an event by a day |

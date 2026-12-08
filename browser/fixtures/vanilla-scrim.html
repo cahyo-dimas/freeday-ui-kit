@@ -9,12 +9,14 @@
 <body>
   <button class="fdy-btn" id="open-modal" type="button">Open modal</button>
   <button class="fdy-btn" id="open-drawer" type="button">Open drawer</button>
+  <div id="region">
   <dialog class="fdy-modal" id="modal" aria-labelledby="modal-t">
     <div class="fdy-modal__header"><h2 class="fdy-modal__title" id="modal-t">Modal</h2></div>
   </dialog>
   <dialog class="fdy-drawer" id="drawer" aria-labelledby="drawer-t">
     <div class="fdy-drawer__header"><h2 class="fdy-drawer__title" id="drawer-t">Drawer</h2></div>
   </dialog>
+  </div>
   <script>
     document.getElementById('open-modal').addEventListener('click', function () { document.getElementById('modal').showModal(); });
     document.getElementById('open-drawer').addEventListener('click', function () { document.getElementById('drawer').showModal(); });
