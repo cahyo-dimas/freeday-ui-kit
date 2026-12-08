@@ -132,6 +132,29 @@ test('an aria-disabled item stays focusable and does nothing when clicked', { sk
   });
 });
 
+test('an aria-disabled item looks like a natively disabled one, hovered or not', { skip }, async () => {
+  await withPage(FILE, async (p) => {
+    await ready(p);
+    await p.evalJS(`document.getElementById('c-wh').setAttribute('aria-disabled', 'true')`);
+    await p.evalJS(`(() => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.id = 'native-off'; b.disabled = true; b.className = 'fdy-menu__item'; b.textContent = 'Native';
+      document.getElementById('c-wh').parentNode.appendChild(b);
+    })()`);
+    await openByClick(p, 'tg', 'wg');
+    const look = (id) => json(p, `(() => { const s = getComputedStyle(document.getElementById('${id}')); return [s.opacity, s.cursor, s.backgroundColor]; })()`);
+    for (const id of ['c-wh', 'native-off']) {
+      const { x, y } = await p.centerXY(`#${id}`);
+      await p.cmd('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
+    }
+    const native = await look('native-off');
+    assert.deepEqual(native, ['0.5', 'not-allowed', 'rgba(0, 0, 0, 0)']);
+    const { x, y } = await p.centerXY('#c-wh');
+    await p.cmd('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
+    assert.deepEqual(await look('c-wh'), native, 'a hovered aria-disabled item must look as disabled as a native one');
+  });
+});
+
 test('a cancelled fdy-menu-select changes nothing and keeps the menu open', { skip }, async () => {
   await withPage(FILE, async (p) => {
     await ready(p);
