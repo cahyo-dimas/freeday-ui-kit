@@ -73,6 +73,7 @@
                 </FdyMenu>
             </div>
             <span id="bm-sort">@_sort</span>
+            <span id="bm-state">@(_menuOpen ? "open" : "closed")</span>
 
             <div id="bn">
                 <FdyMenu @bind-Open="_nestOpen" Items="NestItems" OnSelect="PickNest">

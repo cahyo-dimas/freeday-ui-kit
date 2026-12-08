@@ -452,12 +452,33 @@ test('FdyMenu: Shift+Tab from an item lands on the trigger, and the app\'s false
     await p.evalJS(`new Promise((r) => setTimeout(r, 300))`);
     assert.equal(await p.evalJS(`document.activeElement === document.querySelector('${TRIGGER}')`), true);
     // Reopen, then Tab: focus must not return to the trigger when .NET's false arrives afterwards.
+    // A document-level listener runs after the wrapper's own and reads the final defaultPrevented:
+    // a cancelled Tab close would make the enhancer skip hiding, so the bridge must let it through.
+    await p.evalJS(`window.__tabPrevented = null; document.addEventListener('fdy-menu-close', (e) => { window.__tabPrevented = e.defaultPrevented; })`);
     await p.pressKey('ArrowDown');
     await p.waitFor(`document.activeElement && document.activeElement.dataset.key === 'new'`);
     await p.pressKey('Tab');
     await p.waitFor(`document.querySelector('#bm .fdy-menu').hidden`);
+    assert.equal(await p.evalJS(`window.__tabPrevented`), false, 'the bridge must not cancel a Tab close');
     await p.evalJS(`new Promise((r) => setTimeout(r, 300))`);
     assert.equal(await p.evalJS(`document.activeElement === document.querySelector('${TRIGGER}')`), false);
+  });
+});
+
+test('FdyMenu: a close request equal to the held false is applied directly, so the menu is not left open behind the app (#148)', { skip }, async () => {
+  await withPage(URL, async (p) => {
+    const TRIGGER = '#bm [aria-haspopup="menu"]';
+    await p.waitFor('window.__interactive === true');
+    await p.waitFor(`document.querySelector('#bm [data-fdy-menu]').dataset.fdyMenuReady === '1'`);
+    // Open through the raw API: the app still holds false, so Escape asks for the value it already holds.
+    await p.evalJS(`FreedayMenu.open(document.querySelector('#bm [data-fdy-menu]'))`);
+    await p.waitFor(`!document.querySelector('#bm .fdy-menu').hidden`);
+    await p.waitFor(`document.activeElement && document.activeElement.dataset.key === 'new'`);
+    assert.equal(await p.evalJS(`document.getElementById('bm-state').textContent`), 'closed');
+    await p.pressKey('Escape');
+    await p.waitFor(`document.querySelector('#bm .fdy-menu').hidden`);
+    assert.equal(await p.evalJS(`document.querySelector('${TRIGGER}').getAttribute('aria-expanded')`), 'false');
+    assert.equal(await p.evalJS(`document.getElementById('bm-state').textContent`), 'closed');
   });
 });
 

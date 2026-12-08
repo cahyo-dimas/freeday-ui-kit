@@ -118,8 +118,9 @@ export function FdyMenu(props: FdyMenuProps): JSX.Element {
     const onOpen = (e: Event): void => {
       if (e.target !== el) return;
       e.preventDefault();
+      const held: boolean = latest.current.open; // read before onOpenChange: the app may re-render in it
       latest.current.onOpenChange(true);
-      if (latest.current.open) kit().open(el);
+      if (held) kit().open(el);
     };
     /* Tab is not cancelled: the enhancer hides the menu without moving focus, so the browser's Tab
        leaves from the item. The app's `false` then finds the menu closed and moves nothing. */
@@ -132,8 +133,9 @@ export function FdyMenu(props: FdyMenuProps): JSX.Element {
         return;
       }
       e.preventDefault();
+      const held: boolean = latest.current.open; // read before onOpenChange: the app may re-render in it
       latest.current.onOpenChange(false);
-      if (!latest.current.open) kit().close(el);
+      if (!held) kit().close(el);
     };
     /* Cancelled, so the enhancer flips no aria-checked: the app's `items` decide. A checkbox keeps
        the menu open, so its item gets focus back; anything else asks to close. */
