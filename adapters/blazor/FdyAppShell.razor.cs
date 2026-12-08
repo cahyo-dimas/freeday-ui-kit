@@ -19,9 +19,23 @@ public partial class FdyAppShell
     [Parameter] public bool? NavOpen { get; set; }
     [Parameter] public EventCallback<bool?> NavOpenChanged { get; set; }
 
-    /// <summary>Plain-text page title; ignored when <see cref="TitleContent"/> is supplied.</summary>
+    /// <summary>Plain-text page title; ignored when <see cref="TitleContent"/> is supplied. Empty
+    /// (the default) with no <see cref="TitleContent"/> renders no <c>&lt;h1&gt;</c>, for a topbar
+    /// that carries a breadcrumb (#146).</summary>
     [Parameter] public string Title { get; set; } = string.Empty;
     [Parameter] public RenderFragment? TitleContent { get; set; }
+
+    /// <summary>Render the topbar (the default). <c>false</c> drops it and marks the root
+    /// <c>fdy-app--no-topbar</c>; put a button with <c>data-fdy-app-toggle</c> in the page
+    /// instead, which the enhancer handles like the built-in toggle (#146).</summary>
+    [Parameter] public bool ShowTopbar { get; set; } = true;
+
+    /// <summary>A notice between the topbar and <c>&lt;main&gt;</c>, sticky under the topbar (#146).</summary>
+    [Parameter] public RenderFragment? BannerContent { get; set; }
+
+    /// <summary><c>&lt;main&gt;</c> without padding and without a share of the page scroll, for a
+    /// screen that scrolls inside itself (#146).</summary>
+    [Parameter] public bool MainFlush { get; set; }
 
     /// <summary>The brand block at the top of the sidebar.</summary>
     [Parameter] public RenderFragment? BrandContent { get; set; }
@@ -52,7 +66,14 @@ public partial class FdyAppShell
     [Parameter] public FdyNavMode NavMode { get; set; } = FdyNavMode.Push;
 
     private string ShellClass =>
-        NavMode == FdyNavMode.Overlay ? "fdy-app fdy-app--nav-overlay" : "fdy-app";
+        "fdy-app"
+        + (NavMode == FdyNavMode.Overlay ? " fdy-app--nav-overlay" : "")
+        + (ShowTopbar ? "" : " fdy-app--no-topbar");
+
+    private string MainClass => MainFlush ? "fdy-app__main fdy-app__main--flush" : "fdy-app__main";
+
+    /// <summary>The target of every toggle's <c>aria-controls</c>.</summary>
+    private readonly string _sidebarId = "fdy-app-sidebar-" + Guid.NewGuid().ToString("N");
 
     private int _navToken;
     private bool? _lastNavOpen;

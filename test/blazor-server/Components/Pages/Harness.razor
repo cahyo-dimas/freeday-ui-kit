@@ -17,6 +17,8 @@
     </NavContent>
     <ChildContent>
         <div class="fdy-page">
+            <button class="fdy-btn fdy-btn--ghost" type="button" id="app-toggle" data-fdy-app-toggle>Menu</button>
+            <span id="nav-state">@(_navOpen?.ToString() ?? "unset")</span>
             <FdyCombo TValue="string" @bind-Value="_pick" Options="_options" Id="cb" Placeholder="Pick one" />
 
             <div id="kb">

@@ -149,4 +149,55 @@ public class FdyAppShellTests : BunitContext
         Assert.Equal("main", main.GetAttribute("id"));
         Assert.Equal("-1", main.GetAttribute("tabindex"));
     }
+
+    [Fact]
+    public void Without_a_title_there_is_no_h1()
+    {
+        // #146: a topbar that carries a breadcrumb has no page title, and an empty <h1> is a heading
+        // a screen reader announces as nothing.
+        JSInterop.Setup<bool>(IsVisible, _ => true).SetResult(true);
+
+        var cut = Render<FdyAppShell>();
+
+        Assert.Empty(cut.FindAll(".fdy-app__title"));
+        cut.Find(".fdy-app__navtoggle");
+    }
+
+    [Fact]
+    public void ShowTopbar_false_renders_no_header_and_marks_the_root()
+    {
+        JSInterop.Setup<bool>(IsVisible, _ => true).SetResult(true);
+
+        var cut = Render<FdyAppShell>(p => p.Add(c => c.ShowTopbar, false));
+
+        Assert.Empty(cut.FindAll(".fdy-app__topbar"));
+        Assert.Contains("fdy-app--no-topbar", cut.Find(".fdy-app").ClassList);
+        // The app's own [data-fdy-app-toggle] points its aria-controls here.
+        Assert.StartsWith("fdy-app-sidebar-", cut.Find(".fdy-app__sidebar").Id);
+    }
+
+    [Fact]
+    public void BannerContent_renders_between_the_topbar_and_main()
+    {
+        JSInterop.Setup<bool>(IsVisible, _ => true).SetResult(true);
+
+        var cut = Render<FdyAppShell>(p => p
+            .Add(c => c.Title, "Chat")
+            .Add(c => c.BannerContent, (RenderFragment)(b => b.AddMarkupContent(0, "<div class=\"fdy-alert\" id=\"offline\">Offline</div>"))));
+
+        var order = cut.Find(".fdy-app__content").Children.Select(c => c.ClassName).ToList();
+        Assert.Equal(new[] { "fdy-app__topbar", "fdy-app__banner", "fdy-app__main" }, order);
+        cut.Find(".fdy-app__banner > #offline");
+    }
+
+    [Fact]
+    public void MainFlush_adds_the_flush_class_and_no_banner_renders_without_content()
+    {
+        JSInterop.Setup<bool>(IsVisible, _ => true).SetResult(true);
+
+        var cut = Render<FdyAppShell>(p => p.Add(c => c.MainFlush, true));
+
+        Assert.Contains("fdy-app__main--flush", cut.Find(".fdy-app__main").ClassList);
+        Assert.Empty(cut.FindAll(".fdy-app__banner"));
+    }
 }

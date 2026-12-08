@@ -1,7 +1,8 @@
 // Freeday app-shell behaviour, framework-agnostic (DOM helpers, zero dependencies).
 //
-// The focus trap, `inert` bookkeeping and focus restore shared by FdyAppShell in the Vue, React and
-// Blazor adapters. Kept here, plain ESM with a .d.ts sidecar, for the same reason as
+// The focus trap, `inert` bookkeeping and focus restore shared by FdyAppShell in the Vue and React
+// adapters (Blazor binds to src/freeday-app-shell.js instead). Kept here, plain ESM with a .d.ts
+// sidecar, for the same reason as
 // table-model.js: three copies of a focus trap is three chances to write it differently, and the
 // one that gets it wrong strands a keyboard user with no way out of a nav panel.
 //
@@ -20,6 +21,55 @@ export const NAV_QUERY = `(min-width: ${breakpoints.nav}px)`;
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]),'
   + ' textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+/** Every nav toggle: the topbar's own button and any button the app marks (#146). */
+export const TOGGLE_SELECTOR = '.fdy-app__navtoggle, [data-fdy-app-toggle]';
+
+/* What can mount after the shell and needs its ARIA state on arrival. */
+const LATE_PARTS = TOGGLE_SELECTOR;
+
+/**
+ * This shell's toggles, in document order. A shell nested inside it keeps its own.
+ * @param {HTMLElement} root
+ * @returns {HTMLElement[]}
+ */
+export function shellToggles(root) {
+  return Array.from(root.querySelectorAll(TOGGLE_SELECTOR)).filter((el) => el.closest('.fdy-app') === root);
+}
+
+/**
+ * The toggle a click landed on, if it belongs to this shell.
+ * @param {HTMLElement} root
+ * @param {EventTarget|null} target
+ * @returns {HTMLElement|null}
+ */
+export function toggleFrom(root, target) {
+  if (!(target instanceof Element)) return null;
+  const el = target.closest(TOGGLE_SELECTOR);
+  return el !== null && el.closest('.fdy-app') === root ? el : null;
+}
+
+/**
+ * Call `onAdded` when a toggle (or, from the resizer on, the handle) mounts inside the shell, so a
+ * part rendered after the last state change still gets its ARIA state.
+ * @param {HTMLElement} root
+ * @param {() => void} onAdded
+ * @returns {() => void} stops watching
+ */
+export function watchParts(root, onAdded) {
+  const observer = new MutationObserver((records) => {
+    for (const record of records) {
+      for (const node of record.addedNodes) {
+        if (node instanceof Element && (node.matches(LATE_PARTS) || node.querySelector(LATE_PARTS) !== null)) {
+          onAdded();
+          return;
+        }
+      }
+    }
+  });
+  observer.observe(root, { childList: true, subtree: true });
+  return () => observer.disconnect();
+}
+
 /**
  * The shell's parts, or nulls. Callers pass the root element they rendered.
  * @param {HTMLElement} root
@@ -28,7 +78,7 @@ export function shellParts(root) {
   return {
     sidebar: root.querySelector('.fdy-app__sidebar'),
     content: root.querySelector('.fdy-app__content'),
-    toggle: root.querySelector('.fdy-app__navtoggle'),
+    toggle: shellToggles(root)[0] ?? null,
     backdrop: root.querySelector('.fdy-app__backdrop'),
   };
 }
@@ -56,8 +106,11 @@ export function focusablesIn(el) {
  * @param {{navVisible: boolean, overlay: boolean}} state
  */
 export function applyShellState(root, state) {
-  const { sidebar, content, toggle } = shellParts(root);
-  if (toggle) toggle.setAttribute('aria-expanded', String(state.navVisible));
+  const { sidebar, content } = shellParts(root);
+  for (const toggle of shellToggles(root)) {
+    toggle.setAttribute('aria-expanded', String(state.navVisible));
+    if (sidebar !== null && sidebar.id !== '') toggle.setAttribute('aria-controls', sidebar.id);
+  }
   setInert(sidebar, !state.navVisible);
   setInert(content, state.overlay && state.navVisible);
 }
@@ -83,16 +136,22 @@ export function focusPanel(root) {
 
 /**
  * Put focus back where it came from. Anything gone, detached, or the body itself falls back to the
- * toggle: document.body is where a keyboard user gets stranded with nothing to press.
+ * first toggle a reader can see, then to #main: document.body is where a keyboard user gets
+ * stranded with nothing to press.
  * @param {HTMLElement} root
  * @param {Element|null} previous
  */
 export function restoreFocus(root, previous) {
-  const { toggle } = shellParts(root);
   const usable = previous !== null && previous !== document.body && document.contains(previous)
     && typeof previous.focus === 'function';
-  const target = usable ? previous : toggle;
+  const target = usable ? previous : fallbackFocus(root);
   if (target !== null && typeof target.focus === 'function') target.focus();
+}
+
+/** @param {HTMLElement} root @returns {HTMLElement|null} */
+function fallbackFocus(root) {
+  const shown = shellToggles(root).find((el) => el.getClientRects().length > 0);
+  return shown ?? root.querySelector('#main');
 }
 
 /**

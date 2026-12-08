@@ -316,3 +316,17 @@ test('FdyCalendar under Server: a drag shows a CanMove-refused date closed, and 
     assert.equal(await p.evalJS(`document.querySelector('#mcal [data-date="2026-12-11"] .fdy-calendar__rows [data-key="audit"]').getAttribute('data-start')`), '2026-12-11T13:30');
   });
 });
+
+test('an app-owned [data-fdy-app-toggle] collapses the nav and @bind-NavOpen follows (#146)', { skip }, async () => {
+  await withPage(URL, async (p) => {
+    await p.waitFor('window.__interactive === true');
+    await p.waitFor(`document.getElementById('nav-state').textContent === 'True'`);
+    assert.equal(await p.evalJS(`document.getElementById('app-toggle').getAttribute('aria-expanded')`), 'true');
+    assert.equal(await p.evalJS(`document.getElementById('app-toggle').getAttribute('aria-controls')`),
+      await p.evalJS(`document.querySelector('[data-fdy-app] > .fdy-app__sidebar').id`));
+    await p.clickCenter('#app-toggle');
+    await p.waitFor(`document.getElementById('nav-state').textContent === 'False'`);
+    assert.equal(await p.evalJS(`document.getElementById('app-toggle').getAttribute('aria-expanded')`), 'false');
+    assert.equal(await p.evalJS(`document.querySelector('[data-fdy-app]').classList.contains('fdy-app--nav-collapsed')`), true);
+  });
+});

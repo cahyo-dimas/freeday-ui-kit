@@ -9,39 +9,50 @@
 <div @ref="Root" class="@ShellClass" data-fdy-app>
     @SkipContent
 
-    <aside class="fdy-app__sidebar">
+    <aside class="fdy-app__sidebar" id="@_sidebarId">
         @BrandContent
         @NavContent
     </aside>
 
     <div class="fdy-app__content">
-        <header class="fdy-app__topbar">
-            <button class="fdy-app__navtoggle" type="button" aria-label="@ToggleLabel">
-                @if (ToggleIcon is not null)
-                {
-                    @ToggleIcon
-                }
-                else
-                {
-                    <text>&#9776;</text>
-                }
-            </button>
+        @if (ShowTopbar)
+        {
+            <header class="fdy-app__topbar">
+                <button class="fdy-app__navtoggle" type="button" aria-label="@ToggleLabel">
+                    @if (ToggleIcon is not null)
+                    {
+                        @ToggleIcon
+                    }
+                    else
+                    {
+                        <text>&#9776;</text>
+                    }
+                </button>
 
-            <h1 class="fdy-app__title">
-                @if (TitleContent is not null)
+                @if (TitleContent is not null || !string.IsNullOrEmpty(Title))
                 {
-                    @TitleContent
+                    <h1 class="fdy-app__title">
+                        @if (TitleContent is not null)
+                        {
+                            @TitleContent
+                        }
+                        else
+                        {
+                            @Title
+                        }
+                    </h1>
                 }
-                else
-                {
-                    @Title
-                }
-            </h1>
 
-            @TopbarContent
-        </header>
+                @TopbarContent
+            </header>
+        }
 
-        <main class="fdy-app__main" id="main" tabindex="-1">
+        @if (BannerContent is not null)
+        {
+            <div class="fdy-app__banner">@BannerContent</div>
+        }
+
+        <main class="@MainClass" id="main" tabindex="-1">
             @ChildContent
         </main>
     </div>

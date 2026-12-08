@@ -1,11 +1,14 @@
 import type { JSX, ReactNode } from 'react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import type { FdyShellState } from '../../core/app-shell.js';
 import {
   NAV_QUERY,
   applyShellState,
   focusPanel,
   restoreFocus,
+  toggleFrom,
   trapTab,
+  watchParts,
 } from '../../core/app-shell.js';
 
 // A React wrapper over freeday's `.fdy-app` shell (src/components/app-shell.css). React port of
@@ -23,6 +26,7 @@ import {
 export interface FdyAppShellProps {
   navOpen?: boolean;
   onNavOpenChange?: (open: boolean) => void;
+  /** The topbar's `<h1>`. Leave it out for a topbar that carries a breadcrumb: no heading renders (#146). */
   title?: ReactNode;
   toggleLabel?: string;
   toggleIcon?: ReactNode;
@@ -37,11 +41,25 @@ export interface FdyAppShellProps {
    * ignored — the nav is off-canvas there by definition, so there is nothing to choose.
    */
   navMode?: 'push' | 'overlay';
+  /** `false` renders no topbar and marks the root `fdy-app--no-topbar`; put a button with `data-fdy-app-toggle` in the page instead (#146). */
+  showTopbar?: boolean;
+  /** A notice between the topbar and `<main>`, sticky under the topbar (#146). */
+  banner?: ReactNode;
+  /** `<main>` without padding and without a share of the page scroll, for a screen that scrolls inside itself (#146). */
+  mainFlush?: boolean;
+}
+
+/* An optional region renders only when it holds something: React renders nothing for these too,
+   but an empty <h1> or banner box would still be in the page. */
+function hasContent(node: ReactNode): boolean {
+  return node !== undefined && node !== null && node !== false && node !== '';
 }
 
 export function FdyAppShell(props: FdyAppShellProps): JSX.Element {
   const rootRef = useRef<HTMLDivElement>(null);
   const restoreToRef = useRef<Element | null>(null);
+  /* aria-controls on every toggle needs an id to point at. */
+  const sidebarId: string = 'fdy-app-sidebar-' + useId().replace(/[^a-zA-Z0-9_-]/g, '');
   /* Set while a viewport change is driving the state, so the effect below reconciles `inert` and
      the classes but leaves FOCUS alone: a resize is not a reader asking to go somewhere. */
   const fromResizeRef = useRef<boolean>(false);
@@ -60,6 +78,10 @@ export function FdyAppShell(props: FdyAppShellProps): JSX.Element {
   const overlay: boolean = !wide || navMode === 'overlay';
   const controlled: boolean = props.navOpen !== undefined;
   const navVisible: boolean = controlled ? props.navOpen === true : uncontrolled;
+  const showTopbar: boolean = props.showTopbar !== false;
+  /* Read by the observer below, which subscribes once. */
+  const stateRef = useRef<FdyShellState>({ navVisible, overlay });
+  stateRef.current = { navVisible, overlay };
 
   const setVisible = useCallback((next: boolean): void => {
     if (!controlled) setUncontrolled(next);
@@ -131,6 +153,13 @@ export function FdyAppShell(props: FdyAppShellProps): JSX.Element {
     else restoreFocus(el, restoreToRef.current);
   }, [navVisible, overlay]);
 
+  /* A toggle that mounts later, a routed chat header, gets its ARIA state on arrival (#146). */
+  useEffect((): (() => void) | undefined => {
+    const el: HTMLDivElement | null = rootRef.current;
+    if (el === null) return undefined;
+    return watchParts(el, (): void => applyShellState(el, stateRef.current));
+  }, []);
+
   useEffect((): (() => void) => {
     const onKeydown = (e: KeyboardEvent): void => {
       const el: HTMLDivElement | null = rootRef.current;
@@ -150,15 +179,25 @@ export function FdyAppShell(props: FdyAppShellProps): JSX.Element {
      own media query already makes the nav off-canvas, so the class would be redundant there, and
      carrying it anyway is what lets one class answer "is this shell in overlay mode?" at any width. */
   const modeClass: string = navMode === 'overlay' ? ' fdy-app--nav-overlay' : '';
+  const barClass: string = showTopbar ? '' : ' fdy-app--no-topbar';
   const shellClass: string = overlay
-    ? `fdy-app${modeClass}${navVisible ? ' fdy-app--nav-open' : ''}`
-    : `fdy-app${modeClass}${navVisible ? '' : ' fdy-app--nav-collapsed'}`;
+    ? `fdy-app${modeClass}${barClass}${navVisible ? ' fdy-app--nav-open' : ''}`
+    : `fdy-app${modeClass}${barClass}${navVisible ? '' : ' fdy-app--nav-collapsed'}`;
 
   return (
-    <div ref={rootRef} className={shellClass}>
+    <div
+      ref={rootRef}
+      className={shellClass}
+      onClick={(e): void => {
+        // One listener for every toggle, the topbar's and the app's, a toggle mounted later included (#146).
+        const el: HTMLDivElement | null = rootRef.current;
+        if (el !== null && toggleFrom(el, e.target) !== null) setVisible(!navVisible);
+      }}
+    >
       {props.skip}
 
       <aside
+        id={sidebarId}
         className="fdy-app__sidebar"
         onClick={(e): void => {
           // Following a link in an overlay nav means "take me there", the panel must not stay over
@@ -173,20 +212,23 @@ export function FdyAppShell(props: FdyAppShellProps): JSX.Element {
       </aside>
 
       <div className="fdy-app__content">
-        <header className="fdy-app__topbar">
-          <button
-            className="fdy-app__navtoggle"
-            type="button"
-            aria-label={props.toggleLabel ?? 'Toggle navigation'}
-            onClick={(): void => setVisible(!navVisible)}
-          >{props.toggleIcon ?? '☰'}</button>
+        {showTopbar ? (
+          <header className="fdy-app__topbar">
+            <button
+              className="fdy-app__navtoggle"
+              type="button"
+              aria-label={props.toggleLabel ?? 'Toggle navigation'}
+            >{props.toggleIcon ?? '☰'}</button>
 
-          <h1 className="fdy-app__title">{props.title}</h1>
+            {hasContent(props.title) ? <h1 className="fdy-app__title">{props.title}</h1> : null}
 
-          {props.topbar}
-        </header>
+            {props.topbar}
+          </header>
+        ) : null}
 
-        <main className="fdy-app__main" id="main" tabIndex={-1}>{props.children}</main>
+        {hasContent(props.banner) ? <div className="fdy-app__banner">{props.banner}</div> : null}
+
+        <main className={props.mainFlush === true ? 'fdy-app__main fdy-app__main--flush' : 'fdy-app__main'} id="main" tabIndex={-1}>{props.children}</main>
       </div>
 
       <div

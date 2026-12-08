@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch, type ComputedRef, type Ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, useId, watch, type ComputedRef, type Ref } from 'vue';
 import {
   NAV_QUERY,
   applyShellState,
   focusPanel,
   restoreFocus,
+  toggleFrom,
   trapTab,
+  watchParts,
 } from '../../core/app-shell.js';
 
 // A Vue wrapper over freeday's `.fdy-app` shell (src/components/app-shell.css) that ships the
@@ -24,6 +26,7 @@ import {
 
 const props = withDefaults(defineProps<{
   navOpen?: boolean;
+  /** The topbar's `<h1>`. Empty (the default) with no `title` slot renders no heading, for a topbar that carries a breadcrumb (#146). */
   title?: string;
   toggleLabel?: string;
   /**
@@ -32,13 +35,20 @@ const props = withDefaults(defineProps<{
    * ignored — the nav is off-canvas there by definition, so there is nothing to choose.
    */
   navMode?: 'push' | 'overlay';
-}>(), { navOpen: undefined, title: '', toggleLabel: 'Toggle navigation', navMode: 'push' });
+  /** `false` renders no topbar and marks the root `fdy-app--no-topbar`; put a button with `data-fdy-app-toggle` in the page instead (#146). */
+  showTopbar?: boolean;
+  /** `<main>` without padding and without a share of the page scroll, for a screen that scrolls inside itself (#146). */
+  mainFlush?: boolean;
+}>(), { navOpen: undefined, title: '', toggleLabel: 'Toggle navigation', navMode: 'push', showTopbar: true, mainFlush: false });
 
 const emit = defineEmits<{
   'update:navOpen': [boolean];
 }>();
 
 const root: Ref<HTMLElement | null> = ref(null);
+/* aria-controls on every toggle needs an id to point at. */
+const sidebarId: string = `fdy-app-sidebar-${useId()}`;
+let stopWatching: (() => void) | null = null;
 /* The viewport half of the answer, kept separate from `overlay` now that a prop can also decide it:
    a mode switch and a resize both change whether the nav floats, and only one of them is a viewport
    event. */
@@ -60,8 +70,9 @@ const shellClass: ComputedRef<string> = computed((): string => {
      own media query already makes the nav off-canvas, so the class would be redundant there, and
      carrying it anyway is what lets one class answer "is this shell in overlay mode?" at any width. */
   const mode: string = props.navMode === 'overlay' ? ' fdy-app--nav-overlay' : '';
-  if (overlay.value) return `fdy-app${mode}${navVisible.value ? ' fdy-app--nav-open' : ''}`;
-  return `fdy-app${mode}${navVisible.value ? '' : ' fdy-app--nav-collapsed'}`;
+  const bar: string = props.showTopbar ? '' : ' fdy-app--no-topbar';
+  if (overlay.value) return `fdy-app${mode}${bar}${navVisible.value ? ' fdy-app--nav-open' : ''}`;
+  return `fdy-app${mode}${bar}${navVisible.value ? '' : ' fdy-app--nav-collapsed'}`;
 });
 
 function setVisible(next: boolean): void {
@@ -84,8 +95,11 @@ watch([navVisible, overlay], ([visible, isOverlay]: [boolean, boolean]): void =>
   else restoreFocus(el, restoreTo.value);
 }, { flush: 'post' });
 
-function onToggle(): void {
-  setVisible(!navVisible.value);
+/* One listener on the root for every toggle, the topbar's and the app's, a toggle mounted later
+   included (#146). */
+function onRootClick(e: MouseEvent): void {
+  const el: HTMLElement | null = root.value;
+  if (el !== null && toggleFrom(el, e.target) !== null) setVisible(!navVisible.value);
 }
 
 function onBackdrop(): void {
@@ -146,41 +160,46 @@ onMounted((): void => {
   media.addEventListener('change', onMediaChange);
   document.addEventListener('keydown', onKeydown);
   const el: HTMLElement | null = root.value;
-  if (el !== null) applyShellState(el, { navVisible: navVisible.value, overlay: overlay.value });
+  if (el !== null) {
+    applyShellState(el, { navVisible: navVisible.value, overlay: overlay.value });
+    stopWatching = watchParts(el, (): void => applyShellState(el, { navVisible: navVisible.value, overlay: overlay.value }));
+  }
 });
 
 onBeforeUnmount((): void => {
   if (media !== null) media.removeEventListener('change', onMediaChange);
   document.removeEventListener('keydown', onKeydown);
+  if (stopWatching !== null) stopWatching();
 });
 </script>
 
 <template>
-  <div ref="root" :class="shellClass">
+  <div ref="root" :class="shellClass" @click="onRootClick">
     <slot name="skip" />
 
-    <aside class="fdy-app__sidebar" @click="onSidebarClick">
+    <aside :id="sidebarId" class="fdy-app__sidebar" @click="onSidebarClick">
       <slot name="brand" />
       <slot name="nav" />
     </aside>
 
     <div class="fdy-app__content">
-      <header class="fdy-app__topbar">
+      <header v-if="showTopbar" class="fdy-app__topbar">
         <button
           class="fdy-app__navtoggle"
           type="button"
           :aria-label="toggleLabel"
-          @click="onToggle"
         ><slot name="toggle-icon">&#9776;</slot></button>
 
-        <h1 class="fdy-app__title">
+        <h1 v-if="title !== '' || $slots.title" class="fdy-app__title">
           <slot name="title">{{ title }}</slot>
         </h1>
 
         <slot name="topbar" />
       </header>
 
-      <main class="fdy-app__main" id="main" tabindex="-1">
+      <div v-if="$slots.banner" class="fdy-app__banner"><slot name="banner" /></div>
+
+      <main :class="mainFlush ? 'fdy-app__main fdy-app__main--flush' : 'fdy-app__main'" id="main" tabindex="-1">
         <slot />
       </main>
     </div>
