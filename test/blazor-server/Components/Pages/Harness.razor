@@ -8,7 +8,7 @@
                   parameter set BEFORE the circuit connects is the ordering that breaks.
      - FdyAppShell two-way binding reconciled against a DOM the enhancer mutates. *@
 
-<FdyAppShell @bind-NavOpen="_navOpen" Title="Harness" Resizable="true" @bind-SidebarWidth="_sidebarWidth">
+<FdyAppShell @bind-NavOpen="_navOpen" Title="Harness" ShowTopbar="_showTopbar" Resizable="_resizable" SidebarMax="_sidebarMax" @bind-SidebarWidth="_sidebarWidth">
     <BrandContent><a class="fdy-app__brand" href="#" id="brand">Acme</a></BrandContent>
     <NavContent>
         <nav class="fdy-nav">
@@ -18,6 +18,9 @@
     <ChildContent>
         <div class="fdy-page">
             <button class="fdy-btn fdy-btn--ghost" type="button" id="app-toggle" data-fdy-app-toggle>Menu</button>
+            <button class="fdy-btn fdy-btn--ghost" type="button" id="flip-topbar" @onclick="() => _showTopbar = !_showTopbar">Flip topbar</button>
+            <button class="fdy-btn fdy-btn--ghost" type="button" id="flip-resizable" @onclick="() => _resizable = !_resizable">Flip resizable</button>
+            <button class="fdy-btn fdy-btn--ghost" type="button" id="flip-max" @onclick="() => _sidebarMax = 400">Max 400</button>
             <span id="nav-state">@(_navOpen?.ToString() ?? "unset")</span>
             <span id="sidebar-width">@(_sidebarWidth?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "default")</span>
             <FdyCombo TValue="string" @bind-Value="_pick" Options="_options" Id="cb" Placeholder="Pick one" />
@@ -157,6 +160,9 @@
     }
 
     private bool? _navOpen;
+    private bool _showTopbar = true;
+    private bool _resizable = true;
+    private int _sidebarMax = 480;
     private int? _sidebarWidth;
     private string? _pick;
     private bool _modalOpen;

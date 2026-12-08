@@ -351,6 +351,57 @@ test('a resizable FdyAppShell reports a key press and a reset through @bind-Side
   });
 });
 
+test('flipping ShowTopbar with the nav collapsed keeps the collapsed state, and one toggle click flips NavOpen once (#146)', { skip }, async () => {
+  await withPage(URL, async (p) => {
+    const SIDEBAR = '[data-fdy-app] > .fdy-app__sidebar';
+    const state = `document.getElementById('nav-state').textContent`;
+    const consistent = async (open) => {
+      assert.equal(await p.evalJS(`document.querySelector('${SIDEBAR}').hasAttribute('inert')`), !open, 'inert disagrees with NavOpen');
+      assert.equal(await p.evalJS(`document.querySelector('[data-fdy-app]').classList.contains('fdy-app--nav-collapsed')`), !open);
+      assert.equal(await p.evalJS(`[...document.querySelectorAll('[data-fdy-app] .fdy-app__navtoggle, [data-fdy-app-toggle]')].every((t) => t.getAttribute('aria-expanded') === '${open}')`), true, 'a toggle disagrees with NavOpen');
+      assert.equal(await p.evalJS(state), open ? 'True' : 'False');
+    };
+    await p.waitFor('window.__interactive === true');
+    await p.waitFor(`${state} === 'True'`);
+    await p.clickCenter('#app-toggle');
+    await p.waitFor(`${state} === 'False'`);
+    await consistent(false);
+    // The binding must never see the wipe: the enhancer re-syncs against the rewritten class and
+    // announces a transient "visible", which the wrapper has to drop. Record what the app is shown.
+    await p.evalJS(`window.__navSeen = []; new MutationObserver(() => window.__navSeen.push(${state})).observe(document.getElementById('nav-state'), { childList: true, characterData: true, subtree: true })`);
+    for (const wantTopbar of [false, true]) {
+      await p.clickCenter('#flip-topbar');
+      await p.waitFor(`document.querySelector('[data-fdy-app]').classList.contains('fdy-app--no-topbar') === ${!wantTopbar}`);
+      await p.evalJS(`new Promise((r) => setTimeout(r, 400))`);
+      await consistent(false);
+    }
+    assert.deepEqual(await p.evalJS(`window.__navSeen`), [], 'the binding was told the wipe, NavOpen flickered');
+    await p.clickCenter('#app-toggle');
+    await p.waitFor(`${state} === 'True'`);
+    await p.evalJS(`new Promise((r) => setTimeout(r, 300))`);
+    await consistent(true);
+    assert.deepEqual(await p.evalJS(`window.__navSeen`), ['True'], 'one click must change NavOpen exactly once');
+  });
+});
+
+test('toggling Resizable off and on brings the handle back visible with its aria values, and new bounds reach them (#146)', { skip }, async () => {
+  await withPage(URL, async (p) => {
+    const HANDLE = '[data-fdy-app] > .fdy-app__resizer';
+    await p.waitFor('window.__interactive === true');
+    await p.waitFor(`!!document.querySelector('${HANDLE}') && !document.querySelector('${HANDLE}').hidden`);
+    await p.clickCenter('#flip-resizable');
+    await p.waitFor(`!document.querySelector('${HANDLE}')`);
+    await p.clickCenter('#flip-resizable');
+    await p.waitFor(`!!document.querySelector('${HANDLE}')`);
+    await p.waitFor(`!document.querySelector('${HANDLE}').hidden`);
+    assert.equal(await p.evalJS(`document.querySelector('${HANDLE}').getAttribute('aria-valuemin')`), '192');
+    assert.equal(await p.evalJS(`document.querySelector('${HANDLE}').getAttribute('aria-valuemax')`), '480');
+    assert.equal(await p.evalJS(`document.querySelector('${HANDLE}').getAttribute('aria-valuenow')`), '248');
+    await p.clickCenter('#flip-max');
+    await p.waitFor(`document.querySelector('${HANDLE}').getAttribute('aria-valuemax') === '400'`);
+  });
+});
+
 test('FdyMenu: a radio chosen by keyboard reaches the app, and the menu closes on its answer (#148)', { skip }, async () => {
   await withPage(URL, async (p) => {
     const TRIGGER = '#bm [aria-haspopup="menu"]';

@@ -98,6 +98,10 @@ public partial class FdyAppShell
     private int _navToken;
     private bool? _lastNavOpen;
     private FdyNavMode _lastNavMode = FdyNavMode.Push;
+    private string _lastShellClass = string.Empty;
+    private bool _classRewritePending;
+    private int _lastSidebarMin = 192;
+    private int _lastSidebarMax = 480;
 
     private int _resizeToken;
     private bool _lastResizable;
@@ -109,6 +113,10 @@ public partial class FdyAppShell
     protected override async ValueTask HydrateAsync()
     {
         await JS.InvokeVoidAsync("FreedayBlazor.initAll", Root);
+        _lastShellClass = ShellClass;
+        _lastNavMode = NavMode;
+        _lastSidebarMin = SidebarMin;
+        _lastSidebarMax = SidebarMax;
         _navToken = await JS.InvokeAsync<int>(
             "FreedayBlazor.on", Root, "fdy-app-nav", Self, nameof(OnNavChanged));
 
@@ -166,12 +174,65 @@ public partial class FdyAppShell
             await JS.InvokeVoidAsync("FreedayAppShell.setVisible", Root, wanted);
         }
 
-        // Switching the mode moves the answer to "is the nav visible?" from one state class to the
-        // other, so `inert` and `aria-expanded` describe the old arrangement until the shell re-reads
-        // the DOM. Blazor has rendered the new class by now; this tells the enhancer to look again.
-        if (_navToken != 0 && NavMode != _lastNavMode)
+        // Blazor rewrites the whole `class` attribute when ShellClass changes (NavMode, ShowTopbar),
+        // which drops the state classes the enhancer added (`--nav-collapsed`, `--nav-open`). Note
+        // the change here, before the render, and put the state back in OnAfterRenderAsync.
+        if (_navToken != 0 && ShellClass != _lastShellClass)
         {
-            _lastNavMode = NavMode;
+            _classRewritePending = true;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        await base.OnAfterRenderAsync(firstRender);
+        if (_navToken == 0)
+        {
+            return;
+        }
+
+        bool classRewritten = _classRewritePending;
+        bool modeChanged = NavMode != _lastNavMode;
+        bool boundsChanged = SidebarMin != _lastSidebarMin || SidebarMax != _lastSidebarMax;
+        if (modeChanged)
+        {
+            // A new arrangement: what the shell announces after the refresh below is its answer.
+            _classRewritePending = false;
+        }
+        _lastShellClass = ShellClass;
+        _lastNavMode = NavMode;
+        _lastSidebarMin = SidebarMin;
+        _lastSidebarMax = SidebarMax;
+
+        try
+        {
+            await RestoreShellStateAsync(classRewritten, modeChanged, boundsChanged);
+        }
+        finally
+        {
+            // Cleared only now: the enhancer's announcements of the wipe and of the restore both
+            // reach OnNavChanged before these calls return, and neither is the reader's doing.
+            _classRewritePending = false;
+        }
+    }
+
+    private async Task RestoreShellStateAsync(bool classRewritten, bool modeChanged, bool boundsChanged)
+    {
+        if (classRewritten && !modeChanged && _lastNavOpen is bool known)
+        {
+            // Same arrangement, wiped classes: setVisible rebuilds the class that encodes `known`
+            // for the current mode (collapsed in a push shell, open in an overlay one) and syncs.
+            // The enhancer re-synced once already against the wiped class and may have announced a
+            // transient value; OnNavChanged drops that, and this call puts `known` back.
+            await JS.InvokeVoidAsync("FreedayAppShell.setVisible", Root, known);
+        }
+
+        // Switching the mode moves the answer to "is the nav visible?" from one state class to the
+        // other, and new bounds change the handle's aria range; either leaves `inert`,
+        // `aria-expanded` and `aria-valuemin/max` describing the old arrangement until the shell
+        // re-reads the DOM. A mode switch is a new arrangement, so its state is not restored.
+        if (classRewritten || modeChanged || boundsChanged)
+        {
             await JS.InvokeVoidAsync("FreedayAppShell.refresh", Root);
         }
     }
@@ -182,6 +243,13 @@ public partial class FdyAppShell
     [JSInvokable]
     public async Task OnNavChanged(NavDetail detail)
     {
+        if (_classRewritePending)
+        {
+            // The enhancer re-synced against a class attribute Blazor just rewrote, so this is the
+            // wipe talking, not the reader. OnAfterRenderAsync restores the real state.
+            return;
+        }
+
         _lastNavOpen = detail.Visible;
         await SetNavOpenAsync(detail.Visible);
     }
