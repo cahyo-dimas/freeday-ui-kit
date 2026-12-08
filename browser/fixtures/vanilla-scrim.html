@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>Freeday: modal and drawer scrim knobs (spec §10)</title>
+<link rel="stylesheet" href="../../dist/freeday.bundle.css">
+<style>body { margin: 0; padding: 24px; }</style>
+</head>
+<body>
+  <button class="fdy-btn" id="open-modal" type="button">Open modal</button>
+  <button class="fdy-btn" id="open-drawer" type="button">Open drawer</button>
+  <dialog class="fdy-modal" id="modal" aria-labelledby="modal-t">
+    <div class="fdy-modal__header"><h2 class="fdy-modal__title" id="modal-t">Modal</h2></div>
+  </dialog>
+  <dialog class="fdy-drawer" id="drawer" aria-labelledby="drawer-t">
+    <div class="fdy-drawer__header"><h2 class="fdy-drawer__title" id="drawer-t">Drawer</h2></div>
+  </dialog>
+  <script>
+    document.getElementById('open-modal').addEventListener('click', function () { document.getElementById('modal').showModal(); });
+    document.getElementById('open-drawer').addEventListener('click', function () { document.getElementById('drawer').showModal(); });
+    /* The open dialog's ::backdrop as the engine resolved it. */
+    window.scrim = function (id) {
+      var s = getComputedStyle(document.getElementById(id), '::backdrop');
+      return { background: s.backgroundColor, filter: s.backdropFilter };
+    };
+  </script>
+</body>
+</html>

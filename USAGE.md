@@ -393,6 +393,8 @@ the work for 15 common web-app archetypes:
 
 **Which overlay.** Choices the user changes several times in a row go in a popover (`.fdy-popover`); one action and done is a menu (`.fdy-menu`); navigation or a long form is a drawer; a decision that must block the page is a modal.
 
+**Lightening the scrim.** Lighten it (`--fdy-modal-scrim`, `--fdy-modal-scrim-blur`, COMPONENTS → Modal) when the page behind the dialog is part of the task, such as a drawer of filters over the list it filters. Keep the default for a blocking decision, where the dimmed page tells the reader nothing else can be done yet. The dialog's text sits on the dialog's own raised surface, so the scrim does not change its contrast; under `data-style="glass"` that surface is translucent, so check the dialog over the busiest screen it opens on.
+
 If a shape needs something the kit has no component for, build the shape and fill it with kit
 components. Never invent an `fdy-` class for it; the complete list is `COMPONENTS.md`.
 

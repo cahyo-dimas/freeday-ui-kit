@@ -901,3 +901,19 @@ test('every 100vh that sizes a box has a 100dvh after it', () => {
   }
   assert.deepEqual(offenders, [], offenders.join('\n'));
 });
+
+/* The scrim knobs (spec §10) come after today's literals in the same rule, so an engine that drops
+ * the var() line keeps the scrim it always had. One pair serves both rules: the drawer is a modal
+ * <dialog> too, and the two overlays must agree. */
+test('modal and drawer scrims state the literal first, then the shared knobs', () => {
+  const LITERAL = 'background:rgba(10,12,25,.5);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);';
+  const KNOBS = 'background:var(--fdy-modal-scrim,rgba(10,12,25,.5));-webkit-backdrop-filter:blur(var(--fdy-modal-scrim-blur,2px));backdrop-filter:blur(var(--fdy-modal-scrim-blur,2px));';
+  for (const [file, selector] of [['src/components/modal.css', '.fdy-modal::backdrop{'], ['src/components/drawer.css', '.fdy-drawer::backdrop{']]) {
+    const rule = readFileSync(join(root, file), 'utf8').split('\n').find((line) => line.startsWith(selector));
+    assert.ok(rule !== undefined, `${file}: ${selector} not found`);
+    const literal = rule.indexOf(LITERAL);
+    const knobs = rule.indexOf(KNOBS);
+    assert.ok(literal !== -1, `${file}: the literal scrim is gone`);
+    assert.ok(knobs > literal, `${file}: the knobs must follow the literal in the same rule`);
+  }
+});

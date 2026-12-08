@@ -2747,6 +2747,15 @@ all three stacks carry it now.
 Native `<dialog>`: focus trap, Esc and backdrop come from the browser. Sizes `--sm` `--md` `--lg`
 `--wide`; `--cfl` for the choose-from-list dialog.
 
+**Scrim.** The backdrop is `rgba(10,12,25,.5)` with a 2px blur. Two component tokens change it, set on
+`:root` for every modal and drawer or on one `<dialog>` for that one: `--fdy-modal-scrim` (a colour) and
+`--fdy-modal-scrim-blur` (a length). The drawer reads the same pair, so the two overlays agree. With neither
+set, the scrim is the one above, and an engine whose `::backdrop` does not inherit custom properties keeps it.
+
+```css
+:root { --fdy-modal-scrim: rgba(0,0,0,.2); --fdy-modal-scrim-blur: 8px; }
+```
+
 **It is in the TOP LAYER.** `showModal()` paints the dialog above every stacking context on the
 page, so no `z-index` anywhere can put anything over it. Only another top-layer element (a
 `popover`, or another modal) can. It also makes the rest of the document inert, which means
@@ -2804,6 +2813,8 @@ Opened with `showModal()`, so it is in the **top layer** on the same terms as th
 opening a modal over an open drawer, which is supported and described under
 [Modal → *Stacking two overlays*](#modal--fdy-modal). It slides in on `transform` and never animates
 opacity: wait on its position, not on `opacity`, if you need to know when it has arrived.
+
+Its scrim reads the modal's knobs, `--fdy-modal-scrim` and `--fdy-modal-scrim-blur` (see Modal → *Scrim*).
 
 ## Accordion — `.fdy-accordion`
 Native `<details>`, zero JS: `.fdy-accordion__item` on each `<details>`, content in

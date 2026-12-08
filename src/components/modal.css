@@ -5,7 +5,8 @@
 .fdy-modal--md{width:min(32rem,calc(100vw - var(--space-8)));}
 .fdy-modal--lg{width:min(48rem,calc(100vw - var(--space-8)));}
 .fdy-modal--wide{width:min(60rem,calc(100vw - var(--space-8)));}
-.fdy-modal::backdrop{background:rgba(10,12,25,.5);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);opacity:0;transition-property:opacity,overlay,display;transition-duration:var(--dur-base);transition-timing-function:var(--ease-standard),ease,ease;transition-behavior:normal,allow-discrete,allow-discrete;}
+/* The scrim reads two component tokens, --fdy-modal-scrim and --fdy-modal-scrim-blur, set by an app on :root or on one dialog. The literal comes first so an engine that drops the var() line keeps this look; it is also the var() fallback, for an engine whose ::backdrop does not inherit custom properties. The drawer reads the same pair. */
+.fdy-modal::backdrop{background:rgba(10,12,25,.5);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);background:var(--fdy-modal-scrim,rgba(10,12,25,.5));-webkit-backdrop-filter:blur(var(--fdy-modal-scrim-blur,2px));backdrop-filter:blur(var(--fdy-modal-scrim-blur,2px));opacity:0;transition-property:opacity,overlay,display;transition-duration:var(--dur-base);transition-timing-function:var(--ease-standard),ease,ease;transition-behavior:normal,allow-discrete,allow-discrete;}
 .fdy-modal__header{flex:none;display:flex;align-items:center;gap:var(--space-3);padding:var(--space-5);border-bottom:var(--bw) solid var(--color-border-muted);}
 .fdy-modal__title{font-family:var(--font-display);font-size:var(--text-lg);font-weight:var(--weight-semibold);color:var(--color-text);margin:0 auto 0 0;}
 .fdy-modal__close{border:0;background:transparent;color:var(--color-text-muted);font-size:var(--text-xl);line-height:1;cursor:pointer;padding:var(--space-1);border-radius:var(--radius-sm);}
