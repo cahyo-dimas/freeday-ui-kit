@@ -320,7 +320,7 @@ tall containing block. The brand goes in the **sidebar** (sized to match the top
   480 (`sidebarMin`, `sidebarMax`). The handle is hidden while the nav is collapsed or floating. The width is
   written as `--fdy-app-sidebar-w` on the root. A bubbling `fdy-app-resize` event (`detail {width}`, `null`
   after a reset) reports a change once it settles: a key press, a reset, or the end of a drag, and a drag only
-  if the width changed. Home at the minimum, or a double-click while the width is already the default, report
+  if the width changed. Home at the minimum, or a double-click while no width is set on the root, report
   nothing. The kit stores nothing: keep the width and hand it back with `FreedayAppShell.setWidth(root, px)`
   (`null` resets), or bind `sidebarWidth`. `setWidth` throws a `TypeError` for a string or a number that is
   not finite, and clamps a number outside the bounds, reporting the clamped value. The handle is named
@@ -794,14 +794,14 @@ A view menu with a radio group and a checkbox:
 
 ```html
 <div class="fdy-menu-wrap" data-fdy-menu>
-  <button class="fdy-btn fdy-btn--ghost" id="view-t" aria-haspopup="menu" aria-expanded="false">View</button>
+  <button class="fdy-btn fdy-btn--ghost" id="view-t" type="button" aria-haspopup="menu" aria-expanded="false">View</button>
   <ul class="fdy-menu" role="menu" aria-labelledby="view-t" hidden>
     <li role="none"><ul role="group" aria-label="Density">
-      <li role="none"><button class="fdy-menu__item" role="menuitemradio" aria-checked="true">Comfortable</button></li>
-      <li role="none"><button class="fdy-menu__item" role="menuitemradio" aria-checked="false">Compact</button></li>
+      <li role="none"><button class="fdy-menu__item" type="button" role="menuitemradio" aria-checked="true">Comfortable</button></li>
+      <li role="none"><button class="fdy-menu__item" type="button" role="menuitemradio" aria-checked="false">Compact</button></li>
     </ul></li>
     <li role="none"><hr class="fdy-menu__sep"></li>
-    <li role="none"><button class="fdy-menu__item" role="menuitemcheckbox" aria-checked="false">Show warehouse</button></li>
+    <li role="none"><button class="fdy-menu__item" type="button" role="menuitemcheckbox" aria-checked="false">Show warehouse</button></li>
   </ul>
 </div>
 ```
@@ -848,7 +848,7 @@ Vue (`v-model:open`, `@select`) · React (`open` + `onOpenChange`, `onSelect`). 
 | Prop | Type | What it does |
 |---|---|---|
 | `open` | `boolean` | Controlled: whether the menu is shown. |
-| `items` | `FdyMenuItem[]` | The rows: `{ key, label, kind?, checked?, disabled?, danger? }` or `{ separator: true }`. `kind` is `'action'` (default), `'radio'` or `'checkbox'`. |
+| `items` | `FdyMenuItem[]` | The rows: `{ key, label, kind?, checked?, disabled?, danger? }` or `{ separator: true }`. `kind` is `'action'` (default), `'radio'` or `'checkbox'`. The radios in `items` form one set for the whole menu; for several sets, write the raw markup with `role="group"`. |
 | `onOpenChange` | `(open: boolean) => void` | React. Vue emits `update:open`. |
 | `onSelect?` | `(key: string) => void` | React. An item was chosen. Vue emits `select`. |
 | `trigger` | `ReactNode` | React. Vue: the `trigger` slot. |

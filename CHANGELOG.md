@@ -16,7 +16,8 @@ permintaan owner untuk scrim modal dan drawer. Spec: `docs/superpowers/specs/202
 
 ### Added
 - **`FdyAppShell` tanpa judul** (`#146`). `<h1 class="fdy-app__title">` hanya dirender bila ada judul, jadi topbar bisa
-  memuat breadcrumb. Isi topbar tidak lagi terdorong ke kanan dengan sendirinya; pakai `.fdy-toolbar__spacer`.
+  memuat breadcrumb. Bila tidak ada judul, isi topbar tidak lagi terdorong ke kanan dengan sendirinya; pakai
+  `.fdy-toolbar__spacer`.
 - **Shell tanpa topbar** (`#146`): `showTopbar` (Blazor `ShowTopbar`) dan `.fdy-app--no-topbar`. Tombol apa pun dengan
   `data-fdy-app-toggle` di dalam shell menjadi tombol nav di keempat jalur, lengkap dengan `aria-expanded`,
   `aria-controls` dan fokus yang kembali. Tombol yang dirender belakangan langsung mendapat state-nya.
