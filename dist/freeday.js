@@ -21,6 +21,11 @@
  * the same reason the other enhancers have them: a host that keeps its own state, the Blazor
  * wrapper binding @bind-NavOpen, an app persisting the collapsed preference, has to be able to
  * hear the change and to drive it, without owning the behaviour twice.
+ *
+ * Toggles are `.fdy-app__navtoggle` and every `[data-fdy-app-toggle]` that belongs to this shell,
+ * handled by one click listener on the root (#146). Only `__sidebar` is required, so a shell with
+ * no topbar can put its toggle in a chat header, and a toggle rendered after init gets its ARIA
+ * state on arrival.
  * FreedayAppShell.init(root) for late-mounted markup.
  */
 (function () {
@@ -31,6 +36,12 @@
 
   var FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]),'
     + ' textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+  /* Every nav toggle: the topbar's own button and any button the app marks. */
+  var TOGGLE = '.fdy-app__navtoggle, [data-fdy-app-toggle]';
+  /* What can mount after init and needs its ARIA state on arrival. */
+  var LATE = TOGGLE;
+  var sidebarSeq = 0;
 
   /* getClientRects(), not offsetParent: an overlay sidebar is position:fixed, and a fixed element
      reports no offsetParent at all, filtering on it would call every nav item invisible. */
@@ -51,11 +62,12 @@
     if (app.closest('[data-fdy-ignore]')) return;
     app.dataset.fdyAppShellReady = '1';
 
-    var toggle = app.querySelector('.fdy-app__navtoggle');
     var sidebar = app.querySelector('.fdy-app__sidebar');
-    if (!toggle || !sidebar) return;
+    if (!sidebar) return;
     var content = app.querySelector('.fdy-app__content');
     var backdrop = app.querySelector('.fdy-app__backdrop');
+    /* aria-controls needs an id to point at. */
+    if (!sidebar.id) sidebar.id = 'fdy-app-sidebar-' + (++sidebarSeq);
 
     var mqWide = window.matchMedia(WIDE);
     var restoreTo = null;
@@ -71,11 +83,28 @@
     function isOverlayMode() { return !mqWide.matches || app.classList.contains('fdy-app--nav-overlay'); }
     function navVisible() { return isOverlayMode() ? isOverlayOpen() : !isCollapsed(); }
 
+    /* This shell's toggles. A shell nested inside it (the docs page embeds one) keeps its own. */
+    function toggles() {
+      return Array.prototype.filter.call(app.querySelectorAll(TOGGLE), function (el) {
+        return el.closest('.fdy-app') === app;
+      });
+    }
+
+    /* Where focus goes when the control that opened the panel is gone: the first toggle a reader
+       can see, then the page. */
+    function fallbackFocus() {
+      var shown = toggles().filter(function (el) { return el.getClientRects().length > 0; });
+      return shown.length > 0 ? shown[0] : app.querySelector('#main');
+    }
+
     /* aria-expanded answers "is the nav showing?" in BOTH modes, the two state classes are the
        kit's business, not the reader's. */
     function sync() {
       var visible = navVisible();
-      toggle.setAttribute('aria-expanded', String(visible));
+      toggles().forEach(function (el) {
+        el.setAttribute('aria-expanded', String(visible));
+        el.setAttribute('aria-controls', sidebar.id);
+      });
       setInert(sidebar, !visible);
       setInert(content, isOverlayMode() && visible);
       /* Announce only real changes. The first sync() runs at init to describe the state the markup
@@ -108,13 +137,14 @@
       sync();
       if (restoreFocus === false) return;
       /* Back to the control that opened it. document.body is where a keyboard user gets stranded,
-         so anything that is gone, detached or the body itself falls back to the toggle. */
+         so anything that is gone, detached or the body itself falls back to a visible toggle, then
+         to #main. */
       var target = (restoreTo && restoreTo !== document.body && document.contains(restoreTo))
-        ? restoreTo : toggle;
-      if (typeof target.focus === 'function') target.focus();
+        ? restoreTo : fallbackFocus();
+      if (target && typeof target.focus === 'function') target.focus();
     }
 
-    toggle.addEventListener('click', function () {
+    function toggleNav() {
       if (!isOverlayMode()) {
         app.classList.toggle('fdy-app--nav-collapsed');
         sync();
@@ -123,6 +153,12 @@
       } else {
         open();
       }
+    }
+
+    /* One listener for every toggle, a toggle rendered after init included. */
+    app.addEventListener('click', function (e) {
+      var el = e.target.closest ? e.target.closest(TOGGLE) : null;
+      if (el && el.closest('.fdy-app') === app) toggleNav();
     });
 
     if (backdrop) backdrop.addEventListener('click', function () { close(); });
@@ -169,6 +205,20 @@
       if (mqWide.matches && !isOverlayMode() && isOverlayOpen()) close(false);
       else sync();
     });
+
+    /* A toggle that mounts later, a routed chat header, gets aria-expanded and aria-controls now
+       instead of at the next nav change. */
+    new MutationObserver(function (records) {
+      for (var i = 0; i < records.length; i++) {
+        for (var j = 0; j < records[i].addedNodes.length; j++) {
+          var node = records[i].addedNodes[j];
+          if (node.nodeType === 1 && (node.matches(LATE) || node.querySelector(LATE))) {
+            sync();
+            return;
+          }
+        }
+      }
+    }).observe(app, { childList: true, subtree: true });
 
     sync();
 

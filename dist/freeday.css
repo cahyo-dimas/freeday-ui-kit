@@ -302,12 +302,19 @@ a { color: var(--color-primary-strong); }
 .fdy-app__topbar{position:sticky;top:0;z-index:20;flex:none;min-height:var(--space-16);display:flex;align-items:center;gap:var(--space-3);padding:0 var(--space-8);background:var(--color-surface-raised);backdrop-filter:var(--surface-filter);-webkit-backdrop-filter:var(--surface-filter);border-bottom:var(--bw) solid var(--color-border);}
 .fdy-app__title{font-family:var(--font-display);font-size:var(--text-xl);font-weight:var(--weight-semibold);color:var(--color-text);margin:0 auto 0 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .fdy-app__main{flex:1;padding:var(--space-8);}
+/* Banner (#146): a notice kept between the topbar and <main>, an offline or a trial notice. Sticky
+ * under the topbar because the page scrolls. --fdy-app-topbar-h is for a topbar taller than the
+ * default 4rem; the z-index is one below the topbar's, so the topbar's shadow and its own popups
+ * are drawn over it. Without a topbar it sticks to the top. */
+.fdy-app__banner{position:sticky;top:var(--fdy-app-topbar-h,var(--space-16));z-index:19;flex:none;}
+.fdy-app--no-topbar .fdy-app__banner{top:0;}
 .fdy-skip{position:absolute;left:var(--space-2);top:var(--space-2);background:var(--color-primary);color:var(--color-on-primary);padding:var(--space-2) var(--space-4);border-radius:var(--radius-md);z-index:100;transform:translateY(-250%);transition:transform var(--dur-fast) var(--ease-standard);}
 .fdy-skip:focus{transform:translateY(0);}
 /* --static: for a bounded/embedded shell (a demo box, not the whole page),
  * drop sticky so nothing escapes the box; sidebar stretches to fill it. */
 .fdy-app--static .fdy-app__sidebar{position:static;height:auto;align-self:stretch;}
 .fdy-app--static .fdy-app__topbar{position:static;}
+.fdy-app--static .fdy-app__banner{position:static;}
 /* `pointer-events` on the backdrop is load-bearing, not a belt-and-braces extra. `visibility` is a
  * TRANSITIONED property here, so a backdrop on its way out stays `visible` for the whole duration
  * and keeps swallowing clicks aimed at the topbar underneath it — and switching INTO overlay mode is
@@ -342,6 +349,13 @@ a { color: var(--color-primary-strong); }
   .fdy-app__main{padding:var(--space-5);}
   .fdy-app__topbar{padding:0 var(--space-4);}
 }
+/* Flush main (#146): for a screen that runs its own scroller, a chat. <main> drops its padding and
+ * its share of the page scroll, __content is bounded to the viewport so the page stops scrolling,
+ * and the screen puts its scroller inside (flex:1;min-height:0;overflow:auto). Placed after the
+ * narrow block above, whose __main padding would otherwise win below the breakpoint. Positioned
+ * because it clips. */
+.fdy-app__main--flush{position:relative;padding:0;min-height:0;overflow:hidden;display:flex;flex-direction:column;}
+.fdy-app__content:has(> .fdy-app__main--flush){height:100vh;height:100dvh;}
 /* Backdrop ikut dinetralkan, dan ini BUKAN soal selera gerak. WebKit memaksa durasi transisi ke
  * 0.000001s saat Reduce Motion menyala, dan pada durasi itu transisinya tidak pernah berjalan:
  * propertinya tersangkut di nilai AWAL selamanya. Diukur di iPhone 7 dengan setelan itu menyala,

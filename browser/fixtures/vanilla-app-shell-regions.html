@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fixture: app shell regions on the raw path (#146)</title>
+<link rel="stylesheet" href="../../dist/freeday.bundle.css">
+</head>
+<body>
+  <div class="fdy-app" id="app" data-fdy-app>
+    <aside class="fdy-app__sidebar">
+      <a class="fdy-app__brand" href="#" id="brand">Acme</a>
+      <nav class="fdy-nav">
+        <a class="fdy-nav__item" href="#one" id="nav-one"><span class="fdy-nav__label">One</span></a>
+      </nav>
+    </aside>
+    <div class="fdy-app__content" id="content">
+      <header class="fdy-app__topbar" id="topbar">
+        <button class="fdy-app__navtoggle" id="toggle" type="button" aria-label="Toggle navigation">&#9776;</button>
+        <h1 class="fdy-app__title">Chat</h1>
+      </header>
+      <div class="fdy-app__banner" id="banner"><div class="fdy-alert" role="status">Offline: changes are queued.</div></div>
+      <main class="fdy-app__main" id="main" tabindex="-1">
+        <button class="fdy-btn fdy-btn--ghost" id="app-toggle" type="button" data-fdy-app-toggle aria-label="Conversations">Menu</button>
+        <div id="body" style="height:2400px">Tall page</div>
+      </main>
+    </div>
+    <div class="fdy-app__backdrop" id="backdrop"></div>
+  </div>
+<script>
+  /* The query string picks the shape before the enhancer runs, so one page serves every case. The
+     sidebar carries no id on purpose: the enhancer has to give it one for aria-controls. */
+  (function () {
+    var q = new URLSearchParams(location.search);
+    var app = document.getElementById('app');
+    if (q.has('notopbar')) {
+      document.getElementById('topbar').remove();
+      app.classList.add('fdy-app--no-topbar');
+    }
+    if (q.has('static')) app.classList.add('fdy-app--static');
+    if (q.has('flush')) {
+      document.getElementById('main').classList.add('fdy-app__main--flush');
+      var log = document.getElementById('body');
+      log.id = 'log';
+      log.style.cssText = 'flex:1;min-height:0;overflow:auto';
+      log.textContent = '';
+      for (var i = 1; i <= 80; i++) {
+        var line = document.createElement('p');
+        line.textContent = 'Message ' + i;
+        log.appendChild(line);
+      }
+    }
+    if (q.has('nested')) {
+      document.getElementById('body').insertAdjacentHTML('beforebegin',
+        '<div class="fdy-app fdy-app--static" id="inner" data-fdy-app style="min-height:300px">'
+        + '<aside class="fdy-app__sidebar" id="inner-sidebar"><nav class="fdy-nav"><a class="fdy-nav__item" href="#x">X</a></nav></aside>'
+        + '<div class="fdy-app__content"><header class="fdy-app__topbar">'
+        + '<button class="fdy-app__navtoggle" id="inner-toggle" type="button" aria-label="Inner navigation">&#9776;</button></header>'
+        + '<main class="fdy-app__main">Inner</main></div><div class="fdy-app__backdrop"></div></div>');
+    }
+  })();
+</script>
+<script src="../../dist/freeday.js"></script>
+<script>
+  window.rect = function (selector) {
+    var el = document.querySelector(selector);
+    if (!el) return null;
+    var r = el.getBoundingClientRect();
+    return { top: r.top, bottom: r.bottom, left: r.left, width: r.width };
+  };
+  window.attr = function (selector, name) {
+    var el = document.querySelector(selector);
+    return el ? el.getAttribute(name) : null;
+  };
+</script>
+</body>
+</html>
