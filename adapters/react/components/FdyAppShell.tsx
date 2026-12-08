@@ -16,6 +16,7 @@ import {
   watchParts,
   writeSidebarWidth,
 } from '../../core/app-shell.js';
+import { hasContent } from '../hasContent';
 
 // A React wrapper over freeday's `.fdy-app` shell (src/components/app-shell.css). React port of
 // adapters/vue/components/FdyAppShell.vue, sharing adapters/core/app-shell.js so the two cannot
@@ -65,13 +66,6 @@ export interface FdyAppShellProps {
   onSidebarWidthChange?: (width: number | undefined) => void;
   /** The handle's accessible name. Default `Resize navigation`. */
   resizeLabel?: string;
-}
-
-/* An optional region renders only when it holds something: React renders nothing for these too,
-   but an empty <h1> or banner box would still be in the page. */
-function hasContent(node: ReactNode): boolean {
-  if (Array.isArray(node)) return node.some(hasContent);
-  return node !== undefined && node !== null && node !== false && node !== '';
 }
 
 export function FdyAppShell(props: FdyAppShellProps): JSX.Element {

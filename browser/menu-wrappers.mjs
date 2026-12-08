@@ -203,3 +203,75 @@ for (const [stack, file] of [['Vue', 'vue-menu.html'], ['React', 'react-menu.htm
     });
   });
 }
+
+/* #149: a header slot and group rows, on a page of their own so the 4.1 fixture stays as it shipped. */
+const readyOn = (p, id) => p.waitFor(`!!document.querySelector('#${id}[data-fdy-menu-ready]')`);
+const badThrows = (file, setting, pattern) => async () => {
+  await withPage(fixture(file), async (p) => {
+    await readyOn(p, 'mh-bad');
+    await p.evalJS(`window.mh.setBad('${setting}')`);
+    await p.waitFor('window.mh.errors.length > 0');
+    assert.match(await p.evalJS('window.mh.errors[0]'), pattern);
+  });
+};
+
+for (const [stack, file] of [['Vue', 'vue-menu-header.html'], ['React', 'react-menu-header.html']]) {
+  test(`${stack}: a header renders first, outside the focus order, and describes the menu`, { skip }, async () => {
+    await withPage(fixture(file), async (p) => {
+      await readyOn(p, 'mh');
+      await openByClick(p, 'mh');
+      const a = await json(p, `(() => { const m = document.querySelector('#mh .fdy-menu'); const h = m.firstElementChild;
+        return { cls: h.className, role: h.getAttribute('role'), described: h.id !== '' && m.getAttribute('aria-describedby') === h.id,
+                 focusable: h.querySelectorAll('[tabindex], button, a, input').length }; })()`);
+      assert.deepEqual(a, { cls: 'fdy-menu__header', role: 'none', described: true, focusable: 0 });
+      assert.equal(await activeKey(p), 'all');
+      assert.equal((await p.axDescription('#mh .fdy-menu')).replace(/\s+/g, ' ').trim(), 'Ani Wijaya Admin ani@example.com');
+    });
+  });
+
+  test(`${stack}: an empty header slot renders no header and no description`, { skip }, async () => {
+    await withPage(fixture(file), async (p) => {
+      await readyOn(p, 'mh-empty');
+      assert.deepEqual(await json(p, `(() => { const m = document.querySelector('#mh-empty .fdy-menu');
+        return { header: m.querySelector('.fdy-menu__header') === null, described: m.hasAttribute('aria-describedby') }; })()`),
+        { header: true, described: false });
+    });
+  });
+
+  test(`${stack}: a group row renders a label and a group named by it`, { skip }, async () => {
+    await withPage(fixture(file), async (p) => {
+      await readyOn(p, 'mh');
+      const groups = await json(p, `[...document.querySelectorAll('#mh .fdy-menu [role="group"]')].map((g) => {
+        const l = document.getElementById(g.getAttribute('aria-labelledby'));
+        return { label: l !== null && l.className === 'fdy-menu__label' ? l.textContent : null, before: l === g.previousElementSibling,
+                 roles: [...g.querySelectorAll('button')].map((b) => b.getAttribute('role')) }; })`);
+      assert.deepEqual(groups, [
+        { label: 'Customer scope', before: true, roles: ['menuitemradio', 'menuitemradio'] },
+        { label: 'Warehouse', before: true, roles: ['menuitemradio', 'menuitemradio'] },
+      ]);
+      await openByClick(p, 'mh');
+      assert.equal(await p.axName('#mh .fdy-menu [role="group"]'), 'Customer scope');
+    });
+  });
+
+  test(`${stack}: a radio in a group reports its key and the app moves the check within that set`, { skip }, async () => {
+    await withPage(fixture(file), async (p) => {
+      await readyOn(p, 'mh');
+      await openByClick(p, 'mh');
+      await p.clickCenter('#mh [data-key="mine"]');
+      await p.waitFor(`document.querySelector('#mh .fdy-menu').hidden`);
+      assert.deepEqual(await json(p, 'window.mh.selected'), ['mine']);
+      assert.deepEqual(await json(p, `['all', 'mine', 'main', 'north'].map((k) => document.querySelector('#mh [data-key="' + k + '"]').getAttribute('aria-checked'))`),
+        ['false', 'true', 'true', 'false']);
+    });
+  });
+
+  test(`${stack}: a key repeated inside a group throws an Error naming the key and the group`, { skip },
+    badThrows(file, 'dup', /duplicate item key "a" in group "Scope"/));
+  test(`${stack}: a separator inside a group throws an Error naming the group`, { skip },
+    badThrows(file, 'sep', /group "Scope" may hold only items/));
+  test(`${stack}: a group inside a group throws an Error naming the outer group`, { skip },
+    badThrows(file, 'nest', /group "Scope" may hold only items/));
+  test(`${stack}: a group with an empty label throws an Error naming its row`, { skip },
+    badThrows(file, 'blank', /the group at row 1 has an empty label/));
+}

@@ -1,11 +1,13 @@
 import { useEffect, useId, useRef, type JSX, type ReactNode } from 'react';
+import { hasContent } from '../hasContent';
 import { useFreeday } from '../useFreeday.js';
 
 // A React wrapper over the kit's menu (freeday-menu.js, #148). The enhancer owns the behaviour; this
 // renders the markup from `items`, cancels every request except a close for `tab` (the enhancer
 // applies that one so focus leaves naturally), reports each through onOpenChange and onSelect, and
-// applies the app's answer with FreedayMenu.open/close. Needs
-// `import '@cahyo-dimas/freeday'` once at app entry.
+// applies the app's answer with FreedayMenu.open/close. `header` and group rows (#149) add markup the
+// enhancer already skips, since neither is an item. Needs `import '@cahyo-dimas/freeday'` once at
+// app entry.
 
 /** An item the menu can act on: an action (the default), a radio or a checkbox. */
 export interface FdyMenuEntry {
@@ -19,12 +21,21 @@ export interface FdyMenuEntry {
 }
 /** One row of the menu: an item or a separator. */
 export type FdyMenuItem = FdyMenuEntry | { separator: true };
+/** Items under a label (#149). The label names the group, and the group's radios form one set. */
+export interface FdyMenuGroup {
+  group: string;
+  items: FdyMenuEntry[];
+}
+/** What `items` takes: an item, a separator or a group. */
+export type FdyMenuRow = FdyMenuItem | FdyMenuGroup;
 
 export interface FdyMenuProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  items: FdyMenuItem[];
+  items: FdyMenuRow[];
   trigger: ReactNode;
+  /** Free content at the top of the menu (#149); the menu's aria-describedby points at it. Not a focus stop. */
+  header?: ReactNode;
   /** An item was chosen. A radio or an action then asks to close; a checkbox keeps the menu open. */
   onSelect?: (key: string) => void;
   /** aria-label for the trigger; needed when the trigger shows only an icon. */
@@ -57,22 +68,37 @@ function checkedOf(entry: FdyMenuEntry): 'true' | 'false' | undefined {
   return entry.checked === true ? 'true' : 'false';
 }
 
-/* The keys identify items to the app and to React, so a repeat is a bug in `items`. */
-function assertUniqueKeys(items: FdyMenuItem[]): void {
+/* The keys identify items to the app and to React, so a repeat anywhere, groups included, is a bug in
+   `items`. A group holds items only, and its label is what names it to assistive tech. */
+function assertValidItems(items: FdyMenuRow[]): void {
   const seen: Set<string> = new Set<string>();
-  for (const item of items) {
-    if ('separator' in item) continue;
-    if (seen.has(item.key)) throw new Error(`FdyMenu: duplicate item key "${item.key}". Every item needs its own key.`);
-    seen.add(item.key);
-  }
+  const claim = (key: string, where: string): void => {
+    if (seen.has(key)) throw new Error(`FdyMenu: duplicate item key "${key}"${where}. Every item needs its own key.`);
+    seen.add(key);
+  };
+  items.forEach((row: FdyMenuRow, index: number): void => {
+    if ('separator' in row) return;
+    if (!('group' in row)) {
+      claim(row.key, '');
+      return;
+    }
+    if (row.group.trim() === '') throw new Error(`FdyMenu: the group at row ${index} has an empty label; a group needs a label that names it.`);
+    const inner: FdyMenuRow[] = row.items;
+    for (const entry of inner) {
+      if ('separator' in entry || 'group' in entry) throw new Error(`FdyMenu: group "${row.group}" may hold only items; a separator or a nested group cannot sit inside it.`);
+      claim(entry.key, ` in group "${row.group}"`);
+    }
+  });
 }
 
 export function FdyMenu(props: FdyMenuProps): JSX.Element {
-  assertUniqueKeys(props.items);
+  assertValidItems(props.items);
   const root = useRef<HTMLDivElement | null>(null);
   useFreeday(root);
   const menuId: string = 'fdy-menu-' + useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const triggerId: string = `${menuId}-trigger`;
+  const headerId: string = `${menuId}-header`;
+  const showHeader: boolean = hasContent(props.header);
   /* True while a Tab close is being answered: the enhancer has not hidden the menu yet, and an
      app that flushes its state inside the event would re-apply `false` too early and refocus. */
   const tabClosing = useRef<boolean>(false);
@@ -143,23 +169,37 @@ export function FdyMenu(props: FdyMenuProps): JSX.Element {
     else if (!tabClosing.current) kit().close(el);
   }, [props.open]);
 
+  /* One item row, top-level or inside a group, so both render alike. */
+  const entryRow = (entry: FdyMenuEntry): JSX.Element => (
+    <li key={`item-${entry.key}`} role="none">
+      <button type="button" tabIndex={-1} data-key={entry.key}
+              className={entry.danger === true ? 'fdy-menu__item fdy-menu__item--danger' : 'fdy-menu__item'}
+              role={roleOf(entry)} aria-checked={checkedOf(entry)} disabled={entry.disabled === true}>
+        {props.renderItem !== undefined ? props.renderItem(entry) : entry.label}
+      </button>
+    </li>
+  );
+
   return (
     <div ref={root} id={props.id} className="fdy-menu-wrap" data-fdy-menu="">
       <button id={triggerId} className={props.triggerClass ?? 'fdy-btn fdy-btn--ghost'} type="button" aria-haspopup="menu"
               aria-expanded="false" aria-controls={menuId} aria-label={props.triggerLabel}>{props.trigger}</button>
       <ul id={menuId} className={props.align === 'end' ? 'fdy-menu fdy-menu--end' : 'fdy-menu'} role="menu"
-          aria-labelledby={triggerId} hidden>
-        {props.items.map((item: FdyMenuItem, index: number): JSX.Element => ('separator' in item)
-          ? <li key={`sep-${index}`} role="none"><hr className="fdy-menu__sep" /></li>
-          : (
-            <li key={`item-${item.key}`} role="none">
-              <button type="button" tabIndex={-1} data-key={item.key}
-                      className={item.danger === true ? 'fdy-menu__item fdy-menu__item--danger' : 'fdy-menu__item'}
-                      role={roleOf(item)} aria-checked={checkedOf(item)} disabled={item.disabled === true}>
-                {props.renderItem !== undefined ? props.renderItem(item) : item.label}
-              </button>
-            </li>
-          ))}
+          aria-labelledby={triggerId} aria-describedby={showHeader ? headerId : undefined} hidden>
+        {showHeader ? <li id={headerId} role="none" className="fdy-menu__header">{props.header}</li> : null}
+        {props.items.map((row: FdyMenuRow, index: number): JSX.Element => {
+          if ('separator' in row) return <li key={`sep-${index}`} role="none"><hr className="fdy-menu__sep" /></li>;
+          if ('group' in row) {
+            const labelId: string = `${menuId}-group-${index}`;
+            return (
+              <li key={`group-${index}`} role="none">
+                <span className="fdy-menu__label" id={labelId}>{row.group}</span>
+                <ul role="group" aria-labelledby={labelId}>{row.items.map(entryRow)}</ul>
+              </li>
+            );
+          }
+          return entryRow(row);
+        })}
       </ul>
     </div>
   );

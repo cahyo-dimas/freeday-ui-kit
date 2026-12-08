@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import {
-  Comment, Fragment, Text, computed, onBeforeUnmount, onMounted, ref, useId, useSlots, watch,
-  type ComputedRef, type Ref, type Slots, type VNode,
+  computed, onBeforeUnmount, onMounted, ref, useId, useSlots, watch,
+  type ComputedRef, type Ref, type Slots,
 } from 'vue';
+import { slotShows } from '../slotShows';
 import {
   NAV_QUERY,
   SIDEBAR_MAX,
@@ -70,22 +71,6 @@ const emit = defineEmits<{
 }>();
 
 const slots: Slots = useSlots();
-
-/* A vnode that shows something: not a comment (what `v-if="false"` compiles to), not whitespace, and
-   a fragment counts through its children. */
-function vnodeShows(vnode: VNode): boolean {
-  if (vnode.type === Comment) return false;
-  if (vnode.type === Text) return typeof vnode.children === 'string' && vnode.children.trim() !== '';
-  if (vnode.type === Fragment) return Array.isArray(vnode.children) && (vnode.children as VNode[]).some(vnodeShows);
-  return true;
-}
-
-/* A slot that is present but renders nothing, `<template #banner><Alert v-if="offline" /></template>`
-   while `offline` is false, must not leave an empty banner box or an empty <h1>. */
-function slotShows(name: 'banner' | 'title'): boolean {
-  const slot: Slots[string] | undefined = slots[name];
-  return slot !== undefined && slot().some(vnodeShows);
-}
 
 const root: Ref<HTMLElement | null> = ref(null);
 /* aria-controls on every toggle needs an id to point at. */
@@ -288,14 +273,14 @@ onBeforeUnmount((): void => {
           :aria-label="toggleLabel"
         ><slot name="toggle-icon">&#9776;</slot></button>
 
-        <h1 v-if="title !== '' || slotShows('title')" class="fdy-app__title">
+        <h1 v-if="title !== '' || slotShows(slots.title)" class="fdy-app__title">
           <slot name="title">{{ title }}</slot>
         </h1>
 
         <slot name="topbar" />
       </header>
 
-      <div v-if="slotShows('banner')" class="fdy-app__banner"><slot name="banner" /></div>
+      <div v-if="slotShows(slots.banner)" class="fdy-app__banner"><slot name="banner" /></div>
 
       <main :class="mainFlush ? 'fdy-app__main fdy-app__main--flush' : 'fdy-app__main'" id="main" tabindex="-1">
         <slot />

@@ -850,10 +850,11 @@ Vue (`v-model:open`, `@select`) · React (`open` + `onOpenChange`, `onSelect`). 
 | Prop | Type | What it does |
 |---|---|---|
 | `open` | `boolean` | Controlled: whether the menu is shown. |
-| `items` | `FdyMenuItem[]` | The rows: `{ key, label, kind?, checked?, disabled?, danger? }` or `{ separator: true }`. `kind` is `'action'` (default), `'radio'` or `'checkbox'`. The radios in `items` form one set for the whole menu; for several sets, write the raw markup with `role="group"`. |
+| `items` | `FdyMenuRow[]` | The rows: an item `{ key, label, kind?, checked?, disabled?, danger? }` (`FdyMenuEntry`), a separator `{ separator: true }`, or a group `{ group, items }` (`FdyMenuGroup`, `#149`) whose `items` are items shown under the label `group`. `kind` is `'action'` (default), `'radio'` or `'checkbox'`. The ungrouped radios form one set and each group's radios form another. |
 | `onOpenChange` | `(open: boolean) => void` | React. Vue emits `update:open`. |
 | `onSelect?` | `(key: string) => void` | React. An item was chosen. Vue emits `select`. |
 | `trigger` | `ReactNode` | React. Vue: the `trigger` slot. |
+| `header?` | `ReactNode` | React. Free content at the top of the menu (a name, an email, a role badge), rendered only when it holds something; the menu's `aria-describedby` points at it. Vue: the `header` slot. It is not a focus stop, so it holds no controls. |
 | `triggerLabel?` | `string` | Accessible name for the trigger button; needed when it shows only an icon. |
 | `triggerClass?` | `string` | Classes for the trigger button. Default `fdy-btn fdy-btn--ghost`. |
 | `align?` | `'start' \| 'end'` | Which edge of the trigger the menu lines up with. Default `'start'`. |
