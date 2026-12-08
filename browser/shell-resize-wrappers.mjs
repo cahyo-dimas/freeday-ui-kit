@@ -60,6 +60,21 @@ for (const [stack, file] of [['Vue', 'vue-shell-resize.html'], ['React', 'react-
     });
   });
 
+  test(`${stack}: a drag measures the width once, at the press: no probe per pointer move`, { skip }, async () => {
+    await withPage(fixture(file), async (p) => {
+      await start(p);
+      /* The width probe is a child appended to the root and removed at once; count the appends. */
+      await p.evalJS(`window.probes = 0; new MutationObserver((rs) => { for (const r of rs) window.probes += r.addedNodes.length; })
+        .observe(document.querySelector('.fdy-app'), { childList: true })`);
+      const { x, y } = await p.centerXY(HANDLE);
+      await p.dragFromTo(x, y, x + 100, y, async () => {
+        assert.equal(await p.evalJS(width), 348);
+        assert.equal(await p.evalJS(`document.querySelector('${HANDLE}').getAttribute('aria-valuenow')`), '348');
+        assert.equal(await p.evalJS('window.probes'), 1, 'one probe at the press, none for the eight moves');
+      });
+    });
+  });
+
   test(`${stack}: keys step and reach the bounds; a double-click resets to undefined`, { skip }, async () => {
     await withPage(fixture(file), async (p) => {
       await start(p);

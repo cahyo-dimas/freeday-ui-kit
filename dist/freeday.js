@@ -277,7 +277,12 @@
     app.addEventListener('pointermove', function (e) {
       if (!drag || e.pointerId !== drag.id) return;
       drag.moved = true;
-      writeWidth(clamp(drag.w + e.clientX - drag.x));
+      /* Only the width and aria-valuenow change mid-drag, and both are known here: skip
+         syncResizer, whose probe would force a layout on every move. */
+      var px = clamp(drag.w + e.clientX - drag.x);
+      app.style.setProperty('--fdy-app-sidebar-w', px + 'px');
+      var r = resizer();
+      if (r) r.setAttribute('aria-valuenow', String(px));
     });
     /* Ends the drag and reports once, and only when the width really changed. */
     function endDrag() {

@@ -283,7 +283,12 @@ export function bindResizer(root, options) {
   const onMove = (e) => {
     if (drag === null || e.pointerId !== drag.id) return;
     drag.moved = true;
-    write(clampWidth(drag.w + e.clientX - drag.x, options.bounds()));
+    /* Only the width and aria-valuenow change mid-drag, and both are known here: skip
+       syncResizer, whose probe would force a layout on every move. */
+    const px = clampWidth(drag.w + e.clientX - drag.x, options.bounds());
+    writeSidebarWidth(root, px);
+    const { resizer } = shellParts(root);
+    if (resizer !== null) resizer.setAttribute('aria-valuenow', String(px));
   };
   /* Ends the drag and reports once, and only when the width really changed. */
   const endDrag = () => {

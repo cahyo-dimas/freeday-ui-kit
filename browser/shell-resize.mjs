@@ -236,6 +236,21 @@ test('a second pointerdown on the handle during a drag is ignored', { skip }, as
   });
 });
 
+test('a drag measures the width once, at the press: no probe per pointer move', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await start(p);
+    /* The width probe is a child appended to the root and removed at once; count the appends. */
+    await p.evalJS(`window.probes = 0; new MutationObserver((rs) => { for (const r of rs) window.probes += r.addedNodes.length; })
+      .observe(document.getElementById('app'), { childList: true })`);
+    const { x, y } = await p.centerXY(HANDLE);
+    await p.dragFromTo(x, y, x + 100, y, async () => {
+      assert.equal(await p.evalJS('window.sidebarWidth()'), 348);
+      assert.equal(await attr(p, 'aria-valuenow'), '348', 'aria-valuenow follows the pointer');
+      assert.equal(await p.evalJS('window.probes'), 1, 'one probe at the press, none for the eight moves');
+    });
+  });
+});
+
 test('a drag that ends where it began reports nothing', { skip }, async () => {
   await withPage(PAGE, async (p) => {
     await start(p);
