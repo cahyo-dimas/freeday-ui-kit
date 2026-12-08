@@ -5680,3 +5680,65 @@ both typechecks, the FULL browser suite (name any failing test before a rerun), 
 grep and the dash check. Prose through the humanizer rules. No version bump.
 
 **Commit:** `feat(list): a flush list for panes, and grouped rows (#152)`
+
+### Task 12: Number field buttons follow a value set by code (`#153`, spec §12)
+
+**Files:**
+- Modify: `src/freeday-number.js` (copy byte-identical to `dist/freeday-number.js`; `node tokens/build.mjs` rebuilds `dist/freeday.js`)
+- Modify: `browser/number.mjs`, `browser/fixtures/vanilla-number.html` (if the fixture needs a field at min)
+- Create: `browser/number-wrappers.mjs`, `browser/entries/vue-number.js`, `browser/entries/react-number.tsx` (follow an existing wrapper test such as `browser/chart-count.mjs` + `browser/entries/*-chart-count.*` for how entries are built and served)
+- Maybe: `test/blazor-server/` page + a case in `browser/blazor-server.mjs` (spec §12.3)
+- Modify: `COMPONENTS.md` §Number field, `CHANGELOG.md` `[Unreleased]`, `NEXT-UP.md`
+
+**Interfaces:** none new. `window.FreedayNumber` keeps `{ init, initAll }`.
+
+- [ ] **Step 1: Failing raw test.** In `browser/number.mjs`, add a test "a value set by code moves the buttons": field `min=0 max=10 value=0`; assert minus disabled; `evalJS("numX.value = '3'")`; assert minus enabled; `numX.value = '0'` → minus disabled; `numX.valueAsNumber = 10` → plus disabled; record events and assert none fired; `numX.value` reads `'10'`. Untouched second field: `setAttribute('value','5')` → both buttons enabled. Run: it fails on the first code-set assertion.
+- [ ] **Step 2: Implement** in `initNumber`, after `sync` is defined:
+
+```js
+    /* Frameworks write the `value` property and fire no event (#153), so the setter is the only
+       moment the enhancer can see. Chain to the descriptor in effect, the element's own when React
+       has already installed its value tracker, so its onChange dedupe keeps working. */
+    ['value', 'valueAsNumber'].forEach(function (name) {
+      var inEffect = Object.getOwnPropertyDescriptor(input, name)
+        || Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, name);
+      Object.defineProperty(input, name, {
+        configurable: true,
+        enumerable: inEffect.enumerable,
+        get: function () { return inEffect.get.call(this); },
+        set: function (v) { inEffect.set.call(this, v); sync(); },
+      });
+    });
+```
+
+  and add `'value'` to the MutationObserver `attributeFilter`. Extend the header comment with the hydration limit (spec §12.2). Run the raw test: passes.
+- [ ] **Step 3: Vue + React test** (`browser/number-wrappers.mjs`), per spec §12.3, including the React tracker assertion. Mutation: replace `Object.getOwnPropertyDescriptor(input, name) ||` with nothing; the React tracker assertion must fail; restore.
+- [ ] **Step 4: Blazor Server case** per spec §12.3, or a written reason in the report.
+- [ ] **Step 5: Docs.** COMPONENTS bullet (English), CHANGELOG `[Unreleased]` entry + "Untuk app" line (Indonesian), NEXT-UP row for `form.reset()` with its trigger (Indonesian). Prose rules: no em/en dashes, no "not X but Y".
+- [ ] **Step 6: Gates.** node suite, `npm run test:blazor`, `npm run test:blazor-server`, both typechecks, full browser suite, `npm pack --dry-run` count, src/dist byte parity, privacy grep, dash check. Commit `feat(number): the step buttons follow a value set by code (#153)`.
+
+### Task 13: A neutral chart colour (`#154`, spec §13)
+
+**Files:**
+- Modify: `src/freeday-chart.js` `colorVar` (~61) and its comment (~57-60); copy byte-identical to `dist/freeday-chart.js`; `node tokens/build.mjs` rebuilds `dist/freeday.js`
+- Modify: `test/contrast.test.mjs` (new assertion), a chart browser test (`browser/chart-count.mjs` or nearest)
+- Modify: doc comments in `adapters/vue/components/FdyChart.vue`, `adapters/react/components/FdyChart.tsx`, `adapters/blazor/FdyChart.razor.cs`
+- Modify: `COMPONENTS.md` §Charts, `CHANGELOG.md` `[Unreleased]`
+
+**Interfaces:** none new; `neutral` is one more accepted colour name.
+
+- [ ] **Step 1: Failing browser test** per spec §13.2: computed fill of the neutral slice equals the computed `--color-text-subtle` (resolve both through `getComputedStyle` on a probe element) in light and dark. Run: fails (today it resolves `var(--color-neutral)`, which is unset).
+- [ ] **Step 2: Implement:**
+
+```js
+  function colorVar(name) {
+    name = name || 'primary';
+    if (name === 'neutral') return 'var(--color-text-subtle)';
+    return name.indexOf('chart-') === 0 ? 'var(--' + name + ')' : 'var(--color-' + name + ')';
+  }
+```
+
+  Update the comment above it to name `neutral` and why it maps to the subtle ink (the `.fdy-status` plain dot). Test passes.
+- [ ] **Step 3: Contrast assertion** in `test/contrast.test.mjs`: `--color-text-subtle` on `--color-surface` ≥ 3.0 (AA_UI) in both themes and under `slate`/`grey`/`stone`, with a comment naming the chart use. Follow how the file already builds per-theme / per-neutral token maps; if it has no per-neutral map, assert per theme and say so in the report. Mutation: point light `text-subtle` at a pale shade in a scratch copy of the resolved map (do not edit tokens.json or the snapshot test), see it fail.
+- [ ] **Step 4: Docs** per spec §13.2 (COMPONENTS English, CHANGELOG Indonesian). Prose rules: no em/en dashes, no "not X but Y".
+- [ ] **Step 5: Gates.** node suite, both typechecks, `npm run test:blazor`, full browser suite, pack count, src/dist parity, privacy grep, dash check. Commit `feat(chart): a neutral colour for a category that is neither good nor bad (#154)`.

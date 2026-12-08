@@ -401,3 +401,79 @@ email header, which the divider selectors do not reach.
 - `COMPONENTS.md` §List: the flush modifier, the group markup, and the density sentence. `docs/index.html`: a flush
   grouped list inside a bordered pane. `CHANGELOG.md` `[Unreleased]` with an "Untuk app" line (drop the wrapper
   workaround and `.mailrow` dividers/padding for `.fdy-list--flush`, groups, and `data-density="compact"`).
+
+## 12. Number field buttons follow a value set by code (`#153`)
+
+Owner decision 2026-12-08: in 4.2.0. A consumer binds `[data-fdy-number]` inputs from framework state (`:value` in
+Vue) and refills that state from the server. The step buttons kept their old state: from 0 to 3 the minus button
+stayed disabled until the user typed, and from 3 to 0 it stayed enabled.
+
+### 12.1 Cause
+
+`sync()` runs on `input` and `change`, and on attribute changes to `disabled`, `readonly`, `min`, `max`, `step`. Vue,
+React and Blazor all write the input's `value` **property** and fire no event, so nothing reaches `sync()`.
+
+### 12.2 Change, `src/freeday-number.js` only
+
+- The enhancer wraps the input's `value` and `valueAsNumber` setters on the element itself: each wrapper calls the
+  setter that was in effect before it, then `sync()`. "In effect before" means the element's own property descriptor
+  when one exists, else `HTMLInputElement.prototype`'s. React installs its own value tracker as an own property on the
+  node at commit, before any enhancer runs; chaining to it keeps React's `onChange` deduplication intact. Overwriting
+  it with the prototype setter would silently break that, so the test below guards it.
+- Getters pass through unchanged. A code-set value still fires no `input` or `change` event, matching the platform.
+- `value` joins the MutationObserver's `attributeFilter`, so `setAttribute('value')` and a `defaultValue` write on a
+  field the user has not edited also resync.
+- No public `sync()` and no typed number wrapper: the setter covers every stack, so neither is needed for this note.
+
+Known limit, written in the source comment and in `COMPONENTS.md`: if the enhancer claims a server-rendered input
+before React hydrates it, React finds an own `value` property and skips its tracker, so `onChange` fires on every
+`input` event even when the value is unchanged. Enhancers are initialised after mount in every documented path, so
+this needs an app that runs `initAll()` before `hydrateRoot`.
+
+Out of scope: `form.reset()` (changes the value with no setter call and no attribute change). It goes to NEXT-UP with
+its trigger.
+
+### 12.3 Tests and docs
+
+- Browser, raw (`browser/number.mjs`): at min with minus disabled, `input.value = '3'` from script enables minus;
+  `input.value = '0'` disables it again; `input.valueAsNumber = <max>` disables plus; `setAttribute('value', …)` on an
+  untouched field resyncs; a code set fires no `input`/`change`; the getter returns the new value.
+- Browser, Vue and React (`browser/number-wrappers.mjs`, entries under `browser/entries/`): a raw
+  `[data-fdy-number]` group bound to component state (`:value` / controlled `value` + `onChange`), hydrated through
+  the kit's documented path; changing the state from code (a button outside the group) flips the minus button both
+  ways. React also proves the tracker survives: after the code set, dispatching an `input` event with the value
+  unchanged does **not** call `onChange`, and a real keystroke does once. Mutation: chain to the prototype setter
+  instead of the own descriptor and see the React tracker assertion fail.
+- Blazor: one case in the Blazor Server harness (`test/blazor-server`, `browser/blazor-server.mjs`) where a button
+  sets the bound value and the minus button follows, if the harness can host it; otherwise the implementer reports why
+  and the raw property test stands for it (Blazor's renderer writes `element.value`).
+- `COMPONENTS.md` §Number field: one bullet that a value set by code (framework binding, script) updates the buttons,
+  plus the hydration limit. `CHANGELOG.md` `[Unreleased]` with an "Untuk app" line (drop any manual resync or
+  workaround comment for `#153`). NEXT-UP row for `form.reset()`.
+
+## 13. A neutral chart colour (`#154`)
+
+Folded into 4.2.0 with `#153`. A status donut has a slice that is neither good nor bad news (deleted documents).
+`color` / `colors` accept only coloured names (`primary`, `accent`, `success`, `warning`, `danger`, `info`,
+`chart-1`…`chart-8`), so the consumer pinned it to `chart-7`, which still reads as a category.
+
+### 13.1 Change
+
+- `colorVar('neutral')` in `src/freeday-chart.js` returns `var(--color-text-subtle)`. Every other name keeps its
+  current mapping. No new token: `--color-text-subtle` is the grey `.fdy-status` already paints its plain dot with, so
+  a "neutral" slice and a plain status dot are the same grey, and the token snapshot does not change.
+- Contrast: `--color-text-subtle` on `--color-surface` is 4.69:1 light and 4.88:1 dark, above the 3:1 non-text floor
+  (WCAG 1.4.11). `test/contrast.test.mjs` gets an assertion that names this use, in both themes and under the three
+  neutral ramps (`slate`, `grey`, `stone`), so a later change to the subtle tier cannot drop a chart mark under 3:1
+  without failing a test that says why.
+- Wrappers pass names through untouched; only their doc comments (Vue `FdyChart.vue`, React `FdyChart.tsx`, Blazor
+  `FdyChart.razor.cs`) list `neutral`.
+
+### 13.2 Tests and docs
+
+- Browser (extend `browser/chart-count.mjs` or the nearest chart test): a donut with
+  `data-fdy-colors="success,warning,neutral"` paints the third slice with the computed `--color-text-subtle`, in both
+  themes; `data-fdy-color="neutral"` on a bar chart does the same.
+- `COMPONENTS.md` §Charts: `neutral` in the `colors` row and the colour bullet, with one sentence on when to use it
+  (a category that is neither good nor bad news, the same grey as a plain `.fdy-status` dot). `CHANGELOG.md`
+  `[Unreleased]` entry with an "Untuk app" line (replace the `chart-7` stand-in with `neutral`).
