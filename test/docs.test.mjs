@@ -911,6 +911,29 @@ test('every hook flag an enhancer stamps is in the un-hydrated warning table (CA
   assert.deepEqual(offenders, [], offenders.join('\n'));
 });
 
+/* docs/index.html loads each enhancer as its own <script>, so a demo whose script is missing renders as
+ * dead markup and nothing reports it: the resizer demo shipped that way before its tag was added. The
+ * hooks come from the un-hydrated table, each namespace from the file that assigns window.FreedayX.
+ * Markup quoted in <pre> and <code> is text, not a demo. */
+test('every enhancer hook the docs page uses has its script on the page', () => {
+  const html = read('docs/index.html');
+  const loaded = new Set([...html.matchAll(/<script src="\.\.\/dist\/(freeday-[a-z-]+\.js)"/g)].map(m => m[1]));
+  const demos = html.replace(/<pre[\s\S]*?<\/pre>|<code[\s\S]*?<\/code>/g, '');
+  const hooks = [...read('src/freeday-unhydrated.js').matchAll(/\['\[(data-fdy-[a-z-]+)\]', '\w+', '(Freeday\w+)'\]/g)]
+    .map(m => ({ attr: m[1], ns: m[2] }));
+  const owner = new Map();
+  for (const file of readdirSync(join(root, 'src')).filter(f => /^freeday-.*\.js$/.test(f))) {
+    for (const m of read(`src/${file}`).matchAll(/window\.(Freeday\w+)\s*=/g)) owner.set(m[1], file);
+  }
+  const offenders = [];
+  for (const { attr, ns } of hooks) {
+    if (!new RegExp(`\\s${attr}(?=[\\s=>])`).test(demos)) continue;
+    if (!loaded.has(owner.get(ns))) offenders.push(`${attr} is used, but ${owner.get(ns) ?? `the file of ${ns}`} is not loaded`);
+  }
+  assert.ok(hooks.length > 20, `parsed only ${hooks.length} hooks; the matcher no longer fits the table`);
+  assert.deepEqual(offenders, [], offenders.join('\n'));
+});
+
 test('every enhancer that hydrates markup exposes initAll, the one name the stack helpers look for', () => {
   const offenders = [];
   /* freeday-unhydrated.js queries kit markup to CHECK it, never to enhance it. */
