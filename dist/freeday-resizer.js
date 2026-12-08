@@ -20,7 +20,8 @@
  *
  * A handle whose aria-controls names no element, whose edge is not one of the four, or whose property
  * does not start with -- throws a TypeError at init: a handle that silently does nothing is the bug
- * #150 reported.
+ * #150 reported. The pane is looked up by its id on every use, so a pane replaced under the same id is
+ * the one resized, and a key, a drag or setSize after the pane is gone throws the same TypeError.
  *
  * API: window.FreedayResizer.init(root?) scans root (root included) and throws the TypeError of the
  * first misconfigured handle: it is the explicit call an app or a wrapper makes. initAll(root?) is the
@@ -63,13 +64,20 @@
     }
   }
 
-  /* The handle's configuration, checked once, before the handle is stamped. */
-  function config(handle) {
+  /* The pane aria-controls names, looked up on every use: a framework re-render can swap the element
+     behind the id, and a pane held from init would then be a detached one measuring 0. */
+  function paneOf(handle) {
     var paneId = handle.getAttribute('aria-controls');
     var pane = paneId ? document.getElementById(paneId) : null;
     if (!pane) {
       throw new TypeError('FreedayResizer: aria-controls="' + String(paneId) + '" names no element; it must be the id of the pane the handle resizes.');
     }
+    return pane;
+  }
+
+  /* The handle's configuration, checked once, before the handle is stamped. */
+  function config(handle) {
+    paneOf(handle);
     var edge = handle.getAttribute('data-fdy-resizer-edge');
     if (!Object.prototype.hasOwnProperty.call(EDGES, edge)) {
       throw new TypeError('FreedayResizer: data-fdy-resizer-edge must be left, right, top or bottom, got "' + String(edge) + '".');
@@ -78,7 +86,7 @@
     if (!prop || prop.indexOf('--') !== 0) {
       throw new TypeError('FreedayResizer: data-fdy-resizer-var must name a custom property starting with --, got "' + String(prop) + '".');
     }
-    return { pane: pane, edge: edge, prop: prop, vertical: EDGES[edge] === 'vertical' };
+    return { edge: edge, prop: prop, vertical: EDGES[edge] === 'vertical' };
   }
 
   function initHandle(handle) {
@@ -103,7 +111,7 @@
       return Math.min(bound('max', SIZE_MAX), Math.max(bound('min', SIZE_MIN), Math.round(px)));
     }
     function size() {
-      var r = c.pane.getBoundingClientRect();
+      var r = paneOf(handle).getBoundingClientRect();
       return Math.round(c.vertical ? r.width : r.height);
     }
     function sync() {

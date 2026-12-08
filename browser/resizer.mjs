@@ -305,3 +305,28 @@ test('FreedayResizer.setSize clamps and writes a number, removes the property fo
     assert.deepEqual(await json(p, 'window.resizes'), []);
   });
 });
+
+test('the pane is looked up on every use: a pane replaced under the same id is the one measured, a removed one throws', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await begin(p);
+    /* A framework re-render can swap the element behind an id. The new pane is 250px wide. */
+    await p.evalJS(`(() => { const old = document.getElementById('p-left'); const pane = document.createElement('aside');
+      pane.id = 'p-left'; pane.style.width = 'var(--left-w, 250px)'; old.replaceWith(pane); return true; })()`);
+    await focusHandle(p, 'left');
+    await p.pressKey('ArrowLeft');
+    assert.equal(await sizeOf(p, 'left'), 266);
+    const { x, y } = await p.centerXY(HANDLES.left);
+    await p.dragFromTo(x, y, x - 50, y);
+    assert.equal(await sizeOf(p, 'left'), 316);
+    assert.deepEqual(await json(p, 'window.resizes'), [['h-left', 266], ['h-left', 316]]);
+    /* With no pane left, a key writes and reports nothing, and setSize throws the TypeError init throws.
+       The key's own error is not read: a file:// page reports a listener's error as "Script error.". */
+    await p.evalJS(`document.getElementById('p-left').remove()`);
+    await focusHandle(p, 'left');
+    await p.pressKey('ArrowLeft');
+    assert.equal(await written(p, 'left'), '316px');
+    assert.deepEqual(await json(p, 'window.resizes'), [['h-left', 266], ['h-left', 316]]);
+    assert.match(await p.evalJS(`(() => { try { window.FreedayResizer.setSize(document.getElementById('h-left'), 300); return 'no error'; }
+      catch (e) { return e.constructor.name + ': ' + e.message; } })()`), /^TypeError: .*aria-controls="p-left" names no element/);
+  });
+});

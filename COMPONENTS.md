@@ -376,7 +376,9 @@ hit area around the edge.
   `aria-valuemax` and `aria-valuenow`. A handle without `aria-label` or `aria-labelledby` is named
   `Resize panel`; `data-fdy-text-resize` on the handle changes that.
 - **Errors.** A handle throws a `TypeError` naming the attribute when `aria-controls` names no element, the edge
-  is not one of the four, or the property does not start with `--`.
+  is not one of the four, or the property does not start with `--`. The pane is looked up by its id on every
+  use, so a pane your framework replaces under the same id keeps working, and a key, a drag or `setSize` after
+  the pane is gone throws the same `TypeError`.
 - **Late markup.** `FreedayResizer.init(root)` and `FreedayResizer.initAll(root)` run the same scan: every
   `[data-fdy-resizer]` inside `root` (and `root` itself), bound once, each marked `data-fdy-resizer-ready`.
   `init` throws on the first misconfigured handle. `initAll` reports each bad handle through `reportError` and
