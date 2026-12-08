@@ -11,6 +11,16 @@ ada di [`docs/superpowers/specs/2026-07-21-freeday-ui-kit-design.md`](docs/super
 
 ## Di mana kita sekarang
 
+**`4.1.0`, region shell, header halaman, peran item menu** (2026-12-08). Catatan `#146`, `#147` dan `#148`, ditambah
+knob scrim atas permintaan owner. `FdyAppShell` bisa tanpa judul, tanpa topbar (tombol nav milik app lewat
+`data-fdy-app-toggle`), dengan banner dan main tanpa padding, dan sidebar-nya bisa dilebarkan: handle `separator`
+milik kit, lebar disimpan app lewat `sidebarWidth` atau `FreedayAppShell.setWidth`, dilaporkan sekali saat berhenti.
+`.fdy-page__header` membungkus di `--fdy-page-heading-min`. Enhancer menu mengenal `menuitemradio` dan
+`menuitemcheckbox`, mengirim permintaan yang bisa dibatalkan (`fdy-menu-open`, `-close`, `-select`) dan punya
+`FreedayMenu.open/close`; di atasnya ada `FdyMenu` bertipe untuk Vue, React dan Blazor, dengan `triggerLabel` seperti
+`FdyPopover`. Modal dan drawer membaca `--fdy-modal-scrim` dan `--fdy-modal-scrim-blur`; tanpa keduanya scrim sama
+seperti 4.0. Sisa review yang tidak memblokir dicatat di `NEXT-UP.md` §2.
+
 **`4.0.0`, bawaan yang tenang** (2026-12-08). Catatan `#145` dan isi `NEXT-UP.md` §4. Aksen kini hanya muncul di
 yang memang ditekan atau penting: `.fdy-btn--ghost`, `.fdy-badge` dan `.fdy-avatar` tanpa modifier jadi netral, dan
 `--primary` di ketiganya mengembalikan tampilan 3.x. `.fdy-table` hanya memberi hover pada baris

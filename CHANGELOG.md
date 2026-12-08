@@ -9,7 +9,7 @@ benar. Perubahan seperti itu ditulis di bawah `### Changed: BREAKING (types)` �
 lama → tipe baru, dan cara menyempitkannya — bukan di bawah `### Added`, betapapun aditifnya dari
 sisi kit.
 
-## [Unreleased]
+## [4.1.0] - 2026-12-08
 
 **Region shell, header halaman, peran item menu.** Rilis minor dari catatan `#146`, `#147` dan `#148`, ditambah satu
 permintaan owner untuk scrim modal dan drawer. Spec: `docs/superpowers/specs/2026-12-08-v4-1-shell-page-menu-design.md`.
