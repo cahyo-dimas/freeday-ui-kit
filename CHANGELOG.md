@@ -11,7 +11,7 @@ sisi kit.
 
 ## [Unreleased]
 
-**Header menu, grup berlabel, trigger nonaktif, pengubah ukuran panel.** Rilis minor dari catatan `#149` dan `#150`.
+**Header menu, grup berlabel, trigger nonaktif, pengubah ukuran panel.** Rilis minor dari catatan `#149`, `#150` dan `#151`.
 Spec: `docs/superpowers/specs/2026-12-08-v4-2-menu-header-design.md`.
 
 ### Added
@@ -38,6 +38,12 @@ Spec: `docs/superpowers/specs/2026-12-08-v4-2-menu-header-design.md`.
   pada pegangan salah konfigurasi pertama, sedangkan `initAll(root)` menjalankan pemindaian yang sama dan melaporkan
   tiap pegangan yang salah lewat `reportError`. Wrapper `FdyResizer` ada di Vue (`v-model:size`), React (`size` dan
   `onSizeChange`) dan Blazor (`@bind-Size`).
+- **Knob tinggi plot chart** (`#151`): `--fdy-chart-plot-max-h` (bawaan `none`) dan `--fdy-chart-plot-ratio` (bawaan
+  `16 / 9`), dibaca `.fdy-chart-xy__plot` dan boleh dipasang di chart atau leluhur mana pun. Dengan batas tinggi,
+  lebar plot tetap penuh dan ukuran tick tidak berubah. Tanpa knob, plot tampil seperti di 4.1.0.
+- **`format="count"`** (`#151`, Blazor `Format="count"`) untuk satuan utuh. Tick, tooltip, dan nilai lain ditulis
+  sebagai bilangan bulat, dan sumbu y memakai langkah bulat (deret 0 dan 1 mendapat `0, 1`, bukan `0,25`, `0,5`,
+  `0,75`). Format lain memakai sumbu yang sama seperti sebelumnya. Tipe `format` di Vue dan React ikut melebar.
 
 ### Changed
 - **`FdyMenu` Blazor memeriksa kuncinya sendiri** (`#149`) dan melempar `ArgumentException` untuk kunci ganda, juga
@@ -49,6 +55,8 @@ Spec: `docs/superpowers/specs/2026-12-08-v4-2-menu-header-design.md`.
 - Hapus tombol nonaktif cadangan di samping `FdyMenu` atau `FdyPopover`, lalu pakai `triggerDisabled`.
 - Hapus override `.fdy-app__resizer::after`, lalu pakai knob `--fdy-resizer-*` atau `.fdy-resizer--accent`.
 - Ganti pengubah ukuran panel tulisan sendiri dengan `.fdy-resizer` atau `FdyResizer`.
+- Hapus override `.fdy-chart-xy__plot { max-height }`, lalu pakai `--fdy-chart-plot-max-h`. Pasang `format="count"`
+  pada chart yang isinya bilangan bulat.
 
 ## [4.1.0] - 2026-12-08
 

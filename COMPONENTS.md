@@ -2302,7 +2302,7 @@ watch(month, load);
 | `values?` | `ReadonlyArray<number>` | One series. |
 | `series?` | `ReadonlyArray<FdyChartSeries>` | Several: each `{ label, values }`. Use one or the other, not both. |
 | `labels?` | `ReadonlyArray<string>` | Category labels: the x axis, or the donut's slices. |
-| `format?` | `'number' \| 'percent' \| 'currency'` | How values are written in labels and the donut centre. |
+| `format?` | `'number' \| 'percent' \| 'currency' \| 'count'` | How values are written in labels and the donut centre. `count` is for whole units and keeps the y ticks whole numbers. |
 | `stacked?` | `boolean` | Bar charts: stack the series instead of grouping them side by side. |
 | `legend?` | `'auto' \| 'always' \| 'none'` | `auto` shows one when there is more than one series. |
 | `colors?` | `ReadonlyArray<string>` | Per-series override. Each entry is a semantic token name (`primary`, `accent`, `success`, `warning`, `danger`, `info`) or a categorical slot `chart-1`…`chart-8`. Omit for the default fixed-order palette. |
@@ -2327,12 +2327,17 @@ Pure SVG/CSS, no dependency, re-colours with the theme. Needs `freeday-chart.js`
   back to `Seri 1` — Indonesian, three months after 2.0.0 turned the enhancers English — and the
   donut's centre caption was hard-coded. Both take the usual hook now:
   `data-fdy-text-series="Series {n}"` and `data-fdy-text-total="Total"`.
-- Format: `data-fdy-format="number|percent|currency"`; legend `data-fdy-legend` (`none` to drop);
+- Format: `data-fdy-format="number|percent|currency|count"`. `count` writes every value as a whole number and
+  puts the y ticks on whole steps (a series of 0 and 1 gets `0, 1`, not `0.25, 0.5, 0.75`); the other formats keep
+  four tick intervals. Legend: `data-fdy-legend` (`none` to drop);
   axes `data-fdy-axes`
-- Sizing is already set by the kit. Override **these**, never a `height` on the chart root (a
-  root height fights `aspect-ratio` instead of setting it): `.fdy-chart-xy__plot` is `width:100%`
-  + `aspect-ratio:16/9` + `min-height:8rem`; `.fdy-bars` is a fixed `height:9rem`; `.fdy-sparkline`
-  is an inline-block `8rem × 2.25rem`.
+- Sizing is already set by the kit. Never put a `height` on the chart root (a root height fights
+  `aspect-ratio` instead of setting it). `.fdy-chart-xy__plot` is `width:100%` + `aspect-ratio` +
+  `min-height:8rem`, and the plot reads two knobs, set on the chart or on any ancestor:
+  `--fdy-chart-plot-ratio` (default `16 / 9`) and `--fdy-chart-plot-max-h` (default `none`). A full-width
+  trend on a wide column takes `--fdy-chart-plot-max-h: 20rem`: the height is capped, the width stays
+  100%, and ticks and labels keep their size. `min-height` still wins over a smaller cap. `.fdy-bars` is
+  a fixed `height:9rem`; `.fdy-sparkline` is an inline-block `8rem × 2.25rem`.
 - Axis type: `--fdy-chart-tick-size` (default `var(--text-xs)`) sets the y-tick and x-label size on
   `.fdy-chart-xy`. It is a real CSS size: a cartesian chart's `viewBox` is measured to its plot, so
   one user unit is one pixel, and the renderer reads it back to size the y-gutter and to decide how

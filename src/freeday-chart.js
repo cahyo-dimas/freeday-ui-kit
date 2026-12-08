@@ -10,7 +10,7 @@
  * (var(--color-<name>)) OR a slot "chart-1".."chart-8" (var(--chart-N)) to pin a series to the
  * validated palette. Both data-fdy-color and data-fdy-colors accept the chart-N form.
  * Cartesian charts (line/area, multi-series/stacked bar) draw themed axes from --chart-grid /
- * --chart-tick and format ticks + tooltips via data-fdy-format (number|percent|currency). Their
+ * --chart-tick and format ticks + tooltips via data-fdy-format (number|percent|currency|count). Their
  * viewBox is sized to the measured plot (1 user unit = 1 CSS pixel) and repainted from a
  * ResizeObserver, so axis type stays in real pixels and is set in CSS via --fdy-chart-tick-size.
  * Charts are an enhancement, put a table/text fallback inside the element and it will be
@@ -118,6 +118,7 @@
   // Value formatter for ticks + tooltips.
   function makeFormat(kind) {
     if (kind === 'percent') return function (v) { return (Math.round(v * 10) / 10) + '%'; };
+    if (kind === 'count') return function (v) { return Math.round(v).toLocaleString(); };
     if (kind === 'currency' || kind === 'usd') return function (v) { return '$' + Math.round(v).toLocaleString('en-US'); };
     return function (v) { return (Math.round(v * 100) / 100).toLocaleString(); };
   }
@@ -127,6 +128,22 @@
     var exp = Math.floor(Math.log10(x)), base = Math.pow(10, exp), f = x / base;
     var nf = f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10;
     return nf * base;
+  }
+
+  // Whole-number y axis for format="count": a whole base, a whole step from 1/2/2.5/5 x 10^n that is
+  // at least a quarter of the range, and only as many intervals as that step needs.
+  function countAxis(dataMin, dataMax) {
+    var base = Math.floor(Math.min(0, dataMin));
+    var range = Math.max(1, Math.ceil(dataMax) - base);
+    var factors = [1, 2, 2.5, 5], step = 0;
+    for (var exp = 0; step === 0; exp++) {
+      for (var fi = 0; fi < factors.length; fi++) {
+        var cand = factors[fi] * Math.pow(10, exp);
+        if (cand % 1 === 0 && cand >= range / 4) { step = cand; break; }
+      }
+    }
+    var ticks = Math.ceil(range / step);
+    return { base: base, top: base + step * ticks, ticks: ticks };
   }
 
   // ---- Interactive tooltip (Chart.js-style hover readout; purely visual) ----
@@ -240,8 +257,9 @@
       series.forEach(function (s) { s.values.forEach(function (v) { if (v > dataMax) dataMax = v; if (v < dataMin) dataMin = v; }); });
     }
     if (dataMax === -Infinity) dataMax = 1;
-    var base = Math.min(0, dataMin);
-    var top = niceCeil(dataMax > base ? dataMax : base + 1);
+    var axis = el.getAttribute('data-fdy-format') === 'count' ? countAxis(dataMin, dataMax) : null;
+    var base = axis ? axis.base : Math.min(0, dataMin);
+    var top = axis ? axis.top : niceCeil(dataMax > base ? dataMax : base + 1);
     if (top <= base) top = base + 1;
 
     // Lay the chrome out first so the plot can be measured, then size the viewBox to it in CSS
@@ -277,7 +295,7 @@
 
     // Tick values are known before the gutter is, so size PL to the widest one: a currency axis
     // needs more room than a percent axis, and a fixed gutter only ever suited one of them.
-    var TICKS = 4;
+    var TICKS = axis ? axis.ticks : 4;
     var tickText = [];
     for (var t0 = 0; t0 <= TICKS; t0++) tickText.push(fmt(base + (top - base) * t0 / TICKS));
     var widestTick = 0;

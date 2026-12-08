@@ -23,7 +23,7 @@ const props = defineProps<{
   series?: ReadonlyArray<FdyChartSeries>;
   values?: ReadonlyArray<number>;
   labels?: ReadonlyArray<string>;
-  format?: 'number' | 'percent' | 'currency';
+  format?: 'number' | 'percent' | 'currency' | 'count';
   stacked?: boolean;
   legend?: 'auto' | 'always' | 'none';
   /**

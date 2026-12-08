@@ -1340,7 +1340,7 @@ a { color: var(--color-primary-strong); }
  * Axis colour comes from --chart-grid / --chart-tick (both theme-aware); series colours are
  * set inline by the renderer from --chart-1..8, so the whole chart recolours on data-theme. */
 .fdy-chart-xy{position:relative;display:flex;flex-direction:column;gap:var(--space-3);width:100%;--fdy-chart-tick-size:var(--text-xs);}
-.fdy-chart-xy__plot{width:100%;aspect-ratio:16/9;min-height:8rem;font-size:var(--fdy-chart-tick-size);}
+.fdy-chart-xy__plot{width:100%;aspect-ratio:var(--fdy-chart-plot-ratio, 16 / 9);max-height:var(--fdy-chart-plot-max-h, none);min-height:8rem;font-size:var(--fdy-chart-tick-size);}
 .fdy-chart-xy__plot svg{display:block;width:100%;height:100%;overflow:visible;}
 .fdy-chart-xy__grid{stroke:var(--chart-grid);stroke-width:1;shape-rendering:crispEdges;}
 .fdy-chart-xy__tick{fill:var(--chart-tick);font-family:var(--font-mono);}

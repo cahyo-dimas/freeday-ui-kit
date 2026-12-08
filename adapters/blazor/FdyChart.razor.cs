@@ -23,7 +23,7 @@ public partial class FdyChart : ComponentBase
     /// <summary>Category axis labels.</summary>
     [Parameter] public IReadOnlyList<string>? Labels { get; set; }
 
-    /// <summary>Value format: <c>number</c> | <c>percent</c> | <c>currency</c>.</summary>
+    /// <summary>Value format: <c>number</c> | <c>percent</c> | <c>currency</c> | <c>count</c> (whole units, whole-number ticks).</summary>
     [Parameter] public string? Format { get; set; }
 
     /// <summary>Stack the series (bar/area). Switches a bar chart into cartesian layout.</summary>

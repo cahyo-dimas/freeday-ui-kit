@@ -667,6 +667,8 @@ export async function buildEntries() {
       join(HERE, 'entries', 'react-trigger-disabled.tsx'),
       join(HERE, 'entries', 'vue-resizer.js'),
       join(HERE, 'entries', 'react-resizer.tsx'),
+      join(HERE, 'entries', 'vue-chart-count.js'),
+      join(HERE, 'entries', 'react-chart-count.tsx'),
     ],
     outdir: join(HERE, '.build'),
     write: false,
