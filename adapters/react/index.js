@@ -21,4 +21,5 @@ export { FdyTableFooter } from './components/FdyTableFooter.tsx';
 export { FdyModal } from './components/FdyModal.tsx';
 export { FdyDrawer } from './components/FdyDrawer.tsx';
 export { FdyPopover } from './components/FdyPopover.tsx';
+export { FdyMenu } from './components/FdyMenu.tsx';
 export { FdyAppShell } from './components/FdyAppShell.tsx';

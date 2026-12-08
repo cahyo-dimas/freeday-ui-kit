@@ -1,0 +1,37 @@
+@namespace Freeday.Blazor
+@inherits FreedayComponentBase<FdyMenu>
+
+@* The kit's menu (freeday-menu.js, #148). The enhancer owns the keys, focus and outside click, and
+   the menu's visibility: `hidden` and `aria-expanded` are rendered once and never bound. Every
+   request is cancelled in JS (FreedayBlazor.menuOn) and raised as OpenChanged or OnSelect; the
+   app's Open is applied through FreedayMenu.open/close after render, and its Items set aria-checked. *@
+<div @ref="Root" class="fdy-menu-wrap" data-fdy-menu="">
+    <button id="@_triggerId" class="@TriggerClass" type="button" aria-haspopup="menu" aria-expanded="false"
+            aria-controls="@_menuId" aria-label="@Label">@TriggerContent</button>
+    <ul id="@_menuId" class="@MenuClass" role="menu" aria-labelledby="@_triggerId" hidden>
+        @for (int i = 0; i < Items.Count; i++)
+        {
+            FdyMenuItem item = Items[i];
+            if (item.Kind == FdyMenuItemKind.Separator)
+            {
+                <li role="none" @key="@("sep-" + i)"><hr class="fdy-menu__sep"></li>
+            }
+            else
+            {
+                <li role="none" @key="@("item-" + item.Key)">
+                    <button type="button" tabindex="-1" data-key="@item.Key" class="@ItemClass(item)" role="@RoleOf(item)"
+                            aria-checked="@CheckedOf(item)" disabled="@item.Disabled">
+                        @if (ItemTemplate is not null)
+                        {
+                            @ItemTemplate(item)
+                        }
+                        else
+                        {
+                            @item.Label
+                        }
+                    </button>
+                </li>
+            }
+        }
+    </ul>
+</div>

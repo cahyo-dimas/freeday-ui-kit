@@ -350,3 +350,22 @@ test('a resizable FdyAppShell reports a key press and a reset through @bind-Side
     assert.equal(await p.evalJS(`document.querySelector('[data-fdy-app]').style.getPropertyValue('--fdy-app-sidebar-w')`), '');
   });
 });
+
+test('FdyMenu: a radio chosen by keyboard reaches the app, and the menu closes on its answer (#148)', { skip }, async () => {
+  await withPage(URL, async (p) => {
+    const TRIGGER = '#bm [aria-haspopup="menu"]';
+    await p.waitFor('window.__interactive === true');
+    await p.waitFor(`document.querySelector('#bm [data-fdy-menu]').dataset.fdyMenuReady === '1'`);
+    await p.evalJS(`document.querySelector('${TRIGGER}').focus()`);
+    await p.pressKey('ArrowDown');
+    await p.waitFor(`!document.querySelector('#bm .fdy-menu').hidden`);
+    await p.waitFor(`document.activeElement && document.activeElement.dataset.key === 'new'`);
+    await p.pressKey('ArrowDown');
+    await p.pressEnter();
+    await p.waitFor(`document.getElementById('bm-sort').textContent === 'old'`);
+    await p.waitFor(`document.querySelector('#bm .fdy-menu').hidden`);
+    assert.equal(await p.evalJS(`document.querySelector('#bm [data-key="old"]').getAttribute('aria-checked')`), 'true');
+    assert.equal(await p.evalJS(`document.querySelector('#bm [data-key="new"]').getAttribute('aria-checked')`), 'false');
+    assert.equal(await p.evalJS(`document.activeElement === document.querySelector('${TRIGGER}')`), true);
+  });
+});

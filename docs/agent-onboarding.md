@@ -36,7 +36,7 @@ and the code looks correct and fails later.**
 | Static HTML, Svelte, server-rendered templates… | no wrapper: raw markup + the enhancer script | `fdy-*` DOM events |
 
 The typed wrappers: **FdyCombo · FdyDatepicker · FdyMonthpicker · FdyDateRange · FdyTimepicker ·
-FdyAutocomplete · FdyCascade · FdyCfl · FdyChart · FdyKanban · FdyCalendar · FdyTable · FdyModal · FdyDrawer · FdyPopover · FdyAppShell**. In
+FdyAutocomplete · FdyCascade · FdyCfl · FdyChart · FdyKanban · FdyCalendar · FdyTable · FdyModal · FdyDrawer · FdyPopover · FdyMenu · FdyAppShell**. In
 Vue/React/Blazor, **never hand-write the raw markup + enhancer for any of these.** The raw path *appears* to work: the enhancer auto-initialises
 once on `DOMContentLoaded` and the first render is correct. Then it fails quietly: DOM your framework
 renders later is never hydrated, and the widget's state lives in the DOM instead of in your
@@ -44,7 +44,7 @@ framework's state.
 
 Everything else is the same in every stack: plain `fdy-*` markup (button, card, badge, alert,
 table markup, layout…). For the *other* interactive components (chips, stepper, input mask, file
-upload, tree, tabs, menu, rating, slider, form validation, carousel, datetimepicker) there is no
+upload, tree, tabs, split button, rating, slider, form validation, carousel, datetimepicker) there is no
 wrapper, use the raw markup and hydrate it:
 
 - **Vue / React:** `useFreeday(rootRef)` from the same import path, plus `import '@cahyo-dimas/freeday'`

@@ -1,0 +1,130 @@
+import { useEffect, useId, useRef, type JSX, type ReactNode } from 'react';
+import { useFreeday } from '../useFreeday.js';
+
+// A React wrapper over the kit's menu (freeday-menu.js, #148). The enhancer owns the behaviour; this
+// renders the markup from `items`, cancels every request, reports it through onOpenChange and
+// onSelect, and applies the app's answer with FreedayMenu.open/close. Needs
+// `import '@cahyo-dimas/freeday'` once at app entry.
+
+/** An item the menu can act on: an action (the default), a radio or a checkbox. */
+export interface FdyMenuEntry {
+  key: string;
+  label: string;
+  kind?: 'action' | 'radio' | 'checkbox';
+  /** Radios and checkboxes: whether it is checked. The app owns it and updates `items` in onSelect. */
+  checked?: boolean;
+  disabled?: boolean;
+  danger?: boolean;
+}
+/** One row of the menu: an item or a separator. */
+export type FdyMenuItem = FdyMenuEntry | { separator: true };
+
+export interface FdyMenuProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  items: FdyMenuItem[];
+  trigger: ReactNode;
+  /** An item was chosen. A radio or an action then asks to close; a checkbox keeps the menu open. */
+  onSelect?: (key: string) => void;
+  /** aria-label for the trigger; needed when the trigger shows only an icon. */
+  label?: string;
+  triggerClass?: string;
+  align?: 'start' | 'end';
+  /** What sits inside an item button. Role, aria-checked, tabindex and the check column stay the wrapper's. */
+  renderItem?: (item: FdyMenuEntry) => ReactNode;
+  id?: string;
+}
+
+interface FreedayMenuApi { init(root: HTMLElement): boolean; open(root: HTMLElement): void; close(root: HTMLElement): void }
+interface MenuSelectDetail { item: HTMLElement; role: string }
+
+function kit(): FreedayMenuApi {
+  const found = (window as unknown as { FreedayMenu?: Partial<FreedayMenuApi> }).FreedayMenu;
+  if (found === undefined || typeof found.init !== 'function' || typeof found.open !== 'function' || typeof found.close !== 'function') {
+    throw new TypeError("FdyMenu: window.FreedayMenu.init/open/close is missing. Import '@cahyo-dimas/freeday' once at app entry.");
+  }
+  return found as FreedayMenuApi;
+}
+
+function roleOf(entry: FdyMenuEntry): string {
+  if (entry.kind === 'radio') return 'menuitemradio';
+  if (entry.kind === 'checkbox') return 'menuitemcheckbox';
+  return 'menuitem';
+}
+function checkedOf(entry: FdyMenuEntry): 'true' | 'false' | undefined {
+  if (entry.kind !== 'radio' && entry.kind !== 'checkbox') return undefined;
+  return entry.checked === true ? 'true' : 'false';
+}
+
+export function FdyMenu(props: FdyMenuProps): JSX.Element {
+  const root = useRef<HTMLDivElement | null>(null);
+  useFreeday(root);
+  const menuId: string = 'fdy-menu-' + useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const triggerId: string = `${menuId}-trigger`;
+  const latest = useRef<FdyMenuProps>(props);
+  latest.current = props;
+
+  /* Custom DOM events: native listeners reading the latest props through a ref. */
+  useEffect((): (() => void) | undefined => {
+    const el: HTMLDivElement | null = root.current;
+    if (el === null) return undefined;
+    /* The requests bubble, so a raw menu nested in renderItem reaches this root too: only answer
+       events dispatched on the root itself. */
+    const onOpen = (e: Event): void => { if (e.target !== el) return; e.preventDefault(); latest.current.onOpenChange(true); };
+    const onClose = (e: Event): void => { if (e.target !== el) return; e.preventDefault(); latest.current.onOpenChange(false); };
+    /* Cancelled, so the enhancer flips no aria-checked: the app's `items` decide. A checkbox keeps
+       the menu open, so its item gets focus back; anything else asks to close. */
+    const onSelect = (e: Event): void => {
+      if (e.target !== el) return;
+      e.preventDefault();
+      const detail: MenuSelectDetail = (e as CustomEvent<MenuSelectDetail>).detail;
+      const key: string | undefined = detail.item.dataset.key;
+      if (key === undefined) {
+        throw new TypeError('FdyMenu: the chosen item has no data-key; renderItem must render inside the item button.');
+      }
+      if (latest.current.onSelect !== undefined) latest.current.onSelect(key);
+      if (detail.role === 'menuitemcheckbox') detail.item.focus();
+      else latest.current.onOpenChange(false);
+    };
+    /* Bind explicitly: inside a data-fdy-ignore subtree (a drawer) initAll skips this root. */
+    if (!kit().init(el)) {
+      throw new TypeError('FdyMenu: the menu markup was not bound; the root has no trigger or list.');
+    }
+    el.addEventListener('fdy-menu-open', onOpen);
+    el.addEventListener('fdy-menu-close', onClose);
+    el.addEventListener('fdy-menu-select', onSelect);
+    return (): void => {
+      el.removeEventListener('fdy-menu-open', onOpen);
+      el.removeEventListener('fdy-menu-close', onClose);
+      el.removeEventListener('fdy-menu-select', onSelect);
+      kit().close(el);
+    };
+  }, []);
+
+  useEffect((): void => {
+    const el: HTMLDivElement | null = root.current;
+    if (el === null) return;
+    if (props.open) kit().open(el); else kit().close(el);
+  }, [props.open]);
+
+  return (
+    <div ref={root} id={props.id} className="fdy-menu-wrap" data-fdy-menu="">
+      <button id={triggerId} className={props.triggerClass ?? 'fdy-btn fdy-btn--ghost'} type="button" aria-haspopup="menu"
+              aria-expanded="false" aria-controls={menuId} aria-label={props.label}>{props.trigger}</button>
+      <ul id={menuId} className={props.align === 'end' ? 'fdy-menu fdy-menu--end' : 'fdy-menu'} role="menu"
+          aria-labelledby={triggerId} hidden>
+        {props.items.map((item: FdyMenuItem, index: number): JSX.Element => ('separator' in item)
+          ? <li key={`sep-${index}`} role="none"><hr className="fdy-menu__sep" /></li>
+          : (
+            <li key={`item-${item.key}`} role="none">
+              <button type="button" tabIndex={-1} data-key={item.key}
+                      className={item.danger === true ? 'fdy-menu__item fdy-menu__item--danger' : 'fdy-menu__item'}
+                      role={roleOf(item)} aria-checked={checkedOf(item)} disabled={item.disabled === true}>
+                {props.renderItem !== undefined ? props.renderItem(item) : item.label}
+              </button>
+            </li>
+          ))}
+      </ul>
+    </div>
+  );
+}

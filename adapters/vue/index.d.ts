@@ -102,6 +102,8 @@ export { default as FdyTableFooter } from './components/FdyTableFooter.vue';
 export { default as FdyModal } from './components/FdyModal.vue';
 export { default as FdyDrawer } from './components/FdyDrawer.vue';
 export { default as FdyPopover } from './components/FdyPopover.vue';
+export { default as FdyMenu } from './components/FdyMenu.vue';
+export type { FdyMenuEntry, FdyMenuItem } from './components/FdyMenu.vue';
 export { default as FdyAppShell } from './components/FdyAppShell.vue';
 
 /** Controlled data-table types (shared, framework-agnostic core). */

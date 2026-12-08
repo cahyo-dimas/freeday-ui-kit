@@ -41,7 +41,7 @@ live docs.
 7. **On Vue, React or Blazor, these components have a typed wrapper. Use it.** `FdyCombo` ·
    `FdyDatepicker` · `FdyMonthpicker` · `FdyDateRange` · `FdyTimepicker` · `FdyAutocomplete` ·
    `FdyCascade` · `FdyCfl` ·
-   `FdyChart` · `FdyKanban` · `FdyCalendar` · `FdyTable` · `FdyModal` · `FdyDrawer` · `FdyPopover` · `FdyAppShell`, from `@cahyo-dimas/freeday/vue`, `/react`, or the
+   `FdyChart` · `FdyKanban` · `FdyCalendar` · `FdyTable` · `FdyModal` · `FdyDrawer` · `FdyPopover` · `FdyMenu` · `FdyAppShell`, from `@cahyo-dimas/freeday/vue`, `/react`, or the
    `Freeday.Blazor` RCL. Each is flagged at its own section below. Hand-writing their raw markup in
    those stacks *looks* right at first, because the enhancer initialises once and the first render is
     correct. Then
@@ -736,6 +736,66 @@ when it is not. An account menu beside its avatar in a 24px gutter opened 20px f
 the avatar and stopped 4px off the screen edge, and the app's own `translate` patch for it was keyed
 to a constant inside the kit. For a control the kit does not ship, the same option is
 `FreedayPopover.attach(panel, trigger, { align: 'end' })`.
+
+### Typed wrapper: `<FdyMenu>`
+Vue (`v-model:open`, `@select`) · React (`open` + `onOpenChange`, `onSelect`) · Blazor (`@bind-Open`, `OnSelect`).
+Each renders the markup above from `items`, with generated ids, a static `hidden` and `aria-checked` from the
+items, and calls `FreedayMenu.init`, `open` and `close`. Vue and React render over the enhancer, so they need
+`import '@cahyo-dimas/freeday'` once at app entry.
+
+```vue
+<FdyMenu v-model:open="sortOpen" :items="sortItems" @select="pickSort">
+  <template #trigger>Sort</template>
+</FdyMenu>
+```
+
+```tsx
+<FdyMenu open={sortOpen} onOpenChange={setSortOpen} items={sortItems} onSelect={pickSort} trigger="Sort" />
+```
+
+```razor
+<FdyMenu @bind-Open="_sortOpen" Items="SortItems" OnSelect="PickSort">
+    <TriggerContent>Sort</TriggerContent>
+</FdyMenu>
+```
+
+The app owns `checked`. A select reports the item's key and nothing else changes until the app updates
+`items`; then a radio or an action asks to close, and a checkbox keeps the menu open with focus on it. Leaving
+`open` unchanged refuses a request. Vue and React throw a `TypeError` naming the missing import when
+`window.FreedayMenu` is not loaded. Blazor throws an `InvalidOperationException` when `FreedayMenu.init` returns
+`false` or a reported key matches no item, and an `ArgumentException` for an `Align` other than `"start"` or
+`"end"`.
+
+### Props — `<FdyMenu>`
+
+Vue (`v-model:open`, `@select`) · React (`open` + `onOpenChange`, `onSelect`). The wrapper cancels every request and applies the app's answer.
+
+| Prop | Type | What it does |
+|---|---|---|
+| `open` | `boolean` | Controlled: whether the menu is shown. |
+| `items` | `FdyMenuItem[]` | The rows: `{ key, label, kind?, checked?, disabled?, danger? }` or `{ separator: true }`. `kind` is `'action'` (default), `'radio'` or `'checkbox'`. |
+| `onOpenChange` | `(open: boolean) => void` | React. Vue emits `update:open`. |
+| `onSelect?` | `(key: string) => void` | React. An item was chosen. Vue emits `select`. |
+| `trigger` | `ReactNode` | React. Vue: the `trigger` slot. |
+| `label?` | `string` | Accessible name for the trigger button; needed when it shows only an icon. |
+| `triggerClass?` | `string` | Classes for the trigger button. Default `fdy-btn fdy-btn--ghost`. |
+| `align?` | `'start' \| 'end'` | Which edge of the trigger the menu lines up with. Default `'start'`. |
+| `renderItem?` | `(item: FdyMenuEntry) => ReactNode` | React. What sits inside an item button. Vue: the `item` slot (`{ item }`). Role, `aria-checked`, `tabindex` and the check column stay the wrapper's. |
+| `id?` | `string` | React. Lands on the root element. |
+
+### Parameters — `<FdyMenu>` (Blazor)
+
+| Parameter | Type | What it does |
+|---|---|---|
+| `Open` | `bool` | Whether the menu is open. Bind with `@bind-Open`. |
+| `OpenChanged` | `EventCallback<bool>` | The kit asks to open (`true`) or close (`false`). Leave `Open` as it is to refuse. |
+| `Items` | `IReadOnlyList<FdyMenuItem>` (`[EditorRequired]`) | `new FdyMenuItem(key, label) { Kind, Checked, Disabled, Danger }`, and `FdyMenuItem.Separator()`. `Kind` is `FdyMenuItemKind.Action` (default), `Radio` or `Checkbox`. |
+| `OnSelect` | `EventCallback<string>` | An item was chosen, by its key. |
+| `TriggerContent` | `RenderFragment?` | The trigger's content. |
+| `Label` | `string?` | Accessible name for the trigger. |
+| `TriggerClass` | `string` | Classes for the trigger button. Default `fdy-btn fdy-btn--ghost`. |
+| `Align` | `string` | `"start"` (default) or `"end"`. |
+| `ItemTemplate` | `RenderFragment<FdyMenuItem>?` | What sits inside an item button. |
 
 ---
 

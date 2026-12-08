@@ -1,0 +1,147 @@
+/* Browser regression spec: FdyMenu for Vue and React (#148). The wrapper renders the markup from
+ * `items`, cancels every request, reports it, and applies the app's answer through
+ * FreedayMenu.open/close. Run via `npm run test:browser`. Auto-skips without Chrome. */
+import test, { before } from 'node:test';
+import assert from 'node:assert/strict';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { buildEntries, findChrome, withPage } from './harness.mjs';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const fixture = (name) => 'file://' + join(HERE, 'fixtures', name);
+const skip = findChrome() === null ? 'no Chrome binary (set CHROME_BIN to run browser tests)' : false;
+before(async () => { if (skip === false) await buildEntries(); });
+
+const json = async (p, expr) => JSON.parse(await p.evalJS(`JSON.stringify(${expr})`));
+const activeKey = (p) => p.evalJS('document.activeElement && document.activeElement.dataset.key');
+const onTrigger = (p, wrap) => p.evalJS(`document.activeElement === document.querySelector('#${wrap} > button')`);
+const shown = (p, wrap) => p.evalJS(`!document.querySelector('#${wrap} .fdy-menu').hidden`);
+const ready = (p) => p.waitFor(`!!document.querySelector('#wm[data-fdy-menu-ready]')`);
+const openByClick = async (p, wrap) => {
+  await p.clickCenter(`#${wrap} > button`);
+  await p.waitFor(`!document.querySelector('#${wrap} .fdy-menu').hidden`);
+};
+const checkedOf = (p, key) => p.evalJS(`document.querySelector('#wm [data-key="${key}"]').getAttribute('aria-checked')`);
+
+for (const [stack, file] of [['Vue', 'vue-menu.html'], ['React', 'react-menu.html']]) {
+  test(`${stack}: renders the menu-button contract with roles and checked state from items`, { skip }, async () => {
+    await withPage(fixture(file), async (p) => {
+      await ready(p);
+      const a = await json(p, `(() => { const t = document.querySelector('#wm > button'); const m = document.querySelector('#wm .fdy-menu');
+        const items = [...m.querySelectorAll('button')];
+        return { popup: t.getAttribute('aria-haspopup'), controls: t.getAttribute('aria-controls') === m.id, role: m.getAttribute('role'),
+                 labelled: m.getAttribute('aria-labelledby') === t.id, hidden: m.hidden,
+                 roles: items.map((i) => i.getAttribute('role')), checked: items.map((i) => i.getAttribute('aria-checked')),
+                 tabindex: items.every((i) => i.getAttribute('tabindex') === '-1'), seps: m.querySelectorAll('hr.fdy-menu__sep').length,
+                 purge: [m.querySelector('[data-key="purge"]').disabled, m.querySelector('[data-key="purge"]').classList.contains('fdy-menu__item--danger')] }; })()`);
+      assert.deepEqual(a, {
+        popup: 'menu', controls: true, role: 'menu', labelled: true, hidden: true,
+        roles: ['menuitemradio', 'menuitemradio', 'menuitemcheckbox', 'menuitem', 'menuitem'],
+        checked: ['true', 'false', 'false', null, null], tabindex: true, seps: 1, purge: [true, true],
+      });
+      assert.equal(await p.axName('#wm > button'), 'Sort');
+    });
+  });
+
+  test(`${stack}: the trigger reports true, the app opens it, and focus lands on the first item`, { skip }, async () => {
+    await withPage(fixture(file), async (p) => {
+      await ready(p);
+      await openByClick(p, 'wm');
+      assert.equal(await activeKey(p), 'new');
+      assert.deepEqual(await json(p, 'window.menu.reported'), [true]);
+    });
+  });
+
+  test(`${stack}: ArrowUp opens on the last enabled item`, { skip }, async () => {
+    await withPage(fixture(file), async (p) => {
+      await ready(p);
+      await p.evalJS(`document.querySelector('#wm > button').focus()`);
+      await p.pressKey('ArrowUp');
+      await p.waitFor(`!document.querySelector('#wm .fdy-menu').hidden`);
+      assert.equal(await activeKey(p), 'export');
+      assert.deepEqual(await json(p, 'window.menu.reported'), [true]);
+    });
+  });
+
+  test(`${stack}: a radio reports its key, the app moves the check, and the menu closes onto the trigger`, { skip }, async () => {
+    await withPage(fixture(file), async (p) => {
+      await ready(p);
+      await openByClick(p, 'wm');
+      await p.clickCenter('#wm [data-key="old"]');
+      await p.waitFor(`document.querySelector('#wm .fdy-menu').hidden`);
+      assert.deepEqual(await json(p, 'window.menu.selected'), ['old']);
+      assert.equal(await checkedOf(p, 'old'), 'true');
+      assert.equal(await checkedOf(p, 'new'), 'false');
+      assert.equal(await onTrigger(p, 'wm'), true);
+      assert.deepEqual(await json(p, 'window.menu.reported'), [true, false]);
+    });
+  });
+
+  test(`${stack}: a checkbox reports its key and stays open with focus on it, by click and by Enter`, { skip }, async () => {
+    await withPage(fixture(file), async (p) => {
+      await ready(p);
+      await openByClick(p, 'wm');
+      await p.clickCenter('#wm [data-key="wh"]');
+      await p.waitFor(`document.querySelector('#wm [data-key="wh"]').getAttribute('aria-checked') === 'true'`);
+      assert.equal(await shown(p, 'wm'), true);
+      assert.equal(await activeKey(p), 'wh');
+      await p.pressEnter();
+      await p.waitFor(`document.querySelector('#wm [data-key="wh"]').getAttribute('aria-checked') === 'false'`);
+      assert.equal(await shown(p, 'wm'), true);
+      assert.deepEqual(await json(p, 'window.menu.selected'), ['wh', 'wh']);
+      assert.deepEqual(await json(p, 'window.menu.reported'), [true]);
+    });
+  });
+
+  test(`${stack}: Escape reports false; a refusing app keeps the menu open, and the next Escape closes it`, { skip }, async () => {
+    await withPage(fixture(file), async (p) => {
+      await ready(p);
+      await openByClick(p, 'wm');
+      await p.evalJS('window.menu.lock = true');
+      await p.pressKey('Escape');
+      await p.waitFor('window.menu.reported.length === 2');
+      assert.equal(await shown(p, 'wm'), true);
+      await p.evalJS('window.menu.lock = false');
+      await p.pressKey('Escape');
+      await p.waitFor(`document.querySelector('#wm .fdy-menu').hidden`);
+      assert.equal(await onTrigger(p, 'wm'), true);
+      assert.deepEqual(await json(p, 'window.menu.reported'), [true, false, false]);
+    });
+  });
+
+  test(`${stack}: the item slot fills the button and keeps its role`, { skip }, async () => {
+    await withPage(fixture(file), async (p) => {
+      await ready(p);
+      assert.equal(await p.evalJS(`document.querySelector('#wm-slot button[role="menuitem"] > .custom-label').textContent`), 'Alpha!');
+      await openByClick(p, 'wm-slot');
+      assert.equal(await p.evalJS('document.activeElement.dataset.key'), 'a');
+      assert.equal(await p.axName('#wm-slot [data-key="a"]'), 'Alpha!');
+    });
+  });
+
+  test(`${stack}: a menu inside data-fdy-ignore binds without the ready stamp and opens`, { skip }, async () => {
+    await withPage(fixture(file), async (p) => {
+      await ready(p);
+      assert.equal(await p.evalJS(`document.getElementById('wm-in').hasAttribute('data-fdy-menu-ready')`), false);
+      await openByClick(p, 'wm-in');
+      assert.equal(await p.evalJS('document.activeElement.dataset.key'), 'in');
+    });
+  });
+
+  test(`${stack}: a raw menu nested in an item slot opens and closes on its own; the outer model is untouched`, { skip }, async () => {
+    await withPage(fixture(file), async (p) => {
+      await ready(p);
+      await p.waitFor(`!!document.querySelector('#raw-nested[data-fdy-menu-ready]')`);
+      await openByClick(p, 'wm-outer');
+      await p.waitFor(`!document.querySelector('#wm-outer .fdy-menu').hidden`);
+      const before = await json(p, 'window.menu.outerReported');
+      await p.clickCenter('#raw-trigger');
+      await p.waitFor(`!document.getElementById('raw-list').hidden`);
+      assert.equal(await shown(p, 'wm-outer'), true);
+      await p.clickCenter('#raw-trigger');
+      await p.waitFor(`document.getElementById('raw-list').hidden`);
+      assert.equal(await shown(p, 'wm-outer'), true);
+      assert.deepEqual(await json(p, 'window.menu.outerReported'), before);
+    });
+  });
+}

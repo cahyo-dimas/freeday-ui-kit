@@ -23,8 +23,8 @@ Freeday = **CSS** (semantic tokens + `fdy-*` classes) + **zero-dependency JS enh
    table: [`integrations.md` §Event & API contract](integrations.md).
    **On Vue, React or Blazor this is not the path to take for the components with a typed wrapper.** `FdyCombo`,
    `FdyDatepicker`, `FdyMonthpicker`, `FdyDateRange`, `FdyTimepicker`, `FdyAutocomplete`, `FdyCascade`, `FdyCfl`,
-   `FdyChart`, `FdyKanban`, `FdyCalendar`, `FdyTable`, `FdyModal`, `FdyDrawer`, `FdyPopover`, `FdyAppShell` ship typed wrappers that own the state properly (Vue and
-   React re-implement the interaction natively, except `FdyChart`, `FdyKanban`, `FdyCalendar` and `FdyPopover`, which render their
+   `FdyChart`, `FdyKanban`, `FdyCalendar`, `FdyTable`, `FdyModal`, `FdyDrawer`, `FdyPopover`, `FdyMenu`, `FdyAppShell` ship typed wrappers that own the state properly (Vue and
+   React re-implement the interaction natively, except `FdyChart`, `FdyKanban`, `FdyCalendar`, `FdyPopover` and `FdyMenu`, which render their
    markup from props over the enhancers and so need `import '@cahyo-dimas/freeday'` once at app entry;
    Blazor wraps the enhancer over interop). Use them;
    the raw path is for the components without a wrapper, and for stacks without an adapter.
@@ -473,7 +473,7 @@ kit's CSS/enhancers), then bind:
 <FdyDrawer @bind-Open="_drawerOpen" Title="Detail" Side="right">…</FdyDrawer>
 ```
 The same components, at parity with the Vue/React adapters: **`FdyModal`** · **`FdyDrawer`** (`@bind-Open`,
-`Title`, `Size`/`Side`, `Dismissible`) · **`FdyPopover`** · **`FdyCombo<TValue>`** · **`FdyDatepicker`** ·
+`Title`, `Size`/`Side`, `Dismissible`) · **`FdyPopover`** · **`FdyMenu`** · **`FdyCombo<TValue>`** · **`FdyDatepicker`** ·
 **`FdyMonthpicker`** (`@bind-Value` as `yyyy-MM`) · **`FdyTimepicker`** (`@bind-Value` as `HH:MM`) · **`FdyAutocomplete`** · **`FdyCascade`** · **`FdyDateRange`** (`@bind-From`/`@bind-To`) ·
 **`FdyCfl<TRow>`** (async `LoadPage`) · **`FdyChart`** · **`FdyKanban<TCard>`** · **`FdyCalendar<TEvent>`** (`@bind-Month`, `@bind-View`) · **`FdyTable<TRow>`** (client sort/filter/page,
 or controlled `Sort`/`Filters`/`Page` for a server-paged table; `RowActivatable`, `RowDetail`) ·

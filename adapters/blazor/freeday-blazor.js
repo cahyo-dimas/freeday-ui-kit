@@ -207,6 +207,41 @@
     return token;
   }
 
+  // The menu twin of popoverOn (#148). Cancels fdy-menu-open/close and fdy-menu-select, forwards the
+  // requested bool to requestMethod and the chosen item's data-key to selectMethod. The key is read
+  // here because safeDetail drops DOM nodes. A checkbox keeps the menu open, so its item gets focus
+  // back here, before .NET answers. Returns one token for menuOff().
+  function menuOn(root, dotNetRef, requestMethod, selectMethod) {
+    if (typeof requestMethod !== 'string' || requestMethod === '' || typeof selectMethod !== 'string' || selectMethod === '') {
+      throw new TypeError('FreedayBlazor.menuOn: requestMethod and selectMethod must name [JSInvokable] methods');
+    }
+    // The requests bubble: a raw menu nested in an item template reaches this root too, so only
+    // events dispatched on the root itself are answered.
+    var onOpen = function (e) { if (e.target !== root) return; e.preventDefault(); dotNetRef.invokeMethodAsync(requestMethod, true); };
+    var onClose = function (e) { if (e.target !== root) return; e.preventDefault(); dotNetRef.invokeMethodAsync(requestMethod, false); };
+    var onSelect = function (e) {
+      if (e.target !== root) return;
+      e.preventDefault();
+      var key = e.detail.item.getAttribute('data-key');
+      if (key === null) throw new TypeError('FreedayBlazor.menuOn: the chosen item has no data-key');
+      if (e.detail.role === 'menuitemcheckbox') e.detail.item.focus();
+      dotNetRef.invokeMethodAsync(selectMethod, key);
+    };
+    root.addEventListener('fdy-menu-open', onOpen);
+    root.addEventListener('fdy-menu-close', onClose);
+    root.addEventListener('fdy-menu-select', onSelect);
+    var token = ++seq;
+    subs[token] = { el: root, type: 'fdy-menu-open', fn: onOpen, extra: [['fdy-menu-close', onClose], ['fdy-menu-select', onSelect]] };
+    return token;
+  }
+
+  // Close a menu by its subscription token, then unsubscribe; the menu twin of popoverOff.
+  function menuOff(token) {
+    var s = subs[token];
+    if (s) window.FreedayMenu.close(s.el);
+    off(token);
+  }
+
   // Fire a .NET callback when a pointerdown lands outside `element`, or Escape is pressed,
   // the light-dismiss primitive for Blazor-owned popovers (e.g. FdyTable's column filter, which
   // is position:fixed in the top layer and so escapes the table's overflow). Returns an off() token.
@@ -351,7 +386,7 @@
   window.FreedayBlazor = {
     initAll: initAll, on: on, off: off, onOutside: onOutside, toast: toast, toggleTheme: toggleTheme,
     setTheme: setTheme, getTheme: getTheme, getResolvedTheme: getResolvedTheme,
-    comboSetValue: comboSetValue, dateRangeOn: dateRangeOn, sortOn: sortOn, boardOn: boardOn, calendarOn: calendarOn, today: today, popoverOn: popoverOn, popoverOff: popoverOff, chartUpdate: chartUpdate,
+    comboSetValue: comboSetValue, dateRangeOn: dateRangeOn, sortOn: sortOn, boardOn: boardOn, calendarOn: calendarOn, today: today, popoverOn: popoverOn, popoverOff: popoverOff, menuOn: menuOn, menuOff: menuOff, chartUpdate: chartUpdate,
     setIndeterminate: setIndeterminate,
     dialogInit: dialogInit, dialogShow: dialogShow, dialogClose: dialogClose, dialogDispose: dialogDispose,
   };

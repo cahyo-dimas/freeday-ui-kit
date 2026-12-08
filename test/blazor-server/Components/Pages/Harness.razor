@@ -64,6 +64,13 @@
             }
             <span id="bp-state">@(_popOpen ? "open" : "closed")</span>
 
+            <div id="bm">
+                <FdyMenu @bind-Open="_menuOpen" Items="SortItems" OnSelect="PickSort">
+                    <TriggerContent>Sort</TriggerContent>
+                </FdyMenu>
+            </div>
+            <span id="bm-sort">@_sort</span>
+
             <button class="fdy-btn" type="button" id="open-modal" @onclick="() => _modalOpen = true">Open modal</button>
             <FdyModal @bind-Open="_modalOpen" Title="Confirm">
                 <ChildContent><p id="modal-body">Body</p></ChildContent>
@@ -138,6 +145,16 @@
     private bool _modalOpen;
     private bool _popOpen;
     private bool _popShown = true;
+    private bool _menuOpen;
+    private string _sort = "new";
+
+    private IReadOnlyList<FdyMenuItem> SortItems => new[]
+    {
+        new FdyMenuItem("new", "Newest") { Kind = FdyMenuItemKind.Radio, Checked = _sort == "new" },
+        new FdyMenuItem("old", "Oldest") { Kind = FdyMenuItemKind.Radio, Checked = _sort == "old" },
+    };
+
+    private void PickSort(string key) => _sort = key;
     private int _clicks;
 
     private static readonly IReadOnlyList<FdyComboOption<string>> _options = new[]

@@ -955,7 +955,9 @@ test('a Vue/React wrapper that renders an enhancer hook ignores it or claims it'
     /* FdyCalendar renders the calendar markup for freeday-calendar.js to init, as FdyKanban does the board's. */
     'FdyCalendar.vue': ['[data-fdy-calendar]'], 'FdyCalendar.tsx': ['[data-fdy-calendar]'],
     /* FdyPopover binds its root itself through FreedayPopover.init, which stamps the ready flag. */
-    'FdyPopover.vue': ['[data-fdy-popover]'], 'FdyPopover.tsx': ['[data-fdy-popover]'] };
+    'FdyPopover.vue': ['[data-fdy-popover]'], 'FdyPopover.tsx': ['[data-fdy-popover]'],
+    /* FdyMenu binds its root itself through FreedayMenu.init, which stamps the ready flag, as FdyPopover does. */
+    'FdyMenu.vue': ['[data-fdy-menu]'], 'FdyMenu.tsx': ['[data-fdy-menu]'] };
   const table = [...read('src/freeday-unhydrated.js').matchAll(/\['([^']+)', '(fdy\w+)', 'Freeday\w+'\]/g)]
     .map(m => ({ selector: m[1], flag: m[2] }));
   const offenders = [];
