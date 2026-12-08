@@ -5660,3 +5660,23 @@ the requirement text; values there are exact.
    the humanizer rules (no em/en dashes, no "not X but Y", no one-line closers).
 
 **Commit:** `feat(chart): plot height knobs and whole-number count ticks (#151)`
+
+---
+
+### Task 11: `.fdy-list--flush` and grouped rows (`#152`, spec §11)
+
+Added by the controller 2026-12-08 after note #152 arrived. Runs after Task 10. Spec §11 is the requirement text;
+its CSS is exact.
+
+**Files:**
+- Modify: `src/components/list.css` (append the §11.1 and §11.2 rules after the existing divider rule, with a short comment each), regenerate `dist/freeday.css` and `dist/freeday.bundle.css` (`node tokens/build.mjs`)
+- Test: `browser/list-flush.mjs` (new) + fixture under `browser/fixtures/`, added to `scripts.test:browser`; `test/contrast.test.mjs` only if the muted-on-surface pairing the header uses is not already gated
+- Docs: `COMPONENTS.md` §List (bullets for `--flush`, `__group` / `__grouphead` with the markup sample, the `data-density="compact"` sentence, and add the new classes to the class index the docs test reads), `docs/index.html` (a flush grouped list demo in the list section, Indonesian `doc-desc`, EN TXT entry), `CHANGELOG.md` `[Unreleased]` (Indonesian, into the existing Added list and "Untuk app")
+
+**Requirements:** spec §11.1-§11.3, every test bullet in §11.3, in both themes where colour is read. Hover through
+CDP `Input.dispatchMouseEvent`, never a synthetic event. Mutation checks: each of the three new rules and each flush
+property (back up to `/private/tmp/claude-501/t11-mut-*.bak`, restore with cp, confirm with cmp). Gates: node suite,
+both typechecks, the FULL browser suite (name any failing test before a rerun), `npm pack --dry-run`, the privacy
+grep and the dash check. Prose through the humanizer rules. No version bump.
+
+**Commit:** `feat(list): a flush list for panes, and grouped rows (#152)`

@@ -339,3 +339,63 @@ than the viewport, and a series of whole counts (0 or 1 documents a day) gets ti
 - `COMPONENTS.md` (§Charts bullets and the `FdyChart` `format` row), `CHANGELOG.md` `[Unreleased]` with an "Untuk app"
   line (drop the `.fdy-chart-xy__plot { max-height }` override for the knob; set `format="count"` on count series),
   `docs/index.html` one count chart in the chart section.
+
+## 11. A flush list for a pane, and grouped rows (`#152`)
+
+Added 2026-12-08, folded into 4.2.0 with the other notes of the day. A mail-style master-detail screen puts a
+`.fdy-list` in a column that already has its own edge and scroll. The list's border, radius and surface draw a box
+inside the box, and without `.fdy-list` the row dividers disappear. The inbox also groups attachment rows under an
+email header, which the divider selectors do not reach.
+
+### 11.1 `.fdy-list--flush`
+
+```css
+.fdy-list--flush{background:none;border:0;border-radius:0;overflow:visible;}
+```
+
+- The row dividers, hover, focus ring, current-row paint and disabled state are unchanged: they live on the rows.
+- `overflow: visible` because the clip only existed for the rounded corners, and a clipping ancestor would make a
+  sticky group header stick to the list instead of the scrolling column.
+- Denser rows need no modifier: `data-density="compact"` on the list (or any ancestor) already tightens a row's
+  padding to 12px × 16px, which is what the note's app wrote by hand. COMPONENTS says so.
+
+### 11.2 Grouped rows
+
+```html
+<ul class="fdy-list fdy-list--flush">
+  <li class="fdy-list__group">
+    <div class="fdy-list__grouphead" id="g-1">Invoice batch, 3 attachments</div>
+    <ul class="fdy-list-reset" aria-labelledby="g-1">
+      <li><button type="button" class="fdy-list__row fdy-list__row--button">…</button></li>
+      <li><button type="button" class="fdy-list__row fdy-list__row--button">…</button></li>
+    </ul>
+  </li>
+  …
+</ul>
+```
+
+```css
+.fdy-list__grouphead{padding:var(--space-2) var(--space-5);font-size:var(--text-sm);font-weight:var(--weight-semibold);color:var(--color-text-muted);}
+.fdy-list > * + .fdy-list__group,.fdy-list__group + *{border-top:var(--bw) solid var(--color-border-muted);}
+.fdy-list__group > :is(ul,ol) > * + * > .fdy-list__row{border-top:var(--bw) solid var(--color-border-muted);}
+```
+
+- A group is a list item holding a header and a nested list named by it (`aria-labelledby`), so a screen reader
+  announces "list, Invoice batch, 2 items". The header is text, not a control.
+- Dividers: between a group and whatever sits before or after it at the top level, and between rows inside a group.
+  No divider between the header and its first row, so the header reads as the group's own label.
+- The header ink is `--color-text-muted` on the list surface (`--color-surface`, or the pane behind a flush list):
+  that pairing is already in the contrast gate; the plan confirms it for the surfaces a pane uses.
+- Works in both the bordered and the flush list.
+
+### 11.3 Tests and docs
+
+- Browser (`browser/list-flush.mjs`, real Chrome, both themes): a flush list computes no border, radius 0, a
+  transparent background and `overflow: visible`, while the row dividers still compute `--color-border-muted`; a
+  bordered list is unchanged; in a grouped list, every row after the first in a group and every group after the
+  first top-level item has a top border, and the first row of a group does not; the nested list's accessible name is
+  the header text; the current-row paint and a real-mouse hover still work on a row inside a group;
+  `data-density="compact"` on a flush list gives 12px × 16px row padding.
+- `COMPONENTS.md` §List: the flush modifier, the group markup, and the density sentence. `docs/index.html`: a flush
+  grouped list inside a bordered pane. `CHANGELOG.md` `[Unreleased]` with an "Untuk app" line (drop the wrapper
+  workaround and `.mailrow` dividers/padding for `.fdy-list--flush`, groups, and `data-density="compact"`).
