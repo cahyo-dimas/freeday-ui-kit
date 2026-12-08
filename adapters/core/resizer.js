@@ -19,6 +19,8 @@ const EDGES = ['left', 'right', 'top', 'bottom'];
 /* The arrow that moves the handle away from the pane (the pane grows), and the one that moves it back. */
 const GROW = { left: 'ArrowLeft', right: 'ArrowRight', top: 'ArrowUp', bottom: 'ArrowDown' };
 const SHRINK = { left: 'ArrowRight', right: 'ArrowLeft', top: 'ArrowDown', bottom: 'ArrowUp' };
+/* Every key a handle can act on, whatever its edge: the arrows of both axes, Home and End. */
+const KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End']);
 
 /**
  * Throws an Error naming the first required prop that is missing or invalid.
@@ -145,14 +147,19 @@ export function bindPaneResizer(handle, options) {
     if (drag !== null && e.pointerId === drag.id) endDrag();
   };
   const onKey = (e) => {
+    /* Match the key first, as the raw enhancer does: config() looks the pane up and paneSize forces a
+       layout, and Tab should pay for neither. The axis is known only from config(). */
+    if (!KEYS.has(e.key)) return;
     const c = options.config();
+    let step = 0;
+    if (e.key === GROW[c.edge]) step = RESIZE_STEP;
+    else if (e.key === SHRINK[c.edge]) step = -RESIZE_STEP;
+    else if (e.key !== 'Home' && e.key !== 'End') return;
     const before = paneSize(c.pane, c.edge);
     let next;
-    if (e.key === GROW[c.edge]) next = before + RESIZE_STEP;
-    else if (e.key === SHRINK[c.edge]) next = before - RESIZE_STEP;
+    if (step !== 0) next = before + step;
     else if (e.key === 'Home') next = c.bounds.min;
-    else if (e.key === 'End') next = c.bounds.max;
-    else return;
+    else next = c.bounds.max;
     e.preventDefault();
     writeSize(handle, c.property, clampWidth(next, c.bounds));
     syncPaneResizer(handle, c);

@@ -72,6 +72,21 @@ for (const [stack, file] of [['Vue', 'vue-resizer.html'], ['React', 'react-resiz
     });
   });
 
+  test(`${stack}: a key that is not the handle's measures nothing`, { skip }, async () => {
+    await withPage(fixture(file), async (p) => {
+      await start(p);
+      /* Every read of the pane's box is counted. The raw enhancer matches the key before it measures. */
+      await p.evalJS(`(() => { const pane = document.getElementById('rz-pane'); window.measured = 0;
+        pane.getBoundingClientRect = function () { window.measured++; return Element.prototype.getBoundingClientRect.call(this); };
+        return true; })()`);
+      await p.evalJS(`document.getElementById('rz').focus()`);
+      for (const key of ['Enter', 'ArrowDown', 'ArrowUp', 'Tab']) await p.pressKey(key);
+      await pause(p);
+      assert.equal(await p.evalJS('window.measured'), 0);
+      assert.deepEqual(await json(p, 'window.rz.reported'), []);
+    });
+  });
+
   test(`${stack}: a double-click resets to the stylesheet's default and reports undefined, and a second reset reports nothing`, { skip }, async () => {
     await withPage(fixture(file), async (p) => {
       await start(p);
