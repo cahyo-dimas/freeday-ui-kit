@@ -91,6 +91,13 @@
     else el.removeAttribute('inert');
   }
 
+  /* One guard for the public and the per-instance setWidth: a stored width is a finite number or null. */
+  function assertWidth(px) {
+    if (px !== null && (typeof px !== 'number' || !isFinite(px))) {
+      throw new TypeError('FreedayAppShell.setWidth: px must be a finite number or null, got ' + String(px));
+    }
+  }
+
   function initShell(app) {
     if (app.dataset.fdyAppShellReady === '1') return;
     if (app.closest('[data-fdy-ignore]')) return;
@@ -169,7 +176,14 @@
       r.setAttribute('aria-valuemax', String(bound('max', SIDEBAR_MAX)));
       r.setAttribute('aria-valuenow', String(currentWidth()));
       /* Nothing to resize while the nav floats or is hidden. */
-      r.hidden = isOverlayMode() || !navVisible();
+      var hide = isOverlayMode() || !navVisible();
+      /* A hidden element cannot keep focus, so hand it to the shell's usual fallback first. */
+      var lostFocus = hide && !r.hidden && document.activeElement === r;
+      r.hidden = hide;
+      if (lostFocus) {
+        var target = fallbackFocus();
+        if (target) target.focus();
+      }
     }
     function writeWidth(px) {
       if (px === null) app.style.removeProperty('--fdy-app-sidebar-w');
@@ -252,26 +266,35 @@
     var drag = null;
     app.addEventListener('pointerdown', function (e) {
       var r = resizer();
-      if (!r || e.target !== r || e.button !== 0) return;
+      if (drag || !r || e.target !== r || e.button !== 0) return;
       e.preventDefault();
       r.setPointerCapture(e.pointerId);
-      drag = { x: e.clientX, w: currentWidth(), moved: false };
+      /* The start width is read once here, so a move only does arithmetic. */
+      var w = currentWidth();
+      drag = { id: e.pointerId, x: e.clientX, w: w, from: w, moved: false };
       app.classList.add('fdy-app--resizing');
     });
     app.addEventListener('pointermove', function (e) {
-      if (!drag) return;
+      if (!drag || e.pointerId !== drag.id) return;
       drag.moved = true;
       writeWidth(clamp(drag.w + e.clientX - drag.x));
     });
+    /* Ends the drag and reports once, and only when the width really changed. */
     function endDrag() {
-      if (!drag) return;
-      var moved = drag.moved;
+      var d = drag;
       drag = null;
       app.classList.remove('fdy-app--resizing');
-      if (moved) report(currentWidth());
+      if (!d || !d.moved) return;
+      var w = currentWidth();
+      if (w !== d.from) report(w);
     }
-    app.addEventListener('pointerup', endDrag);
-    app.addEventListener('pointercancel', endDrag);
+    function endOwnDrag(e) { if (drag && e.pointerId === drag.id) endDrag(); }
+    app.addEventListener('pointerup', endOwnDrag);
+    app.addEventListener('pointercancel', endOwnDrag);
+    /* Capture can be lost without a pointerup: the handle removed or hidden, or the browser
+       releasing it. Without this the root would stay in --resizing and keep following the pointer.
+       lostpointercapture does not bubble, so listen in the capture phase on the root. */
+    app.addEventListener('lostpointercapture', endOwnDrag, true);
     /* WAI-ARIA APG window splitter: arrows step, Home and End go to the bounds. Enter is left alone:
        the splitter pattern gives it the collapse job, and the toggle already collapses the nav. */
     app.addEventListener('keydown', function (e) {
@@ -284,14 +307,17 @@
       else if (e.key === 'End') next = bound('max', SIDEBAR_MAX);
       else return;
       e.preventDefault();
+      var before = currentWidth();
       writeWidth(clamp(next));
-      report(currentWidth());
+      var after = currentWidth();
+      if (after !== before) report(after);
     });
     app.addEventListener('dblclick', function (e) {
       var r = resizer();
       if (!r || e.target !== r) return;
+      var overridden = app.style.getPropertyValue('--fdy-app-sidebar-w') !== '';
       writeWidth(null);
-      report(null);
+      if (overridden) report(null);
     });
 
     if (backdrop) backdrop.addEventListener('click', function () { close(); });
@@ -362,6 +388,7 @@
       /* Apply a stored width. null goes back to the stylesheet's default; a number is clamped to the
          bounds, and the clamped value is reported when it differs, so the host's copy follows. */
       setWidth: function (px) {
+        assertWidth(px);
         if (px === null) {
           writeWidth(null);
           return;
@@ -420,9 +447,7 @@
     },
     /* The sidebar width in px, or null for the stylesheet's default (#146). */
     setWidth: function (root, px) {
-      if (px !== null && (typeof px !== 'number' || !isFinite(px))) {
-        throw new TypeError('FreedayAppShell.setWidth: px must be a finite number or null, got ' + String(px));
-      }
+      assertWidth(px);
       if (root && root._fdyAppShell) root._fdyAppShell.setWidth(px);
     },
   };

@@ -183,3 +183,108 @@ test('Tab reaches the handle after the nav, and it shows the focus ring', { skip
     assert.equal(await p.evalJS(`getComputedStyle(document.querySelector('${HANDLE}'), '::before').outlineStyle`), 'solid');
   });
 });
+
+/* Records the pointerId of the press, so a test can release capture the way a browser would. */
+const trackPointer = (p) => p.evalJS(`window.lastPointerId = null;
+  document.getElementById('app').addEventListener('pointerdown', (e) => { window.lastPointerId = e.pointerId; }, true)`);
+
+test('a drag that loses pointer capture ends: no stuck resizing class, later moves do not resize, one report', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await start(p);
+    await trackPointer(p);
+    const { x, y } = await p.centerXY(HANDLE);
+    await p.dragFromTo(x, y, x + 100, y, async () => {
+      assert.equal(await p.evalJS('window.sidebarWidth()'), 348);
+      await p.evalJS(`document.querySelector('${HANDLE}').releasePointerCapture(window.lastPointerId)`);
+      // lostpointercapture is queued and delivered ahead of the next pointer event.
+      await p.cmd('Input.dispatchMouseEvent', { type: 'mouseMoved', x: x + 40, y, button: 'left', buttons: 1 });
+      await p.waitFor(`!document.getElementById('app').classList.contains('fdy-app--resizing')`);
+      await p.cmd('Input.dispatchMouseEvent', { type: 'mouseMoved', x: x + 40, y, button: 'left', buttons: 1 });
+      await p.cmd('Input.dispatchMouseEvent', { type: 'mouseMoved', x: x + 200, y, button: 'left', buttons: 1 });
+      assert.equal(await p.evalJS('window.sidebarWidth()'), 348, 'a move after the capture was lost does not resize');
+    });
+    assert.deepEqual(await json(p, 'window.resizes'), [348], 'one report, from the lost capture, not a second from the release');
+  });
+});
+
+test('a pointermove from another pointer during a drag does not resize', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await start(p);
+    const { x, y } = await p.centerXY(HANDLE);
+    await p.dragFromTo(x, y, x + 100, y, async () => {
+      await p.evalJS(`document.getElementById('app').dispatchEvent(new PointerEvent('pointermove',
+        { pointerId: 99, clientX: ${x + 300}, clientY: ${y}, bubbles: true }))`);
+      assert.equal(await p.evalJS('window.sidebarWidth()'), 348);
+    });
+    assert.deepEqual(await json(p, 'window.resizes'), [348]);
+  });
+});
+
+test('a second pointerdown on the handle during a drag is ignored', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await start(p);
+    await trackPointer(p);
+    const { x, y } = await p.centerXY(HANDLE);
+    await p.dragFromTo(x, y, x + 100, y, async () => {
+      /* Same pointer id, sent as if the press repeated at the origin: a restarted drag would measure from here. */
+      await p.evalJS(`document.querySelector('${HANDLE}').dispatchEvent(new PointerEvent('pointerdown',
+        { pointerId: window.lastPointerId, clientX: ${x}, clientY: ${y}, button: 0, bubbles: true }))`);
+      await p.cmd('Input.dispatchMouseEvent', { type: 'mouseMoved', x: x + 120, y, button: 'left', buttons: 1 });
+      assert.equal(await p.evalJS('window.sidebarWidth()'), 368, 'the first drag keeps measuring from its own start');
+    });
+    assert.deepEqual(await json(p, 'window.resizes'), [368]);
+  });
+});
+
+test('a drag that ends where it began reports nothing', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await start(p);
+    const { x, y } = await p.centerXY(HANDLE);
+    await p.cmd('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
+    await p.cmd('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount: 1 });
+    await p.cmd('Input.dispatchMouseEvent', { type: 'mouseMoved', x: x + 50, y, button: 'left', buttons: 1 });
+    await p.waitFor(settled(298));
+    await p.cmd('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, button: 'left', buttons: 1 });
+    await p.cmd('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', buttons: 1, clickCount: 1 });
+    await p.waitFor(`document.getElementById('app').classList.contains('fdy-app--resizing') === false`);
+    assert.equal(await p.evalJS('window.sidebarWidth()'), 248);
+    assert.deepEqual(await json(p, 'window.resizes'), []);
+  });
+});
+
+test('the instance setWidth rejects a non-finite number and a string, and leaves the width alone', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await start(p);
+    const attempt = (v) => p.evalJS(`(() => { try { document.getElementById('app')._fdyAppShell.setWidth(${v}); return 'no throw'; }
+      catch (e) { return e.name; } })()`);
+    assert.equal(await attempt('NaN'), 'TypeError');
+    assert.equal(await attempt(`'300'`), 'TypeError');
+    assert.equal(await attempt('Infinity'), 'TypeError');
+    assert.equal(await p.evalJS('window.inlineWidth()'), '');
+    assert.equal(await attempt('null'), 'no throw');
+  });
+});
+
+test('focus on the handle moves to the visible toggle when the handle hides', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await start(p);
+    await p.evalJS(`document.querySelector('${HANDLE}').focus()`);
+    await p.evalJS(`document.getElementById('toggle').click()`);
+    await p.waitFor(`document.querySelector('${HANDLE}').hidden === true`);
+    assert.equal(await p.evalJS(`document.activeElement === document.getElementById('toggle')`), true);
+  });
+});
+
+test('Home at the minimum and a double-click at the default report nothing', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await start(p);
+    const { x, y } = await p.centerXY(HANDLE);
+    await dblClickAt(p, x, y);
+    await p.evalJS(`document.querySelector('${HANDLE}').focus()`);
+    await p.pressKey('Home');
+    await p.pressKey('Home');
+    const at = await p.centerXY(HANDLE);
+    await p.dragFromTo(at.x, at.y, at.x, at.y);
+    assert.deepEqual(await json(p, 'window.resizes'), [192], 'only the first Home moved the width');
+  });
+});

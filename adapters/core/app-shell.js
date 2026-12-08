@@ -115,7 +115,13 @@ export function focusablesIn(el) {
 export function applyShellState(root, state) {
   const { sidebar, content, resizer } = shellParts(root);
   /* Nothing to resize while the nav floats or is hidden. */
-  if (resizer !== null) resizer.hidden = state.overlay || !state.navVisible;
+  if (resizer !== null) {
+    const hide = state.overlay || !state.navVisible;
+    /* A hidden element cannot keep focus, so hand it to the shell's usual fallback first. */
+    const lostFocus = hide && !resizer.hidden && document.activeElement === resizer;
+    resizer.hidden = hide;
+    if (lostFocus) fallbackFocus(root)?.focus();
+  }
   for (const toggle of shellToggles(root)) {
     toggle.setAttribute('aria-expanded', String(state.navVisible));
     if (sidebar !== null && sidebar.id !== '') toggle.setAttribute('aria-controls', sidebar.id);
@@ -254,7 +260,7 @@ export function syncResizer(root, bounds) {
  * @returns {() => void} removes the listeners
  */
 export function bindResizer(root, options) {
-  /** @type {{x: number, w: number, moved: boolean}|null} */
+  /** @type {{id: number, x: number, w: number, from: number, moved: boolean}|null} */
   let drag = null;
   const onHandle = (target) => {
     const { resizer } = shellParts(root);
@@ -266,53 +272,67 @@ export function bindResizer(root, options) {
   };
   const onDown = (e) => {
     const handle = onHandle(e.target);
-    if (handle === null || e.button !== 0) return;
+    if (drag !== null || handle === null || e.button !== 0) return;
     e.preventDefault();
     handle.setPointerCapture(e.pointerId);
-    drag = { x: e.clientX, w: sidebarWidth(root), moved: false };
+    /* The start width is read once here, so a move only does arithmetic. */
+    const w = sidebarWidth(root);
+    drag = { id: e.pointerId, x: e.clientX, w, from: w, moved: false };
     root.classList.add('fdy-app--resizing');
   };
   const onMove = (e) => {
-    if (drag === null) return;
+    if (drag === null || e.pointerId !== drag.id) return;
     drag.moved = true;
     write(clampWidth(drag.w + e.clientX - drag.x, options.bounds()));
   };
-  const onUp = () => {
-    if (drag === null) return;
-    const moved = drag.moved;
+  /* Ends the drag and reports once, and only when the width really changed. */
+  const endDrag = () => {
+    const d = drag;
     drag = null;
     root.classList.remove('fdy-app--resizing');
-    if (moved) options.onChange(sidebarWidth(root));
+    if (d === null || !d.moved) return;
+    const width = sidebarWidth(root);
+    if (width !== d.from) options.onChange(width);
+  };
+  const onEnd = (e) => {
+    if (drag !== null && e.pointerId === drag.id) endDrag();
   };
   const onKey = (e) => {
     if (onHandle(e.target) === null) return;
     const bounds = options.bounds();
+    const before = sidebarWidth(root);
     let next;
-    if (e.key === 'ArrowLeft') next = sidebarWidth(root) - RESIZE_STEP;
-    else if (e.key === 'ArrowRight') next = sidebarWidth(root) + RESIZE_STEP;
+    if (e.key === 'ArrowLeft') next = before - RESIZE_STEP;
+    else if (e.key === 'ArrowRight') next = before + RESIZE_STEP;
     else if (e.key === 'Home') next = bounds.min;
     else if (e.key === 'End') next = bounds.max;
     else return;
     e.preventDefault();
     write(clampWidth(next, bounds));
-    options.onChange(sidebarWidth(root));
+    const after = sidebarWidth(root);
+    if (after !== before) options.onChange(after);
   };
   const onDouble = (e) => {
     if (onHandle(e.target) === null) return;
+    const overridden = root.style.getPropertyValue('--fdy-app-sidebar-w') !== '';
     write(null);
-    options.onChange(null);
+    if (overridden) options.onChange(null);
   };
   root.addEventListener('pointerdown', onDown);
   root.addEventListener('pointermove', onMove);
-  root.addEventListener('pointerup', onUp);
-  root.addEventListener('pointercancel', onUp);
+  root.addEventListener('pointerup', onEnd);
+  root.addEventListener('pointercancel', onEnd);
+  /* Capture can be lost without a pointerup (handle removed or hidden, browser release). It does not
+     bubble, so listen in the capture phase. */
+  root.addEventListener('lostpointercapture', onEnd, true);
   root.addEventListener('keydown', onKey);
   root.addEventListener('dblclick', onDouble);
   return () => {
     root.removeEventListener('pointerdown', onDown);
     root.removeEventListener('pointermove', onMove);
-    root.removeEventListener('pointerup', onUp);
-    root.removeEventListener('pointercancel', onUp);
+    root.removeEventListener('pointerup', onEnd);
+    root.removeEventListener('pointercancel', onEnd);
+    root.removeEventListener('lostpointercapture', onEnd, true);
     root.removeEventListener('keydown', onKey);
     root.removeEventListener('dblclick', onDouble);
   };

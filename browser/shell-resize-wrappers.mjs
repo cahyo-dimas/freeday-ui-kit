@@ -112,4 +112,76 @@ for (const [stack, file] of [['Vue', 'vue-shell-resize.html'], ['React', 'react-
       await p.waitFor(`!!document.querySelector('${HANDLE}') && document.querySelector('${HANDLE}').hidden === false`);
     });
   });
+
+  test(`${stack}: a drag that loses pointer capture ends and reports once; another pointer is ignored`, { skip }, async () => {
+    await withPage(fixture(file), async (p) => {
+      await start(p);
+      await p.evalJS(`window.lastPointerId = null;
+        document.querySelector('.fdy-app').addEventListener('pointerdown', (e) => { window.lastPointerId = e.pointerId; }, true)`);
+      const { x, y } = await p.centerXY(HANDLE);
+      await p.dragFromTo(x, y, x + 100, y, async () => {
+        await p.evalJS(`document.querySelector('.fdy-app').dispatchEvent(new PointerEvent('pointermove',
+          { pointerId: 99, clientX: ${x + 300}, clientY: ${y}, bubbles: true }))`);
+        assert.equal(await p.evalJS(width), 348, 'another pointer does not resize');
+        await p.evalJS(`document.querySelector('${HANDLE}').releasePointerCapture(window.lastPointerId)`);
+        // lostpointercapture is queued and delivered ahead of the next pointer event.
+        await p.cmd('Input.dispatchMouseEvent', { type: 'mouseMoved', x: x + 40, y, button: 'left', buttons: 1 });
+        await p.waitFor(`!document.querySelector('.fdy-app').classList.contains('fdy-app--resizing')`);
+        await p.cmd('Input.dispatchMouseEvent', { type: 'mouseMoved', x: x + 200, y, button: 'left', buttons: 1 });
+        assert.equal(await p.evalJS(width), 348, 'a move after the capture was lost does not resize');
+      });
+      await p.waitFor('window.shell.width() === 348');
+      assert.deepEqual(await json(p, 'window.shell.reported'), [348]);
+    });
+  });
+
+  test(`${stack}: Home at the minimum and a double-click at the default report nothing`, { skip }, async () => {
+    await withPage(fixture(file), async (p) => {
+      await start(p);
+      const { x, y } = await p.centerXY(HANDLE);
+      await dblClickAt(p, x, y);
+      await p.evalJS(`document.querySelector('${HANDLE}').focus()`);
+      await p.pressKey('Home');
+      await p.pressKey('Home');
+      await p.waitFor(`${width} === 192`);
+      assert.deepEqual(await json(p, 'window.shell.reported'), [192]);
+    });
+  });
+
+  test(`${stack}: focus on the handle moves to the toggle when the handle hides`, { skip }, async () => {
+    await withPage(fixture(file), async (p) => {
+      await start(p);
+      await p.evalJS(`document.querySelector('${HANDLE}').focus()`);
+      await p.evalJS(`document.querySelector('.fdy-app__navtoggle').click()`);
+      await p.waitFor(`document.querySelector('${HANDLE}').hidden === true`);
+      assert.equal(await p.evalJS(`document.activeElement === document.querySelector('.fdy-app__navtoggle')`), true);
+    });
+  });
+
+  test(`${stack}: a second pointerdown is ignored and a drag that ends where it began reports nothing`, { skip }, async () => {
+    await withPage(fixture(file), async (p) => {
+      await start(p);
+      await p.evalJS(`window.lastPointerId = null;
+        document.querySelector('.fdy-app').addEventListener('pointerdown', (e) => { window.lastPointerId = e.pointerId; }, true)`);
+      const { x, y } = await p.centerXY(HANDLE);
+      await p.dragFromTo(x, y, x + 100, y, async () => {
+        await p.evalJS(`document.querySelector('${HANDLE}').dispatchEvent(new PointerEvent('pointerdown',
+          { pointerId: window.lastPointerId, clientX: ${x}, clientY: ${y}, button: 0, bubbles: true }))`);
+        await p.cmd('Input.dispatchMouseEvent', { type: 'mouseMoved', x: x + 120, y, button: 'left', buttons: 1 });
+        assert.equal(await p.evalJS(width), 368, 'the first drag keeps measuring from its own start');
+      });
+      await p.waitFor('window.shell.width() === 368');
+      assert.deepEqual(await json(p, 'window.shell.reported'), [368]);
+      const at = await p.centerXY(HANDLE);
+      await p.cmd('Input.dispatchMouseEvent', { type: 'mouseMoved', x: at.x, y: at.y });
+      await p.cmd('Input.dispatchMouseEvent', { type: 'mousePressed', x: at.x, y: at.y, button: 'left', buttons: 1, clickCount: 1 });
+      await p.cmd('Input.dispatchMouseEvent', { type: 'mouseMoved', x: at.x + 50, y: at.y, button: 'left', buttons: 1 });
+      await p.waitFor(`${width} === 418`);
+      await p.cmd('Input.dispatchMouseEvent', { type: 'mouseMoved', x: at.x, y: at.y, button: 'left', buttons: 1 });
+      await p.cmd('Input.dispatchMouseEvent', { type: 'mouseReleased', x: at.x, y: at.y, button: 'left', buttons: 1, clickCount: 1 });
+      await p.waitFor(`document.querySelector('.fdy-app').classList.contains('fdy-app--resizing') === false`);
+      assert.equal(await p.evalJS(width), 368);
+      assert.deepEqual(await json(p, 'window.shell.reported'), [368]);
+    });
+  });
 }
