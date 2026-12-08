@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>fixture: the page header wraps on a threshold (#147)</title>
+<link rel="stylesheet" href="../../dist/freeday.bundle.css">
+<style>body { margin: 0; padding: 24px; } #pane { width: 800px; }</style>
+</head>
+<body>
+  <!-- The shape #147 measured: a two-sentence description beside a labelled field and a button. -->
+  <div id="pane">
+    <div class="fdy-page">
+      <header class="fdy-page__header" id="header">
+        <div class="fdy-page__heading" id="heading">
+          <h1 class="fdy-title-page">Invoices</h1>
+          <p class="fdy-page__desc">Unpaid invoices are listed first, oldest at the top. Pick a warehouse to see the invoices raised from one location only.</p>
+        </div>
+        <div class="fdy-page__actions" id="actions">
+          <div class="fdy-field" style="width:14rem">
+            <label class="fdy-label" for="q">Search invoices</label>
+            <input class="fdy-input" id="q" type="search">
+          </div>
+          <button class="fdy-btn" type="button" id="new">New invoice</button>
+        </div>
+      </header>
+    </div>
+  </div>
+<script>
+  window.box = function (id) {
+    var r = document.getElementById(id).getBoundingClientRect();
+    return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width };
+  };
+  window.setPane = function (px) { document.getElementById('pane').style.width = px + 'px'; };
+</script>
+</body>
+</html>

@@ -1441,10 +1441,16 @@ a { color: var(--color-primary-strong); }
 .fdy-page{display:flex;flex-direction:column;gap:var(--space-8);}
 
 /* ---- Page header: eyebrow + title + description on the left, primary action(s) on the right -- */
-.fdy-page__header{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--space-4);flex-wrap:wrap;}
-.fdy-page__heading{display:flex;flex-direction:column;gap:var(--space-2);min-width:0;}
+/* The heading's basis is the wrap threshold (#147): the actions drop to their own line only when the
+ * text would get narrower than 16rem, and --fdy-page-heading-min moves that per page. The actions
+ * keep their full width for line breaking and can still shrink and wrap their items once on a line
+ * of their own. They sit on the bottom edge like .fdy-filterbar, so a labelled .fdy-field lines up
+ * with the button beside it. The column gap is wider than the row gap: side by side the two blocks
+ * need room, stacked the actions belong to their title. */
+.fdy-page__header{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;row-gap:var(--space-3);column-gap:var(--space-6);}
+.fdy-page__heading{display:flex;flex-direction:column;gap:var(--space-2);min-width:0;flex:1 1 var(--fdy-page-heading-min,16rem);}
 .fdy-page__desc{font-size:var(--text-base);color:var(--color-text-muted);margin:0;max-width:62ch;line-height:var(--leading-normal);}
-.fdy-page__actions{display:flex;align-items:center;gap:var(--space-2);flex-wrap:wrap;}
+.fdy-page__actions{display:flex;align-items:flex-end;gap:var(--space-2);flex-wrap:wrap;flex:0 1 auto;min-width:0;}
 
 /* ---- Page section: a heading (+ optional toolbar) and its body, with the intra-group rhythm --- */
 .fdy-page-section{display:flex;flex-direction:column;gap:var(--space-4);}
