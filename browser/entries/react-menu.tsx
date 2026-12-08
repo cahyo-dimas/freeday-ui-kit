@@ -42,7 +42,7 @@ function App(): JSX.Element {
     <div>
       <FdyMenu id="wm" open={open} items={items} trigger="Sort" onSelect={onSelect}
                onOpenChange={(v: boolean): void => { window.menu.reported.push(v); if (window.menu.lock && !v) return; if (window.menu.flush) flushSync((): void => setOpen(v)); else setOpen(v); }} />
-      <FdyMenu id="wm-slot" open={openSlot} onOpenChange={setOpenSlot} items={[{ key: 'a', label: 'Alpha' }]} trigger="Slot"
+      <FdyMenu id="wm-slot" triggerLabel="Slot menu" open={openSlot} onOpenChange={setOpenSlot} items={[{ key: 'a', label: 'Alpha' }]} trigger="Slot"
                renderItem={(item: FdyMenuEntry): JSX.Element => <span className="custom-label">{`${item.label}!`}</span>} />
       <button id="after" type="button">After</button>
       <div data-fdy-ignore="">

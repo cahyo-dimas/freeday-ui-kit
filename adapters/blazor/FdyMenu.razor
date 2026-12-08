@@ -7,7 +7,7 @@
    app's Open is applied through FreedayMenu.open/close after render, and its Items set aria-checked. *@
 <div @ref="Root" class="fdy-menu-wrap" data-fdy-menu="">
     <button id="@_triggerId" class="@TriggerClass" type="button" aria-haspopup="menu" aria-expanded="false"
-            aria-controls="@_menuId" aria-label="@Label">@TriggerContent</button>
+            aria-controls="@_menuId" aria-label="@TriggerLabel">@TriggerContent</button>
     <ul id="@_menuId" class="@MenuClass" role="menu" aria-labelledby="@_triggerId" hidden>
         @for (int i = 0; i < Items.Count; i++)
         {

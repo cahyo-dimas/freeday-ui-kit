@@ -852,7 +852,7 @@ Vue (`v-model:open`, `@select`) · React (`open` + `onOpenChange`, `onSelect`). 
 | `onOpenChange` | `(open: boolean) => void` | React. Vue emits `update:open`. |
 | `onSelect?` | `(key: string) => void` | React. An item was chosen. Vue emits `select`. |
 | `trigger` | `ReactNode` | React. Vue: the `trigger` slot. |
-| `label?` | `string` | Accessible name for the trigger button; needed when it shows only an icon. |
+| `triggerLabel?` | `string` | Accessible name for the trigger button; needed when it shows only an icon. |
 | `triggerClass?` | `string` | Classes for the trigger button. Default `fdy-btn fdy-btn--ghost`. |
 | `align?` | `'start' \| 'end'` | Which edge of the trigger the menu lines up with. Default `'start'`. |
 | `renderItem?` | `(item: FdyMenuEntry) => ReactNode` | React. What sits inside an item button. Vue: the `item` slot (`{ item }`). Role, `aria-checked`, `tabindex` and the check column stay the wrapper's. |
@@ -867,7 +867,7 @@ Vue (`v-model:open`, `@select`) · React (`open` + `onOpenChange`, `onSelect`). 
 | `Items` | `IReadOnlyList<FdyMenuItem>` (`[EditorRequired]`) | `new FdyMenuItem(key, label) { Kind, Checked, Disabled, Danger }`, and `FdyMenuItem.Separator()`. `Kind` is `FdyMenuItemKind.Action` (default), `Radio` or `Checkbox`. |
 | `OnSelect` | `EventCallback<string>` | An item was chosen, by its key. |
 | `TriggerContent` | `RenderFragment?` | The trigger's content. |
-| `Label` | `string?` | Accessible name for the trigger. |
+| `TriggerLabel` | `string?` | Accessible name for the trigger; needed when `TriggerContent` is only an icon. |
 | `TriggerClass` | `string` | Classes for the trigger button. Default `fdy-btn fdy-btn--ghost`. |
 | `Align` | `string` | `"start"` (default) or `"end"`. |
 | `ItemTemplate` | `RenderFragment<FdyMenuItem>?` | What sits inside an item button. |

@@ -27,7 +27,7 @@ export interface FdyMenuProps {
   /** An item was chosen. A radio or an action then asks to close; a checkbox keeps the menu open. */
   onSelect?: (key: string) => void;
   /** aria-label for the trigger; needed when the trigger shows only an icon. */
-  label?: string;
+  triggerLabel?: string;
   triggerClass?: string;
   align?: 'start' | 'end';
   /** What sits inside an item button. Role, aria-checked, tabindex and the check column stay the wrapper's. */
@@ -145,7 +145,7 @@ export function FdyMenu(props: FdyMenuProps): JSX.Element {
   return (
     <div ref={root} id={props.id} className="fdy-menu-wrap" data-fdy-menu="">
       <button id={triggerId} className={props.triggerClass ?? 'fdy-btn fdy-btn--ghost'} type="button" aria-haspopup="menu"
-              aria-expanded="false" aria-controls={menuId} aria-label={props.label}>{props.trigger}</button>
+              aria-expanded="false" aria-controls={menuId} aria-label={props.triggerLabel}>{props.trigger}</button>
       <ul id={menuId} className={props.align === 'end' ? 'fdy-menu fdy-menu--end' : 'fdy-menu'} role="menu"
           aria-labelledby={triggerId} hidden>
         {props.items.map((item: FdyMenuItem, index: number): JSX.Element => ('separator' in item)

@@ -33,6 +33,15 @@ public class FdyMenuTests : BunitContext
         .Add(x => x.OnSelect, EventCallback.Factory.Create<string>(this, onSelect)));
 
     [Fact]
+    public void TriggerLabel_is_the_triggers_accessible_name()
+    {
+        var cut = Render<FdyMenu>(ps => ps
+            .Add(x => x.Items, new[] { new FdyMenuItem("a", "Alpha") })
+            .Add(x => x.TriggerLabel, "Sort order"));
+        Assert.Equal("Sort order", cut.Find("[data-fdy-menu] > button").GetAttribute("aria-label"));
+    }
+
+    [Fact]
     public void Renders_the_menu_button_contract()
     {
         var cut = RenderMenu(false, "end", _ => { }, _ => { });

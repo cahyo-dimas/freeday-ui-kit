@@ -43,6 +43,14 @@ for (const [stack, file] of [['Vue', 'vue-menu.html'], ['React', 'react-menu.htm
     });
   });
 
+  test(`${stack}: triggerLabel becomes the trigger's accessible name`, { skip }, async () => {
+    await withPage(fixture(file), async (p) => {
+      await ready(p);
+      assert.equal(await p.evalJS(`document.querySelector('#wm-slot > button').getAttribute('aria-label')`), 'Slot menu');
+      assert.equal(await p.evalJS(`document.querySelector('#wm > button').hasAttribute('aria-label')`), false);
+    });
+  });
+
   test(`${stack}: the trigger reports true, the app opens it, and focus lands on the first item`, { skip }, async () => {
     await withPage(fixture(file), async (p) => {
       await ready(p);

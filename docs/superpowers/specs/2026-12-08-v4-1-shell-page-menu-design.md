@@ -194,7 +194,7 @@ A wrapper over the enhancer, in the same pattern as `FdyPopover`:
 | Vue / React | Blazor | Type | Notes |
 |---|---|---|---|
 | `open` | `Open` | boolean | controlled |
-| `label` | `Label` | string | trigger `aria-label` when the trigger shows only an icon or avatar |
+| `triggerLabel` | `TriggerLabel` | string | trigger `aria-label` when the trigger shows only an icon or avatar |
 | `items` | `Items` | `FdyMenuItem[]` | below |
 | `align` | `Align` | `'start' \| 'end'` | `end` adds `.fdy-menu--end` |
 | `triggerClass` | `TriggerClass` | string | default `fdy-btn fdy-btn--ghost` |

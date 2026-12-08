@@ -28,10 +28,10 @@ const props = withDefaults(defineProps<{
   open: boolean;
   items: FdyMenuItem[];
   /** aria-label for the trigger; needed when the trigger shows only an icon. */
-  label?: string;
+  triggerLabel?: string;
   triggerClass?: string;
   align?: 'start' | 'end';
-}>(), { label: undefined, triggerClass: 'fdy-btn fdy-btn--ghost', align: 'start' });
+}>(), { triggerLabel: undefined, triggerClass: 'fdy-btn fdy-btn--ghost', align: 'start' });
 
 const emit = defineEmits<{ 'update:open': [open: boolean]; select: [key: string] }>();
 defineSlots<{ trigger?: () => unknown; item?: (scope: { item: FdyMenuEntry }) => unknown }>();
@@ -132,7 +132,7 @@ onBeforeUnmount((): void => apply(false));
   <div ref="root" class="fdy-menu-wrap" data-fdy-menu
        @fdy-menu-open="onOpenRequest" @fdy-menu-close="onCloseRequest" @fdy-menu-select="onSelect">
     <button :id="triggerId" :class="triggerClass" type="button" aria-haspopup="menu" aria-expanded="false"
-            :aria-controls="menuId" :aria-label="label"><slot name="trigger" /></button>
+            :aria-controls="menuId" :aria-label="triggerLabel"><slot name="trigger" /></button>
     <ul :id="menuId" :class="align === 'end' ? 'fdy-menu fdy-menu--end' : 'fdy-menu'" role="menu"
         :aria-labelledby="triggerId" hidden>
       <li v-for="row in rows" :key="row.id" role="none">

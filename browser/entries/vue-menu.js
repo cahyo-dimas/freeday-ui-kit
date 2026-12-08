@@ -38,7 +38,7 @@ const app = createApp({
         'onUpdate:open': (v) => { window.menu.reported.push(v); if (!(window.menu.lock && v === false)) open.value = v; },
       }, { trigger: () => 'Sort' }),
       h(FdyMenu, {
-        id: 'wm-slot', items: [{ key: 'a', label: 'Alpha' }], open: openSlot.value,
+        id: 'wm-slot', triggerLabel: 'Slot menu', items: [{ key: 'a', label: 'Alpha' }], open: openSlot.value,
         'onUpdate:open': (v) => { openSlot.value = v; },
       }, {
         trigger: () => 'Slot',

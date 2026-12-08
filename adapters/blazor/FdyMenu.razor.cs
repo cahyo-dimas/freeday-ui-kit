@@ -20,7 +20,7 @@ public partial class FdyMenu
     /// <summary>The trigger's content (text, an icon).</summary>
     [Parameter] public RenderFragment? TriggerContent { get; set; }
     /// <summary>The trigger's accessible name; needed when <see cref="TriggerContent"/> is only an icon.</summary>
-    [Parameter] public string? Label { get; set; }
+    [Parameter] public string? TriggerLabel { get; set; }
     /// <summary>The trigger's class. Default <c>fdy-btn fdy-btn--ghost</c>.</summary>
     [Parameter] public string TriggerClass { get; set; } = "fdy-btn fdy-btn--ghost";
     /// <summary><c>"start"</c> (default) or <c>"end"</c>: which trigger edge the menu lines up with.</summary>
