@@ -57,6 +57,17 @@ Spec: `docs/superpowers/specs/2026-12-08-v4-2-menu-header-design.md`.
 - **`FdyMenuItemKind` Blazor mendapat `Group`** (`#149`), jadi ekspresi `switch` atas `Kind` tanpa cabang default kini
   memberi CS8509 dan build dengan warnings-as-errors gagal; tambahkan cabang default.
 
+### Fixed
+- **Tombol langkah isian angka mengikuti nilai yang diisi lewat kode** (`#153`). Vue, React, dan Blazor menulis
+  properti `value` input tanpa event apa pun, sehingga tombol minus tetap mati saat nilai naik dari 0 ke 3 dan tetap
+  hidup saat turun kembali ke 0. `freeday-number.js` kini membungkus setter `value` dan `valueAsNumber` milik input
+  itu sendiri dan menyinkronkan tombol sesudahnya, dan `setAttribute('value')` pada isian yang belum disentuh
+  pengguna ikut menyinkronkan. Nilai yang diisi lewat kode tetap tidak memicu `input` atau `change`, sama seperti di
+  platform. Batasnya: `form.reset()` mengubah nilai tanpa memanggil setter, jadi tombol tidak ikut. Bila enhancer
+  mengklaim input hasil render server sebelum React melakukan hydrate, `onChange` React menyala pada setiap event
+  `input` walau nilainya sama. Semua jalur yang terdokumentasi menginisialisasi sesudah mount, jadi batas ini hanya
+  menyentuh app yang memanggil `initAll()` sebelum `hydrateRoot`.
+
 ### Untuk app
 - Ganti menu akun tulisan sendiri di atas `FdyPopover` dengan header `FdyMenu`.
 - Kembalikan label cakupan ke dalam menu sebagai grup (`{ group, items }`, Blazor `FdyMenuItem.Group`).
@@ -67,6 +78,7 @@ Spec: `docs/superpowers/specs/2026-12-08-v4-2-menu-header-design.md`.
   pada chart yang isinya bilangan bulat.
 - Ganti pembungkus kotak dan pembatas `.mailrow` tulisan sendiri di panel master-detail dengan `.fdy-list--flush`,
   grup baris, dan `data-density="compact"`.
+- Hapus resync manual atau komentar penyiasat `#153` di sekitar isian `[data-fdy-number]` yang diikat ke state.
 
 ## [4.1.0] - 2026-12-08
 

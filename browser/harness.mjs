@@ -669,6 +669,8 @@ export async function buildEntries() {
       join(HERE, 'entries', 'react-resizer.tsx'),
       join(HERE, 'entries', 'vue-chart-count.js'),
       join(HERE, 'entries', 'react-chart-count.tsx'),
+      join(HERE, 'entries', 'vue-number.js'),
+      join(HERE, 'entries', 'react-number.tsx'),
     ],
     outdir: join(HERE, '.build'),
     write: false,

@@ -31,6 +31,20 @@
   <!-- D: a tab-order neighbour, so "the buttons are not tab stops" can be measured rather than asserted. -->
   <input class="fdy-input" id="after" type="text" aria-label="Next field">
 
+  <!-- E: sits at min, so a value set by code has to move the minus button (#153). -->
+  <div class="fdy-input-group" id="grpE" data-fdy-number>
+    <button type="button" class="fdy-input-group__btn" data-fdy-number-step="-1" tabindex="-1" aria-label="Kurangi">−</button>
+    <input class="fdy-input" id="numE" type="number" min="0" max="10" step="1" value="0" aria-label="Set by code">
+    <button type="button" class="fdy-input-group__btn" data-fdy-number-step="1" tabindex="-1" aria-label="Tambah">+</button>
+  </div>
+
+  <!-- F: never touched by the user, so a value attribute write has to resync it (#153). -->
+  <div class="fdy-input-group" id="grpF" data-fdy-number>
+    <button type="button" class="fdy-input-group__btn" data-fdy-number-step="-1" tabindex="-1" aria-label="Kurangi">−</button>
+    <input class="fdy-input" id="numF" type="number" min="0" max="10" step="1" value="0" aria-label="Attribute">
+    <button type="button" class="fdy-input-group__btn" data-fdy-number-step="1" tabindex="-1" aria-label="Tambah">+</button>
+  </div>
+
 <script>
   window.events = [];
   document.addEventListener('input', (e) => window.events.push({ type: 'input', id: e.target.id, value: e.target.value }));

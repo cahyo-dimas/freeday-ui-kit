@@ -97,3 +97,35 @@ test('the step buttons are not tab stops', { skip }, async () => {
       `Tab must skip the step buttons and land on the next field, landed on "${next}"`);
   });
 });
+
+test('a value set by code moves the buttons and fires no event (#153)', { skip }, async () => {
+  await withPage(fixture('vanilla-number.html'), async (p) => {
+    await p.waitFor('document.readyState === "complete" && window.FreedayNumber');
+    const state = async (id) => JSON.parse(await p.evalJS(`JSON.stringify(window.state("${id}"))`));
+
+    assert.equal((await state('grpE')).down, true, 'at min, the minus button starts disabled');
+
+    await p.evalJS(`document.getElementById('numE').value = '3'`);
+    let s = await state('grpE');
+    assert.equal(s.down, false, 'leaving min by code enables minus');
+    assert.equal(s.up, false);
+
+    await p.evalJS(`document.getElementById('numE').value = '0'`);
+    assert.equal((await state('grpE')).down, true, 'returning to min by code disables minus again');
+
+    await p.evalJS(`document.getElementById('numE').valueAsNumber = 10`);
+    s = await state('grpE');
+    assert.equal(s.up, true, 'valueAsNumber at max disables plus');
+    assert.equal(s.value, '10', 'the getter returns the value that was set');
+
+    const events = JSON.parse(await p.evalJS('JSON.stringify(window.events)'));
+    assert.deepEqual(events, [], `a code set fires no input or change, got ${JSON.stringify(events)}`);
+
+    /* A field the user never edited: the value attribute is its value, so writing it resyncs. */
+    assert.equal((await state('grpF')).down, true);
+    await p.evalJS(`document.getElementById('numF').setAttribute('value', '5')`);
+    await p.waitFor(`!window.state('grpF').down`);
+    s = await state('grpF');
+    assert.equal(s.down || s.up, false, 'a value attribute write on an untouched field enables both buttons');
+  });
+});

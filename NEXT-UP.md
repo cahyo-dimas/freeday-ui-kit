@@ -57,6 +57,7 @@ Jangan dikerjakan sebelum pemicunya datang. Nomor `#` merujuk ke §10.
 | `triggerDisabled` yang menyala dalam update yang sama dengan pembukaan panel: Vue dan React membuka panel sekejap lalu melaporkan `false`, Blazor membiarkannya terbuka. Perbaikannya membandingkan nilai `open` yang dipegang sebelum update | laporan app, atau menyentuh `FdyMenu` atau `FdyPopover` lagi |
 | Uji tampilan resizer yang belum ada: cat `:hover` dan `:focus-visible` sungguhan (`hoverCenter` dan Tab), outline fokus di atas pita, aksen di pegangan itu sendiri dan di elemen root, `.fdy-app--static`, dan kontras cincin fokus di atas pita aksen | menyentuh resizer lagi |
 | `FdyResizer` Vue dan React: mengganti `property` sesudah mount meninggalkan property lama di elemen induk | laporan app |
+| `form.reset()` pada `[data-fdy-number]`: nilai berubah tanpa panggilan setter dan tanpa perubahan atribut, jadi tombol langkah tidak ikut (`#153`) | app yang mengosongkan form dengan `reset()` dan melaporkan tombol yang salah |
 
 ## 3. Menunggu ukuran di perangkat
 

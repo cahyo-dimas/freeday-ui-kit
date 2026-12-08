@@ -6923,6 +6923,14 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
  * and ArrowUp/ArrowDown already step it, so two extra tab stops per field would cost every keyboard
  * user something and buy nothing. They keep an aria-label, so pointer and browse-mode users still
  * get a named control.
+ *
+ * A value set by code (a framework binding, a script) moves the buttons too: the enhancer wraps the
+ * input's own `value` and `valueAsNumber` setters, because frameworks write the property and fire no
+ * event (#153). A code-set value still fires no `input` or `change`, as on the platform. Limit: if
+ * this enhancer claims a server-rendered input before React hydrates it, React finds an own `value`
+ * property and skips its value tracker, so onChange then fires on every `input` event even when the
+ * value is unchanged. Initialise after mount (every documented path does) and the limit never applies.
+ * `form.reset()` changes the value with no setter call, so it does not resync.
  */
 (function () {
   'use strict';
@@ -6965,6 +6973,20 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
       });
     }
 
+    /* Frameworks write the `value` property and fire no event (#153), so the setter is the only
+       moment the enhancer can see. Chain to the descriptor in effect, the element's own when React
+       has already installed its value tracker, so its onChange dedupe keeps working. */
+    ['value', 'valueAsNumber'].forEach(function (name) {
+      var inEffect = Object.getOwnPropertyDescriptor(input, name)
+        || Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, name);
+      Object.defineProperty(input, name, {
+        configurable: true,
+        enumerable: inEffect.enumerable,
+        get: function () { return inEffect.get.call(this); },
+        set: function (v) { inEffect.set.call(this, v); sync(); },
+      });
+    });
+
     buttons.forEach(function (btn) {
       btn.addEventListener('click', function () {
         if (frozen()) return;
@@ -6985,7 +7007,7 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
        anything is the lie this state machine exists to avoid. */
     new MutationObserver(sync).observe(input, {
       attributes: true,
-      attributeFilter: ['disabled', 'readonly', 'min', 'max', 'step'],
+      attributeFilter: ['disabled', 'readonly', 'min', 'max', 'step', 'value'],
     });
     sync();
   }

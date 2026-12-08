@@ -1168,6 +1168,12 @@ the shared border, focus ring and error promotion. Needs `freeday-number.js`.
 - The buttons are **not tab stops** (`tabindex="-1"`): the input is already focusable and ↑/↓
   already step it, so extra stops would cost every keyboard user and buy nothing. Keep the
   `aria-label`, so pointer and browse-mode users still get a named control.
+- **A value set by code moves the buttons.** A framework binding (`:value`, a controlled `value`, Blazor
+  `value="@x"`) or a script writing `input.value` or `input.valueAsNumber` re-enables or disables the buttons at once,
+  and fires no `input` or `change`, as on the platform. `setAttribute('value')` on a field the user has not edited
+  resyncs too. `form.reset()` does not. Initialise after mount, which every documented path does: if the enhancer
+  claims a server-rendered input before React hydrates it, React skips its value tracker and `onChange` fires on
+  every `input` event even when the value is unchanged.
 - `type="button"` is required. Inside a `<form>`, a bare `<button>` submits it.
 
 ## Search box — `[data-fdy-search]`

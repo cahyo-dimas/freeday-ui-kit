@@ -106,6 +106,15 @@
             </div>
             <span id="br-size">@(_paneSize?.ToString() ?? "none")</span>
 
+            <div class="fdy-input-group" id="bq" data-fdy-number>
+                <button type="button" class="fdy-input-group__btn" data-fdy-number-step="-1" tabindex="-1" aria-label="Kurangi">&minus;</button>
+                <input class="fdy-input" id="bq-input" type="number" min="0" max="10" step="1" aria-label="Jumlah" value="@_qty" @onchange="SetQty" />
+                <button type="button" class="fdy-input-group__btn" data-fdy-number-step="1" tabindex="-1" aria-label="Tambah">+</button>
+            </div>
+            <button class="fdy-btn" type="button" id="bq-three" @onclick="() => _qty = 3">Set 3</button>
+            <button class="fdy-btn" type="button" id="bq-zero" @onclick="() => _qty = 0">Set 0</button>
+            <span id="bq-state">@_qty</span>
+
             <button class="fdy-btn" type="button" id="open-modal" @onclick="() => _modalOpen = true">Open modal</button>
             <FdyModal @bind-Open="_modalOpen" Title="Confirm">
                 <ChildContent><p id="modal-body">Body</p></ChildContent>
@@ -201,6 +210,8 @@
 
     /* A checkbox keeps the menu open, so choosing it disables the trigger while the menu is still open. */
     private bool _lockOpen;
+    private int _qty;
+    private void SetQty(ChangeEventArgs e) => _qty = int.TryParse(e.Value?.ToString(), out int parsed) ? parsed : 0;
     private bool _locked;
     private IReadOnlyList<FdyMenuItem> LockItems => new[]
     {

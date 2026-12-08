@@ -513,3 +513,22 @@ test('FdyResizer: a drag reaches @bind-Size (#150)', { skip }, async () => {
     assert.equal(await p.evalJS(`document.querySelector('${HANDLE}').getAttribute('aria-valuenow')`), '360');
   });
 });
+
+test('a raw number group follows a bound value that a button sets from .NET (#153)', { skip }, async () => {
+  await withPage(URL, async (p) => {
+    const state = async () => JSON.parse(await p.evalJS(`JSON.stringify((() => {
+      const [down, up] = document.querySelectorAll('#bq [data-fdy-number-step]');
+      return { down: down.disabled, up: up.disabled, value: document.getElementById('bq-input').value };
+    })())`));
+    await p.waitFor('window.__interactive === true');
+    await p.waitFor(`document.getElementById('bq').dataset.fdyNumberReady === '1'`);
+    assert.equal((await state()).down, true, 'bound to 0, minus starts disabled');
+    await p.evalJS(`document.getElementById('bq').scrollIntoView({ block: 'center' })`);
+    await p.clickCenter('#bq-three');
+    await p.waitFor(`document.getElementById('bq-input').value === '3'`);
+    assert.equal((await state()).down, false, 'the bound value 3 set from .NET enables minus');
+    await p.clickCenter('#bq-zero');
+    await p.waitFor(`document.getElementById('bq-input').value === '0'`);
+    assert.equal((await state()).down, true, 'and setting 0 from .NET disables it again');
+  });
+});
