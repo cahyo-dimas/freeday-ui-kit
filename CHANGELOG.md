@@ -9,9 +9,9 @@ benar. Perubahan seperti itu ditulis di bawah `### Changed: BREAKING (types)` �
 lama → tipe baru, dan cara menyempitkannya — bukan di bawah `### Added`, betapapun aditifnya dari
 sisi kit.
 
-## [Unreleased]
+## [4.2.0] - 2026-12-08
 
-**Header menu, grup berlabel, trigger nonaktif, pengubah ukuran panel.** Rilis minor dari catatan `#149`, `#150`, `#151` dan `#152`.
+**Header menu, grup berlabel, trigger nonaktif, pengubah ukuran panel, chart dan daftar di dalam panel, number field.** Rilis minor dari catatan `#149` sampai `#154`.
 Spec: `docs/superpowers/specs/2026-12-08-v4-2-menu-header-design.md`.
 
 ### Added

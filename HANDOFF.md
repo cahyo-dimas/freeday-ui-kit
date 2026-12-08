@@ -11,6 +11,15 @@ ada di [`docs/superpowers/specs/2026-07-21-freeday-ui-kit-design.md`](docs/super
 
 ## Di mana kita sekarang
 
+**`4.2.0`, header menu, pengubah ukuran panel, chart dan daftar untuk panel** (2026-12-08). Catatan `#149` sampai
+`#154`. `FdyMenu` punya header berisi konten bebas di atas item dan grup berlabel untuk beberapa set radio;
+`triggerDisabled` ada di `FdyMenu` dan `FdyPopover`. Handle resize punya knob tampilan dan varian aksen, dan
+`.fdy-resizer` dengan `freeday-resizer.js` melebarkan panel mana pun, dengan `FdyResizer` bertipe untuk Vue, React dan
+Blazor. Chart XY membaca `--fdy-chart-plot-ratio` dan `--fdy-chart-plot-max-h`, `format="count"` membuat tick bilangan
+bulat, dan `neutral` jadi nama warna untuk kategori yang bukan kabar baik atau buruk. `.fdy-list--flush` dan grup baris
+dipakai untuk daftar yang mengisi panel. Tombol number field ikut menyesuaikan saat nilainya diisi kode. Sisa review
+yang tidak memblokir dicatat di `NEXT-UP.md` §2.
+
 **`4.1.0`, region shell, header halaman, peran item menu** (2026-12-08). Catatan `#146`, `#147` dan `#148`, ditambah
 knob scrim atas permintaan owner. `FdyAppShell` bisa tanpa judul, tanpa topbar (tombol nav milik app lewat
 `data-fdy-app-toggle`), dengan banner dan main tanpa padding, dan sidebar-nya bisa dilebarkan: handle `separator`
