@@ -262,4 +262,54 @@ public class FdyMenuTests : BunitContext
         Assert.Equal(new[] { "mine" }, chosen);
         Assert.Equal(new[] { false }, opened);
     }
+
+    private IRenderedComponent<FdyMenu> RenderLockable(bool open, bool disabled, Action<bool> onOpen) => Render<FdyMenu>(p => p
+        .Add(x => x.Items, SortItems)
+        .Add(x => x.Open, open)
+        .Add(x => x.TriggerDisabled, disabled)
+        .Add(x => x.OpenChanged, EventCallback.Factory.Create<bool>(this, onOpen)));
+
+    [Fact]
+    public void TriggerDisabled_renders_a_natively_disabled_trigger()
+    {
+        var cut = RenderLockable(false, false, _ => { });
+        Assert.False(cut.Find("[data-fdy-menu] > button").HasAttribute("disabled"));
+        cut.Render(p => p.Add(x => x.TriggerDisabled, true));
+        Assert.True(cut.Find("[data-fdy-menu] > button").HasAttribute("disabled"));
+    }
+
+    [Fact]
+    public void TriggerDisabled_turning_true_while_open_closes_and_reports_false()
+    {
+        var opened = new List<bool>();
+        var cut = RenderLockable(true, false, opened.Add);
+        cut.Render(p => p.Add(x => x.TriggerDisabled, true));
+        Assert.Single(JSInterop.Invocations["FreedayMenu.close"]);
+        Assert.Equal(new[] { false }, opened);
+        cut.Render(p => p.Add(x => x.TriggerLabel, "Sort order"));
+        Assert.Single(JSInterop.Invocations["FreedayMenu.close"]);
+        Assert.Single(JSInterop.Invocations["FreedayMenu.open"]);
+    }
+
+    [Fact]
+    public void TriggerDisabled_turning_true_while_closed_reports_nothing()
+    {
+        var opened = new List<bool>();
+        var cut = RenderLockable(false, false, opened.Add);
+        cut.Render(p => p.Add(x => x.TriggerDisabled, true));
+        Assert.Empty(JSInterop.Invocations["FreedayMenu.close"]);
+        Assert.Empty(opened);
+    }
+
+    [Fact]
+    public void TriggerDisabled_already_true_leaves_opening_to_the_app()
+    {
+        var opened = new List<bool>();
+        var cut = RenderLockable(false, true, opened.Add);
+        cut.Render(p => p.Add(x => x.Open, true));
+        Assert.Single(JSInterop.Invocations["FreedayMenu.open"]);
+        cut.Render(p => p.Add(x => x.TriggerLabel, "Sort order"));
+        Assert.Empty(JSInterop.Invocations["FreedayMenu.close"]);
+        Assert.Empty(opened);
+    }
 }

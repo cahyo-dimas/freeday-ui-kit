@@ -15,6 +15,8 @@ export interface FdyPopoverProps {
   triggerLabel?: string;
   triggerClass?: string;
   align?: 'start' | 'end';
+  /** The trigger's native disabled (#149). Turning it on while the panel is open closes the panel and reports false. */
+  triggerDisabled?: boolean;
   id?: string;
   children?: ReactNode;
 }
@@ -62,10 +64,25 @@ export function FdyPopover(props: FdyPopoverProps): JSX.Element {
     if (props.open) kit().open(el); else kit().close(el);
   }, [props.open]);
 
+  /* A disabled trigger cannot take focus back, so a panel left open would be stranded behind it: close
+     it and report false. Only the turn counts. */
+  const wasDisabled = useRef<boolean>(props.triggerDisabled === true);
+  useEffect((): void => {
+    const disabled: boolean = props.triggerDisabled === true;
+    const turned: boolean = disabled && !wasDisabled.current;
+    wasDisabled.current = disabled;
+    const el: HTMLDivElement | null = root.current;
+    if (turned && el !== null && props.open) {
+      kit().close(el);
+      props.onOpenChange(false);
+    }
+  }, [props.triggerDisabled]);
+
   return (
     <div ref={root} id={props.id} data-fdy-popover="">
       <button className={props.triggerClass ?? 'fdy-btn fdy-btn--ghost'} type="button" aria-haspopup="dialog"
-              aria-expanded="false" aria-controls={panelId} aria-label={props.triggerLabel}>{props.trigger}</button>
+              aria-expanded="false" aria-controls={panelId} aria-label={props.triggerLabel}
+              disabled={props.triggerDisabled === true}>{props.trigger}</button>
       <div className={props.align === 'end' ? 'fdy-popover fdy-popover--end' : 'fdy-popover'} id={panelId}
            role="dialog" aria-labelledby={titleId} hidden>
         <div className="fdy-popover__header"><h2 className="fdy-popover__title" id={titleId}>{props.title}</h2></div>

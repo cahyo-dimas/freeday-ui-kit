@@ -91,6 +91,13 @@
             <span id="bn-state">@(_nestOpen ? "open" : "closed")</span>
             <span id="bn-picked">@_nestPicked</span>
 
+            <div id="bd">
+                <FdyMenu @bind-Open="_lockOpen" Items="LockItems" OnSelect="PickLock" TriggerDisabled="_locked">
+                    <TriggerContent>Company</TriggerContent>
+                </FdyMenu>
+            </div>
+            <span id="bd-state">@(_lockOpen ? "open" : "closed")</span>
+
             <button class="fdy-btn" type="button" id="open-modal" @onclick="() => _modalOpen = true">Open modal</button>
             <FdyModal @bind-Open="_modalOpen" Title="Confirm">
                 <ChildContent><p id="modal-body">Body</p></ChildContent>
@@ -183,6 +190,16 @@
     };
 
     private void PickSort(string key) => _sort = key;
+
+    /* A checkbox keeps the menu open, so choosing it disables the trigger while the menu is still open. */
+    private bool _lockOpen;
+    private bool _locked;
+    private IReadOnlyList<FdyMenuItem> LockItems => new[]
+    {
+        new FdyMenuItem("lock", "Lock the company") { Kind = FdyMenuItemKind.Checkbox, Checked = _locked },
+    };
+    private void PickLock(string key) => _locked = true;
+
     private int _clicks;
 
     private static readonly IReadOnlyList<FdyComboOption<string>> _options = new[]

@@ -16,7 +16,9 @@ const props = withDefaults(defineProps<{
   triggerLabel?: string;
   triggerClass?: string;
   align?: 'start' | 'end';
-}>(), { triggerClass: 'fdy-btn fdy-btn--ghost', align: 'start' });
+  /** The trigger's native disabled (#149). Turning it on while the panel is open closes the panel and reports false. */
+  triggerDisabled?: boolean;
+}>(), { triggerClass: 'fdy-btn fdy-btn--ghost', align: 'start', triggerDisabled: false });
 
 const emit = defineEmits<{ 'update:open': [open: boolean] }>();
 defineSlots<{ trigger?: () => unknown; default?: () => unknown }>();
@@ -51,13 +53,21 @@ onMounted((): void => {
   if (props.open) apply(true);
 });
 watch((): boolean => props.open, apply, { flush: 'post' });
+/* A disabled trigger cannot take focus back, so a panel left open would be stranded behind it: close
+   it and report false. Only the turn counts. */
+watch((): boolean => props.triggerDisabled, (disabled: boolean): void => {
+  if (disabled && props.open) {
+    apply(false);
+    emit('update:open', false);
+  }
+}, { flush: 'post' });
 onBeforeUnmount((): void => apply(false));
 </script>
 
 <template>
   <div ref="root" data-fdy-popover @fdy-popover-open="onOpenRequest" @fdy-popover-close="onCloseRequest">
     <button :class="triggerClass" type="button" aria-haspopup="dialog" aria-expanded="false"
-            :aria-controls="panelId" :aria-label="triggerLabel"><slot name="trigger" /></button>
+            :aria-controls="panelId" :aria-label="triggerLabel" :disabled="triggerDisabled"><slot name="trigger" /></button>
     <div :class="align === 'end' ? 'fdy-popover fdy-popover--end' : 'fdy-popover'" :id="panelId"
          role="dialog" :aria-labelledby="titleId" hidden>
       <div class="fdy-popover__header"><h2 class="fdy-popover__title" :id="titleId">{{ title }}</h2></div>

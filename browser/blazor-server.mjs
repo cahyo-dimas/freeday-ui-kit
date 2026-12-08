@@ -460,3 +460,20 @@ test('FdyMenu: Shift+Tab from an item lands on the trigger, and the app\'s false
     assert.equal(await p.evalJS(`document.activeElement === document.querySelector('${TRIGGER}')`), false);
   });
 });
+
+test('FdyMenu: TriggerDisabled turning on while the menu is open closes it and reports false (#149)', { skip }, async () => {
+  await withPage(URL, async (p) => {
+    const TRIGGER = '#bd [aria-haspopup="menu"]';
+    await p.waitFor('window.__interactive === true');
+    await p.waitFor(`document.querySelector('#bd [data-fdy-menu]').dataset.fdyMenuReady === '1'`);
+    await p.clickCenter(TRIGGER);
+    await p.waitFor(`document.getElementById('bd-state').textContent === 'open'`);
+    await p.waitFor(`!document.querySelector('#bd .fdy-menu').hidden`);
+    await p.clickCenter('#bd [data-key="lock"]');
+    await p.waitFor(`document.querySelector('${TRIGGER}').disabled`);
+    await p.waitFor(`document.querySelector('#bd .fdy-menu').hidden`);
+    await p.waitFor(`document.getElementById('bd-state').textContent === 'closed'`);
+    assert.equal(await p.evalJS(`document.querySelector('${TRIGGER}').getAttribute('aria-expanded')`), 'false');
+    assert.equal(await p.evalJS(`document.querySelector('#bd .fdy-menu').contains(document.activeElement)`), false);
+  });
+});

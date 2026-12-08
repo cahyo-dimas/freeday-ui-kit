@@ -124,4 +124,54 @@ public class FdyPopoverTests : BunitContext
         Assert.Single(JSInterop.Invocations["FreedayPopover.close"]);
         Assert.Single(JSInterop.Invocations["FreedayPopover.open"]);
     }
+
+    private IRenderedComponent<FdyPopover> RenderLockable(bool open, bool disabled, Action<bool> onOpen) => Render<FdyPopover>(p => p
+        .Add(x => x.Title, "Filters")
+        .Add(x => x.Open, open)
+        .Add(x => x.TriggerDisabled, disabled)
+        .Add(x => x.OpenChanged, EventCallback.Factory.Create<bool>(this, onOpen)));
+
+    [Fact]
+    public void TriggerDisabled_renders_a_natively_disabled_trigger()
+    {
+        var cut = RenderLockable(false, false, _ => { });
+        Assert.False(cut.Find("[data-fdy-popover] > button").HasAttribute("disabled"));
+        cut.Render(p => p.Add(x => x.TriggerDisabled, true));
+        Assert.True(cut.Find("[data-fdy-popover] > button").HasAttribute("disabled"));
+    }
+
+    [Fact]
+    public void TriggerDisabled_turning_true_while_open_closes_and_reports_false()
+    {
+        var opened = new List<bool>();
+        var cut = RenderLockable(true, false, opened.Add);
+        cut.Render(p => p.Add(x => x.TriggerDisabled, true));
+        Assert.Single(JSInterop.Invocations["FreedayPopover.close"]);
+        Assert.Equal(new[] { false }, opened);
+        cut.Render(p => p.Add(x => x.Title, "Other"));
+        Assert.Single(JSInterop.Invocations["FreedayPopover.close"]);
+        Assert.Single(JSInterop.Invocations["FreedayPopover.open"]);
+    }
+
+    [Fact]
+    public void TriggerDisabled_turning_true_while_closed_reports_nothing()
+    {
+        var opened = new List<bool>();
+        var cut = RenderLockable(false, false, opened.Add);
+        cut.Render(p => p.Add(x => x.TriggerDisabled, true));
+        Assert.Empty(JSInterop.Invocations["FreedayPopover.close"]);
+        Assert.Empty(opened);
+    }
+
+    [Fact]
+    public void TriggerDisabled_already_true_leaves_opening_to_the_app()
+    {
+        var opened = new List<bool>();
+        var cut = RenderLockable(false, true, opened.Add);
+        cut.Render(p => p.Add(x => x.Open, true));
+        Assert.Single(JSInterop.Invocations["FreedayPopover.open"]);
+        cut.Render(p => p.Add(x => x.Title, "Other"));
+        Assert.Empty(JSInterop.Invocations["FreedayPopover.close"]);
+        Assert.Empty(opened);
+    }
 }

@@ -7,7 +7,7 @@
    app's Open is applied through FreedayPopover.open/close after render. *@
 <div @ref="Root" data-fdy-popover="">
     <button class="@TriggerClass" type="button" aria-haspopup="dialog" aria-expanded="false"
-            aria-controls="@_panelId" aria-label="@TriggerLabel">@TriggerContent</button>
+            aria-controls="@_panelId" aria-label="@TriggerLabel" disabled="@TriggerDisabled">@TriggerContent</button>
     <div class="@PanelClass" id="@_panelId" role="dialog" aria-labelledby="@_titleId" hidden>
         <div class="fdy-popover__header"><h2 class="fdy-popover__title" id="@_titleId">@Title</h2></div>
         @ChildContent

@@ -34,6 +34,9 @@ public partial class FdyMenu
     /// is set (#149). The menu's <c>aria-describedby</c> points at it. It is not a focus stop, so it
     /// holds no controls.</summary>
     [Parameter] public RenderFragment? HeaderContent { get; set; }
+    /// <summary>The trigger's native <c>disabled</c> (#149). Turning it on while the menu is open closes
+    /// the menu and reports <c>false</c> through <see cref="OpenChanged"/>.</summary>
+    [Parameter] public bool TriggerDisabled { get; set; }
 
     private readonly string _menuId = "fdy-menu-" + Guid.NewGuid().ToString("N");
     private string _triggerId => _menuId + "-trigger";
@@ -43,6 +46,7 @@ public partial class FdyMenu
     private int _token;
     private bool _applied;
     private bool _disposed;
+    private bool _triggerWasDisabled;
 
     private string LabelId(int row) => $"{_menuId}-group-{row}";
 
@@ -117,7 +121,19 @@ public partial class FdyMenu
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         await base.OnAfterRenderAsync(firstRender);
-        if (!Hydrated || Open == _applied) return;
+        bool turnedDisabled = TriggerDisabled && !_triggerWasDisabled;
+        _triggerWasDisabled = TriggerDisabled;
+        if (!Hydrated) return;
+        // A disabled trigger cannot take focus back, so an open menu would be stranded behind it: close
+        // it and report false. Only the turn counts. _applied stays as it was, so an unrelated render
+        // does not reopen the menu while the app decides.
+        if (turnedDisabled && _applied && Open)
+        {
+            await JS.InvokeVoidAsync("FreedayMenu.close", Root);
+            await OpenChanged.InvokeAsync(false);
+            return;
+        }
+        if (Open == _applied) return;
         _applied = Open;
         await JS.InvokeVoidAsync(Open ? "FreedayMenu.open" : "FreedayMenu.close", Root);
     }

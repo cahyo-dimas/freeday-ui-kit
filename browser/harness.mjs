@@ -663,6 +663,8 @@ export async function buildEntries() {
       join(HERE, 'entries', 'react-menu.tsx'),
       join(HERE, 'entries', 'vue-menu-header.js'),
       join(HERE, 'entries', 'react-menu-header.tsx'),
+      join(HERE, 'entries', 'vue-trigger-disabled.js'),
+      join(HERE, 'entries', 'react-trigger-disabled.tsx'),
     ],
     outdir: join(HERE, '.build'),
     write: false,

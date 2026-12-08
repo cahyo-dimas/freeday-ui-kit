@@ -42,6 +42,8 @@ export interface FdyMenuProps {
   triggerLabel?: string;
   triggerClass?: string;
   align?: 'start' | 'end';
+  /** The trigger's native disabled (#149). Turning it on while the menu is open closes the menu and reports false. */
+  triggerDisabled?: boolean;
   /** What sits inside an item button. Role, aria-checked, tabindex and the check column stay the wrapper's. */
   renderItem?: (item: FdyMenuEntry) => ReactNode;
   id?: string;
@@ -169,6 +171,21 @@ export function FdyMenu(props: FdyMenuProps): JSX.Element {
     else if (!tabClosing.current) kit().close(el);
   }, [props.open]);
 
+  /* A disabled trigger cannot take focus back, so a menu left open would be stranded behind it: close
+     it and report false. Only the turn counts; a menu mounted or opened behind a trigger that is
+     already disabled is the app's call. */
+  const wasDisabled = useRef<boolean>(props.triggerDisabled === true);
+  useEffect((): void => {
+    const disabled: boolean = props.triggerDisabled === true;
+    const turned: boolean = disabled && !wasDisabled.current;
+    wasDisabled.current = disabled;
+    const el: HTMLDivElement | null = root.current;
+    if (turned && el !== null && props.open) {
+      kit().close(el);
+      props.onOpenChange(false);
+    }
+  }, [props.triggerDisabled]);
+
   /* One item row, top-level or inside a group, so both render alike. */
   const entryRow = (entry: FdyMenuEntry): JSX.Element => (
     <li key={`item-${entry.key}`} role="none">
@@ -183,7 +200,8 @@ export function FdyMenu(props: FdyMenuProps): JSX.Element {
   return (
     <div ref={root} id={props.id} className="fdy-menu-wrap" data-fdy-menu="">
       <button id={triggerId} className={props.triggerClass ?? 'fdy-btn fdy-btn--ghost'} type="button" aria-haspopup="menu"
-              aria-expanded="false" aria-controls={menuId} aria-label={props.triggerLabel}>{props.trigger}</button>
+              aria-expanded="false" aria-controls={menuId} aria-label={props.triggerLabel}
+              disabled={props.triggerDisabled === true}>{props.trigger}</button>
       <ul id={menuId} className={props.align === 'end' ? 'fdy-menu fdy-menu--end' : 'fdy-menu'} role="menu"
           aria-labelledby={triggerId} aria-describedby={showHeader ? headerId : undefined} hidden>
         {showHeader ? <li id={headerId} role="none" className="fdy-menu__header">{props.header}</li> : null}

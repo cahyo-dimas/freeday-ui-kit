@@ -9,7 +9,7 @@
    The header and group labels (#149) are not items, so the enhancer skips them. *@
 <div @ref="Root" class="fdy-menu-wrap" data-fdy-menu="">
     <button id="@_triggerId" class="@TriggerClass" type="button" aria-haspopup="menu" aria-expanded="false"
-            aria-controls="@_menuId" aria-label="@TriggerLabel">@TriggerContent</button>
+            aria-controls="@_menuId" aria-label="@TriggerLabel" disabled="@TriggerDisabled">@TriggerContent</button>
     <ul id="@_menuId" class="@MenuClass" role="menu" aria-labelledby="@_triggerId" aria-describedby="@DescribedBy" hidden>
         @if (HeaderContent is not null)
         {

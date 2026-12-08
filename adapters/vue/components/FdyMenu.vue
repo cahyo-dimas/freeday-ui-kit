@@ -53,7 +53,9 @@ const props = withDefaults(defineProps<{
   triggerLabel?: string;
   triggerClass?: string;
   align?: 'start' | 'end';
-}>(), { triggerLabel: undefined, triggerClass: 'fdy-btn fdy-btn--ghost', align: 'start' });
+  /** The trigger's native disabled (#149). Turning it on while the menu is open closes the menu and reports false. */
+  triggerDisabled?: boolean;
+}>(), { triggerLabel: undefined, triggerClass: 'fdy-btn fdy-btn--ghost', align: 'start', triggerDisabled: false });
 
 const emit = defineEmits<{ 'update:open': [open: boolean]; select: [key: string] }>();
 defineSlots<{ trigger?: () => unknown; header?: () => unknown; item?: (scope: { item: FdyMenuEntry }) => unknown }>();
@@ -181,6 +183,15 @@ onMounted((): void => {
   if (props.open) apply(true);
 });
 watch((): boolean => props.open, apply, { flush: 'post' });
+/* A disabled trigger cannot take focus back, so a menu left open would be stranded behind it: close
+   it and report false. Only the turn counts; a menu opened behind a trigger that is already disabled
+   is the app's call. */
+watch((): boolean => props.triggerDisabled, (disabled: boolean): void => {
+  if (disabled && props.open) {
+    apply(false);
+    emit('update:open', false);
+  }
+}, { flush: 'post' });
 onBeforeUnmount((): void => apply(false));
 </script>
 
@@ -188,7 +199,7 @@ onBeforeUnmount((): void => apply(false));
   <div ref="root" class="fdy-menu-wrap" data-fdy-menu
        @fdy-menu-open="onOpenRequest" @fdy-menu-close="onCloseRequest" @fdy-menu-select="onSelect">
     <button :id="triggerId" :class="triggerClass" type="button" aria-haspopup="menu" aria-expanded="false"
-            :aria-controls="menuId" :aria-label="triggerLabel"><slot name="trigger" /></button>
+            :aria-controls="menuId" :aria-label="triggerLabel" :disabled="triggerDisabled"><slot name="trigger" /></button>
     <ul :id="menuId" :class="align === 'end' ? 'fdy-menu fdy-menu--end' : 'fdy-menu'" role="menu"
         :aria-labelledby="triggerId" :aria-describedby="hasHeader() ? headerId : undefined" hidden>
       <li v-if="hasHeader()" :id="headerId" role="none" class="fdy-menu__header"><slot name="header" /></li>

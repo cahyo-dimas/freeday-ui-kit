@@ -858,6 +858,7 @@ Vue (`v-model:open`, `@select`) · React (`open` + `onOpenChange`, `onSelect`). 
 | `triggerLabel?` | `string` | Accessible name for the trigger button; needed when it shows only an icon. |
 | `triggerClass?` | `string` | Classes for the trigger button. Default `fdy-btn fdy-btn--ghost`. |
 | `align?` | `'start' \| 'end'` | Which edge of the trigger the menu lines up with. Default `'start'`. |
+| `triggerDisabled?` | `boolean` | The trigger's native `disabled`: no click, no Tab stop, no keys. Turning it on while the menu is open closes the menu and reports `false`. Default `false`. |
 | `renderItem?` | `(item: FdyMenuEntry) => ReactNode` | React. What sits inside an item button. Vue: the `item` slot (`{ item }`). Role, `aria-checked`, `tabindex` and the check column stay the wrapper's. |
 | `id?` | `string` | React. Lands on the root element. |
 
@@ -873,6 +874,7 @@ Vue (`v-model:open`, `@select`) · React (`open` + `onOpenChange`, `onSelect`). 
 | `TriggerLabel` | `string?` | Accessible name for the trigger; needed when `TriggerContent` is only an icon. |
 | `TriggerClass` | `string` | Classes for the trigger button. Default `fdy-btn fdy-btn--ghost`. |
 | `Align` | `string` | `"start"` (default) or `"end"`. |
+| `TriggerDisabled` | `bool` | The trigger's native `disabled`. Turning it on while the menu is open closes the menu and raises `OpenChanged(false)`. |
 | `ItemTemplate` | `RenderFragment<FdyMenuItem>?` | What sits inside an item button. |
 | `HeaderContent` | `RenderFragment?` | Free content at the top of the menu, rendered whenever it is set; the menu's `aria-describedby` points at it. |
 
@@ -2657,6 +2659,7 @@ Vue (`v-model:open`) · React (`open` + `onOpenChange`). The wrapper cancels eve
 | `triggerLabel?` | `string` | Accessible name for the trigger button. |
 | `triggerClass?` | `string` | Classes for the trigger button. Default `fdy-btn fdy-btn--ghost`. |
 | `align?` | `'start' \| 'end'` | Which edge of the trigger the panel lines up with. Default `'start'` (Blazor `Align`: `"start"`). |
+| `triggerDisabled?` | `boolean` | The trigger's native `disabled`: no click, no Tab stop, no keys. Turning it on while the panel is open closes the panel and reports `false`. Default `false`. |
 | `id?` | `string` | React. Lands on the root element. |
 | `children?` | `ReactNode` | React. The panel body. Vue: the default slot. |
 
@@ -2671,6 +2674,7 @@ Vue (`v-model:open`) · React (`open` + `onOpenChange`). The wrapper cancels eve
 | `TriggerLabel` | `string?` | Accessible name for the trigger; needed when `TriggerContent` is not text. |
 | `TriggerClass` | `string` | Classes for the trigger button. Default `fdy-btn fdy-btn--ghost`. |
 | `Align` | `string` | `"start"` (default) or `"end"`: which trigger edge the panel lines up with. |
+| `TriggerDisabled` | `bool` | The trigger's native `disabled`. Turning it on while the panel is open closes the panel and raises `OpenChanged(false)`. |
 | `ChildContent` | `RenderFragment?` | The panel body, usually one or more `.fdy-popover__section`. |
 
 ## Breadcrumb — `.fdy-breadcrumb`

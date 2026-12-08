@@ -24,6 +24,9 @@ public partial class FdyPopover
     [Parameter] public string Align { get; set; } = "start";
     /// <summary>The panel's body, usually one or more <c>.fdy-popover__section</c>.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
+    /// <summary>The trigger's native <c>disabled</c> (#149). Turning it on while the panel is open closes
+    /// the panel and reports <c>false</c> through <see cref="OpenChanged"/>.</summary>
+    [Parameter] public bool TriggerDisabled { get; set; }
 
     private readonly string _panelId = "fdy-popover-" + Guid.NewGuid().ToString("N");
     private string _titleId => _panelId + "-title";
@@ -31,6 +34,7 @@ public partial class FdyPopover
     private int _token;
     private bool _applied;
     private bool _disposed;
+    private bool _triggerWasDisabled;
 
     protected override void OnParametersSet()
     {
@@ -54,7 +58,19 @@ public partial class FdyPopover
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         await base.OnAfterRenderAsync(firstRender);
-        if (!Hydrated || Open == _applied) return;
+        bool turnedDisabled = TriggerDisabled && !_triggerWasDisabled;
+        _triggerWasDisabled = TriggerDisabled;
+        if (!Hydrated) return;
+        // A disabled trigger cannot take focus back, so an open panel would be stranded behind it: close
+        // it and report false. Only the turn counts. _applied stays as it was, so an unrelated render
+        // does not reopen the panel while the app decides.
+        if (turnedDisabled && _applied && Open)
+        {
+            await JS.InvokeVoidAsync("FreedayPopover.close", Root);
+            await OpenChanged.InvokeAsync(false);
+            return;
+        }
+        if (Open == _applied) return;
         _applied = Open;
         await JS.InvokeVoidAsync(Open ? "FreedayPopover.open" : "FreedayPopover.close", Root);
     }
