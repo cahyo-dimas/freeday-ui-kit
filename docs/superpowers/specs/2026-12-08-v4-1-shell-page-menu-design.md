@@ -25,6 +25,7 @@ blocked the switch:
 | 5 | `.fdy-page__header` wraps on a threshold, and actions align to the field baseline | `#147` | CSS |
 | 6 | The menu enhancer accepts all three item roles, with a controlled API | `#148` item 1 | raw |
 | 7 | Typed `FdyMenu` | `#148` item 2 | Vue, React, Blazor |
+| 8 | Scrim knobs for modal and drawer, default look unchanged (§10) | owner request 2026-12-08 | CSS |
 
 Out of scope: the menu-button split button (`.fdy-btn-split`), whose behaviour does not change; any change to how
 the overlay nav looks.
@@ -268,3 +269,34 @@ read.
 - **`CHANGELOG.md` `[Unreleased]`** in Indonesian, with an "Untuk app" list: replace a hand-written shell, page header
   or `useMenu` with the kit's.
 - **`docs/agent-onboarding.md`:** the recent-additions table.
+
+## 10. Scrim knobs (owner request 2026-12-08)
+
+The modal and drawer scrims are fixed today: `rgba(10,12,25,.5)` with a `2px` blur, written as literals in
+`.fdy-modal::backdrop` (`src/components/modal.css:8`) and `.fdy-drawer::backdrop` (`src/components/drawer.css:11`).
+An app that wants a lighter scrim has to override the pseudo-element itself. Both rules now read two component
+tokens, each with today's literal as its fallback:
+
+```css
+background:var(--fdy-modal-scrim, rgba(10,12,25,.5));
+-webkit-backdrop-filter:blur(var(--fdy-modal-scrim-blur, 2px));
+backdrop-filter:blur(var(--fdy-modal-scrim-blur, 2px));
+```
+
+- **Fallback line.** The existing literal declarations stay, first, and the `var()` line follows them. An engine
+  that drops the `var()` line keeps today's look.
+- **Default unchanged.** With neither token set, the computed scrim is exactly today's in both rules. An engine
+  where `::backdrop` does not inherit custom properties resolves the fallback, so nothing breaks there either.
+- **Setting it.** An app sets the tokens on `:root`, or on one dialog element, for example
+  `--fdy-modal-scrim: rgba(0,0,0,.2); --fdy-modal-scrim-blur: 8px;`.
+- **One pair for both.** The drawer is a modal `<dialog>` too, opened with `showModal()`, so its scrim is the
+  modal scrim; one pair keeps the two overlays in agreement and an app cannot lighten one and forget the other.
+- **Tokens.** `--fdy-modal-scrim` and `--fdy-modal-scrim-blur` are component tokens (Tier 3), read with a fallback
+  and never defined by the kit, so there is no new design token. `tokens/tokens.json` and
+  `test/token-snapshot.test.mjs` do not change. The `$comment` on `color.scrim` stays accurate as it is: the
+  `::backdrop` rules still state the literal, now as the fallback.
+- **Docs.** `COMPONENTS.md` (the Modal and Drawer sections), `USAGE.md` (one paragraph: lighten the scrim only while
+  the dialog's own surface keeps its text readable, since the dialog sits on its own raised surface and the scrim
+  only sets how much of the page shows through), and one `CHANGELOG.md` line.
+- **Tests.** A browser spec reads `getComputedStyle(dialog, '::backdrop')` on an open modal and an open drawer in
+  real Chrome: the default equals today's values, and an override on `:root` and on the element applies.
