@@ -5623,3 +5623,40 @@ the new parts.
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 MSG
 ```
+
+---
+
+### Task 10: Chart plot knobs and `format="count"` (`#151`, spec §10)
+
+Added by the controller 2026-12-08 after the owner folded note #151 into 4.2.0. Runs after Task 9. The spec §10 is
+the requirement text; values there are exact.
+
+**Files:**
+- Modify: `src/components/chart.css` (`.fdy-chart-xy__plot`), regenerate `dist/freeday.css` and `dist/freeday.bundle.css` (`node tokens/build.mjs`)
+- Modify: `src/freeday-chart.js` (`makeFormat`, the y-domain block before `var TICKS = 4;`, the tick loops that use `TICKS`), copy byte-identical to `dist/freeday-chart.js` and rebuild `dist/freeday.js` the way the repo does (see how commit 4b6b52d produced its dist files)
+- Modify: `adapters/vue/components/FdyChart.vue`, `adapters/react/components/FdyChart.tsx` (the `format` union), `adapters/blazor/FdyChart.razor.cs` (the `Format` doc comment)
+- Test: `browser/chart-count.mjs` (new, add to `scripts.test:browser`), the chart wrapper spec that already covers `FdyChart` props (find it with `grep -ln "FdyChart" browser/*.mjs`), the Blazor `FdyChart` bUnit file
+- Docs: `COMPONENTS.md` §Charts bullets (Format, Sizing, Axis type) and the `FdyChart` `format?` row; `CHANGELOG.md` `[Unreleased]` (Indonesian, in the sections Task 9 created: Added + "Untuk app"); `docs/index.html` one `format="count"` line chart in the chart section with Indonesian `doc-desc` and its EN TXT entry
+
+**Requirements:**
+1. CSS exactly as spec §10.1. No other chart rule changes.
+2. `makeFormat('count')` returns `function (v) { return Math.round(v).toLocaleString(); }`.
+3. For `count` only, replace the y-domain with spec §10.2's three steps. Implement it as one small pure function
+   (e.g. `countAxis(dataMin, dataMax)` returning `{ base, top, ticks }`) and make the tick loops use the returned
+   `ticks` instead of the `TICKS` constant for count charts. Every other format must produce byte-identical output to
+   4.1.0: keep `niceCeil` and `TICKS = 4` on that path.
+4. Tests (real Chrome; tick text read from `.fdy-chart-xy__tick` elements):
+   - count series with max 1, 2, 3, 5, 10, 100 give exactly the tick lists in spec §10.2;
+   - a `number` chart with max 1 still gives `0, 0.25, 0.5, 0.75, 1` (unchanged path);
+   - the count chart's tooltip text for a value shows a whole number (hover with CDP `Input.dispatchMouseEvent`);
+   - in a 2000px-wide container, `--fdy-chart-plot-max-h: 20rem` set on an ancestor caps the plot at 320px with its
+     width still ~2000px, and the measured tick font size still equals `--fdy-chart-tick-size`;
+   - with no knob the plot height is width × 9/16 (±1px); `--fdy-chart-plot-ratio: 2 / 1` gives width / 2.
+   - Vue and React: `format="count"` renders `data-fdy-format="count"` and whole ticks; Blazor bUnit: `Format="count"` renders the attribute.
+5. Mutation checks: the count branch of `makeFormat`; the step rule (e.g. force `step = range / 4`); the `ticks`
+   wiring in the loop; each CSS knob. Back up to `/private/tmp/claude-501/t10-mut-*.bak`, restore with cp, confirm with cmp.
+6. Gates: node suite, `npm run test:blazor`, `npm run test:blazor-server`, both typechecks, the FULL browser suite
+   (name any failing test before a rerun), `npm pack --dry-run`, the privacy grep and the dash check. Prose through
+   the humanizer rules (no em/en dashes, no "not X but Y", no one-line closers).
+
+**Commit:** `feat(chart): plot height knobs and whole-number count ticks (#151)`

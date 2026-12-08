@@ -290,3 +290,52 @@ Real Chrome, CDP input.
 - `NEXT-UP.md`: a row for moving the shell handle onto the primitive, with its trigger (a third behaviour change that
   would have to land twice), and the WCAG 2.5.8 row now covers both handles.
 - `docs/agent-onboarding.md` and `USAGE.md` §7 (which primitive for a resizable pane).
+
+## 10. Chart plot height and count ticks (`#151`)
+
+Added 2026-12-08: the owner folded the note into 4.2.0. A full-width line chart on a wide content column grows taller
+than the viewport, and a series of whole counts (0 or 1 documents a day) gets ticks at 0.25, 0.5 and 0.75.
+
+### 10.1 Plot knobs
+
+`src/components/chart.css`, on `.fdy-chart-xy__plot`:
+
+```css
+.fdy-chart-xy__plot{width:100%;aspect-ratio:var(--fdy-chart-plot-ratio, 16 / 9);max-height:var(--fdy-chart-plot-max-h, none);min-height:8rem;font-size:var(--fdy-chart-tick-size);}
+```
+
+- Read through `var()` fallbacks, so the knobs can be set on the chart or on any ancestor (a page, the root element).
+  With neither set, the plot renders exactly as in 4.1.0.
+- `max-height` caps the height while the width stays 100%; the renderer already measures the box it gets (the
+  `ResizeObserver` and a viewBox equal to the plot), so ticks and labels stay 1:1. `min-height: 8rem` still wins over
+  a smaller cap.
+- COMPONENTS §Charts lists both knobs beside `--fdy-chart-tick-size`, with `--fdy-chart-plot-max-h: 20rem` as the
+  example for a full-width trend, and the "Sizing" bullet points at the knobs instead of a selector override.
+
+### 10.2 `format="count"`
+
+`data-fdy-format="count"` (Vue and React `format: 'count'`, Blazor `Format="count"`) is for whole units:
+
+- **Labels.** Ticks, the tooltip and every other value the renderer writes use `Math.round(v).toLocaleString()`.
+- **Axis.** The y range is whole and its step is a whole number:
+  1. `base` = `Math.floor(min(0, dataMin))`; `range` = `Math.ceil(dataMax) - base`, at least 1.
+  2. `step` = the smallest value in 1, 2, 2.5, 5 × 10^n that is a whole number and at least `range / 4`
+     (the usual 4 tick intervals).
+  3. `ticks` = `Math.ceil(range / step)`; `top` = `base + step * ticks`. Only `ticks + 1` lines are drawn.
+  - Examples: max 1 gives `0, 1`; max 2 gives `0, 1, 2`; max 3 gives `0, 1, 2, 3`; max 5 gives `0, 2, 4, 6`; max 10
+    gives `0, 5, 10`; max 100 gives `0, 25, 50, 75, 100`.
+- The other formats keep today's axis (`niceCeil` and 4 intervals) byte for byte.
+- Types: the format union widens to `'number' | 'percent' | 'currency' | 'count'`. It is an input, so under the
+  CHANGELOG type policy (2.1.0) the widening is additive. Blazor's `Format` is a string: its doc comment and
+  COMPONENTS list `count`.
+
+### 10.3 Tests and docs
+
+- Browser (`browser/chart-scale.mjs` or a new `browser/chart-count.mjs`): the tick text for the examples above; a
+  count chart's tooltip shows whole numbers; `--fdy-chart-plot-max-h: 20rem` on an ancestor caps a 2000px-wide plot
+  at 320px while its width stays full, and the ticks stay the declared size; with no knob the plot height equals
+  width × 9/16 as before; `--fdy-chart-plot-ratio` changes the ratio.
+- One wrapper test per stack (Vue, React) that `format="count"` reaches `data-fdy-format`; bUnit for Blazor.
+- `COMPONENTS.md` (§Charts bullets and the `FdyChart` `format` row), `CHANGELOG.md` `[Unreleased]` with an "Untuk app"
+  line (drop the `.fdy-chart-xy__plot { max-height }` override for the knob; set `format="count"` on count series),
+  `docs/index.html` one count chart in the chart section.
