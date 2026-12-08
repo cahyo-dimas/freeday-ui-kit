@@ -17,6 +17,7 @@
    pattern is untouched and nothing an app absolutely positions inside a plain row starts resolving
    against a new containing block. The escape-hatch raise lives in card.css beside the card's. */
 .fdy-list__row:has(.fdy-btn--stretch){position:relative;}
+/* Density: rows tighten with the rest of the kit (--space-* mid-range steps under compact). */
 .fdy-list__row{display:flex;align-items:center;gap:var(--space-3);padding:var(--space-4) var(--space-5);min-width:0;}
 /* Divider between rows. Two shapes are supported and both are load-bearing: rows as direct children
  * of the list, and rows wrapped in <li> (the semantic shape, where the ADJACENT siblings are the
@@ -48,7 +49,6 @@
 .fdy-list__title{font-family:var(--font-body);font-size:var(--text-base);font-weight:var(--weight-medium);letter-spacing:normal;color:var(--color-text);margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .fdy-list__meta{margin:0;font-size:var(--text-sm);color:var(--color-text-muted);display:flex;align-items:center;gap:var(--space-2);flex-wrap:wrap;}
 .fdy-list__aside{flex:none;display:flex;align-items:center;gap:var(--space-2);}
-/* Density: rows tighten with the rest of the kit (--space-* mid-range steps under compact). */
 /* Flush: the list fills a pane that already has its own edge and scroll, so the box goes (border, radius,
  * surface) and so does the clip. The clip only existed for the rounded corners, and a clipping ancestor
  * would make a sticky group header stick to the list instead of the scrolling column. Dividers, hover,

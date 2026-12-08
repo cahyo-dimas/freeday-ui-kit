@@ -342,7 +342,7 @@ hit area around the edge.
   <div class="fdy-resizer" data-fdy-resizer aria-controls="art"
        data-fdy-resizer-edge="left" data-fdy-resizer-var="--art-w"
        data-fdy-resizer-min="320" data-fdy-resizer-max="720"></div>
-  <aside id="art" class="art" style="width:var(--art-w, 420px)">…</aside>
+  <aside id="art" class="art" aria-label="Artifact" style="width:var(--art-w, 420px)">…</aside>
 </div>
 ```
 
@@ -403,7 +403,7 @@ drive it through `adapters/core/resizer.js` with the enhancer's rules, so they n
 <div class="chat-split">
     <section class="chat">…</section>
     <FdyResizer Controls="art" Edge="FdyResizerEdge.Left" Property="--art-w" Min="320" Max="720" @bind-Size="_artWidth" />
-    <aside id="art" class="art">…</aside>
+    <aside id="art" class="art" aria-label="Artifact">…</aside>
 </div>
 ```
 
@@ -2387,8 +2387,8 @@ responsive `.fdy-datatable` should become below `md`, rather than a stack of `.f
   reads as clickable while it is refusing input.
 - **Flush:** `.fdy-list--flush` drops the list's border, radius, surface and clip, for a list that fills a pane
   which already has its own edge and scroll. Row dividers, hover, focus ring, current-row paint and the
-  disabled state live on the rows and stay. `overflow` is `visible`, so a sticky group header sticks to the
-  scrolling column instead of the list. Denser rows need no modifier: `data-density="compact"` on the list or
+  disabled state live on the rows and stay. `overflow` is `visible`, so if the app makes the group header
+  sticky, it sticks to the scrolling column instead of the list. Denser rows need no modifier: `data-density="compact"` on the list or
   any ancestor tightens a row to 12px by 16px padding.
 - **Groups:** `.fdy-list__group` is a list item holding a `.fdy-list__grouphead` (text, not a control) and a
   nested list named by it with `aria-labelledby`, so a screen reader announces "list, Invoice batch, 2 items".

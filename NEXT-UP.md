@@ -53,6 +53,10 @@ Jangan dikerjakan sebelum pemicunya datang. Nomor `#` merujuk ke §10.
 | `FdyPopover` tidak menerapkan sendiri permintaan bernilai sama (`FdyMenu` sudah sejak 4.1): app yang menolak `false` dari `triggerDisabled` memegang `open` true dengan panel tersembunyi, dan klik trigger berikutnya tidak membukanya sampai `open` berubah | app pertama yang menolak penutupan itu |
 | `FdyAppShell` Blazor (4.1.0): saat `ShowTopbar` berubah, klik nav di jendela pulih (satu round trip) bisa hilang, sidebar berkedip sekali, dan pemulihan overlay yang terbuka memindah fokus; perubahan `NavMode` tidak memulihkan state (sama dengan 4.0). Pilihan bersih: render `class` sekali, ubah `--no-topbar` dan `--nav-overlay` lewat JS | app Blazor pertama yang mengganti topbar per rute dengan nav terlipat |
 | `.fdy-btn--ghost.fdy-btn--danger` dan `--success` di `.fdy-appbar--primary` tetap memakai tinta kuatnya di atas bar berwarna. Ini celah "bar memiliki kontrolnya" yang sama dengan `--primary` yang ditutup di 4.0, sudah ada sejak 3.x | app pertama yang menaruh tombol seperti itu di bar primary |
+| `FdyMenu`: slot `item` Vue di dalam grup belum diuji, dan grup dengan `items: []` belum diputuskan (dilempar atau dilewati), padahal app yang menyaring item menurut izin bisa menghasilkannya | menyentuh `FdyMenu` lagi |
+| `triggerDisabled` yang menyala dalam update yang sama dengan pembukaan panel: Vue dan React membuka panel sekejap lalu melaporkan `false`, Blazor membiarkannya terbuka. Perbaikannya membandingkan nilai `open` yang dipegang sebelum update | laporan app, atau menyentuh `FdyMenu` atau `FdyPopover` lagi |
+| Uji tampilan resizer yang belum ada: cat `:hover` dan `:focus-visible` sungguhan (`hoverCenter` dan Tab), outline fokus di atas pita, aksen di pegangan itu sendiri dan di elemen root, `.fdy-app--static`, dan kontras cincin fokus di atas pita aksen | menyentuh resizer lagi |
+| `FdyResizer` Vue dan React: mengganti `property` sesudah mount meninggalkan property lama di elemen induk | laporan app |
 
 ## 3. Menunggu ukuran di perangkat
 

@@ -54,6 +54,8 @@ Spec: `docs/superpowers/specs/2026-12-08-v4-2-menu-header-design.md`.
 ### Changed
 - **`FdyMenu` Blazor memeriksa kuncinya sendiri** (`#149`) dan melempar `ArgumentException` untuk kunci ganda, juga
   di level atas. Di 4.1 yang melempar adalah renderer Blazor.
+- **`FdyMenuItemKind` Blazor mendapat `Group`** (`#149`), jadi ekspresi `switch` atas `Kind` tanpa cabang default kini
+  memberi CS8509 dan build dengan warnings-as-errors gagal; tambahkan cabang default.
 
 ### Untuk app
 - Ganti menu akun tulisan sendiri di atas `FdyPopover` dengan header `FdyMenu`.
