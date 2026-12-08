@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>fixture: a menu header and a labelled group (#149)</title>
+<link rel="stylesheet" href="../../dist/freeday.bundle.css">
+<script src="../../dist/freeday.js" defer></script>
+<style>
+  body { margin: 0; padding: 24px; }
+  /* Computed colours are read right after a theme switch. */
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+</style>
+</head>
+<body>
+  <!-- An account menu: a header, a labelled radio group, an ungrouped radio set, an action. -->
+  <div class="fdy-menu-wrap" id="wh" data-fdy-menu>
+    <button class="fdy-btn fdy-btn--ghost" id="th" type="button" aria-haspopup="menu" aria-expanded="false">Account</button>
+    <ul class="fdy-menu" role="menu" aria-labelledby="th" aria-describedby="hh" hidden>
+      <li role="none" class="fdy-menu__header" id="hh"><strong>Ani Wijaya</strong> <span class="fdy-badge">Admin</span><div class="fdy-text-muted">ani@example.com</div></li>
+      <li role="none"><hr class="fdy-menu__sep"></li>
+      <li role="none">
+        <span class="fdy-menu__label" id="gl">Customer scope</span>
+        <ul role="group" aria-labelledby="gl" id="gg">
+          <li role="none"><button class="fdy-menu__item" id="g-all" type="button" role="menuitemradio" aria-checked="true">All customers</button></li>
+          <li role="none"><button class="fdy-menu__item" id="g-mine" type="button" role="menuitemradio" aria-checked="false">My customers</button></li>
+        </ul>
+      </li>
+      <li role="none"><hr class="fdy-menu__sep"></li>
+      <li role="none"><button class="fdy-menu__item" id="u-new" type="button" role="menuitemradio" aria-checked="true">Newest first</button></li>
+      <li role="none"><button class="fdy-menu__item" id="u-old" type="button" role="menuitemradio" aria-checked="false">Oldest first</button></li>
+      <li role="none"><hr class="fdy-menu__sep"></li>
+      <li role="none"><button class="fdy-menu__item" id="a-out" type="button" role="menuitem">Sign out</button></li>
+    </ul>
+  </div>
+<script>
+  window.log = [];
+  var wh = document.getElementById('wh');
+  wh.addEventListener('fdy-menu-select', function (e) { window.log.push('select:' + e.detail.item.id); });
+  wh.addEventListener('fdy-menu-close', function (e) { window.log.push('close:' + e.detail.reason); });
+  window.checked = function () {
+    return Array.prototype.map.call(document.querySelectorAll('#wh [aria-checked]'), function (el) {
+      return el.id + '=' + el.getAttribute('aria-checked');
+    });
+  };
+  /* What a declaration resolves to inside the menu, read from a probe that is removed at once. */
+  window.resolved = function (prop, value) {
+    var probe = document.createElement('span');
+    probe.style.setProperty(prop, value);
+    document.querySelector('#wh .fdy-menu').appendChild(probe);
+    var out = getComputedStyle(probe).getPropertyValue(prop);
+    probe.remove();
+    return out;
+  };
+</script>
+</body>
+</html>

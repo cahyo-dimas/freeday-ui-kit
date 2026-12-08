@@ -131,6 +131,8 @@ for (const s of SURF) add('--color-control-border', s, UI_MARGIN, `control borde
 /* The resize handle's hairline (#146) is drawn over the sidebar, which is surface-raised; the
    content side, surface-2, is covered by the loop above. */
 add('--color-control-border', '--color-surface-raised', AA_UI, 'shell resize hairline over the sidebar (#146)');
+/* A menu group's label (#149) is muted text on the menu panel, which is surface-raised. */
+add('--color-text-muted', '--color-surface-raised', AA_TEXT, 'menu group label over the menu panel (#149)');
 add('--focus-ring', '--color-surface', AA_UI, 'focus ring on surface');
 add('--color-primary', '--color-surface', AA_UI, 'primary fill vs surface');
 /* PRIMARY INK. A different threshold from the line above, and missing from this suite until v3.7.0.
