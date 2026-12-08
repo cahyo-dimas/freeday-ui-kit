@@ -83,8 +83,12 @@ test proves necessary.
 
 ```ts
 export interface FdyMenuGroup { group: string; items: FdyMenuEntry[] }
-export type FdyMenuItem = FdyMenuEntry | { separator: true } | FdyMenuGroup;
+export type FdyMenuRow = FdyMenuItem | FdyMenuGroup;   // `items` is FdyMenuRow[]
 ```
+
+`FdyMenuItem` keeps its 4.1 meaning. Widening it to include groups would break an app that reads `item.key` after
+ruling out separators, which the CHANGELOG type policy (2.1.0) counts as breaking; a new `FdyMenuRow` adds the group
+without that.
 
 - Blazor: `FdyMenuItemKind.Group`, an `Items` property (`IReadOnlyList<FdyMenuItem>`), and a factory
   `FdyMenuItem.Group(string label, params FdyMenuItem[] items)`. `Label` holds the group's text.
@@ -106,8 +110,9 @@ export type FdyMenuItem = FdyMenuEntry | { separator: true } | FdyMenuGroup;
 
 - Becomes the trigger button's native `disabled`, so it cannot be clicked, focused by Tab or opened by keys.
 - If it turns true while the menu is open, the wrapper closes the menu with `FreedayMenu.close` and reports `false`
-  (`update:open` / `onOpenChange` / `OpenChanged`). A disabled button cannot take focus back, so without this an
-  Escape would drop focus to the body.
+  (`update:open` / `onOpenChange` / `OpenChanged`). Without this the menu would stay open behind a trigger that no
+  longer works. A disabled button refuses `focus()`, so focus leaves the menu for the body; the tests assert only that
+  it has left the menu.
 - `COMPONENTS.md` adds one sentence: in Vue, attributes not declared as props fall through to the root
   `.fdy-menu-wrap`, so style the trigger with `triggerClass`, or `:deep()` from a scoped style.
 
@@ -175,14 +180,15 @@ Three custom properties, read by `.fdy-app__resizer` and `.fdy-resizer` alike, s
   `.fdy-resizer--resizing` for the pane handle), as the shell does today.
 - With no knob set, the shell handle renders exactly as in 4.1.0 (a test reads the computed line colour, width and
   offset, and a transparent band).
-- `.fdy-resizer--accent` sets `--fdy-resizer-color: var(--color-primary)` and
+- `.fdy-resizer--accent` sets `--fdy-resizer-color: var(--color-primary-strong)` and
   `--fdy-resizer-band: var(--color-primary-soft)`. A band of `--color-primary-soft` alone almost vanishes on a white
-  surface (about 1.08:1, measured in the note), so the accent keeps a 1px primary line in the middle. The class only
+  surface (about 1.08:1, measured in the note), so the accent keeps a 1px `--color-primary-strong` line in the middle.
+  `--color-primary` over the band measures under 3:1 in three light palettes (lime 2.98, amber 3.07, green 3.15);
+  `--color-primary-strong` measures 4.79 or more in every palette, neutral and theme. The class only
   sets inherited custom properties, so it works on a handle or on any ancestor: `.fdy-app` for the shell handle, the
   root element for every handle on the page.
-- The line is a state indicator (WCAG 1.4.11, 3:1). `--color-primary` on `--color-surface` is already gated under
-  every palette. The plan adds the line against the band composited on the surfaces a handle sits on (the surface
-  and the sidebar's own background), in both themes and under every palette and neutral.
+- The line is a state indicator (WCAG 1.4.11, 3:1). The plan gates `--color-primary-strong` against the band
+  composited on `--color-surface-raised`, in both themes and under every palette and neutral.
 
 ### 9.2 Raw markup and enhancer
 
@@ -261,7 +267,7 @@ Real Chrome, CDP input.
   nothing changed); the bounds hold and a changed `data-fdy-resizer-max` applies without re-init; the ARIA values
   follow; each `init` error; `setSize`.
 - **Look** (same file, both themes): default computed line colour equals `--color-control-border` and the band is
-  transparent; `.fdy-resizer--accent` on an ancestor gives line `--color-primary` and band `--color-primary-soft` to
+  transparent; `.fdy-resizer--accent` on an ancestor gives line `--color-primary-strong` and band `--color-primary-soft` to
   both the pane handle and the shell handle; a knob on the root element restyles both; the shell handle with no knob
   matches 4.1.0.
 - **Vue and React** (`browser/resizer-wrappers.mjs`): `size` round trip, clamp on apply reports the clamped value, a

@@ -28,7 +28,7 @@ These came out of reading the code and measuring it. The plan follows the recomm
 12. **A missing Blazor `Edge` must be detectable.** An enum parameter left unset is its zero value. `FdyResizerEdge` starts at 1 (`Left = 1`), so an unset `Edge` is undefined and throws, as spec §9.3 asks.
 13. **Vue and React `FdyResizer` render no `data-fdy-resizer`.** They drive the handle through `adapters/core/resizer.js`. With the raw hook on it, a page-wide `useFreeday()` would bind the enhancer to the same handle (the double owner `test/docs.test.mjs` refuses). Blazor renders the hook, because it is a thin wrapper over the enhancer.
 14. **Task order inside `#150`: Blazor before Vue and React.** `test/docs.test.mjs` requires every list of six or more wrapper names in the docs to name every Vue export. Exporting `FdyResizer` from Vue first would make the Blazor lists claim a Blazor component that does not exist yet.
-15. **NEXT-UP row "Uji `FdyMenu` Blazor …" fires.** Its trigger is "menyentuh FdyMenu lagi", and this release touches `FdyMenu`. The spec does not include it. Task 9 does not act on it; the owner decides whether it joins 4.2.0.
+15. **NEXT-UP row "Uji `FdyMenu` Blazor …" fires.** Its trigger is "menyentuh FdyMenu lagi", and this release touches `FdyMenu`. The spec does not include it. Controller decision: it joins 4.2.0 as Task 4b, and Task 9 removes the row.
 16. **The stylesheet and enhancer counts in `CLAUDE.md`** become 57 and 35. No test reads them, so the plan does not edit `CLAUDE.md`.
 
 ## Global Constraints
@@ -2763,6 +2763,45 @@ MSG
 ```
 
 ---
+
+### Task 4b: `FdyMenu` test hardening from NEXT-UP (owner's trigger "menyentuh FdyMenu lagi" fired)
+
+Controller decision 2026-12-08: the NEXT-UP row "Uji `FdyMenu` Blazor: Tab ... ; React: baca nilai yang dipegang
+sebelum `onOpenChange`" fires with this release, so it joins 4.2.0. Tests plus one React readability change; no
+behaviour change in any stack.
+
+**Files:**
+- Modify: `browser/blazor-server.mjs` (the test "FdyMenu: Shift+Tab from an item lands on the trigger, and the app's false finds the menu closed (#148)", and one new test)
+- Modify: `adapters/react/components/FdyMenu.tsx` (`onOpen` and `onClose` inside the binding effect)
+- Possibly modify: the blazor-server harness page that renders `#bm` (find it with `grep -rn 'id="bm"' browser/ adapters/ test/`)
+
+**Requirements:**
+1. **Blazor Tab test must fail when the fix is reversed.** The existing test passes even with the Tab fix in
+   `adapters/blazor/FdyMenu.razor.cs` / `freeday-blazor.js` reverted. Strengthen it: before pressing Tab, install
+   `document.addEventListener('fdy-menu-close', (e) => { window.__tabPrevented = e.defaultPrevented; })` (document
+   level, bubble phase, so it reads the final state after the wrapper's own listener ran) and assert
+   `window.__tabPrevented === false` for a Tab close (the wrapper must let the enhancer's Tab close through). Keep the
+   existing focus assertions.
+2. **Blazor equal-value request.** New test: with the menu closed and the app holding `false`, hide/close it through
+   the raw API from the harness (`FreedayMenu.open(root)` while .NET holds false is a request for a value the app
+   does not hold; use `FreedayMenu.close(root)` while the app already holds `false` after first forcing it open with
+   `FreedayMenu.open`) and assert the menu ends in the state the app holds (`hidden === true`, `aria-expanded="false"`
+   on the trigger, and the harness's state text still reads closed). Read how `FdyMenu.razor.cs` handles a request
+   equal to the held value before writing the assertion, and assert that documented behaviour.
+3. **React held value read before `onOpenChange`.** In `onOpen` and `onClose`, read `latest.current.open` into a
+   `const held: boolean` BEFORE calling `latest.current.onOpenChange(...)`, and use `held` in the `if` that follows.
+   Today the code reads it after the call, which only works because React has not re-rendered yet. Comment the
+   reason in one line.
+4. **Mutation check** each test: revert the guarded behaviour locally (Blazor: let the wrapper `preventDefault` the
+   Tab close; equal-value: skip the direct apply), see the test fail, restore. Record both in the report.
+
+**Run:** `npm run test:blazor-server` (count +1), `npm run typecheck:react`, and
+`node --test browser/menu-wrappers.mjs` with the CHROME_BIN prefix from Global Constraints. Every later expected
+blazor-server count in this plan shifts by +1.
+
+**NEXT-UP:** Task 9 removes the row "Uji `FdyMenu` Blazor ..." from `NEXT-UP.md` (it is done).
+
+**Commit:** `test(menu): Blazor Tab and equal-request guards fail when reverted; React reads the held value first`
 
 ### Task 5: Resizer look knobs, the accent, and the pane resizer's stylesheet (`#150`, spec §9.1)
 
@@ -5514,7 +5553,7 @@ AFTER:
 | `FdyPopover` tidak menerapkan sendiri permintaan bernilai sama (`FdyMenu` sudah sejak 4.1): app yang menolak `false` dari `triggerDisabled` memegang `open` true dengan panel tersembunyi, dan klik trigger berikutnya tidak membukanya sampai `open` berubah | app pertama yang menolak penutupan itu |
 ```
 
-The row "Uji `FdyMenu` Blazor …" stays as it is (spec question 15): its trigger fires with this release, and the owner decides.
+Remove the row "Uji `FdyMenu` Blazor …": Task 4b did it.
 
 - [ ] **Step 7: `docs/agent-onboarding.md` and `USAGE.md`**
 
