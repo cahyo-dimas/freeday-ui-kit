@@ -303,6 +303,7 @@
           <a class="fdy-nav__item" href="#sec-drawer">Drawer</a>
           <a class="fdy-nav__item" href="#sec-accordion">Accordion</a>
           <a class="fdy-nav__item" href="#sec-modal">Modal</a>
+          <a class="fdy-nav__item" href="#sec-resizer">Pengubah ukuran panel</a>
           <a class="fdy-nav__item" href="#sec-screen">Layar bisnis</a>
         </div>
       </details>
@@ -638,7 +639,7 @@
 
     <section class="doc-section" id="sec-menu">
       <h2>Menu &amp; Split button</h2>
-      <p class="doc-desc">Popup aksi (pola menu-button WAI-ARIA APG) dengan keyboard <kbd class="fdy-kbd">↑</kbd>/<kbd class="fdy-kbd">↓</kbd>/Home/End/<kbd class="fdy-kbd">Esc</kbd>. Split button = aksi utama + toggle menu. Item juga bisa <code>menuitemradio</code> (satu pilihan, menu menutup) atau <code>menuitemcheckbox</code> (menu tetap terbuka), dan kolom centangnya muncul sendiri. Butuh <code>freeday-menu.js</code>.</p>
+      <p class="doc-desc">Popup aksi (pola menu-button WAI-ARIA APG) dengan keyboard <kbd class="fdy-kbd">↑</kbd>/<kbd class="fdy-kbd">↓</kbd>/Home/End/<kbd class="fdy-kbd">Esc</kbd>. Split button = aksi utama + toggle menu. Item juga bisa <code>menuitemradio</code> (satu pilihan, menu menutup) atau <code>menuitemcheckbox</code> (menu tetap terbuka), dan kolom centangnya muncul sendiri. <code>.fdy-menu__header</code> memuat nama dan email di atas item tanpa menjadi item, dan <code>.fdy-menu__label</code> menamai satu grup radio. Butuh <code>freeday-menu.js</code>.</p>
       <div class="doc-demo" style="align-items:flex-start;gap:var(--space-6)">
         <div class="fdy-menu-wrap" data-fdy-menu>
           <button class="fdy-btn fdy-btn--ghost" aria-haspopup="menu" aria-expanded="false">Tindakan <span class="fdy-btn__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg></span></button>
@@ -663,6 +664,22 @@
             <li role="none"><button class="fdy-menu__item" type="button" role="menuitemcheckbox" aria-checked="true">Pelanggan</button></li>
             <li role="none"><button class="fdy-menu__item" type="button" role="menuitemcheckbox" aria-checked="true">Jatuh tempo</button></li>
             <li role="none"><button class="fdy-menu__item" type="button" role="menuitemcheckbox" aria-checked="false">Gudang</button></li>
+          </ul>
+        </div>
+        <div class="fdy-menu-wrap" data-fdy-menu>
+          <button class="fdy-btn fdy-btn--ghost" id="demo-acct-t" type="button" aria-haspopup="menu" aria-expanded="false">Akun</button>
+          <ul class="fdy-menu" role="menu" aria-labelledby="demo-acct-t" aria-describedby="demo-acct-h" hidden>
+            <li role="none" class="fdy-menu__header" id="demo-acct-h"><strong>Ani Wijaya</strong> <span class="fdy-badge">Admin</span><div class="fdy-text-muted">ani@contoh.id</div></li>
+            <li role="none"><hr class="fdy-menu__sep"></li>
+            <li role="none">
+              <span class="fdy-menu__label" id="demo-acct-g">Cakupan pelanggan</span>
+              <ul role="group" aria-labelledby="demo-acct-g">
+                <li role="none"><button class="fdy-menu__item" type="button" role="menuitemradio" aria-checked="true">Semua pelanggan</button></li>
+                <li role="none"><button class="fdy-menu__item" type="button" role="menuitemradio" aria-checked="false">Pelanggan saya</button></li>
+              </ul>
+            </li>
+            <li role="none"><hr class="fdy-menu__sep"></li>
+            <li role="none"><button class="fdy-menu__item" type="button" role="menuitem">Keluar</button></li>
           </ul>
         </div>
         <div class="fdy-btn-split" data-fdy-menu>
@@ -2348,6 +2365,25 @@
       </div>
     </section>
 
+    <section class="doc-section" id="sec-resizer">
+      <h2>Pengubah ukuran panel</h2>
+      <p class="doc-desc">Pegangan seret di tepi panel mana pun (<code>.fdy-resizer</code>) dengan aturan pegangan sidebar shell: seret, panah sumbunya, Home dan End ke batas, klik ganda kembali ke ukuran bawaan. Ukuran ditulis sebagai custom property di elemen induk dan dilaporkan lewat <code>fdy-resize</code> saat berhenti. Knob <code>--fdy-resizer-color</code>, <code>--fdy-resizer-w</code> dan <code>--fdy-resizer-band</code> mengubah tampilan kedua pegangan sekaligus, dan <code>.fdy-resizer--accent</code> memberi garis primary di atas pita lembut. Butuh <code>freeday-resizer.js</code>.</p>
+      <div class="doc-demo" style="flex-direction:column;align-items:stretch;gap:var(--space-6)">
+        <div style="display:flex;height:160px;border:var(--bw) solid var(--color-border);border-radius:var(--radius-md)">
+          <div class="doc-pane" style="flex:1;min-width:0;padding:var(--space-4)">Percakapan</div>
+          <div class="fdy-resizer" data-fdy-resizer aria-controls="demo-pane-a" data-fdy-resizer-edge="left" data-fdy-resizer-var="--demo-pane-a-w"
+               data-fdy-resizer-min="200" data-fdy-resizer-max="480" data-fdy-text-resize="Ubah lebar panel"></div>
+          <aside class="doc-pane" id="demo-pane-a" style="width:var(--demo-pane-a-w, 280px);padding:var(--space-4);border-left:var(--bw) solid var(--color-border)">Panel artefak</aside>
+        </div>
+        <div style="display:flex;height:160px;border:var(--bw) solid var(--color-border);border-radius:var(--radius-md)">
+          <div class="doc-pane" style="flex:1;min-width:0;padding:var(--space-4)">Percakapan</div>
+          <div class="fdy-resizer fdy-resizer--accent" data-fdy-resizer aria-controls="demo-pane-b" data-fdy-resizer-edge="left" data-fdy-resizer-var="--demo-pane-b-w"
+               data-fdy-resizer-min="200" data-fdy-resizer-max="480" data-fdy-text-resize="Ubah lebar panel"></div>
+          <aside class="doc-pane" id="demo-pane-b" style="width:var(--demo-pane-b-w, 280px);padding:var(--space-4);border-left:var(--bw) solid var(--color-border)">Dengan aksen</aside>
+        </div>
+      </div>
+    </section>
+
     <section class="doc-section" id="sec-screen">
       <h2>Contoh: satu layar bisnis</h2>
       <p class="doc-desc">Semua komponen dirakit jadi layar faktur nyata.</p>
@@ -2676,7 +2712,7 @@
     'sec-motion': { h2: 'Motion', desc: 'A small set of durations &amp; easings. Hover the track to feel it; disabled under <code>prefers-reduced-motion</code>.' },
     'sec-tombol': { h2: 'Button', desc: 'Dark-to-bottom gradient + coloured glow. One primary action per screen; the rest are ghost, which is neutral since 4.0.0: text ink on the surface, no accent. <code>--ghost --primary</code> brings the accent outline back where it is meant. Cancel in a dialog uses <code>--neutral</code> (grey, the same in every palette); Approve beside Reject uses <code>--success</code>.' },
     'sec-popover': { h2: 'Popover', desc: 'A small non-modal dialog from a button that stays open while choices change: switch language, then theme, without opening it twice. <kbd class="fdy-kbd">Esc</kbd> closes and focus returns to the button; tabbing out closes it too. For one action and done, use <a href="#sec-menu">Menu</a>. Needs <code>freeday-popover.js</code>.' },
-    'sec-menu': { h2: 'Menu &amp; Split button', desc: 'Action popup (WAI-ARIA APG menu-button pattern) with keyboard <kbd class="fdy-kbd">↑</kbd>/<kbd class="fdy-kbd">↓</kbd>/Home/End/<kbd class="fdy-kbd">Esc</kbd>. Split button = primary action + menu toggle. Items can also be <code>menuitemradio</code> (one choice, the menu closes) or <code>menuitemcheckbox</code> (the menu stays open), and the check column appears on its own. Needs <code>freeday-menu.js</code>.' },
+    'sec-menu': { h2: 'Menu &amp; Split button', desc: 'Action popup (WAI-ARIA APG menu-button pattern) with keyboard <kbd class="fdy-kbd">↑</kbd>/<kbd class="fdy-kbd">↓</kbd>/Home/End/<kbd class="fdy-kbd">Esc</kbd>. Split button = primary action + menu toggle. Items can also be <code>menuitemradio</code> (one choice, the menu closes) or <code>menuitemcheckbox</code> (the menu stays open), and the check column appears on its own. <code>.fdy-menu__header</code> holds a name and an email above the items without being an item, and <code>.fdy-menu__label</code> names one radio group. Needs <code>freeday-menu.js</code>.' },
     'sec-input': { h2: 'Input', desc: 'Inner shadow + focus glow. <strong>For errors, set <code>aria-invalid="true"</code></strong>. It does both jobs (the visual state <em>and</em> the one screen readers can act on), then <code>aria-describedby</code> links the message (a help element with a matching <code>id</code>). <code>.fdy-input--error</code> is only for cases where the invalid state is not the field\'s own.' },
     'sec-inputgroup': { h2: 'Input group', desc: 'Free prefix/suffix addons: text (Rp / %), a decorative icon (<code>__addon--icon</code>), an action button (<code>__btn</code>), or none at all. So "with icon / without / custom icon" is just addon markup. The number field is the same group with two step buttons, <code>data-fdy-number</code>.' },
     'sec-cfl': { h2: 'Choose-from-list', desc: 'A read-only field backed by master data (customers, items, warehouses…). The magnifier on the right opens a search dialog; the picked row fills the field (code + name at once). The value is always <strong>picked</strong>, never typed. Needs <code>freeday-cfl.js</code>.' },
@@ -2725,11 +2761,12 @@
     'sec-accordion': { h2: 'Accordion', desc: 'Native <code>&lt;details&gt;</code>, zero-JS and accessible by default.' },
     'sec-util': { h2: 'Divider · Kbd' },
     'sec-modal': { h2: 'Modal', desc: 'Native <code>&lt;dialog&gt;</code>, with focus-trap, Esc, and a backdrop free from the browser. For a yes/no question you do not build the dialog yourself: <code>await Freeday.confirm({ title, message, details, acceptText, tone })</code> answers <code>true</code> / <code>false</code>, and Esc or a backdrop click means no.' },
+    'sec-resizer': { h2: 'Pane resizer', desc: 'A drag handle on any edge of a pane (<code>.fdy-resizer</code>) with the shell sidebar handle\'s rules: a drag, the arrows of its axis, Home and End to the bounds, a double-click back to the default size. The size is written as a custom property on the parent element and reported through <code>fdy-resize</code> when it settles. The knobs <code>--fdy-resizer-color</code>, <code>--fdy-resizer-w</code> and <code>--fdy-resizer-band</code> restyle both handles at once, and <code>.fdy-resizer--accent</code> draws a primary line over a soft band. Needs <code>freeday-resizer.js</code>.' },
     'sec-screen': { h2: 'Example: one business screen', desc: 'Every component assembled into a real invoice screen.' },
     'sec-breakpoint': { h2: 'Breakpoint', desc: 'Responsive display utilities + a JS provider. Scale (min-width): <code>sm</code> 600 · <code>md</code> 960 · <code>lg</code> 1280 · <code>xl</code> 1920. <code>.fdy-hide-below-*</code> / <code>.fdy-hide-above-*</code> hide per range. <code>freeday-breakpoint.js</code> stamps <code>&lt;html data-breakpoint&gt;</code> + emits <code>fdy-breakpoint-change</code>. Resize the window to see it.' },
     'sec-a11y': { h2: 'Accessibility', desc: 'A contract every component keeps, not an afterthought.' },
   };
-  const NAV = { '#sec-ikhtisar': 'Overview', '#sec-integrasi': 'Framework integration', '#sec-playground': 'Playground', '#sec-prinsip': 'Principles', '#sec-warna': 'Colour', '#sec-tipografi': 'Typography', '#sec-spasi': 'Spacing', '#sec-radius': 'Radius &amp; Elevation', '#sec-motion': 'Motion', '#sec-tombol': 'Button', '#sec-input': 'Input', '#sec-select': 'Select', '#sec-pilihan': 'Checkbox · Radio · Switch', '#sec-inputgroup': 'Input group', '#sec-cfl': 'Choose-from-list', '#sec-datepicker': 'Date picker', '#sec-timepicker': 'Time picker', '#sec-datetimepicker': 'Datetime picker', '#sec-upload': 'File upload', '#sec-menu': 'Menu &amp; split', '#sec-popover': 'Popover', '#sec-stepper': 'Stepper', '#sec-slider': 'Slider', '#sec-rating': 'Rating', '#sec-autocomplete': 'Autocomplete', '#sec-cascade': 'Cascade select', '#sec-mask': 'Password &amp; mask', '#sec-form': 'Form validation', '#sec-filterbar': 'Filter bar', '#sec-alert': 'Alert', '#sec-toast': 'Toast', '#sec-tooltip': 'Tooltip', '#sec-tabs': 'Tabs', '#sec-breadcrumb': 'Breadcrumb', '#sec-pagination': 'Pagination', '#sec-table': 'Table', '#sec-datatable': 'Data table', '#sec-states': 'States', '#sec-charts': 'Charts', '#sec-tree': 'Tree view', '#sec-card': 'Card', '#sec-badge': 'Badge', '#sec-level': 'Level', '#sec-avatar': 'Avatar', '#sec-chip': 'Chip', '#sec-list': 'List (flat rows)', '#sec-sortable': 'Sortable list', '#sec-board': 'Kanban board', '#sec-calendar': 'Event calendar', '#sec-dl': 'Detail (key-value)', '#sec-progress': 'Progress · Spinner', '#sec-skeleton': 'Skeleton', '#sec-carousel': 'Carousel', '#sec-timeline': 'Timeline', '#sec-appbar': 'App bar', '#sec-sidenav': 'Sidebar menu', '#sec-drawer': 'Drawer', '#sec-accordion': 'Accordion', '#sec-modal': 'Modal', '#sec-screen': 'Business screen', '#sec-util': 'Divider · Kbd', '#sec-breakpoint': 'Breakpoint', '#sec-a11y': 'Accessibility' };
+  const NAV = { '#sec-ikhtisar': 'Overview', '#sec-integrasi': 'Framework integration', '#sec-playground': 'Playground', '#sec-prinsip': 'Principles', '#sec-warna': 'Colour', '#sec-tipografi': 'Typography', '#sec-spasi': 'Spacing', '#sec-radius': 'Radius &amp; Elevation', '#sec-motion': 'Motion', '#sec-tombol': 'Button', '#sec-input': 'Input', '#sec-select': 'Select', '#sec-pilihan': 'Checkbox · Radio · Switch', '#sec-inputgroup': 'Input group', '#sec-cfl': 'Choose-from-list', '#sec-datepicker': 'Date picker', '#sec-timepicker': 'Time picker', '#sec-datetimepicker': 'Datetime picker', '#sec-upload': 'File upload', '#sec-menu': 'Menu &amp; split', '#sec-popover': 'Popover', '#sec-stepper': 'Stepper', '#sec-slider': 'Slider', '#sec-rating': 'Rating', '#sec-autocomplete': 'Autocomplete', '#sec-cascade': 'Cascade select', '#sec-mask': 'Password &amp; mask', '#sec-form': 'Form validation', '#sec-filterbar': 'Filter bar', '#sec-alert': 'Alert', '#sec-toast': 'Toast', '#sec-tooltip': 'Tooltip', '#sec-tabs': 'Tabs', '#sec-breadcrumb': 'Breadcrumb', '#sec-pagination': 'Pagination', '#sec-table': 'Table', '#sec-datatable': 'Data table', '#sec-states': 'States', '#sec-charts': 'Charts', '#sec-tree': 'Tree view', '#sec-card': 'Card', '#sec-badge': 'Badge', '#sec-level': 'Level', '#sec-avatar': 'Avatar', '#sec-chip': 'Chip', '#sec-list': 'List (flat rows)', '#sec-sortable': 'Sortable list', '#sec-board': 'Kanban board', '#sec-calendar': 'Event calendar', '#sec-dl': 'Detail (key-value)', '#sec-progress': 'Progress · Spinner', '#sec-skeleton': 'Skeleton', '#sec-carousel': 'Carousel', '#sec-timeline': 'Timeline', '#sec-appbar': 'App bar', '#sec-sidenav': 'Sidebar menu', '#sec-drawer': 'Drawer', '#sec-accordion': 'Accordion', '#sec-modal': 'Modal', '#sec-resizer': 'Pane resizer', '#sec-screen': 'Business screen', '#sec-util': 'Divider · Kbd', '#sec-breakpoint': 'Breakpoint', '#sec-a11y': 'Accessibility' };
   const GROUPS = { 'Fondasi': 'Foundation', 'Aksi & Form': 'Action & Form', 'Feedback': 'Feedback', 'Navigasi': 'Navigation', 'Data': 'Data', 'Tampilan': 'Display', 'Layout': 'Layout', 'Utilitas': 'Utilities', 'Tentang': 'About' };
   const UI = { title: 'Components', density: 'Density' };
 
@@ -2762,6 +2799,8 @@
     'Cuti Ani': 'Ani on leave', 'Pengiriman unit baru': 'New unit delivery', 'Rapat bengkel': 'Workshop meeting', 'Servis rem B 1234 CD': 'Brake service B 1234 CD', 'Ganti oli B 5678 EF': 'Oil change B 5678 EF', 'Tune up B 9012 GH': 'Tune-up B 9012 GH', 'Suku cadang datang': 'Spare parts arrive', 'Tenggat laporan bulanan': 'Monthly report due', 'Pelatihan teknisi': 'Technician training', 'Audit stok gudang': 'Warehouse stock audit', 'Servis berkala armada': 'Fleet scheduled service', 'Libur bengkel': 'Workshop closed',
     'Cari': 'Search', 'Periode': 'Period', 'Kategori': 'Category', 'Semua': 'All',
     'Preferensi': 'Preferences', 'Bahasa': 'Language', 'Tema': 'Theme', 'Terang': 'Light', 'Gelap': 'Dark', 'Selesai': 'Done',
+    'Akun': 'Account', 'Cakupan pelanggan': 'Customer scope', 'Semua pelanggan': 'All customers', 'Pelanggan saya': 'My customers', 'Keluar': 'Sign out',
+    'Percakapan': 'Conversation', 'Panel artefak': 'Artifact panel', 'Dengan aksen': 'With the accent', 'Ubah lebar panel': 'Resize panel',
     'Urutkan': 'Sort', 'Terbaru': 'Newest', 'Terlama': 'Oldest', 'Nilai terbesar': 'Largest amount', 'Kolom': 'Columns', 'Jatuh tempo': 'Due date', 'Cari faktur': 'Search invoices', 'Ubah lebar navigasi': 'Resize navigation', 'Faktur bulan ini': 'Invoices this month',
   };
 
@@ -2808,7 +2847,7 @@
     });
     // Demo UI chrome: labels, state text, buttons, menu items, nav-demo labels,
     // and enhancer-rendered placeholders, translated by their text.
-    document.querySelectorAll('.fdy-label, .fdy-state__title, .fdy-state__text, .fdy-menu__item, .fdy-nav__label, .fdy-popover__title, .doc-nav__empty, .fdy-timepicker__value, .fdy-datepicker__value, .fdy-cascade__value, .fdy-switch, .fdy-btn:not([data-i18n]), #sec-level li, #sec-level .fdy-stat__label, #sec-level .fdy-stat__meta, #sec-level .fdy-status, #sec-level .fdy-visually-hidden').forEach((el) => {
+    document.querySelectorAll('.fdy-label, .fdy-state__title, .fdy-state__text, .fdy-menu__item, .fdy-menu__label, #sec-resizer .doc-pane, .fdy-nav__label, .fdy-popover__title, .doc-nav__empty, .fdy-timepicker__value, .fdy-datepicker__value, .fdy-cascade__value, .fdy-switch, .fdy-btn:not([data-i18n]), #sec-level li, #sec-level .fdy-stat__label, #sec-level .fdy-stat__meta, #sec-level .fdy-status, #sec-level .fdy-visually-hidden').forEach((el) => {
       if (el.id === 'lang' || el.id === 'theme' || el.id === 'density') return;
       trNodes(el, en);
     });
@@ -2817,7 +2856,7 @@
     document.querySelectorAll('[data-placeholder]').forEach((el) => trAttr(el, 'data-placeholder', en));
     document.querySelectorAll('[data-fdy-popover] > [aria-label]').forEach((el) => trAttr(el, 'aria-label', en));
     document.querySelectorAll('#sec-level .fdy-meter[aria-label]').forEach((el) => trAttr(el, 'aria-label', en));
-    document.querySelectorAll('.fdy-app__resizer[aria-label]').forEach((el) => trAttr(el, 'aria-label', en));
+    document.querySelectorAll('.fdy-app__resizer[aria-label], .fdy-resizer[aria-label]').forEach((el) => trAttr(el, 'aria-label', en));
     if (titleEl) { const o = cap(titleEl); titleEl.innerHTML = en ? UI.title : o; }
     root.lang = l;
     paintDensity();

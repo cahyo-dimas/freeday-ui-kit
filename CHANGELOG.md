@@ -9,6 +9,47 @@ benar. Perubahan seperti itu ditulis di bawah `### Changed: BREAKING (types)` �
 lama → tipe baru, dan cara menyempitkannya — bukan di bawah `### Added`, betapapun aditifnya dari
 sisi kit.
 
+## [Unreleased]
+
+**Header menu, grup berlabel, trigger nonaktif, pengubah ukuran panel.** Rilis minor dari catatan `#149` dan `#150`.
+Spec: `docs/superpowers/specs/2026-12-08-v4-2-menu-header-design.md`.
+
+### Added
+- **Header menu** (`#149`). `<li role="none" class="fdy-menu__header">` sebagai anak pertama menu memuat konten
+  bebas: nama, email, lencana peran. Ia bukan item: panah melewatinya, kliknya tidak memilih dan tidak menutup, dan
+  `aria-describedby` menu menunjuk ke sana. `FdyMenu` menerimanya lewat slot `header` (Vue), prop `header` (React)
+  dan `HeaderContent` (Blazor). Di Vue dan React, slot atau node yang tidak merender apa pun tidak menghasilkan header.
+- **Grup berlabel** (`#149`). `.fdy-menu__label` di depan `<ul role="group">` menamai grupnya lewat
+  `aria-labelledby`, dan radio di dalamnya satu set. Di `FdyMenu` barisnya `{ group, items }` (tipe `FdyMenuGroup`,
+  `items` kini `FdyMenuRow[]`), di Blazor `FdyMenuItem.Group(label, items…)`. Kunci harus unik di seluruh menu, grup
+  hanya berisi item, dan labelnya tidak boleh kosong. Pelanggaran melempar `Error` (Vue, React) atau
+  `ArgumentException` (Blazor) yang menyebut kunci atau grupnya.
+- **`triggerDisabled`** di `FdyMenu` dan `FdyPopover` (`#149`, Blazor `TriggerDisabled`). Trigger menjadi tombol
+  `disabled` bawaan. Bila nilainya berubah menjadi `true` saat panel terbuka, wrapper menutup panel dan melaporkan
+  `false`, sebab menu akan tetap terbuka di balik trigger yang mati dan fokus pindah dari menu ke body.
+- **Knob tampilan resizer** (`#150`): `--fdy-resizer-color`, `--fdy-resizer-w` dan `--fdy-resizer-band`, dibaca
+  oleh `.fdy-app__resizer` dan `.fdy-resizer`. `.fdy-resizer--accent` memberi garis `--color-primary-strong` di atas
+  pita `--color-primary-soft`, dipasang di pegangan itu sendiri atau di leluhur mana pun. Tanpa knob, pegangan shell
+  tampil persis seperti di 4.1.0.
+- **Pengubah ukuran panel** (`#150`): `.fdy-resizer` dan `freeday-resizer.js` untuk tepi panel mana pun
+  (`data-fdy-resizer-edge`), dengan aturan pegangan shell: seret, panah sumbunya (16px), Home dan End ke batas, klik
+  ganda kembali ke bawaan, dan satu `fdy-resize` saat ukuran berhenti. Ukuran ditulis sebagai custom property di
+  elemen induk. `FreedayResizer.setSize` menerapkan ukuran yang disimpan app. `FreedayResizer.init(root)` melempar
+  pada pegangan salah konfigurasi pertama, sedangkan `initAll(root)` menjalankan pemindaian yang sama dan melaporkan
+  tiap pegangan yang salah lewat `reportError`. Wrapper `FdyResizer` ada di Vue (`v-model:size`), React (`size` dan
+  `onSizeChange`) dan Blazor (`@bind-Size`).
+
+### Changed
+- **`FdyMenu` Blazor memeriksa kuncinya sendiri** (`#149`) dan melempar `ArgumentException` untuk kunci ganda, juga
+  di level atas. Di 4.1 yang melempar adalah renderer Blazor.
+
+### Untuk app
+- Ganti menu akun tulisan sendiri di atas `FdyPopover` dengan header `FdyMenu`.
+- Kembalikan label cakupan ke dalam menu sebagai grup (`{ group, items }`, Blazor `FdyMenuItem.Group`).
+- Hapus tombol nonaktif cadangan di samping `FdyMenu` atau `FdyPopover`, lalu pakai `triggerDisabled`.
+- Hapus override `.fdy-app__resizer::after`, lalu pakai knob `--fdy-resizer-*` atau `.fdy-resizer--accent`.
+- Ganti pengubah ukuran panel tulisan sendiri dengan `.fdy-resizer` atau `FdyResizer`.
+
 ## [4.1.0] - 2026-12-08
 
 **Region shell, header halaman, peran item menu.** Rilis minor dari catatan `#146`, `#147` dan `#148`, ditambah satu

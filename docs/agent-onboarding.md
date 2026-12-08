@@ -140,6 +140,10 @@ Recent additions most likely to replace something an app hand-rolled (all detail
 | `hoverAll` on `FdyTable` (`.fdy-table--hover-all`) | `hoverActionable`, removed in 4.0.0: only activatable rows hover by default, and a row whose only actions are buttons gets no tint |
 | `FdyMonthpicker` | `mode="month"` on `FdyDatepicker`, removed in 4.0.0 |
 | `kind: 'radio'` / `'checkbox'` items in `FdyMenu` (raw: `role="menuitemradio"` / `"menuitemcheckbox"`) | a menu of actions with hand-drawn ticks and your own "which one is on" bookkeeping |
+| the `header` slot or prop on `FdyMenu` (Blazor `HeaderContent`; raw: `.fdy-menu__header`) | an account menu hand-built on a popover to fit a name and an email above the items |
+| `{ group, items }` rows in `FdyMenu` (Blazor `FdyMenuItem.Group`; raw: `.fdy-menu__label` over `role="group"`) | a scope label moved out of the menu because the typed rows had only one radio set |
+| `triggerDisabled` on `FdyMenu` and on the popover wrapper (Blazor `TriggerDisabled`) | a lookalike disabled button rendered beside the menu while it is locked |
+| `.fdy-resizer` with `freeday-resizer.js`, or the resizer wrapper of your stack | your own pane resizer on mouse listeners, and an override of `.fdy-app__resizer::after` to make the shell handle match it |
 | `resizable` on `FdyAppShell` (raw: `data-fdy-app-resizable`) | your own drag handle on the sidebar edge, with a mousemove listener and no keyboard path |
 | `showTopbar={false}` plus a `[data-fdy-app-toggle]` button | a topbar kept only for its toggle, or a toggle wired to `setVisible` by hand |
 | `.fdy-page__header` with `--fdy-page-heading-min` | a header row whose title is crushed or whose actions wrap at the wrong width |

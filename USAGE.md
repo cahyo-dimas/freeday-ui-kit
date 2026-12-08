@@ -349,7 +349,10 @@ buttons with exactly one `aria-pressed="true"` **is** the segmented control; don
    title empty; the page's own `.fdy-title-page` is then the `<h1>`. One level deep, the title is enough.
    **Resizable sidebar.** Turn on `resizable` when the nav holds long labels or a long list the reader
    scans (customers, projects, chat threads) and the default width cuts them off. Store the width the
-   shell reports and hand it back on the next visit; the kit keeps nothing.
+   shell reports and hand it back on the next visit; the kit keeps nothing. Any other pane edge (a detail
+   panel beside a list, an artifact panel beside a chat, a console under an editor) takes `.fdy-resizer` or
+   `FdyResizer`, and the shell stays the only app frame. Both handles read the same look knobs, so
+   `.fdy-resizer--accent` on `.fdy-app` restyles the sidebar handle and the pane handles together.
 2. **Page:** wrap the screen body in **`.fdy-page`** (vertical section rhythm), opening with a
    **`.fdy-page__header`** (eyebrow + `.fdy-title-page` + `.fdy-page__desc` on the left, the one
    primary action on the right).

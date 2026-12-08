@@ -375,10 +375,12 @@ hit area around the edge.
 - **ARIA.** The enhancer sets `role="separator"`, `tabindex="0"`, `aria-orientation`, `aria-valuemin`,
   `aria-valuemax` and `aria-valuenow`. A handle without `aria-label` or `aria-labelledby` is named
   `Resize panel`; `data-fdy-text-resize` on the handle changes that.
-- **Errors.** Init throws a `TypeError` naming the attribute when `aria-controls` names no element, the edge
+- **Errors.** A handle throws a `TypeError` naming the attribute when `aria-controls` names no element, the edge
   is not one of the four, or the property does not start with `--`.
-- **Late markup.** `FreedayResizer.init(root)` binds every `[data-fdy-resizer]` inside `root` (and `root`
-  itself) once, marking each `data-fdy-resizer-ready`.
+- **Late markup.** `FreedayResizer.init(root)` and `FreedayResizer.initAll(root)` run the same scan: every
+  `[data-fdy-resizer]` inside `root` (and `root` itself), bound once, each marked `data-fdy-resizer-ready`.
+  `init` throws on the first misconfigured handle. `initAll` reports each bad handle through `reportError` and
+  goes on, so one bad handle does not stop the page-wide scan.
 
 ### Typed wrapper: `<FdyResizer>`
 
@@ -873,6 +875,12 @@ WAI-ARIA APG menu-button. Keyboard ↑/↓/Home/End/Esc handled by the enhancer.
   menu's radios are one set. Choosing a radio checks it, unchecks the rest of its set and closes the menu.
   A checkbox flips and keeps the menu open with focus on it. A menu that holds either gives every item a
   1rem check column, so the labels line up; the check is drawn in the item's own colour.
+- Header (`#149`): `<li role="none" class="fdy-menu__header">` as the menu's first child holds free content,
+  such as a name, an email and a role badge. It is not an item: the arrows skip it, and a click on it neither
+  selects nor closes. Point the menu's `aria-describedby` at it, so a screen reader reads it once when the menu
+  opens. Put no controls in it, because a menu's only focus stops are its items.
+- Label (`#149`): `<span class="fdy-menu__label">` before a `<ul role="group">` in the same `<li role="none">`
+  names the group through `aria-labelledby`. Its radios form one set, apart from the menu's other radios.
 - Events, on the root, bubbling and cancelable, before anything changes: `fdy-menu-open` and
   `fdy-menu-close` (`detail.reason`: `trigger`, `key`, `escape`, `tab`, `outside`, `select`) and
   `fdy-menu-select` (`detail {item, role}`). Cancel one to refuse it. `FreedayMenu.open(root)` and
@@ -919,6 +927,28 @@ A view menu with a radio group and a checkbox:
 </div>
 ```
 
+An account menu with a header and a labelled group:
+
+```html
+<div class="fdy-menu-wrap" data-fdy-menu>
+  <button class="fdy-btn fdy-btn--ghost" id="acct-t" type="button" aria-haspopup="menu" aria-expanded="false">Account</button>
+  <ul class="fdy-menu" role="menu" aria-labelledby="acct-t" aria-describedby="acct-h" hidden>
+    <li role="none" class="fdy-menu__header" id="acct-h"><strong>Ani Wijaya</strong> <span class="fdy-badge">Admin</span>
+      <div class="fdy-text-muted">ani@example.com</div></li>
+    <li role="none"><hr class="fdy-menu__sep"></li>
+    <li role="none">
+      <span class="fdy-menu__label" id="scope-l">Customer scope</span>
+      <ul role="group" aria-labelledby="scope-l">
+        <li role="none"><button class="fdy-menu__item" type="button" role="menuitemradio" aria-checked="true">All customers</button></li>
+        <li role="none"><button class="fdy-menu__item" type="button" role="menuitemradio" aria-checked="false">My customers</button></li>
+      </ul>
+    </li>
+    <li role="none"><hr class="fdy-menu__sep"></li>
+    <li role="none"><button class="fdy-menu__item" type="button" role="menuitem">Sign out</button></li>
+  </ul>
+</div>
+```
+
 ### Typed wrapper: `<FdyMenu>`
 Vue (`v-model:open`, `@select`) · React (`open` + `onOpenChange`, `onSelect`) · Blazor (`@bind-Open`, `OnSelect`).
 Each renders the markup above from `items`, with generated ids, a static `hidden` and `aria-checked` from the
@@ -948,11 +978,54 @@ open with focus on it. Leaving `open` unchanged refuses a request. A request for
 is applied directly, so the menu does not stay stuck. Tab closes the menu without being refused: the menu hides
 where focus sits, Shift+Tab lands on the trigger and Tab on whatever follows the menu, and the app still hears
 `false`. A typed item's `disabled` renders the native `disabled` attribute, which the arrows skip; raw markup may
-use `aria-disabled="true"` instead, which keeps the item focusable and inert. Two items with one `key` throw an
-`Error` in Vue and React and an exception in Blazor. Vue and React throw a `TypeError` naming the missing import
+use `aria-disabled="true"` instead, which keeps the item focusable and inert. A key appears once in the whole
+menu, groups included: a repeated key, a separator or a group inside a group, or a group without a label throws an
+`Error` in Vue and React and an `ArgumentException` in Blazor, naming the key or the group. Vue and React throw a
+`TypeError` naming the missing import
 when `window.FreedayMenu` is not loaded. Blazor throws an `InvalidOperationException` when `FreedayMenu.init`
 returns `false` or a reported key matches no item, and an `ArgumentException` for an `Align` other than `"start"`
 or `"end"`.
+
+A header and a labelled group, typed (`#149`). The header is the `header` slot (Vue), the `header` prop (React) or
+`HeaderContent` (Blazor). A group is a row `{ group, items }` (Blazor `FdyMenuItem.Group(label, items…)`), and its
+radios form one set. Vue and React render the header only when the slot or node shows something; Blazor renders it
+whenever `HeaderContent` is set.
+
+```vue
+<FdyMenu v-model:open="acctOpen" :items="acctItems" @select="pick">
+  <template #trigger>Account</template>
+  <template #header><strong>{{ user.name }}</strong> <span class="fdy-badge">{{ user.role }}</span></template>
+</FdyMenu>
+```
+
+```tsx
+const acctItems: FdyMenuRow[] = [{ group: 'Customer scope', items: scopeItems }, { separator: true }, { key: 'out', label: 'Sign out' }];
+
+<FdyMenu open={acctOpen} onOpenChange={setAcctOpen} items={acctItems} onSelect={pick} trigger="Account"
+         header={<><strong>{user.name}</strong> <span className="fdy-badge">{user.role}</span></>} />
+```
+
+```razor
+<FdyMenu @bind-Open="_acctOpen" Items="AcctItems" OnSelect="Pick">
+    <TriggerContent>Account</TriggerContent>
+    <HeaderContent><strong>@_user.Name</strong> <span class="fdy-badge">@_user.Role</span></HeaderContent>
+</FdyMenu>
+
+@code {
+    private IReadOnlyList<FdyMenuItem> AcctItems => new[]
+    {
+        FdyMenuItem.Group("Customer scope", ScopeItems),
+        FdyMenuItem.Separator(),
+        new FdyMenuItem("out", "Sign out"),
+    };
+}
+```
+
+`triggerDisabled` (Blazor `TriggerDisabled`) renders the trigger as a native disabled button: no click, no Tab stop,
+no keys. When it turns on while the menu is open, the wrapper closes the menu and reports `false`. The menu would
+otherwise stay open behind a dead trigger, and focus would leave the menu for the body. A menu the app opens behind a
+trigger that is already disabled stays open. In Vue, attributes that are not props fall through to the root
+`.fdy-menu-wrap`, so style the trigger with `triggerClass`, or with `:deep()` from a scoped style.
 
 ### Props — `<FdyMenu>`
 
@@ -2756,6 +2829,12 @@ inside the content with `data-fdy-popover-close` closes it. Vue and React throw 
 when `window.FreedayPopover` is not loaded. Blazor calls `FreedayPopover.init` through JS interop, so a missing global
 surfaces as a `JSException`, and an `init` that returns `false` throws an `InvalidOperationException` (the popover root has
 no trigger or panel). Blazor `Align` is `"start"` or `"end"`; any other value throws `ArgumentException`.
+
+`triggerDisabled` (Blazor `TriggerDisabled`, `#149`) renders the trigger as a native disabled button: no click, no
+Tab stop, no keys. When it turns on while the panel is open, the wrapper closes the panel and reports `false`. A
+panel the app opens behind a trigger that is already disabled stays open. In Vue, attributes that are not props fall
+through to the root `[data-fdy-popover]` element, so style the trigger with `triggerClass`, or with `:deep()` from a
+scoped style.
 
 ### Props — `<FdyPopover>`
 
