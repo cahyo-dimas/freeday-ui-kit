@@ -5,11 +5,16 @@
    the menu's visibility: `hidden` and `aria-expanded` are rendered once and never bound. Every
    request except a close for `tab` (the enhancer applies that one so focus leaves naturally) is
    cancelled in JS (FreedayBlazor.menuOn) and raised as OpenChanged or OnSelect; the
-   app's Open is applied through FreedayMenu.open/close after render, and its Items set aria-checked. *@
+   app's Open is applied through FreedayMenu.open/close after render, and its Items set aria-checked.
+   The header and group labels (#149) are not items, so the enhancer skips them. *@
 <div @ref="Root" class="fdy-menu-wrap" data-fdy-menu="">
     <button id="@_triggerId" class="@TriggerClass" type="button" aria-haspopup="menu" aria-expanded="false"
             aria-controls="@_menuId" aria-label="@TriggerLabel">@TriggerContent</button>
-    <ul id="@_menuId" class="@MenuClass" role="menu" aria-labelledby="@_triggerId" hidden>
+    <ul id="@_menuId" class="@MenuClass" role="menu" aria-labelledby="@_triggerId" aria-describedby="@DescribedBy" hidden>
+        @if (HeaderContent is not null)
+        {
+            <li id="@_headerId" role="none" class="fdy-menu__header">@HeaderContent</li>
+        }
         @for (int i = 0; i < Items.Count; i++)
         {
             FdyMenuItem item = Items[i];
@@ -17,22 +22,39 @@
             {
                 <li role="none" @key="@("sep-" + i)"><hr class="fdy-menu__sep"></li>
             }
+            else if (item.Kind == FdyMenuItemKind.Group)
+            {
+                <li role="none" @key="@("group-" + i)">
+                    <span class="fdy-menu__label" id="@LabelId(i)">@item.Label</span>
+                    <ul role="group" aria-labelledby="@LabelId(i)">
+                        @foreach (FdyMenuItem entry in item.Items)
+                        {
+                            @EntryRow(entry)
+                        }
+                    </ul>
+                </li>
+            }
             else
             {
-                <li role="none" @key="@("item-" + item.Key)">
-                    <button type="button" tabindex="-1" data-key="@item.Key" class="@ItemClass(item)" role="@RoleOf(item)"
-                            aria-checked="@CheckedOf(item)" disabled="@item.Disabled">
-                        @if (ItemTemplate is not null)
-                        {
-                            @ItemTemplate(item)
-                        }
-                        else
-                        {
-                            @item.Label
-                        }
-                    </button>
-                </li>
+                @EntryRow(item)
             }
         }
     </ul>
 </div>
+
+@code {
+    /* One item row, top-level or inside a group, so both render alike. */
+    private RenderFragment EntryRow(FdyMenuItem item) => @<li role="none" @key="@("item-" + item.Key)">
+        <button type="button" tabindex="-1" data-key="@item.Key" class="@ItemClass(item)" role="@RoleOf(item)"
+                aria-checked="@CheckedOf(item)" disabled="@item.Disabled">
+            @if (ItemTemplate is not null)
+            {
+                @ItemTemplate(item)
+            }
+            else
+            {
+                @item.Label
+            }
+        </button>
+    </li>;
+}

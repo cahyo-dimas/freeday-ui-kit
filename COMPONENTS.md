@@ -867,13 +867,14 @@ Vue (`v-model:open`, `@select`) · React (`open` + `onOpenChange`, `onSelect`). 
 |---|---|---|
 | `Open` | `bool` | Whether the menu is open. Bind with `@bind-Open`. |
 | `OpenChanged` | `EventCallback<bool>` | The kit asks to open (`true`) or close (`false`). Leave `Open` as it is to refuse. |
-| `Items` | `IReadOnlyList<FdyMenuItem>` (`[EditorRequired]`) | `new FdyMenuItem(key, label) { Kind, Checked, Disabled, Danger }`, and `FdyMenuItem.Separator()`. `Kind` is `FdyMenuItemKind.Action` (default), `Radio` or `Checkbox`. |
+| `Items` | `IReadOnlyList<FdyMenuItem>` (`[EditorRequired]`) | `new FdyMenuItem(key, label) { Kind, Checked, Disabled, Danger }`, `FdyMenuItem.Separator()`, and `FdyMenuItem.Group(label, items…)` (`#149`), whose items show under the label. `Kind` is `FdyMenuItemKind.Action` (default), `Radio` or `Checkbox`. A key appears once in the whole menu. |
 | `OnSelect` | `EventCallback<string>` | An item was chosen, by its key. |
 | `TriggerContent` | `RenderFragment?` | The trigger's content. |
 | `TriggerLabel` | `string?` | Accessible name for the trigger; needed when `TriggerContent` is only an icon. |
 | `TriggerClass` | `string` | Classes for the trigger button. Default `fdy-btn fdy-btn--ghost`. |
 | `Align` | `string` | `"start"` (default) or `"end"`. |
 | `ItemTemplate` | `RenderFragment<FdyMenuItem>?` | What sits inside an item button. |
+| `HeaderContent` | `RenderFragment?` | Free content at the top of the menu, rendered whenever it is set; the menu's `aria-describedby` points at it. |
 
 ---
 

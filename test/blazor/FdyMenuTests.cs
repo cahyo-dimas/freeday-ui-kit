@@ -159,4 +159,107 @@ public class FdyMenuTests : BunitContext
         Assert.Contains(JSInterop.Invocations["FreedayBlazor.menuOff"], i => Equals(i.Arguments[0], 7));
         Assert.DoesNotContain(JSInterop.Invocations, i => i.Identifier == "FreedayMenu.close");
     }
+
+    private static readonly IReadOnlyList<FdyMenuItem> ScopeItems = new[]
+    {
+        FdyMenuItem.Separator(),
+        FdyMenuItem.Group("Customer scope",
+            new FdyMenuItem("all", "All customers") { Kind = FdyMenuItemKind.Radio, Checked = true },
+            new FdyMenuItem("mine", "My customers") { Kind = FdyMenuItemKind.Radio }),
+        new FdyMenuItem("out", "Sign out"),
+    };
+
+    private IRenderedComponent<FdyMenu> RenderItems(IReadOnlyList<FdyMenuItem> items) => Render<FdyMenu>(p => p.Add(x => x.Items, items));
+
+    [Fact]
+    public void HeaderContent_renders_first_and_describes_the_menu()
+    {
+        var cut = Render<FdyMenu>(p => p
+            .Add(x => x.Items, ScopeItems)
+            .Add(x => x.HeaderContent, (RenderFragment)(b => b.AddMarkupContent(0, "<strong>Ani Wijaya</strong>"))));
+        var menu = cut.Find("ul.fdy-menu");
+        var header = menu.Children[0];
+        Assert.Equal("li", header.LocalName);
+        Assert.Contains("fdy-menu__header", header.ClassList);
+        Assert.Equal("none", header.GetAttribute("role"));
+        Assert.False(string.IsNullOrEmpty(header.Id));
+        Assert.Equal(header.Id, menu.GetAttribute("aria-describedby"));
+        Assert.Equal("Ani Wijaya", header.TextContent);
+    }
+
+    [Fact]
+    public void No_HeaderContent_renders_no_header_and_no_description()
+    {
+        var cut = RenderItems(ScopeItems);
+        Assert.Empty(cut.FindAll(".fdy-menu__header"));
+        Assert.False(cut.Find("ul.fdy-menu").HasAttribute("aria-describedby"));
+    }
+
+    [Fact]
+    public void A_group_renders_its_label_and_a_group_named_by_it()
+    {
+        var cut = RenderItems(ScopeItems);
+        var label = cut.Find(".fdy-menu__label");
+        var group = cut.Find("ul[role=\"group\"]");
+        Assert.Equal("Customer scope", label.TextContent);
+        Assert.Equal(label.Id, group.GetAttribute("aria-labelledby"));
+        Assert.Equal(new[] { "span", "ul" }, group.ParentElement!.Children.Select(c => c.LocalName));
+        Assert.Equal("none", group.ParentElement!.GetAttribute("role"));
+        var items = group.QuerySelectorAll("button");
+        Assert.Equal(new[] { "all", "mine" }, items.Select(i => i.GetAttribute("data-key")));
+        Assert.All(items, i => Assert.Equal("menuitemradio", i.GetAttribute("role")));
+        Assert.Equal(new string?[] { "true", "false" }, items.Select(i => i.GetAttribute("aria-checked")));
+        Assert.Equal("out", Assert.Single(cut.FindAll("ul.fdy-menu > li > button")).GetAttribute("data-key"));
+    }
+
+    [Fact]
+    public void A_separator_or_a_nested_group_inside_a_group_throws_naming_it()
+    {
+        var withSeparator = new[] { FdyMenuItem.Group("Scope", new FdyMenuItem("a", "A"), FdyMenuItem.Separator()) };
+        var nested = new[] { FdyMenuItem.Group("Scope", FdyMenuItem.Group("Inner", new FdyMenuItem("a", "A"))) };
+        foreach (var items in new[] { withSeparator, nested })
+        {
+            var ex = Record.Exception(() => RenderItems(items));
+            Assert.NotNull(ex);
+            Assert.Contains("System.ArgumentException", ex!.ToString());
+            Assert.Contains("group \"Scope\" may hold only items", ex.ToString());
+        }
+    }
+
+    [Fact]
+    public void A_group_without_a_label_throws()
+    {
+        var ex = Record.Exception(() => RenderItems(new[] { new FdyMenuItem("x", "One"), FdyMenuItem.Group("  ", new FdyMenuItem("a", "A")) }));
+        Assert.NotNull(ex);
+        Assert.Contains("System.ArgumentException", ex!.ToString());
+        Assert.Contains("the group at row 1 has an empty label", ex.ToString());
+    }
+
+    [Fact]
+    public void A_key_repeated_anywhere_in_the_menu_throws_naming_it()
+    {
+        var inGroup = Record.Exception(() => RenderItems(new[] { new FdyMenuItem("a", "Top"), FdyMenuItem.Group("Scope", new FdyMenuItem("a", "Inner")) }));
+        Assert.NotNull(inGroup);
+        Assert.Contains("System.ArgumentException", inGroup!.ToString());
+        Assert.Contains("duplicate item key \"a\" in group \"Scope\"", inGroup.ToString());
+        var topLevel = Record.Exception(() => RenderItems(new[] { new FdyMenuItem("x", "One"), new FdyMenuItem("x", "Two") }));
+        Assert.NotNull(topLevel);
+        Assert.Contains("System.ArgumentException", topLevel!.ToString());
+        Assert.Contains("duplicate item key \"x\"", topLevel.ToString());
+    }
+
+    [Fact]
+    public async Task A_radio_inside_a_group_reports_its_key_then_asks_to_close()
+    {
+        var opened = new List<bool>();
+        var chosen = new List<string>();
+        var cut = Render<FdyMenu>(p => p
+            .Add(x => x.Items, ScopeItems)
+            .Add(x => x.Open, true)
+            .Add(x => x.OpenChanged, EventCallback.Factory.Create<bool>(this, opened.Add))
+            .Add(x => x.OnSelect, EventCallback.Factory.Create<string>(this, chosen.Add)));
+        await cut.InvokeAsync(() => cut.Instance.HandleSelect("mine"));
+        Assert.Equal(new[] { "mine" }, chosen);
+        Assert.Equal(new[] { false }, opened);
+    }
 }

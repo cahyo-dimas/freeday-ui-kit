@@ -3,16 +3,18 @@ using Microsoft.JSInterop;
 
 namespace Freeday.Blazor;
 
-/// <summary>A menu button whose items are actions, radios or checkboxes (#148). Bind
-/// <see cref="Open"/>; the kit asks through <see cref="OpenChanged"/>, reports a chosen item's key
-/// through <see cref="OnSelect"/>, and the menu follows your answer.</summary>
+/// <summary>A menu button whose items are actions, radios or checkboxes (#148), with an optional
+/// header and labelled groups (#149). Bind <see cref="Open"/>; the kit asks through
+/// <see cref="OpenChanged"/>, reports a chosen item's key through <see cref="OnSelect"/>, and the menu
+/// follows your answer.</summary>
 public partial class FdyMenu
 {
     /// <summary>Whether the menu is open. Bind it with <c>@bind-Open</c>.</summary>
     [Parameter] public bool Open { get; set; }
     /// <summary>The kit asks to open (<c>true</c>) or close (<c>false</c>). Leave <see cref="Open"/> as it is to refuse.</summary>
     [Parameter] public EventCallback<bool> OpenChanged { get; set; }
-    /// <summary>The rows, in order. A radio's or checkbox's <c>Checked</c> is the app's.</summary>
+    /// <summary>The rows, in order: items, separators and groups (<see cref="FdyMenuItem.Group"/>). A
+    /// radio's or checkbox's <c>Checked</c> is the app's. A key appears once in the whole menu.</summary>
     [Parameter, EditorRequired] public IReadOnlyList<FdyMenuItem> Items { get; set; } = Array.Empty<FdyMenuItem>();
     /// <summary>An item was chosen, by its key. A radio or an action then asks to close through
     /// <see cref="OpenChanged"/>; a checkbox keeps the menu open.</summary>
@@ -28,13 +30,21 @@ public partial class FdyMenu
     /// <summary>What sits inside an item button. Role, <c>aria-checked</c>, <c>tabindex</c> and the
     /// check column stay the component's.</summary>
     [Parameter] public RenderFragment<FdyMenuItem>? ItemTemplate { get; set; }
+    /// <summary>Free content at the top of the menu (a name, an email, a role badge), rendered whenever it
+    /// is set (#149). The menu's <c>aria-describedby</c> points at it. It is not a focus stop, so it
+    /// holds no controls.</summary>
+    [Parameter] public RenderFragment? HeaderContent { get; set; }
 
     private readonly string _menuId = "fdy-menu-" + Guid.NewGuid().ToString("N");
     private string _triggerId => _menuId + "-trigger";
+    private string _headerId => _menuId + "-header";
+    private string? DescribedBy => HeaderContent is null ? null : _headerId;
     private string MenuClass => Align == "end" ? "fdy-menu fdy-menu--end" : "fdy-menu";
     private int _token;
     private bool _applied;
     private bool _disposed;
+
+    private string LabelId(int row) => $"{_menuId}-group-{row}";
 
     private static string ItemClass(FdyMenuItem item) => item.Danger ? "fdy-menu__item fdy-menu__item--danger" : "fdy-menu__item";
 
@@ -48,10 +58,47 @@ public partial class FdyMenu
     private static string? CheckedOf(FdyMenuItem item) =>
         item.Kind is FdyMenuItemKind.Radio or FdyMenuItemKind.Checkbox ? (item.Checked ? "true" : "false") : null;
 
+    /// <summary>The keys name items to the app, so a repeat anywhere, groups included, is a bug in
+    /// <see cref="Items"/>. A group holds items only, and its label names it to assistive tech.</summary>
+    private static void ValidateItems(IReadOnlyList<FdyMenuItem> items)
+    {
+        HashSet<string> seen = new();
+        for (int i = 0; i < items.Count; i++)
+        {
+            FdyMenuItem row = items[i];
+            if (row.Kind == FdyMenuItemKind.Separator) continue;
+            if (row.Kind != FdyMenuItemKind.Group)
+            {
+                Claim(seen, row.Key, "");
+                continue;
+            }
+            if (string.IsNullOrWhiteSpace(row.Label))
+                throw new ArgumentException($"FdyMenu: the group at row {i} has an empty label; a group needs a label that names it.", nameof(Items));
+            foreach (FdyMenuItem inner in row.Items)
+            {
+                if (inner.Kind is FdyMenuItemKind.Separator or FdyMenuItemKind.Group)
+                    throw new ArgumentException($"FdyMenu: group \"{row.Label}\" may hold only items; a separator or a nested group cannot sit inside it.", nameof(Items));
+                Claim(seen, inner.Key, $" in group \"{row.Label}\"");
+            }
+        }
+    }
+
+    private static void Claim(HashSet<string> seen, string key, string where)
+    {
+        if (!seen.Add(key))
+            throw new ArgumentException($"FdyMenu: duplicate item key \"{key}\"{where}. Every item needs its own key.", nameof(Items));
+    }
+
+    /// <summary>Every row a key can name: the top-level items and the items of each group.</summary>
+    private IEnumerable<FdyMenuItem> Entries() =>
+        Items.SelectMany(i => i.Kind == FdyMenuItemKind.Group ? i.Items : new[] { i })
+             .Where(i => i.Kind != FdyMenuItemKind.Separator);
+
     protected override void OnParametersSet()
     {
         if (Align != "start" && Align != "end")
             throw new ArgumentException($"FdyMenu: Align must be \"start\" or \"end\", got \"{Align}\".", nameof(Align));
+        ValidateItems(Items);
     }
 
     protected override async ValueTask OnHydratedAsync()
@@ -98,7 +145,7 @@ public partial class FdyMenu
     [JSInvokable]
     public async Task HandleSelect(string key)
     {
-        FdyMenuItem? item = Items.FirstOrDefault(i => i.Kind != FdyMenuItemKind.Separator && i.Key == key);
+        FdyMenuItem? item = Entries().FirstOrDefault(i => i.Key == key);
         if (item is null)
             throw new InvalidOperationException($"FdyMenu: no item has the key \"{key}\".");
         await OnSelect.InvokeAsync(key);
