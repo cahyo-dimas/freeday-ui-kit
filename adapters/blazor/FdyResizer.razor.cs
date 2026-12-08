@@ -1,0 +1,83 @@
+using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
+
+namespace Freeday.Blazor;
+
+/// <summary>A drag handle on one edge of a pane (#150), over freeday-resizer.js. Place it beside the pane
+/// whose id is <see cref="Controls"/>; the size is written as <see cref="Property"/> on the handle's
+/// parent. Bind <see cref="Size"/> with <c>@bind-Size</c> to keep it.</summary>
+public partial class FdyResizer
+{
+    /// <summary>The id of the pane the handle resizes.</summary>
+    [Parameter, EditorRequired] public string Controls { get; set; } = "";
+    /// <summary>The pane edge the handle sits on.</summary>
+    [Parameter, EditorRequired] public FdyResizerEdge Edge { get; set; }
+    /// <summary>The custom property the size is written to, starting with <c>--</c>. The pane's CSS
+    /// reads it, with its default size as the fallback.</summary>
+    [Parameter, EditorRequired] public string Property { get; set; } = "";
+    /// <summary>The smallest size in px. Default 192.</summary>
+    [Parameter] public int Min { get; set; } = 192;
+    /// <summary>The largest size in px. Default 480.</summary>
+    [Parameter] public int Max { get; set; } = 480;
+    /// <summary>The size in px, or <c>null</c> for the stylesheet's default. Bind it with
+    /// <c>@bind-Size</c>. A value outside the bounds is clamped, and the clamped value is reported.</summary>
+    [Parameter] public int? Size { get; set; }
+    /// <summary>The size settled: a key, the end of a drag, or <c>null</c> after a double-click reset.</summary>
+    [Parameter] public EventCallback<int?> SizeChanged { get; set; }
+    /// <summary>The handle's accessible name. Default <c>Resize panel</c>.</summary>
+    [Parameter] public string Label { get; set; } = "Resize panel";
+    /// <summary>Adds <c>fdy-resizer--accent</c>: a primary line over a primary-soft band.</summary>
+    [Parameter] public bool Accent { get; set; }
+
+    /* The Size value this component last pushed down or heard back, so an echo is not pushed again. */
+    private int? _seen;
+    private string HandleClass => Accent ? "fdy-resizer fdy-resizer--accent" : "fdy-resizer";
+    /* OnParametersSet has refused an undefined Edge before any render reads this. */
+    private string EdgeName => Edge.ToString().ToLowerInvariant();
+
+    protected override void OnParametersSet()
+    {
+        if (string.IsNullOrWhiteSpace(Controls))
+            throw new ArgumentException("FdyResizer: Controls must be the id of the pane the handle resizes.", nameof(Controls));
+        if (!Enum.IsDefined(Edge))
+            throw new ArgumentException($"FdyResizer: Edge must be Left, Right, Top or Bottom, got {(int)Edge}.", nameof(Edge));
+        if (!Property.StartsWith("--", StringComparison.Ordinal))
+            throw new ArgumentException($"FdyResizer: Property must name a custom property starting with --, got \"{Property}\".", nameof(Property));
+    }
+
+    /// <summary>Binds this handle only, not every enhancer under it.</summary>
+    protected override ValueTask HydrateAsync() => JS.InvokeVoidAsync("FreedayResizer.init", Root);
+
+    protected override async ValueTask OnHydratedAsync()
+    {
+        await SubscribeAsync("fdy-resize", nameof(OnResized));
+        if (Size is not null) await ApplySizeAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        await base.OnAfterRenderAsync(firstRender);
+        if (!firstRender && Hydrated && Size != _seen) await ApplySizeAsync();
+    }
+
+    /// <summary>Push the app's size down: <c>null</c> removes the property, a number is clamped, and the
+    /// clamped value is reported when it differs, so the bound copy follows.</summary>
+    private async Task ApplySizeAsync()
+    {
+        _seen = Size;
+        int? clamped = Size is int px ? Math.Clamp(px, Min, Max) : null;
+        await JS.InvokeVoidAsync("FreedayResizer.setSize", Root, clamped);
+        if (clamped != Size) await SizeChanged.InvokeAsync(clamped);
+    }
+
+    /// <summary>Invoked by the bridge when the size settles: a key, the end of a drag, or a reset
+    /// (<c>null</c>).</summary>
+    [JSInvokable]
+    public async Task OnResized(ResizeDetail detail)
+    {
+        _seen = detail.Size;
+        await SizeChanged.InvokeAsync(detail.Size);
+    }
+
+    public sealed record ResizeDetail(int? Size);
+}

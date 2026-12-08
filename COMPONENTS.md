@@ -380,6 +380,37 @@ hit area around the edge.
 - **Late markup.** `FreedayResizer.init(root)` binds every `[data-fdy-resizer]` inside `root` (and `root`
   itself) once, marking each `data-fdy-resizer-ready`.
 
+### Typed wrapper: `<FdyResizer>`
+
+Renders the handle only; place it between your panes, and give the pane its default size as the property's
+fallback. Blazor (`@bind-Size`) renders the raw hook above and binds `freeday-resizer.js`.
+
+```razor
+<div class="chat-split">
+    <section class="chat">…</section>
+    <FdyResizer Controls="art" Edge="FdyResizerEdge.Left" Property="--art-w" Min="320" Max="720" @bind-Size="_artWidth" />
+    <aside id="art" class="art">…</aside>
+</div>
+```
+
+`Size` reports when the size settles: a key, the end of a drag, and `null` after a double-click reset. A
+`Size` outside the bounds is clamped when it is applied, and the clamped value is reported back. An empty
+`Controls`, an `Edge` left unset, or a `Property` without `--` throws an `ArgumentException` naming it.
+
+### Parameters — `<FdyResizer>` (Blazor)
+
+| Parameter | Type | What it does |
+|---|---|---|
+| `Controls` | `string` (`[EditorRequired]`) | The id of the pane the handle resizes. |
+| `Edge` | `FdyResizerEdge` (`[EditorRequired]`) | `Left`, `Right`, `Top` or `Bottom`: the pane edge the handle sits on. |
+| `Property` | `string` (`[EditorRequired]`) | The custom property the size is written to, on the handle's parent. Starts with `--`. |
+| `Min` | `int` | The smallest size in px. Default 192. |
+| `Max` | `int` | The largest size in px. Default 480. |
+| `Size` | `int?` | The size in px; `null` is the stylesheet's default. Bind with `@bind-Size`. |
+| `SizeChanged` | `EventCallback<int?>` | The size settled. |
+| `Label` | `string` | The handle's accessible name. Default `Resize panel`. |
+| `Accent` | `bool` | Adds `fdy-resizer--accent`. |
+
 ## Standalone frame — `.fdy-standalone`
 The frame for a screen that lives outside the app shell: sign in, sign up, a password reset or its
 expired link, maintenance, a 404 for someone not signed in. One `.fdy-standalone__panel`, centred on

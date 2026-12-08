@@ -99,6 +99,13 @@
             </div>
             <span id="bd-state">@(_lockOpen ? "open" : "closed")</span>
 
+            <div id="br" style="display:flex;height:120px">
+                <div style="flex:1">Chat</div>
+                <FdyResizer Controls="br-pane" Edge="FdyResizerEdge.Left" Property="--br-w" Min="200" Max="400" @bind-Size="_paneSize" />
+                <aside id="br-pane" style="width:var(--br-w, 300px)">Pane</aside>
+            </div>
+            <span id="br-size">@(_paneSize?.ToString() ?? "none")</span>
+
             <button class="fdy-btn" type="button" id="open-modal" @onclick="() => _modalOpen = true">Open modal</button>
             <FdyModal @bind-Open="_modalOpen" Title="Confirm">
                 <ChildContent><p id="modal-body">Body</p></ChildContent>
@@ -200,6 +207,8 @@
         new FdyMenuItem("lock", "Lock the company") { Kind = FdyMenuItemKind.Checkbox, Checked = _locked },
     };
     private void PickLock(string key) => _locked = true;
+
+    private int? _paneSize;
 
     private int _clicks;
 

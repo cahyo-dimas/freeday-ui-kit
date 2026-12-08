@@ -498,3 +498,18 @@ test('FdyMenu: TriggerDisabled turning on while the menu is open closes it and r
     assert.equal(await p.evalJS(`document.querySelector('#bd .fdy-menu').contains(document.activeElement)`), false);
   });
 });
+
+test('FdyResizer: a drag reaches @bind-Size (#150)', { skip }, async () => {
+  await withPage(URL, async (p) => {
+    const HANDLE = '#br > .fdy-resizer';
+    await p.waitFor('window.__interactive === true');
+    await p.waitFor(`!!document.querySelector('${HANDLE}') && document.querySelector('${HANDLE}').dataset.fdyResizerReady === '1'`);
+    assert.equal(await p.evalJS(`document.getElementById('br-size').textContent`), 'none');
+    await p.evalJS(`document.getElementById('br').scrollIntoView({ block: 'center' })`);
+    const { x, y } = await p.centerXY(HANDLE);
+    await p.dragFromTo(x, y, x - 60, y);
+    await p.waitFor(`document.getElementById('br-size').textContent === '360'`);
+    assert.equal(await p.evalJS(`Math.round(document.getElementById('br-pane').getBoundingClientRect().width)`), 360);
+    assert.equal(await p.evalJS(`document.querySelector('${HANDLE}').getAttribute('aria-valuenow')`), '360');
+  });
+});
