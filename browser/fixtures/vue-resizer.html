@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<meta charset="utf-8">
+<title>fixture: a vue app on FdyResizer (#150)</title>
+<link rel="stylesheet" href="../../dist/freeday.bundle.css">
+<style>
+  body { padding: 24px; }
+  .split { display: flex; height: 160px; margin-bottom: 24px; }
+  .split--col { flex-direction: column; height: 300px; }
+  .pane-main { flex: 1; min-width: 0; }
+  #rz-pane { width: var(--rz-w, 300px); }
+  #rz-bad-pane { height: var(--bad-h, 100px); }
+</style>
+<div id="app"></div>
+<script src="../.build/vue-resizer.js"></script>

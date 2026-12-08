@@ -41,7 +41,7 @@ live docs.
 7. **On Vue, React or Blazor, these components have a typed wrapper. Use it.** `FdyCombo` ·
    `FdyDatepicker` · `FdyMonthpicker` · `FdyDateRange` · `FdyTimepicker` · `FdyAutocomplete` ·
    `FdyCascade` · `FdyCfl` ·
-   `FdyChart` · `FdyKanban` · `FdyCalendar` · `FdyTable` · `FdyModal` · `FdyDrawer` · `FdyPopover` · `FdyMenu` · `FdyAppShell`, from `@cahyo-dimas/freeday/vue`, `/react`, or the
+   `FdyChart` · `FdyKanban` · `FdyCalendar` · `FdyTable` · `FdyModal` · `FdyDrawer` · `FdyPopover` · `FdyMenu` · `FdyResizer` · `FdyAppShell`, from `@cahyo-dimas/freeday/vue`, `/react`, or the
    `Freeday.Blazor` RCL. Each is flagged at its own section below. Hand-writing their raw markup in
    those stacks *looks* right at first, because the enhancer initialises once and the first render is
     correct. Then
@@ -383,7 +383,17 @@ hit area around the edge.
 ### Typed wrapper: `<FdyResizer>`
 
 Renders the handle only; place it between your panes, and give the pane its default size as the property's
-fallback. Blazor (`@bind-Size`) renders the raw hook above and binds `freeday-resizer.js`.
+fallback. Vue (`v-model:size`) and React (`size` + `onSizeChange`) render the handle without the raw hook and
+drive it through `adapters/core/resizer.js` with the enhancer's rules, so they need no enhancer import. Blazor
+(`@bind-Size`) renders the raw hook above and binds `freeday-resizer.js`.
+
+```vue
+<FdyResizer controls="art" edge="left" property="--art-w" :min="320" :max="720" v-model:size="artWidth" />
+```
+
+```tsx
+<FdyResizer controls="art" edge="left" property="--art-w" min={320} max={720} size={artWidth} onSizeChange={setArtWidth} />
+```
 
 ```razor
 <div class="chat-split">
@@ -393,9 +403,28 @@ fallback. Blazor (`@bind-Size`) renders the raw hook above and binds `freeday-re
 </div>
 ```
 
-`Size` reports when the size settles: a key, the end of a drag, and `null` after a double-click reset. A
-`Size` outside the bounds is clamped when it is applied, and the clamped value is reported back. An empty
-`Controls`, an `Edge` left unset, or a `Property` without `--` throws an `ArgumentException` naming it.
+The size is reported when it settles: a key, the end of a drag, and `undefined` (Blazor `null`) after a
+double-click reset. A size outside the bounds is clamped when it is applied, and the clamped value is reported
+back. A changed `min` or `max` updates the ARIA values and leaves a stored size as it is. An empty `controls`, an
+unknown or unset `edge`, or a `property` without `--` throws an `Error` in Vue and React and an
+`ArgumentException` in Blazor, naming it.
+
+### Props — `<FdyResizer>`
+
+Vue (`v-model:size`) · React (`size` + `onSizeChange`).
+
+| Prop | Type | What it does |
+|---|---|---|
+| `controls` | `string` | The id of the pane the handle resizes. Required. |
+| `edge` | `'left' \| 'right' \| 'top' \| 'bottom'` | The pane edge the handle sits on. Required. |
+| `property` | `string` | The custom property the size is written to, on the handle's parent. Starts with `--`. Required. |
+| `min?` | `number` | The smallest size in px. Default 192. |
+| `max?` | `number` | The largest size in px. Default 480. |
+| `size?` | `number` | The size in px; `undefined` is the stylesheet's default. Vue: `v-model:size`. |
+| `onSizeChange?` | `(size: number \| undefined) => void` | React. The size settled. Vue emits `update:size`. |
+| `label?` | `string` | The handle's accessible name. Default `Resize panel`. |
+| `accent?` | `boolean` | Adds `fdy-resizer--accent`. |
+| `id?` | `string` | React. Lands on the handle. |
 
 ### Parameters — `<FdyResizer>` (Blazor)
 

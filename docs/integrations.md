@@ -182,7 +182,7 @@ function Panel(): JSX.Element {
 > **Controlled alternative (parity with Vue's `v-model`):** `@cahyo-dimas/freeday/react` also exports
 > the typed components `FdyCombo` / `FdyDatepicker` / `FdyMonthpicker` / `FdyDateRange` /
 > `FdyTimepicker` / `FdyAutocomplete` / `FdyCascade` / `FdyCfl` / `FdyChart` / `FdyKanban` / `FdyCalendar` / `FdyTable` / `FdyModal` / `FdyDrawer` / `FdyPopover` / `FdyMenu` /
-> `FdyAppShell`, with plain
+> `FdyResizer` / `FdyAppShell`, with plain
 > `value`/`onChange` (props in, events out), no `data-fdy-*` + manual event listener:
 > ```tsx
 > import { FdyCombo } from '@cahyo-dimas/freeday/react';
@@ -228,7 +228,7 @@ document.addEventListener('fdy-form-invalid', (e) =>
 > **Native components (parity with Vue's `v-model` / React's `value`/`onChange`):** the
 > **`Freeday.Blazor`** RCL (net8.0, `adapters/blazor/`) ships the typed components `FdyCombo<TValue>` /
 > `FdyDatepicker` / `FdyMonthpicker` / `FdyDateRange` / `FdyTimepicker` / `FdyAutocomplete` / `FdyCascade` /
-> `FdyCfl<TRow>` / `FdyChart` / `FdyKanban<TCard>` / `FdyCalendar<TEvent>` / `FdyTable<TRow>` / `FdyModal` / `FdyDrawer` / `FdyPopover` / `FdyMenu` / `FdyAppShell` with `@bind`, no `@ref` / manual `initAll` / `[JSInvokable]`:
+> `FdyCfl<TRow>` / `FdyChart` / `FdyKanban<TCard>` / `FdyCalendar<TEvent>` / `FdyTable<TRow>` / `FdyModal` / `FdyDrawer` / `FdyPopover` / `FdyMenu` / `FdyResizer` / `FdyAppShell` with `@bind`, no `@ref` / manual `initAll` / `[JSInvokable]`:
 > ```razor
 > @using Freeday.Blazor
 > <FdyCombo TValue="string" @bind-Value="_status" Options="_statusOptions" AriaLabelledby="lbl-status" />

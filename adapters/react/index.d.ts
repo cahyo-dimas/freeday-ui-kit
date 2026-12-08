@@ -123,6 +123,8 @@ export { FdyDrawer, type FdyDrawerProps } from './components/FdyDrawer';
 export { FdyPopover, type FdyPopoverProps } from './components/FdyPopover';
 export { FdyMenu, type FdyMenuProps, type FdyMenuEntry, type FdyMenuGroup, type FdyMenuItem, type FdyMenuRow } from './components/FdyMenu';
 export { FdyAppShell, type FdyAppShellProps } from './components/FdyAppShell';
+export { FdyResizer, type FdyResizerProps } from './components/FdyResizer';
+export type { FdyResizerEdge } from '../core/resizer.js';
 
 /** Controlled data-table types (shared, framework-agnostic core). */
 export type {

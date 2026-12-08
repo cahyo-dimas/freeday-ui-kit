@@ -23,3 +23,4 @@ export { FdyDrawer } from './components/FdyDrawer.tsx';
 export { FdyPopover } from './components/FdyPopover.tsx';
 export { FdyMenu } from './components/FdyMenu.tsx';
 export { FdyAppShell } from './components/FdyAppShell.tsx';
+export { FdyResizer } from './components/FdyResizer.tsx';

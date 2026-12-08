@@ -36,7 +36,7 @@ and the code looks correct and fails later.**
 | Static HTML, Svelte, server-rendered templates… | no wrapper: raw markup + the enhancer script | `fdy-*` DOM events |
 
 The typed wrappers: **FdyCombo · FdyDatepicker · FdyMonthpicker · FdyDateRange · FdyTimepicker ·
-FdyAutocomplete · FdyCascade · FdyCfl · FdyChart · FdyKanban · FdyCalendar · FdyTable · FdyModal · FdyDrawer · FdyPopover · FdyMenu · FdyAppShell**. In
+FdyAutocomplete · FdyCascade · FdyCfl · FdyChart · FdyKanban · FdyCalendar · FdyTable · FdyModal · FdyDrawer · FdyPopover · FdyMenu · FdyResizer · FdyAppShell**. In
 Vue/React/Blazor, **never hand-write the raw markup + enhancer for any of these.** The raw path *appears* to work: the enhancer auto-initialises
 once on `DOMContentLoaded` and the first render is correct. Then it fails quietly: DOM your framework
 renders later is never hydrated, and the widget's state lives in the DOM instead of in your
