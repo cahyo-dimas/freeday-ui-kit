@@ -24,6 +24,15 @@
  * handled by one click listener on the root (#146). Only `__sidebar` is required, so a shell with
  * no topbar can put its toggle in a chat header, and a toggle rendered after init gets its ARIA
  * state on arrival.
+ *
+ * data-fdy-app-resizable adds a drag handle on the sidebar's edge (#146): a `.fdy-app__resizer`
+ * with role="separator", inserted after the sidebar unless the markup already has one, which is
+ * adopted as written. Pointer, ArrowLeft/ArrowRight (16px), Home/End (the bounds) and a
+ * double-click (the stylesheet's default) resize the sidebar between data-fdy-app-sidebar-min and
+ * data-fdy-app-sidebar-max (192 and 480 by default). The width goes on the root as
+ * --fdy-app-sidebar-w and is reported as a bubbling `fdy-app-resize` (detail {width}, null after a
+ * reset) when it settles: each key, each reset, the end of a drag. The app stores it and gives it
+ * back with FreedayAppShell.setWidth(root, px).
  * FreedayAppShell.init(root) for late-mounted markup.
  */
 (function () {
@@ -37,9 +46,34 @@
 
   /* Every nav toggle: the topbar's own button and any button the app marks. */
   var TOGGLE = '.fdy-app__navtoggle, [data-fdy-app-toggle]';
+  /* The resize handle, a direct child of the root. */
+  var RESIZER = '.fdy-app__resizer';
   /* What can mount after init and needs its ARIA state on arrival. */
-  var LATE = TOGGLE;
+  var LATE = TOGGLE + ',' + RESIZER;
   var sidebarSeq = 0;
+
+  /* The sidebar's width range in px when the root sets none, and how far one arrow key moves it.
+     The adapters' core (adapters/core/app-shell.js) holds the same three numbers. */
+  var SIDEBAR_MIN = 192;
+  var SIDEBAR_MAX = 480;
+  var STEP = 16;
+
+  /* User-facing strings, English by default and overridable per shell with data-fdy-text-<key>,
+     like every enhancer string. */
+  var TEXT = {
+    resize: 'Resize navigation'
+  };
+  /* HTML lowercases attribute names, so the key is kebab-cased for the lookup; the run-together
+     spelling still resolves. */
+  function textAttr(root, key) {
+    if (!root || !root.getAttribute) return null;
+    var kebab = root.getAttribute('data-fdy-text-' + key.replace(/[A-Z]/g, function (c) { return '-' + c.toLowerCase(); }));
+    return kebab != null && kebab !== '' ? kebab : root.getAttribute('data-fdy-text-' + key);
+  }
+  function textOf(root, key) {
+    var custom = textAttr(root, key);
+    return custom != null && custom !== '' ? custom : TEXT[key];
+  }
 
   /* getClientRects(), not offsetParent: an overlay sidebar is position:fixed, and a fixed element
      reports no offsetParent at all, filtering on it would call every nav item invisible. */
@@ -66,6 +100,17 @@
     var backdrop = app.querySelector('.fdy-app__backdrop');
     /* aria-controls needs an id to point at. */
     if (!sidebar.id) sidebar.id = 'fdy-app-sidebar-' + (++sidebarSeq);
+
+    /* A resizable shell without a handle in its markup gets one, labelled from TEXT. */
+    if (app.hasAttribute('data-fdy-app-resizable') && !app.querySelector(':scope > ' + RESIZER)) {
+      var handle = document.createElement('div');
+      handle.className = 'fdy-app__resizer';
+      handle.setAttribute('role', 'separator');
+      handle.setAttribute('aria-orientation', 'vertical');
+      handle.setAttribute('tabindex', '0');
+      handle.setAttribute('aria-label', textOf(app, 'resize'));
+      sidebar.insertAdjacentElement('afterend', handle);
+    }
 
     var mqWide = window.matchMedia(WIDE);
     var restoreTo = null;
@@ -95,6 +140,46 @@
       return shown.length > 0 ? shown[0] : app.querySelector('#main');
     }
 
+    function resizer() { return app.querySelector(':scope > ' + RESIZER); }
+    /* The bounds, read on every use so a host can change them without re-init. */
+    function bound(name, fallback) {
+      var n = parseInt(app.getAttribute('data-fdy-app-sidebar-' + name), 10);
+      return n > 0 ? n : fallback;
+    }
+    function clamp(px) {
+      return Math.min(bound('max', SIDEBAR_MAX), Math.max(bound('min', SIDEBAR_MIN), Math.round(px)));
+    }
+    /* The width the stylesheet resolves now, from a probe. The sidebar's own box is 0 wide while
+       collapsed and mid-transition after a key press. 15.5rem matches app-shell.css. */
+    function currentWidth() {
+      var probe = document.createElement('div');
+      probe.style.cssText = 'position:absolute;visibility:hidden;width:var(--fdy-app-sidebar-w,15.5rem)';
+      app.appendChild(probe);
+      var w = Math.round(probe.getBoundingClientRect().width);
+      app.removeChild(probe);
+      return w;
+    }
+    function syncResizer() {
+      var r = resizer();
+      if (!r) return;
+      r.setAttribute('aria-controls', sidebar.id);
+      r.setAttribute('aria-valuemin', String(bound('min', SIDEBAR_MIN)));
+      r.setAttribute('aria-valuemax', String(bound('max', SIDEBAR_MAX)));
+      r.setAttribute('aria-valuenow', String(currentWidth()));
+      /* Nothing to resize while the nav floats or is hidden. */
+      r.hidden = isOverlayMode() || !navVisible();
+    }
+    function writeWidth(px) {
+      if (px === null) app.style.removeProperty('--fdy-app-sidebar-w');
+      else app.style.setProperty('--fdy-app-sidebar-w', px + 'px');
+      syncResizer();
+    }
+    /* Reported when the width settles, never per pointer move: a Blazor Server host would pay a
+       round trip for every move, and its echo would fight the pointer. */
+    function report(width) {
+      app.dispatchEvent(new CustomEvent('fdy-app-resize', { bubbles: true, detail: { width: width } }));
+    }
+
     /* aria-expanded answers "is the nav showing?" in BOTH modes, the two state classes are the
        kit's business, not the reader's. */
     function sync() {
@@ -105,6 +190,7 @@
       });
       setInert(sidebar, !visible);
       setInert(content, isOverlayMode() && visible);
+      syncResizer();
       /* Announce only real changes. The first sync() runs at init to describe the state the markup
          arrived in, which is not something a host asked for and must not look like one. */
       if (lastVisible !== null && visible !== lastVisible) {
@@ -157,6 +243,53 @@
     app.addEventListener('click', function (e) {
       var el = e.target.closest ? e.target.closest(TOGGLE) : null;
       if (el && el.closest('.fdy-app') === app) toggleNav();
+    });
+
+    /* The handle, delegated like the toggles so an adopted or late handle needs no binding. A drag
+       writes the width on every move and reports once, on release. */
+    var drag = null;
+    app.addEventListener('pointerdown', function (e) {
+      var r = resizer();
+      if (!r || e.target !== r || e.button !== 0) return;
+      e.preventDefault();
+      r.setPointerCapture(e.pointerId);
+      drag = { x: e.clientX, w: currentWidth(), moved: false };
+      app.classList.add('fdy-app--resizing');
+    });
+    app.addEventListener('pointermove', function (e) {
+      if (!drag) return;
+      drag.moved = true;
+      writeWidth(clamp(drag.w + e.clientX - drag.x));
+    });
+    function endDrag() {
+      if (!drag) return;
+      var moved = drag.moved;
+      drag = null;
+      app.classList.remove('fdy-app--resizing');
+      if (moved) report(currentWidth());
+    }
+    app.addEventListener('pointerup', endDrag);
+    app.addEventListener('pointercancel', endDrag);
+    /* WAI-ARIA APG window splitter: arrows step, Home and End go to the bounds. Enter is left alone:
+       the splitter pattern gives it the collapse job, and the toggle already collapses the nav. */
+    app.addEventListener('keydown', function (e) {
+      var r = resizer();
+      if (!r || e.target !== r) return;
+      var next;
+      if (e.key === 'ArrowLeft') next = currentWidth() - STEP;
+      else if (e.key === 'ArrowRight') next = currentWidth() + STEP;
+      else if (e.key === 'Home') next = bound('min', SIDEBAR_MIN);
+      else if (e.key === 'End') next = bound('max', SIDEBAR_MAX);
+      else return;
+      e.preventDefault();
+      writeWidth(clamp(next));
+      report(currentWidth());
+    });
+    app.addEventListener('dblclick', function (e) {
+      var r = resizer();
+      if (!r || e.target !== r) return;
+      writeWidth(null);
+      report(null);
     });
 
     if (backdrop) backdrop.addEventListener('click', function () { close(); });
@@ -224,6 +357,17 @@
        own state needs to drive this without reaching for the class names the kit reserves. */
     app._fdyAppShell = {
       isVisible: navVisible,
+      /* Apply a stored width. null goes back to the stylesheet's default; a number is clamped to the
+         bounds, and the clamped value is reported when it differs, so the host's copy follows. */
+      setWidth: function (px) {
+        if (px === null) {
+          writeWidth(null);
+          return;
+        }
+        var w = clamp(px);
+        writeWidth(w);
+        if (w !== px) report(w);
+      },
       /* Re-read the DOM and reconcile `inert` + `aria-expanded`. Needed when something OUTSIDE the
          enhancer changes what the state classes mean — switching `--nav-overlay` on or off does
          exactly that, because it moves the answer to "is the nav visible?" from `--nav-collapsed`
@@ -271,6 +415,13 @@
     /* Call after changing `--nav-overlay` from outside; see the note on the handle above. */
     refresh: function (root) {
       if (root && root._fdyAppShell) root._fdyAppShell.refresh();
+    },
+    /* The sidebar width in px, or null for the stylesheet's default (#146). */
+    setWidth: function (root, px) {
+      if (px !== null && (typeof px !== 'number' || !isFinite(px))) {
+        throw new TypeError('FreedayAppShell.setWidth: px must be a finite number or null, got ' + String(px));
+      }
+      if (root && root._fdyAppShell) root._fdyAppShell.setWidth(px);
     },
   };
 })();

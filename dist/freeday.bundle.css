@@ -2386,6 +2386,21 @@ a { color: var(--color-primary-strong); }
 .fdy-app--static .fdy-app__sidebar{position:static;height:auto;align-self:stretch;}
 .fdy-app--static .fdy-app__topbar{position:static;}
 .fdy-app--static .fdy-app__banner{position:static;}
+/* Resize handle (#146): a zero-width flex item between the sidebar and the content, sticky like the
+ * sidebar. ::before is the hit area, --space-1 each side of the edge, and carries the focus ring;
+ * ::after is a hairline over the sidebar's own border, shown on hover, on focus and while dragging,
+ * in --color-control-border (a control's edge, asserted at 3:1 on the sidebar). While a drag runs
+ * the root carries --resizing: the width follows the pointer with no transition and no text gets
+ * selected. The enhancer hides the handle while the nav is collapsed or floating. */
+.fdy-app__resizer{position:sticky;top:0;align-self:flex-start;flex:none;width:0;height:100vh;height:100dvh;z-index:21;cursor:col-resize;touch-action:none;}
+.fdy-app__resizer::before{content:"";position:absolute;top:0;bottom:0;left:calc(var(--space-1) * -1);right:calc(var(--space-1) * -1);}
+.fdy-app__resizer::after{content:"";position:absolute;top:0;bottom:0;left:calc(var(--bw) * -1);width:var(--bw);background:transparent;transition:background var(--dur-fast) var(--ease-standard);}
+.fdy-app__resizer:hover::after,.fdy-app__resizer:focus-visible::after,.fdy-app--resizing .fdy-app__resizer::after{background:var(--color-control-border);}
+.fdy-app__resizer:focus-visible{outline:none;}
+.fdy-app__resizer:focus-visible::before{outline:var(--focus-ring-width) solid var(--focus-ring);outline-offset:calc(var(--focus-ring-width) * -1);}
+.fdy-app--resizing{cursor:col-resize;-webkit-user-select:none;user-select:none;}
+.fdy-app--resizing .fdy-app__sidebar{transition:none;}
+.fdy-app--static .fdy-app__resizer{position:relative;top:auto;height:auto;align-self:stretch;}
 /* `pointer-events` on the backdrop is load-bearing, not a belt-and-braces extra. `visibility` is a
  * TRANSITIONED property here, so a backdrop on its way out stays `visible` for the whole duration
  * and keeps swallowing clicks aimed at the topbar underneath it — and switching INTO overlay mode is

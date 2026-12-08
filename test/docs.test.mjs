@@ -547,6 +547,9 @@ test('the enhancers ship exactly these strings (#006)', () => {
   }
 
   assert.deepEqual(tables, {
+    'freeday-app-shell.js': {
+      resize: 'Resize navigation',
+    },
     'freeday-board.js': {
       count: '{count}',
       countLimit: '{count} / {limit}',

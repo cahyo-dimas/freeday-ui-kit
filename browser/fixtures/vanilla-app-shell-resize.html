@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fixture: resizable app shell sidebar (#146)</title>
+<link rel="stylesheet" href="../../dist/freeday.bundle.css">
+</head>
+<body>
+  <div class="fdy-app" id="app" data-fdy-app data-fdy-app-resizable>
+    <aside class="fdy-app__sidebar">
+      <a class="fdy-app__brand" href="#" id="brand">Acme</a>
+      <nav class="fdy-nav">
+        <a class="fdy-nav__item" href="#one" id="nav-one"><span class="fdy-nav__label">One</span></a>
+      </nav>
+    </aside>
+    <div class="fdy-app__content">
+      <header class="fdy-app__topbar">
+        <button class="fdy-app__navtoggle" id="toggle" type="button" aria-label="Toggle navigation">&#9776;</button>
+        <h1 class="fdy-app__title">Orders</h1>
+      </header>
+      <main class="fdy-app__main" id="main" tabindex="-1"><p>Page</p></main>
+    </div>
+    <div class="fdy-app__backdrop" id="backdrop"></div>
+  </div>
+<script>
+  /* The query string shapes the root before the enhancer runs: ?min=&max= set the bounds, ?label=
+     overrides the handle's label, ?authored writes the handle into the markup. */
+  (function () {
+    var q = new URLSearchParams(location.search);
+    var app = document.getElementById('app');
+    if (q.has('min')) app.setAttribute('data-fdy-app-sidebar-min', q.get('min'));
+    if (q.has('max')) app.setAttribute('data-fdy-app-sidebar-max', q.get('max'));
+    if (q.has('label')) app.setAttribute('data-fdy-text-resize', q.get('label'));
+    if (q.has('authored')) {
+      document.querySelector('.fdy-app__sidebar').insertAdjacentHTML('afterend',
+        '<div class="fdy-app__resizer" id="authored" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Nav width"></div>');
+    }
+    window.resizes = [];
+    app.addEventListener('fdy-app-resize', function (e) { window.resizes.push(e.detail.width); });
+  })();
+</script>
+<script src="../../dist/freeday.js"></script>
+<script>
+  window.sidebarWidth = function () {
+    return Math.round(document.querySelector('#app > .fdy-app__sidebar').getBoundingClientRect().width);
+  };
+  window.inlineWidth = function () {
+    return document.getElementById('app').style.getPropertyValue('--fdy-app-sidebar-w');
+  };
+  /* A colour resolved the way the stylesheet resolves it, for comparing computed values. */
+  window.resolved = function (token) {
+    var probe = document.createElement('div');
+    probe.style.background = 'var(' + token + ')';
+    document.getElementById('main').appendChild(probe);
+    var c = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return c;
+  };
+</script>
+</body>
+</html>

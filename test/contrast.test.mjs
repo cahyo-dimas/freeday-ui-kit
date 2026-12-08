@@ -128,6 +128,9 @@ for (const l of ['success', 'warning', 'danger', 'info'])
  * the token to the old slate-500 passes WCAG and silently returns the dark theme to the cliff. */
 const UI_MARGIN = 3.25;
 for (const s of SURF) add('--color-control-border', s, UI_MARGIN, `control border (input/select/checkbox…) on ${s}`);
+/* The resize handle's hairline (#146) is drawn over the sidebar, which is surface-raised; the
+   content side, surface-2, is covered by the loop above. */
+add('--color-control-border', '--color-surface-raised', AA_UI, 'shell resize hairline over the sidebar (#146)');
 add('--focus-ring', '--color-surface', AA_UI, 'focus ring on surface');
 add('--color-primary', '--color-surface', AA_UI, 'primary fill vs surface');
 /* PRIMARY INK. A different threshold from the line above, and missing from this suite until v3.7.0.
