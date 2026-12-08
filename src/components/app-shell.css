@@ -141,11 +141,14 @@
  * ::after is a hairline over the sidebar's own border, shown on hover, on focus and while dragging,
  * in --color-control-border (a control's edge, asserted at 3:1 on the sidebar). While a drag runs
  * the root carries --resizing: the width follows the pointer with no transition and no text gets
- * selected. The enhancer hides the handle while the nav is collapsed or floating. */
+ * selected. The enhancer hides the handle while the nav is collapsed or floating. The line, its
+ * thickness and a band behind it read the look knobs shared with .fdy-resizer (resizer.css, #150);
+ * with none set, the handle renders as it did in 4.1.0. */
 .fdy-app__resizer{position:sticky;top:0;align-self:flex-start;flex:none;width:0;height:100vh;height:100dvh;z-index:21;cursor:col-resize;touch-action:none;}
-.fdy-app__resizer::before{content:"";position:absolute;top:0;bottom:0;left:calc(var(--space-1) * -1);right:calc(var(--space-1) * -1);}
-.fdy-app__resizer::after{content:"";position:absolute;top:0;bottom:0;left:calc(var(--bw) * -1);width:var(--bw);background:transparent;transition:background var(--dur-fast) var(--ease-standard);}
-.fdy-app__resizer:hover::after,.fdy-app__resizer:focus-visible::after,.fdy-app--resizing .fdy-app__resizer::after{background:var(--color-control-border);}
+.fdy-app__resizer::before{content:"";position:absolute;top:0;bottom:0;left:calc(var(--space-1) * -1);right:calc(var(--space-1) * -1);background:transparent;transition:background var(--dur-fast) var(--ease-standard);}
+.fdy-app__resizer::after{content:"";position:absolute;top:0;bottom:0;left:calc(var(--fdy-resizer-w,var(--bw)) * -1);width:var(--fdy-resizer-w,var(--bw));background:transparent;transition:background var(--dur-fast) var(--ease-standard);}
+.fdy-app__resizer:hover::after,.fdy-app__resizer:focus-visible::after,.fdy-app--resizing .fdy-app__resizer::after{background:var(--fdy-resizer-color,var(--color-control-border));}
+.fdy-app__resizer:hover::before,.fdy-app__resizer:focus-visible::before,.fdy-app--resizing .fdy-app__resizer::before{background:var(--fdy-resizer-band,transparent);}
 .fdy-app__resizer:focus-visible{outline:none;}
 .fdy-app__resizer:focus-visible::before{outline:var(--focus-ring-width) solid var(--focus-ring);outline-offset:calc(var(--focus-ring-width) * -1);}
 .fdy-app--resizing{cursor:col-resize;-webkit-user-select:none;user-select:none;}

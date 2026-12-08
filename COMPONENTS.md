@@ -327,7 +327,35 @@ tall containing block. The brand goes in the **sidebar** (sized to match the top
   `Resize navigation`; `data-fdy-text-resize` on the root changes it (`resizeLabel`, Blazor `ResizeLabel`). A
   handle you write inside the root yourself is used as written, and it may hold children such as a grip
   icon. The kit inserts a handle only at init, so set `data-fdy-app-resizable` before then, or write the
-  handle in the markup; setting the attribute later adds none.
+  handle in the markup; setting the attribute later adds none. Restyle the handle with the resizer look
+  knobs or `.fdy-resizer--accent` (see Pane resizer), never by reaching into `.fdy-app__resizer::after`.
+
+## Pane resizer: `.fdy-resizer` (`#150`)
+
+A drag handle on any edge of a pane: a list beside a detail, an artifact panel beside a chat, a console
+under an editor. It sits as a zero-size flex or grid item next to the pane it resizes, and draws an 8px
+hit area around the edge.
+
+```html
+<div class="chat-split">                    <!-- display:flex; the panel reads var(--art-w, 420px) -->
+  <section class="chat">…</section>
+  <div class="fdy-resizer" data-fdy-resizer aria-controls="art"
+       data-fdy-resizer-edge="left" data-fdy-resizer-var="--art-w"
+       data-fdy-resizer-min="320" data-fdy-resizer-max="720"></div>
+  <aside id="art" class="art" style="width:var(--art-w, 420px)">…</aside>
+</div>
+```
+
+- **Edge.** `data-fdy-resizer-edge` names the pane edge the handle sits on. `left` and `right` make a
+  vertical splitter (`col-resize`), `top` and `bottom` a horizontal one (`row-resize`). The stylesheet reads
+  it, so the axis is right before any script runs.
+- **Look.** Three knobs, read by `.fdy-resizer` and the shell's `.fdy-app__resizer` alike, so one setting
+  restyles both: `--fdy-resizer-color` (the line, default `--color-control-border`), `--fdy-resizer-w` (its
+  thickness, default `--bw`) and `--fdy-resizer-band` (a band behind it over the hit area, default
+  `transparent`). Both are painted on hover, on focus and while a drag runs (`.fdy-resizer--resizing`).
+- **Accent.** `.fdy-resizer--accent` paints the line in `--color-primary-strong` over a
+  `--color-primary-soft` band. It only sets the knobs, which inherit, so put it on a handle, on `.fdy-app` for
+  the shell handle, or on the root element for every handle on the page.
 
 ## Standalone frame — `.fdy-standalone`
 The frame for a screen that lives outside the app shell: sign in, sign up, a password reset or its

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fixture: resizer look knobs and the raw pane resizer (#150)</title>
+<link rel="stylesheet" href="../../dist/freeday.bundle.css">
+<style>
+  /* Colours are read the moment a class lands, so nothing may tween. */
+  *, *::before, *::after { transition: none !important; }
+  .split { display: flex; height: 160px; margin-bottom: 24px; border: var(--bw) solid var(--color-border); }
+  .split--col { flex-direction: column; height: 360px; }
+  .pane-main { flex: 1; min-width: 0; min-height: 0; }
+  #p-left { width: var(--left-w, 300px); }
+  #p-right { width: var(--right-w, 300px); }
+  #p-top { height: var(--top-h, 150px); }
+  #p-bottom { height: var(--bottom-h, 150px); }
+</style>
+</head>
+<body>
+  <div class="fdy-app" id="app" data-fdy-app data-fdy-app-resizable>
+    <aside class="fdy-app__sidebar">
+      <a class="fdy-app__brand" href="#" id="brand">Acme</a>
+      <nav class="fdy-nav"><a class="fdy-nav__item" href="#one"><span class="fdy-nav__label">One</span></a></nav>
+    </aside>
+    <div class="fdy-app__content">
+      <main class="fdy-app__main" id="main" tabindex="-1">
+        <div class="split" id="s-left">
+          <div class="pane-main">Chat</div>
+          <div class="fdy-resizer" id="h-left" data-fdy-resizer aria-controls="p-left" data-fdy-resizer-edge="left"
+               data-fdy-resizer-var="--left-w" data-fdy-resizer-min="200" data-fdy-resizer-max="400"></div>
+          <aside id="p-left">Left-edge pane</aside>
+        </div>
+        <div class="split" id="s-right">
+          <aside id="p-right">Right-edge pane</aside>
+          <div class="fdy-resizer" id="h-right" data-fdy-resizer aria-controls="p-right" data-fdy-resizer-edge="right"
+               data-fdy-resizer-var="--right-w" data-fdy-resizer-min="200" data-fdy-resizer-max="400"
+               data-fdy-text-resize="Resize the list"></div>
+          <div class="pane-main">Detail</div>
+        </div>
+        <div class="split split--col" id="s-top">
+          <div class="pane-main">Editor</div>
+          <div class="fdy-resizer" id="h-top" data-fdy-resizer aria-controls="p-top" data-fdy-resizer-edge="top"
+               data-fdy-resizer-var="--top-h" data-fdy-resizer-min="100" data-fdy-resizer-max="300"
+               aria-label="Resize the console"></div>
+          <section id="p-top">Top-edge pane</section>
+        </div>
+        <div class="split split--col" id="s-bottom">
+          <section id="p-bottom">Bottom-edge pane</section>
+          <div class="fdy-resizer" id="h-bottom" data-fdy-resizer aria-controls="p-bottom" data-fdy-resizer-edge="bottom"
+               data-fdy-resizer-var="--bottom-h" data-fdy-resizer-min="100" data-fdy-resizer-max="300"></div>
+          <div class="pane-main">Rest</div>
+        </div>
+      </main>
+    </div>
+    <div class="fdy-app__backdrop"></div>
+  </div>
+<script>
+  /* Every settled size, as [handle id, size]. */
+  window.resizes = [];
+  document.addEventListener('fdy-resize', function (e) { window.resizes.push([e.target.id, e.detail.size]); });
+</script>
+<script src="../../dist/freeday.js"></script>
+<script>
+  /* A colour or a length resolved the way the stylesheet resolves it, for comparing computed values. */
+  window.resolved = function (token) {
+    var probe = document.createElement('div');
+    probe.style.background = 'var(' + token + ')';
+    document.getElementById('main').appendChild(probe);
+    var c = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return c;
+  };
+  window.resolvedWidth = function (expr) {
+    var probe = document.createElement('div');
+    probe.style.width = expr;
+    document.getElementById('main').appendChild(probe);
+    var w = getComputedStyle(probe).width;
+    probe.remove();
+    return w;
+  };
+  window.sizeOf = function (id) {
+    var r = document.getElementById(id).getBoundingClientRect();
+    return Math.round(/^p-(left|right)$/.test(id) ? r.width : r.height);
+  };
+</script>
+</body>
+</html>

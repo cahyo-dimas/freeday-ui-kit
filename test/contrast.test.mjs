@@ -131,6 +131,9 @@ for (const s of SURF) add('--color-control-border', s, UI_MARGIN, `control borde
 /* The resize handle's hairline (#146) is drawn over the sidebar, which is surface-raised; the
    content side, surface-2, is covered by the loop above. */
 add('--color-control-border', '--color-surface-raised', AA_UI, 'shell resize hairline over the sidebar (#146)');
+/* The accent resizer (#150): its primary-strong line over its primary-soft band, on the sidebar. The
+   band over the plain surfaces is the primary-strong on primary-soft loop above, at 4.5. */
+add('--color-primary-strong', { soft: '--color-primary-soft', on: '--color-surface-raised' }, AA_UI, 'accent resizer line over its band on the sidebar (#150)');
 /* A menu group's label (#149) is muted text on the menu panel, which is surface-raised. */
 add('--color-text-muted', '--color-surface-raised', AA_TEXT, 'menu group label over the menu panel (#149)');
 add('--focus-ring', '--color-surface', AA_UI, 'focus ring on surface');
@@ -264,6 +267,9 @@ const paletteFails = (theme) => {
      CFL row paint primary-soft over the list surface, and a row carries secondary text in the muted
      role. Noir is why this is here: its dark soft came out light enough to fail it. */
   check('--color-text-muted', { soft: '--color-primary-soft', on: '--color-surface' }, AA_TEXT, 'muted text on the current list row');
+  /* The accent resizer's line over its band on the sidebar (#150). The line is primary-strong, not
+     primary: lime's light primary measures 2.98 over this band. */
+  check('--color-primary-strong', { soft: '--color-primary-soft', on: '--color-surface-raised' }, AA_UI, 'accent resizer line over its band on the sidebar');
   check('--color-text', { soft: '--color-primary-soft', on: '--color-surface' }, AA_TEXT, 'text on the current list row');
   return fails;
 };
