@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fixture: a resizable shell loaded file by file, without freeday-resizer.js</title>
+<link rel="stylesheet" href="../../dist/freeday.bundle.css">
+</head>
+<body>
+  <div class="fdy-app" id="app" data-fdy-app data-fdy-app-resizable>
+    <aside class="fdy-app__sidebar">
+      <nav class="fdy-nav"><a class="fdy-nav__item" href="#one"><span class="fdy-nav__label">One</span></a></nav>
+    </aside>
+    <div class="fdy-app__content">
+      <main class="fdy-app__main" id="main" tabindex="-1"><p>Page</p></main>
+    </div>
+  </div>
+<script>
+  /* A file:// script's error reaches window.onerror as "Script error.", with the message hidden.
+     Each listener is wrapped so its error is recorded in full, then rethrown unchanged. */
+  window.__errs = [];
+  var add = EventTarget.prototype.addEventListener;
+  EventTarget.prototype.addEventListener = function (type, fn, opts) {
+    if (typeof fn !== 'function') return add.call(this, type, fn, opts);
+    return add.call(this, type, function () {
+      try { return fn.apply(this, arguments); }
+      catch (err) { window.__errs.push(err.name + ': ' + err.message); throw err; }
+    }, opts);
+  };
+</script>
+<script src="../../dist/freeday-app-shell.js"></script>
+</body>
+</html>

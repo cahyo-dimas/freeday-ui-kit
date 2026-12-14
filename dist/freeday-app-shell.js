@@ -27,8 +27,9 @@
  *
  * data-fdy-app-resizable adds a drag handle on the sidebar's edge (#146): a `.fdy-app__resizer`
  * with role="separator", inserted after the sidebar unless the markup already has one, which is
- * adopted as written. Pointer, ArrowLeft/ArrowRight (16px), Home/End (the bounds) and a
- * double-click (the stylesheet's default) resize the sidebar between data-fdy-app-sidebar-min and
+ * adopted as written. Its input comes from freeday-resizer.js (FreedayResizer.bindHandle), which
+ * must be loaded too: freeday.js has it. Pointer, ArrowLeft/ArrowRight (16px), Home/End (the
+ * bounds) and a double-click (the stylesheet's default) resize the sidebar between data-fdy-app-sidebar-min and
  * data-fdy-app-sidebar-max (192 and 480 by default). The width goes on the root as
  * --fdy-app-sidebar-w and is reported as a bubbling `fdy-app-resize` (detail {width}, null after a
  * reset) when it settles: each key, each reset, the end of a drag. The app stores it and gives it
@@ -52,11 +53,10 @@
   var LATE = TOGGLE + ',' + RESIZER;
   var sidebarSeq = 0;
 
-  /* The sidebar's width range in px when the root sets none, and how far one arrow key moves it.
-     The adapters' core (adapters/core/app-shell.js) holds the same three numbers. */
+  /* The sidebar's width range in px when the root sets none. freeday-resizer.js and the adapters'
+     core (adapters/core/resizer.js) hold the same two numbers. */
   var SIDEBAR_MIN = 192;
   var SIDEBAR_MAX = 480;
-  var STEP = 16;
 
   /* User-facing strings, English by default and overridable per shell with data-fdy-text-<key>,
      like every enhancer string. */
@@ -259,69 +259,35 @@
       if (el && el.closest('.fdy-app') === app) toggleNav();
     });
 
-    /* The handle, delegated like the toggles so an adopted or late handle needs no binding. A drag
-       writes the width on every move and reports once, on release. */
-    var drag = null;
-    app.addEventListener('pointerdown', function (e) {
+    /* The handle's pointer, keys and double-click come from freeday-resizer.js. Bound lazily, at the
+       first press or key that reaches the handle: freeday.js runs this file before
+       freeday-resizer.js, and a framework may replace the handle element (Blazor does when
+       Resizable goes off and on), which binds the new one. A listener added to the target during the
+       capture phase still runs for that event, so the first press is handled. */
+    var binding = null;
+    function bindResizer(e) {
       var r = resizer();
-      if (drag || !r || !r.contains(e.target) || e.button !== 0) return;
-      e.preventDefault();
-      r.setPointerCapture(e.pointerId);
-      /* The start width is read once here, so a move only does arithmetic. */
-      var w = currentWidth();
-      drag = { id: e.pointerId, x: e.clientX, w: w, from: w, moved: false };
-      app.classList.add('fdy-app--resizing');
-    });
-    app.addEventListener('pointermove', function (e) {
-      if (!drag || e.pointerId !== drag.id) return;
-      drag.moved = true;
-      /* Only the width and aria-valuenow change mid-drag, and both are known here: skip
-         syncResizer, whose probe would force a layout on every move. */
-      var px = clamp(drag.w + e.clientX - drag.x);
-      app.style.setProperty('--fdy-app-sidebar-w', px + 'px');
-      var r = resizer();
-      if (r) r.setAttribute('aria-valuenow', String(px));
-    });
-    /* Ends the drag and reports once, and only when the width really changed. */
-    function endDrag() {
-      var d = drag;
-      drag = null;
-      app.classList.remove('fdy-app--resizing');
-      if (!d || !d.moved) return;
-      var w = currentWidth();
-      if (w !== d.from) report(w);
+      if (!r || !r.contains(e.target) || (binding && binding.handle === r)) return;
+      var api = window.FreedayResizer;
+      if (!api || typeof api.bindHandle !== 'function') {
+        throw new TypeError('FreedayAppShell needs freeday-resizer.js for data-fdy-app-resizable: load freeday.js, or freeday-resizer.js.');
+      }
+      if (binding) binding.unbind();
+      binding = {
+        handle: r,
+        unbind: api.bindHandle(r, {
+          edge: 'right',
+          prop: '--fdy-app-sidebar-w',
+          bounds: function () { return { min: bound('min', SIDEBAR_MIN), max: bound('max', SIDEBAR_MAX) }; },
+          measure: currentWidth,
+          onActive: function (on) { app.classList.toggle('fdy-app--resizing', on); },
+          report: report,
+          textRoot: app,
+        }).unbind,
+      };
     }
-    function endOwnDrag(e) { if (drag && e.pointerId === drag.id) endDrag(); }
-    app.addEventListener('pointerup', endOwnDrag);
-    app.addEventListener('pointercancel', endOwnDrag);
-    /* Capture can be lost without a pointerup: the handle removed or hidden, or the browser
-       releasing it. Without this the root would stay in --resizing and keep following the pointer.
-       lostpointercapture does not bubble, so listen in the capture phase on the root. */
-    app.addEventListener('lostpointercapture', endOwnDrag, true);
-    /* WAI-ARIA APG window splitter: arrows step, Home and End go to the bounds. Enter is left alone:
-       the splitter pattern gives it the collapse job, and the toggle already collapses the nav. */
-    app.addEventListener('keydown', function (e) {
-      var r = resizer();
-      if (!r || !r.contains(e.target)) return;
-      var next;
-      if (e.key === 'ArrowLeft') next = currentWidth() - STEP;
-      else if (e.key === 'ArrowRight') next = currentWidth() + STEP;
-      else if (e.key === 'Home') next = bound('min', SIDEBAR_MIN);
-      else if (e.key === 'End') next = bound('max', SIDEBAR_MAX);
-      else return;
-      e.preventDefault();
-      var before = currentWidth();
-      writeWidth(clamp(next));
-      var after = currentWidth();
-      if (after !== before) report(after);
-    });
-    app.addEventListener('dblclick', function (e) {
-      var r = resizer();
-      if (!r || !r.contains(e.target)) return;
-      var overridden = app.style.getPropertyValue('--fdy-app-sidebar-w') !== '';
-      writeWidth(null);
-      if (overridden) report(null);
-    });
+    app.addEventListener('pointerdown', bindResizer, true);
+    app.addEventListener('keydown', bindResizer, true);
 
     if (backdrop) backdrop.addEventListener('click', function () { close(); });
 

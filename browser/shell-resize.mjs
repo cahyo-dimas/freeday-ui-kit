@@ -12,6 +12,7 @@ import { findChrome, withPage } from './harness.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PAGE = 'file://' + join(HERE, 'fixtures', 'vanilla-app-shell-resize.html');
+const BARE = 'file://' + join(HERE, 'fixtures', 'vanilla-app-shell-no-resizer.html');
 const skip = findChrome() === null ? 'no Chrome binary (set CHROME_BIN to run browser tests)' : false;
 
 const HANDLE = '#app > .fdy-app__resizer';
@@ -318,5 +319,18 @@ test('Home at the minimum and a double-click at the default report nothing', { s
     const at = await p.centerXY(HANDLE);
     await p.dragFromTo(at.x, at.y, at.x, at.y);
     assert.deepEqual(await json(p, 'window.resizes'), [192], 'only the first Home moved the width');
+  });
+});
+
+test('a resizable shell without freeday-resizer.js still syncs its handle, and the first press throws a TypeError naming the file', { skip }, async () => {
+  await withPage(BARE, async (p) => {
+    await p.setViewport(1000, 900);
+    await p.waitFor(READY);
+    assert.equal(await attr(p, 'aria-valuenow'), '248', 'the ARIA sync does not need the resizer');
+    const { x, y } = await p.centerXY(HANDLE);
+    await p.clickAt(x, y);
+    const errs = await json(p, 'window.__errs');
+    assert.ok(errs.length > 0, 'the press threw nothing');
+    assert.ok(errs.every((m) => m.includes('FreedayAppShell needs freeday-resizer.js for data-fdy-app-resizable: load freeday.js, or freeday-resizer.js.')), errs.join('\n'));
   });
 });
