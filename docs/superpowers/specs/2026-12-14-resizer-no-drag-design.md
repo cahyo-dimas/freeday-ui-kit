@@ -28,14 +28,23 @@ A new state, **lifted**, marked by `data-lifted` on the handle (the calendar mar
 | Idle | Press and move | A drag, as today. No lift. |
 | Idle | Click or tap without moving | **Lifted.** The line and band paint as during a drag, focus moves to the handle, and the live region says the `resize-lifted` text. |
 | Lifted, mouse | Pointer moves with no button held | The size follows the pointer live, as a drag does, clamped to the bounds. `aria-valuenow` follows. |
-| Lifted | Press anywhere except the handle | **Placed.** The edge goes to the pointer's position on the handle's axis, clamped. One report (`fdy-resize`, `fdy-app-resize`, `onChange`) when the size changed, none when it did not. The press is swallowed: capture-phase `pointerdown` with `preventDefault`, and the `click` that follows is stopped, so a link or button under it does not fire. The live region says `resize-placed`. |
-| Lifted | Press on the handle | **Cancelled.** The size goes back to its value at the lift, with no report. The live region says `resize-cancelled`. |
+| Lifted | Primary press outside the box the handle had at the lift | **Placed.** The edge goes to the pointer's position on the handle's axis, clamped. One report (`fdy-resize`, `fdy-app-resize`, `onChange`) when the size changed, none when it did not. The press is swallowed: capture-phase `pointerdown` with `preventDefault`, and the `click` that follows is stopped, so a link or button under it does not fire. The live region says `resize-placed`. |
+| Lifted | Press inside the box the handle had at the lift | **Cancelled.** The size goes back to its value at the lift, with no report. The live region says `resize-cancelled`. |
 | Lifted | Escape, Tab, or focus leaving the handle | Cancelled, as above. |
 | Lifted | Arrow, Home or End | Steps as today and reports. The lift ends at the new size. |
 | Idle | Double-click | Back to the default size, as today. The first click lifts, the second press lands on the handle and cancels, then `dblclick` resets. The net result and the single `null` report are unchanged. |
 | Lifted | The handle is removed or hidden (nav collapsed, overlay mode) | Cancelled without an announcement, and the document listeners are removed. |
 
 A touch screen has no hover, so a tap lifts and the next tap places.
+
+Three details the table leaves out:
+
+- While a mouse is lifted the edge follows the pointer, so the handle is always under it. "On the handle" therefore
+  means the box the handle had at the lift, taken once from `getBoundingClientRect()`. Positions are viewport
+  positions at the lift; scrolling the page while lifted is not handled.
+- A press counts as a click while it moves no more than 3px on either axis, so a finger's jitter still lifts. Past
+  3px it is a drag, as today.
+- While lifted, a press with any button other than the primary is left alone.
 
 Not in this design:
 
@@ -49,8 +58,9 @@ Not in this design:
 
 ### 2.1 Text
 
-Three keys join the resizer's `TEXT` table, English by default, overridable with `data-fdy-text-<key>` on the handle
-or any ancestor, as every enhancer string is:
+Three keys join the resizer's `TEXT` table, English by default. Each is overridable with `data-fdy-text-<key>` on the
+one element that already carries the handle's text: the handle for a pane resizer, the `.fdy-app` root for the
+sidebar handle (where `data-fdy-text-resize` lives). Ancestors are not searched, as in every enhancer:
 
 | Key | Default |
 |---|---|
@@ -75,9 +85,11 @@ On both paths:
 - `measure()` returns the current size in px. The default is the pane's border box along the axis. The shell passes
   its probe of `--fdy-app-sidebar-w`, because the sidebar's own box is 0 wide while collapsed and mid-transition
   after a key.
-- `onActive(on)` is called when a drag or a lift starts (`true`) and ends (`false`). The shell uses it to toggle
-  `fdy-app--resizing` on the root, which its CSS needs: no sidebar transition, `user-select:none` and the
-  `col-resize` cursor across the app. The pane handle keeps toggling `fdy-resizer--resizing` on itself.
+- `onActive(on)` is called when a press on the handle starts (`true`) and when the drag or the lift that follows
+  ends (`false`). It stays on through a lift. The shell uses it to toggle `fdy-app--resizing` on the root, which its
+  CSS needs: no sidebar transition, `user-select:none` and the `col-resize` cursor across the app. The pane handle
+  toggles `fdy-resizer--resizing` on itself.
+- `textRoot` is the element the three text keys are read from (§2.1).
 
 The lifted state, its document listeners and the announcements live in the primitive.
 
@@ -89,13 +101,19 @@ is the root, and the property is `--fdy-app-sidebar-w`.
 - `freeday-resizer.js` exposes `FreedayResizer.bindHandle(handle, options)`. It is internal, for
   `freeday-app-shell.js`, and not documented in `COMPONENTS.md`.
 - `freeday-app-shell.js` drops its own pointer, key and double-click code and calls `bindHandle`, with `measure`,
-  `onActive`, the bounds from `data-fdy-app-sidebar-min`/`-max` and its existing `fdy-app-resize` report.
+  `onActive`, the bounds from `data-fdy-app-sidebar-min`/`-max`, its existing `fdy-app-resize` report and the root
+  as `textRoot`.
+- The shell binds lazily. `freeday.js` concatenates the enhancers in file order, so `freeday-app-shell.js` runs
+  before `freeday-resizer.js`, and under `defer` the shell initialises before `FreedayResizer` exists. Two
+  capture-phase listeners on the root, `pointerdown` and `keydown`, bind the current `:scope > .fdy-app__resizer`
+  the first time an event reaches it, and bind again when that element is a new one (Blazor replaces it when
+  `Resizable` goes off and on). A listener added to the target during the capture phase still runs for that event,
+  so the first press or key is handled, and a double-click always follows a `pointerdown`.
 - The shell looks `FreedayResizer` up when it binds, as `freeday-board.js` looks up `FreedaySortable`. When it is
   missing, the shell throws a `TypeError` that names the file:
   `FreedayAppShell needs freeday-resizer.js for data-fdy-app-resizable: load freeday.js, or freeday-resizer.js.`
-- Listeners move from delegation on the root to the handle element. When a framework replaces the handle element on
-  a re-render (Blazor), the shell binds the new element: its existing lookup of `:scope > .fdy-app__resizer` is
-  where the check goes. The plan confirms where the shell already re-reads its parts.
+  The throw happens at that first event and reaches `window` as an uncaught error. The shell's ARIA sync does not
+  need the resizer, so the handle still renders and hides correctly.
 
 Effect on apps: an app that loads `freeday-app-shell.js` file by file with `data-fdy-app-resizable` must also load
 `freeday-resizer.js`. An app that loads `freeday.js`, the documented path for vanilla and Blazor, sees no change.
@@ -105,11 +123,15 @@ Effect on apps: an app that loads `freeday-app-shell.js` file by file with `data
 - `RESIZE_STEP`, `SIDEBAR_MIN`, `SIDEBAR_MAX` and `clampWidth` move from `app-shell.js` to `resizer.js`, which today
   imports them the other way. `app-shell.js` imports them back and re-exports them, so
   `@cahyo-dimas/freeday/app-shell` keeps its exports and their types.
-- `bindResizer` in `app-shell.js` becomes a thin call to `bindPaneResizer`. `FdyAppShell` in Vue and React does not
-  change.
-- The core reads `data-fdy-text-*` from the handle or its ancestors with the same lookup as the raw path.
-  `FdyResizer` React gains the index signature `` [text: `data-fdy-text-${string}`]: string | undefined `` that
-  `FdyCalendar` has and spreads those props on the handle. Vue passes them through as attributes already.
+- `FdyPaneConfig` replaces `pane` with `measure: () => number`. The core modules are not package exports, so the
+  only callers are the two `FdyResizer` wrappers, which pass `() => paneSize(paneOf(controls), edge)`.
+  `FdyPaneResizerOptions` gains `onActive` and `textRoot`.
+- `bindResizer` in `app-shell.js` binds lazily as the raw shell does (§3.2) and hands the handle to
+  `bindPaneResizer`. `FdyAppShell` in Vue and React calls it as before.
+- The core reads `data-fdy-text-*` from `textRoot` with the raw path's lookup. React `FdyResizer` and
+  `FdyAppShell` gain the index signature `` [text: `data-fdy-text-${string}`]: string | undefined `` that
+  `FdyCalendar` has, and spread those props on the handle and on the root. Vue passes them through as attributes
+  already, because the handle and the root are each component's root element.
 
 ### 3.4 Blazor
 
@@ -118,13 +140,9 @@ handle element replaced on a re-render (§3.2), which `browser/blazor-server.mjs
 
 ### 3.5 CSS
 
-`[data-lifted]` paints as the dragging state does:
-
-- `.fdy-resizer[data-lifted]::after` and `::before` join the `:hover`, `:focus-visible` and `--resizing` rules in
-  `resizer.css`.
-- `.fdy-app__resizer[data-lifted]::after` and `::before` join the same rules in `app-shell.css`.
-
-No new tokens and no new knobs.
+No change. `onActive(true)` holds through a lift, so `.fdy-resizer--resizing` and `.fdy-app--resizing`, which
+already paint the line and the band, paint a lifted handle too. `data-lifted` is a state hook for tests and apps,
+not a style hook. No new tokens and no new knobs.
 
 ## 4. Testing
 
