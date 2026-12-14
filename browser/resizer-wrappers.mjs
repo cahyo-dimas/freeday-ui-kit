@@ -202,4 +202,32 @@ for (const [stack, file] of [['Vue', 'vue-resizer.html'], ['React', 'react-resiz
       assert.equal(await p.evalJS(LIVE), 'Resize cancelled.');
     });
   });
+
+  test(`${stack}: Tab cancels a lift that moved the edge: the size returns and nothing reports`, { skip }, async () => {
+    await withPage(fixture(file), async (p) => {
+      await start(p);
+      const { x, y } = await p.centerXY('#rz');
+      const left = await p.evalJS(`document.getElementById('rz').getBoundingClientRect().left`);
+      await p.clickAt(x, y);
+      await p.cmd('Input.dispatchMouseEvent', { type: 'mouseMoved', x: Math.round(left) - 60, y });
+      await p.waitFor(`Math.round(document.getElementById('rz-pane').getBoundingClientRect().width) > 340`);
+      await p.pressKey('Tab');
+      await p.waitFor(`Math.round(document.getElementById('rz-pane').getBoundingClientRect().width) === 300`);
+      assert.equal(await written(p), '');
+      assert.deepEqual(await json(p, 'window.rz.reported'), []);
+      assert.equal(await lifted(p), false);
+      assert.equal(await p.evalJS(LIVE), 'Resize cancelled.');
+      assert.equal(await p.evalJS(`document.getElementById('rz').classList.contains('fdy-resizer--resizing')`), false);
+    });
+  });
+
+  test(`${stack}: the run-together data-fdy-text spelling resolves on the lift text`, { skip }, async () => {
+    await withPage(fixture(file), async (p) => {
+      await start(p);
+      await p.evalJS(`document.getElementById('rz').setAttribute('data-fdy-text-resizeLifted', 'Pilih tepi.'); true`);
+      const { x, y } = await p.centerXY('#rz');
+      await p.clickAt(x, y);
+      assert.equal(await p.evalJS(LIVE), 'Pilih tepi.');
+    });
+  });
 }

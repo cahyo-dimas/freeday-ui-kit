@@ -48,7 +48,8 @@ const TEXT = {
  * @returns {string}
  */
 function textOf(root, key) {
-  const custom = root.getAttribute(`data-fdy-text-${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`);
+  const kebab = root.getAttribute(`data-fdy-text-${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`);
+  const custom = kebab !== null && kebab !== '' ? kebab : root.getAttribute(`data-fdy-text-${key}`);
   return custom !== null && custom !== '' ? custom : TEXT[key];
 }
 
@@ -242,11 +243,11 @@ export function bindPaneResizer(handle, options) {
     }
     /* A removal fires focusout (in Chrome) while the handle is still connected: look again once the
        removal is done. */
-    queueMicrotask(() => {
+    setTimeout(() => {
       if (lift === null) return;
       if (gone()) abandonLift();
       else cancelLift();
-    });
+    }, 0);
   };
   /* A mouse or a pen that hovers: the edge follows it, as a drag would. A finger has no hover. */
   const onLiftedMove = (e) => {

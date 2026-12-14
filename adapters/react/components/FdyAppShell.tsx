@@ -66,7 +66,7 @@ export interface FdyAppShellProps {
   onSidebarWidthChange?: (width: number | undefined) => void;
   /** The handle's accessible name. Default `Resize navigation`. */
   resizeLabel?: string;
-  /** Text overrides (e.g. `data-fdy-text-resize`, `data-fdy-text-resize-lifted`); they land on the root. */
+  /** Text overrides (e.g. `data-fdy-text-resize-lifted`); they land on the root. */
   [text: `data-fdy-text-${string}`]: string | undefined;
 }
 
