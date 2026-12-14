@@ -1,5 +1,5 @@
 // Types for the framework-agnostic pane resizer behaviour (adapters/core/resizer.js, #150).
-// Shared by FdyResizer in the Vue and React adapters; Blazor binds the raw enhancer (src/freeday-resizer.js).
+// Shared by FdyResizer and the app shell in the Vue and React adapters; Blazor binds the raw enhancer (src/freeday-resizer.js).
 import type { FdyWidthBounds } from './app-shell.js';
 
 /** The pane edge a handle sits on. Left and right split vertically, top and bottom horizontally. */

@@ -7,8 +7,10 @@ import { FdyResizer } from '../../adapters/vue/index.js';
 const size = ref(undefined);
 const max = ref(400);
 const bad = ref('none');
+const shown = ref(true);
 window.rz = {
-  reported: [], errors: [],
+  reported: [], errors: [], clicks: 0,
+  setShown: (v) => { shown.value = v; },
   setSize: (v) => { size.value = v; },
   setMax: (v) => { max.value = v; },
   setBad: (v) => { bad.value = v; },
@@ -24,7 +26,8 @@ const BAD = {
 const app = createApp({
   setup() {
     return () => h('div', null, [
-      h('div', { id: 'rz-split', class: 'split' }, [
+      h('button', { id: 'rz-probe', type: 'button', onClick: () => { window.rz.clicks += 1; } }, 'Probe'),
+      shown.value ? h('div', { id: 'rz-split', class: 'split' }, [
         h('div', { class: 'pane-main' }, 'Chat'),
         h(FdyResizer, {
           id: 'rz', controls: 'rz-pane', edge: 'left', property: '--rz-w', min: 200, max: max.value, size: size.value, accent: true,
@@ -32,7 +35,7 @@ const app = createApp({
           'onUpdate:size': (v) => { window.rz.reported.push(v === undefined ? 'undefined' : v); size.value = v; },
         }),
         h('aside', { id: 'rz-pane' }, 'Pane'),
-      ]),
+      ]) : null,
       h('div', { id: 'rz-bad-split', class: 'split split--col' }, [
         h(FdyResizer, { id: 'rz-bad', ...BAD[bad.value] }),
         h('section', { id: 'rz-bad-pane' }, 'Bad pane'),

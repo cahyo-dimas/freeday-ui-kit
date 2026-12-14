@@ -466,6 +466,24 @@ test('an arrow while lifted steps from the live size, reports against the lift, 
   });
 });
 
+test('a second lift in a row changes the live region text, so it is announced again', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await start(p);
+    const { x, y } = await p.centerXY('#h-right');
+    const raw = `document.querySelector('[data-fdy-live="resizer"]').textContent`;
+    await p.clickAt(x, y);
+    const first = await p.evalJS(raw);
+    await p.pressKey('ArrowRight');
+    await p.waitFor(`!document.getElementById('h-right').hasAttribute('data-lifted')`);
+    const again = await p.centerXY('#h-right');
+    await p.clickAt(again.x, again.y);
+    await p.waitFor(`document.getElementById('h-right').hasAttribute('data-lifted')`);
+    const second = await p.evalJS(raw);
+    /* A trailing ASCII space is collapsed away by the accessibility tree, so it is no change to a screen reader. */
+    assert.notEqual(second.replace(/[ \t\n]+$/, ''), first, 'the same sentence twice left the region unchanged');
+  });
+});
+
 test('a double-click still resets with one null report, through the lift its first click makes', { skip }, async () => {
   await withPage(PAGE, async (p) => {
     await start(p);

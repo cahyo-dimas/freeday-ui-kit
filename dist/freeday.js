@@ -7379,19 +7379,23 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
       host.appendChild(live);
     }
     /* The same sentence twice in a row is no change, and a live region announces changes. */
-    live.textContent = live.textContent === message ? message + ' ' : message;
+    live.textContent = live.textContent === message ? message + '\u00a0' : message;
   }
 
   /* Stop the click that follows a press the lift took, so a link or a button under it does not
-     fire. The next press or key clears it, so a press that produced no click eats nothing later.
-     A dblclick still fires after a swallowed click. */
+     fire. The next press or key clears it, and so does a 1s timeout, so a press that produced no
+     click eats nothing later. A click with detail 0 is a keyboard or assistive-tech activation, not
+     the press's click: it passes through. A dblclick still fires after a swallowed click. */
   function swallowClick() {
+    var timer = setTimeout(done, 1000);
     function done() {
+      clearTimeout(timer);
       document.removeEventListener('click', onClick, true);
       document.removeEventListener('pointerdown', done, true);
       document.removeEventListener('keydown', done, true);
     }
     function onClick(e) {
+      if (e.detail === 0) { done(); return; }
       e.preventDefault();
       e.stopPropagation();
       done();

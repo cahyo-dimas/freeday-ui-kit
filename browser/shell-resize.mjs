@@ -335,7 +335,7 @@ test('a resizable shell without freeday-resizer.js still syncs its handle, and t
     await p.clickAt(x, y);
     const errs = await json(p, 'window.__errs');
     assert.ok(errs.length > 0, 'the press threw nothing');
-    assert.ok(errs.every((m) => m.includes('FreedayAppShell needs freeday-resizer.js for data-fdy-app-resizable: load freeday.js, or freeday-resizer.js.')), errs.join('\n'));
+    assert.ok(errs.every((m) => m.startsWith('TypeError: ') && m.includes('FreedayAppShell needs freeday-resizer.js for data-fdy-app-resizable: load freeday.js, or freeday-resizer.js.')), errs.join('\n'));
   });
 });
 

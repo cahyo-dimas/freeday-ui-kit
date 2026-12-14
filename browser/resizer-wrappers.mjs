@@ -221,6 +221,24 @@ for (const [stack, file] of [['Vue', 'vue-resizer.html'], ['React', 'react-resiz
     });
   });
 
+  test(`${stack}: a handle unmounted while lifted leaves nothing behind: the next press is not swallowed and nothing throws`, { skip }, async () => {
+    await withPage(fixture(file), async (p) => {
+      await start(p);
+      await p.evalJS(`window.__errs = []; window.addEventListener('error', (e) => window.__errs.push(e.message)); true`);
+      const { x, y } = await p.centerXY('#rz');
+      await p.clickAt(x, y);
+      assert.equal(await lifted(p), true);
+      await p.evalJS('window.rz.setShown(false)');
+      await p.waitFor(`document.getElementById('rz') === null`);
+      const probe = await p.centerXY('#rz-probe');
+      await p.clickAt(probe.x, probe.y);
+      await p.waitFor('window.rz.clicks === 1');
+      assert.deepEqual(await json(p, 'window.__errs'), []);
+      assert.deepEqual(await json(p, 'window.rz.errors'), []);
+      assert.deepEqual(await json(p, 'window.rz.reported'), []);
+    });
+  });
+
   test(`${stack}: the run-together data-fdy-text spelling resolves on the lift text`, { skip }, async () => {
     await withPage(fixture(file), async (p) => {
       await start(p);
