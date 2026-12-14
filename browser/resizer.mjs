@@ -517,6 +517,23 @@ test('a lifted handle that is hidden ends the lift without a word and puts the s
   });
 });
 
+test('a lifted handle hidden by an ancestor ends the lift without a word and puts the size back', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await start(p);
+    const { x, y } = await p.centerXY('#h-right');
+    const left = await leftOf(p, '#h-right');
+    await p.clickAt(x, y);
+    await move(p, Math.round(left) + 50, y);
+    await p.waitFor(`window.sizeOf('p-right') === ${rightSizeAt(Math.round(left) + 50, left)}`);
+    await p.evalJS(`document.getElementById('s-right').style.display = 'none'`);
+    await p.waitFor(`!document.getElementById('h-right').hasAttribute('data-lifted')`);
+    await p.evalJS(`new Promise((r) => setTimeout(r, 100))`);
+    assert.equal(await p.evalJS(`document.getElementById('s-right').style.getPropertyValue('--right-w')`), '');
+    assert.equal(await p.evalJS(LIVE), LIFTED_TEXT, 'a handle hidden by its ancestor announced a cancel');
+    assert.deepEqual(await json(p, 'window.resizes'), []);
+  });
+});
+
 test('a lifted handle that is removed leaves no listener behind: the next click lands', { skip }, async () => {
   await withPage(PAGE, async (p) => {
     await start(p);

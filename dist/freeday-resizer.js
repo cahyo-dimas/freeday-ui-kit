@@ -215,30 +215,46 @@
     function abandonLift() {
       restore(endLift());
     }
+    /* The handle can no longer be the target of a lift: removed, or not rendered (its own hidden,
+       an ancestor's display:none, a media query). Checked on every lifted event, not only on
+       focusout: Firefox fires no focusout for a removed element. */
+    function gone() {
+      return !handle.isConnected || handle.getClientRects().length === 0;
+    }
     /* Tab, a click elsewhere the lift did not take, or the handle going away. Chrome blurs a focused
-       handle that is hidden or removed, and the lift keeps it focused, so this is also how a hidden
-       or removed handle ends the lift. A removal fires focusout while the handle is still connected:
-       look once the removal is done. */
+       handle that is hidden or removed, so it ends the lift here; Firefox does not, and there the
+       next lifted event ends it (gone). */
     function onLiftedBlur() {
       if (!lift) return;
-      if (handle.hidden) {
+      if (gone()) {
         abandonLift();
         return;
       }
+      /* A removal fires focusout (in Chrome) while the handle is still connected: look again once
+         the removal is done. */
       setTimeout(function () {
         if (!lift) return;
-        if (handle.isConnected) cancelLift();
-        else abandonLift();
+        if (gone()) abandonLift();
+        else cancelLift();
       }, 0);
     }
     /* A mouse or a pen that hovers: the edge follows it, as a drag would. A finger has no hover. */
     function onLiftedMove(e) {
       if (!lift) return;
+      if (gone()) {
+        abandonLift();
+        return;
+      }
       if (e.pointerType === 'touch' || e.buttons !== 0) return;
       preview(clamp(lift.from + growth(o.edge, e.clientX - lift.x, e.clientY - lift.y)));
     }
     function onLiftedPress(e) {
-      if (!lift || e.button !== 0) return;
+      if (!lift) return;
+      if (gone()) {
+        abandonLift();
+        return;
+      }
+      if (e.button !== 0) return;
       /* The press belongs to the lift: nothing under it, the handle's own drag included, sees it. */
       e.stopPropagation();
       swallowClick();
