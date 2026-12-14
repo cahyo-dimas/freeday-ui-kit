@@ -475,7 +475,9 @@ export function buildPrimariesCss(tokens) {
      palette's fill. */
   const baseDarkOn = tokens.color['on-primary'].$dark;
   /* softDark: a palette whose dark 600 is too light for the generic wash names its own dark soft.
-     The light soft is restated in the [data-theme="light"] twin, as the ink is. */
+     The light soft is restated in the [data-theme="light"] twin, as the ink is. soft: the same for
+     the light theme. Its block also matches in dark, so a palette with soft must name softDark: that
+     is what puts a dark value back in the dark scopes. */
   const lightSoft = tokens.color['primary-soft'].$value;
   /* Which shades need a channel triple is read off the tokens, not listed here: a semantic that
      starts asking for {primary.300.rgb} gains its triple in all 18 palettes without this function
@@ -494,12 +496,14 @@ export function buildPrimariesCss(tokens) {
       : null);
 
     const sel = `[data-primary="${name}"]`;
+    if (p.soft !== undefined && p.softDark === undefined) throw new Error(`$primaries.${name} names soft without softDark: its light wash would win in dark too`);
     const lightDecls = [
       ...SHADES.map(s => decl(`primary-${s}`, light[s])),
       ...rgbShades.map(s => decl(`primary-${s}-rgb`, triple(light[s]))),
       decl('color-on-primary', p.on),
       decl('color-on-primary-rgb', p.on.replace(/\}$/, '.rgb}')),
       ...veilOf(p.on),
+      ...(p.soft === undefined ? [] : [decl('color-primary-soft', p.soft)]),
     ].join('\n');
     out.push(`${sel} {\n${lightDecls}\n}`);
 
@@ -516,7 +520,7 @@ export function buildPrimariesCss(tokens) {
       ...(dark === null ? [] : SHADES.filter(s => dark[s] !== light[s]).map(s => decl(`primary-${s}`, light[s]))),
       ...(dark === null ? [] : rgbShades.filter(s => dark[s] !== light[s]).map(s => decl(`primary-${s}-rgb`, triple(light[s])))),
       ...(darkInk ? [decl('color-on-primary', p.on), decl('color-on-primary-rgb', p.on.replace(/\}$/, '.rgb}')), ...veilOf(p.on)] : []),
-      ...(p.softDark === undefined ? [] : [decl('color-primary-soft', lightSoft)]),
+      ...(p.softDark === undefined ? [] : [decl('color-primary-soft', p.soft ?? lightSoft)]),
     ].join('\n');
     out.push(
       `@media (prefers-color-scheme: dark) {\n  :root:not([data-theme="light"])${sel} {\n${darkDecls.join('\n')}\n  }\n}`,

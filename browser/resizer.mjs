@@ -183,6 +183,38 @@ test('a drag on each edge grows the pane away from the handle, writes the proper
   });
 });
 
+/* WCAG 2.5.8 with no spacing to lean on: a flush list's row buttons reach the pane edge, so the handle
+   itself must be 24px across. It extends only into the item AFTER it, because the item before holds the
+   scrollbar that adjoins the edge: 4.2.0's 8px band reached 4px back and swallowed a press on it. */
+test('every handle is a 24px hit area past the edge that takes no room and leaves the scrollbar before it reachable', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await start(p);
+    const probe = (sel) => json(p, `(() => {
+      const h = document.querySelector('${sel}'), r = h.getBoundingClientRect();
+      const vert = ${JSON.stringify(sel)} === ${JSON.stringify(SHELL)} || ${JSON.stringify([...VERTICAL])}.includes(${JSON.stringify(sel)});
+      const edge = vert ? r.left : r.top, mid = vert ? r.top + Math.min(r.height, innerHeight) / 2 : r.left + r.width / 2;
+      const hits = (d) => document.elementFromPoint(vert ? edge + d : mid, vert ? mid : edge + d) === h;
+      const next = h.nextElementSibling.getBoundingClientRect();
+      return { before: [-1, -2, -4].some(hits), inside: [0, 12, 23].every(hits), past: hits(24),
+               nextStartsAtEdge: (vert ? next.left : next.top) === edge };
+    })()`);
+    for (const sel of [SHELL, ...PANES]) {
+      assert.deepEqual(await probe(sel), { before: false, inside: true, past: false, nextStartsAtEdge: true }, sel);
+    }
+    /* A real press on the scrollbar track of the pane before #h-right, 3px from the edge, below the thumb. */
+    await p.evalJS(`(() => {
+      document.head.insertAdjacentHTML('beforeend', '<style>#p-right::-webkit-scrollbar{width:17px}#p-right::-webkit-scrollbar-thumb{background:#888}</style>');
+      const pane = document.getElementById('p-right');
+      pane.style.overflow = 'auto';
+      pane.insertAdjacentHTML('beforeend', '<div style="height:2000px"></div>');
+      return true; })()`);
+    const { x, y } = await json(p, `(() => { const r = document.getElementById('p-right').getBoundingClientRect(); return { x: r.right - 3, y: r.bottom - 12 }; })()`);
+    await p.dragFromTo(x, y, x, y);
+    await p.waitFor(`document.getElementById('p-right').scrollTop > 0`);
+    assert.equal(await json(p, 'window.resizes.length'), 0);
+  });
+});
+
 test('the axis arrows step 16px, Home and End go to the bounds, and only a change reports', { skip }, async () => {
   await withPage(PAGE, async (p) => {
     await begin(p);

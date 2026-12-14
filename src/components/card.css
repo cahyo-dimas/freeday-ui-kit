@@ -15,10 +15,10 @@
 /* When the whole card IS the control, a real <button> so the row is keyboard-reachable and
  * announced, reset the UA button box. Note: it does NOT reset background/border, because
  * .fdy-card already sets its own surface + border (resetting them here would strip the card). */
-.fdy-card--button{display:block;width:100%;text-align:inherit;color:inherit;appearance:none;-webkit-appearance:none;}
+.fdy-card--button{display:block;width:100%;padding:0;text-align:inherit;color:inherit;appearance:none;-webkit-appearance:none;}
 /* Disabled card-as-control, same contract as .fdy-list__row--button: dim + not-allowed, and the
    --interactive lift is withdrawn so a refusing control stops answering the pointer. */
-.fdy-card--button:disabled,.fdy-card--button[aria-disabled="true"],.fdy-card--interactive[aria-disabled="true"]{opacity:.5;cursor:not-allowed;}
+.fdy-card--button:disabled,.fdy-card--button[aria-disabled="true"],.fdy-card--interactive:disabled,.fdy-card--interactive[aria-disabled="true"]{opacity:.5;cursor:not-allowed;}
 .fdy-card--interactive:disabled:hover,.fdy-card--interactive[aria-disabled="true"]:hover{box-shadow:var(--shadow-lift);transform:none;}
 /* Escape hatches stay clickable above a stretched target, automatic, not a documented convention,
    because forgetting it fails SILENTLY: the secondary control looks and hovers exactly as before and

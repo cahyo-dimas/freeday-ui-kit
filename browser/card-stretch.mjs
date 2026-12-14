@@ -114,3 +114,25 @@ test('a list row anchors its own stretched target (#008 §1)', { skip }, async (
       `a row's escape hatch keeps its own click, got ${JSON.stringify(clicks)}`);
   });
 });
+
+/* A card that is the control (#15 sweep). --button resets the UA button box, padding included: Chrome's
+   1px 6px used to survive and inset the card against an <article> card. And a disabled --interactive
+   button card dims like a --button one; it used to lose its hover-lift but keep full opacity and the
+   pointer cursor. */
+test('a button card has no UA padding, and every disabled card-as-control dims', { skip }, async () => {
+  await withPage(fixture('vanilla-card-stretch.html'), async (p) => {
+    await p.waitFor('document.readyState === "complete"');
+    const got = JSON.parse(await p.evalJS(`(() => {
+      document.body.insertAdjacentHTML('beforeend',
+        '<button type="button" class="fdy-card fdy-card--button" id="cb">A</button>' +
+        '<button type="button" class="fdy-card fdy-card--button" id="cbd" disabled>B</button>' +
+        '<button type="button" class="fdy-card fdy-card--interactive" id="cid" disabled>C</button>' +
+        '<div class="fdy-card fdy-card--interactive" id="cia" aria-disabled="true">D</div>');
+      const cs = (id) => getComputedStyle(document.getElementById(id));
+      return JSON.stringify({ padding: cs('cb').padding,
+        dim: ['cbd', 'cid', 'cia'].map((id) => [id, cs(id).opacity, cs(id).cursor]) });
+    })()`));
+    assert.equal(got.padding, '0px');
+    assert.deepEqual(got.dim, [['cbd', '0.5', 'not-allowed'], ['cid', '0.5', 'not-allowed'], ['cia', '0.5', 'not-allowed']]);
+  });
+});

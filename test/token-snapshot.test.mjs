@@ -35,8 +35,10 @@ for (const style of ['soft', 'glass']) {
 
 /* Owner-approved value changes since 3.20.0, one line each. Noir's dark primary-soft is a 16% wash
    of neutral-50 since #128: the 20% wash measured 4.05:1 for muted text on a current or selected row,
-   and an opaque neutral-800 matched surface-3, the highlight of every option and menu item. */
-const changedSince320 = { noir: { dark: { '--color-primary-soft': 'rgba(247,248,250, .16)' } } };
+   and an opaque neutral-800 matched surface-3, the highlight of every option and menu item. Noir's
+   light primary-soft is a 14% wash of neutral-900 for the same reason: its primary-50 was neutral-100,
+   which is light surface-3, so a selected and a highlighted option were the same colour. */
+const changedSince320 = { noir: { light: { '--color-primary-soft': 'rgba(23,27,38, .14)' }, dark: { '--color-primary-soft': 'rgba(247,248,250, .16)' } } };
 
 for (const palette of Object.keys(expected.palettes)) {
   test(`3.20.0 values hold: palette ${palette}`, () => {

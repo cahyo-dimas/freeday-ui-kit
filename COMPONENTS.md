@@ -15,10 +15,11 @@ live docs.
 1. **Prefix is `fdy-`, pattern is compact BEM**: block `fdy-card`, element `fdy-card__title`,
    modifier `fdy-card--elevated`. A modifier is **always** written alongside its block class:
    `class="fdy-btn fdy-btn--ghost"`, never `fdy-btn--ghost` alone.
-   **One documented exception:** `.fdy-input-group__addon--icon` is **standalone**. It is a
-   borderless leading glyph, and adding the base `.fdy-input-group__addon` would give it the grey
-   fill and divider of a `Rp` / `%` prefix, which is not what a search icon is. Written
-   `class="fdy-input-group__addon--icon"`, alone. It is the only one; everywhere else the rule holds.
+   **Two documented exceptions.** `.fdy-input-group__addon--icon` is **standalone**. It is a
+   borderless leading glyph that carries its own display, alignment and padding, so it needs no base
+   class. Written `class="fdy-input-group__addon--icon"`, alone. `.fdy-resizer--accent` is the other:
+   it only sets inherited knobs, so it works on any ancestor (see Pane resizer). Everywhere else the
+   rule holds.
 2. **Never invent a class.** If it is not in this file, it does not exist. Freeday has no
    `fdy-grid`, no `fdy-flex`, no `fdy-mt-4`, no `fdy-primary`.
 3. **Never write a raw hex or px value** in app CSS. Use the tokens: `var(--color-primary)`,
@@ -210,7 +211,8 @@ off-canvas drawer and backdrop are built in.
   overriding `width` on `.fdy-app__sidebar`, whose value also feeds the collapse transition.
 - Modifiers: `--nav-open` (drawer open) · `--nav-collapsed` (collapse to zero width, ≥721px) ·
   `--nav-overlay` (≥721px: float the nav over the content instead of displacing it) · `--static`
-  (embed the shell in a page instead of filling the viewport) · `--navtoggle-end` (move the nav
+  (for a shell embedded in a bounded box: the sidebar, topbar and banner stop being sticky; the shell
+  keeps `min-height:100vh`, so give it your own) · `--navtoggle-end` (move the nav
   toggle to the far side of the topbar) · `--has-bottomnav` (reserve room for `.fdy-bottomnav`) ·
   `--no-topbar` (the shell has no `__topbar`) · `--resizing` (set by the enhancer during a resize drag)
 - **`--navtoggle-end`** is ergonomics, not taste: on a large phone held in one hand the top-LEFT
@@ -225,7 +227,8 @@ off-canvas drawer and backdrop are built in.
 **`--nav-overlay` is a layout choice, not a second behaviour.** With it the nav floats at *every*
 width, so the drawer's whole code path — backdrop, Escape, close-on-follow, focus into the panel and
 back, `inert` on the content, the Tab trap — is reused rather than re-implemented; only the
-positioning rules differ, and only above the breakpoint. It also changes which state class means
+positioning rules differ, and only above the breakpoint. The floating panel is `16rem` wide, as on a
+narrow screen, whatever `--fdy-app-sidebar-w` or the resize handle set for the column. It also changes which state class means
 "visible": `--nav-open` instead of the absence of `--nav-collapsed`, exactly as on a narrow screen.
 On the raw path, if you add or remove the class yourself, call
 **`FreedayAppShell.refresh(root)`** afterwards — the shell has to re-read the DOM, or `inert` and
@@ -311,8 +314,9 @@ tall containing block. The brand goes in the **sidebar** (sized to match the top
   away in a `--static` shell. It sticks at `--fdy-app-topbar-h` (default `var(--space-16)`); set that if
   your topbar is taller.
 - **Flush main.** `.fdy-app__main--flush` (`mainFlush`, Blazor `MainFlush`) drops the page padding and
-  bounds the content to the viewport, so the page does not scroll and a scroller inside it does: a chat
-  thread, a map, a board.
+  bounds the content to the viewport, so the page does not scroll and a scroller inside it can: a chat
+  thread, a map, a board. `<main>` becomes a flex column with `overflow:hidden`; give the scroller
+  `flex:1; min-height:0; overflow:auto`, or it grows to fit its content and gets clipped.
 - **Resizable sidebar.** `data-fdy-app-resizable` on the root (`resizable`, Blazor `Resizable`) adds
   `.fdy-app__resizer`, a `role="separator"` handle on the sidebar's edge. A drag, ArrowLeft and ArrowRight
   (16px), Home and End (the bounds) and a double-click (back to the stylesheet's default) resize the
@@ -333,8 +337,10 @@ tall containing block. The brand goes in the **sidebar** (sized to match the top
 ## Pane resizer: `.fdy-resizer` (`#150`)
 
 A drag handle on any edge of a pane: a list beside a detail, an artifact panel beside a chat, a console
-under an editor. It sits as a zero-size flex or grid item next to the pane it resizes, and draws an 8px
-hit area around the edge.
+under an editor. It sits as a flex or grid item next to the pane it resizes and takes no room. The hit area
+is `--target-min` (24px) wide and covers only the start of the item after the handle, so a scrollbar on the
+pane before it stays clickable. Controls in that item need at least 24px of padding from the edge, or the
+handle takes their clicks there.
 
 ```html
 <div class="chat-split">                    <!-- display:flex; the panel reads var(--art-w, 420px) -->
@@ -351,7 +357,7 @@ hit area around the edge.
   it, so the axis is right before any script runs.
 - **Look.** Three knobs, read by `.fdy-resizer` and the shell's `.fdy-app__resizer` alike, so one setting
   restyles both: `--fdy-resizer-color` (the line, default `--color-control-border`), `--fdy-resizer-w` (its
-  thickness, default `--bw`) and `--fdy-resizer-band` (a band behind it over the hit area, default
+  thickness, default `--bw`) and `--fdy-resizer-band` (a band behind the line, default
   `transparent`). Both are painted on hover, on focus and while a drag runs (`.fdy-resizer--resizing`).
 - **Accent.** `.fdy-resizer--accent` paints the line in `--color-primary-strong` over a
   `--color-primary-soft` band. It only sets the knobs, which inherit, so put it on a handle, on `.fdy-app` for
@@ -796,14 +802,15 @@ spacing; put `touch` on a comfortable ancestor to avoid that. `comfortable` rese
 
 ## Button — `.fdy-btn`
 **The base class is already the primary action.** Use it once per screen. `--primary` means
-something only with `--ghost`: `fdy-btn--ghost fdy-btn--primary` is the accent outline. On the solid
+something only with `--ghost`: `fdy-btn--ghost fdy-btn--primary` is the accent ghost: primary ink
+on the neutral edge, with a primary-soft fill and a primary border on hover. On the solid
 button it changes nothing.
 
 - Modifiers: `--ghost` `--primary` (with `--ghost` only) `--danger` `--success` `--neutral` `--text` `--icon` (square, icon-only) `--sm` `--lg`
 - **Ghost is neutral.** `--ghost` inks with `--color-text` on `--color-surface`, edged with
   `--color-border-strong`, and hovers to `--color-surface-2`, so the accent stays on the one primary
   action. Pressed (`aria-pressed="true"`) keeps the accent. `fdy-btn--ghost fdy-btn--primary` is the
-  accent ghost of 3.x, for the place an accent outline is meant. Combining `--primary` with
+  accent ghost of 3.x, for the place an accent ghost is meant. Combining `--primary` with
   `--danger` or `--success` is not supported.
 - Parts: `.fdy-btn__icon` (wraps the `<svg>`) · `.fdy-btn-group` (segmented row, `role="group"` +
   `aria-label`)
@@ -831,8 +838,8 @@ button it changes nothing.
 </div>
 ```
 
-**Quiet destructive:** combine `--danger` with `--ghost` or `--text`. The ground stays quiet and only
-the ink turns red. `.fdy-menu__item--danger` has always worked this way. Use it whenever Delete
+**Quiet destructive:** combine `--danger` with `--ghost` or `--text`. The ground stays quiet: red ink, and on
+`--ghost` a faint red edge with no shadow. Hover adds a soft red wash. `.fdy-menu__item--danger` has always worked this way. Use it whenever Delete
 shares a screen with the one primary action; a solid Delete beside Save is a second primary in all
 but name.
 
@@ -845,7 +852,8 @@ shadow, so `--neutral` stays the quieter partner in a dialog footer. `Freeday.co
 reject button with `--neutral`.
 
 **Approve is `--success`**, the twin of `--danger`: solid on its own, quiet with `--ghost` or
-`--text`, pressed through `aria-pressed`. It exists because the base button follows the palette, and
+`--text`. The solid button presses green through `aria-pressed`; a quiet one takes the primary toggle
+look every pressed ghost has, so a pressed state that must stay green needs the solid button. It exists because the base button follows the palette, and
 an Approve that turns orange under `amber` reads as a warning. The label is `--color-on-success` on
 `--color-success-btn` (green 700 in both themes, 5.02:1), both in the contrast gate.
 
@@ -1839,9 +1847,10 @@ button chrome). `data-fdy-mask="####-####"` formats while typing: `#` digit, `A`
 alphanumeric, anything else is a literal. Needs `freeday-mask.js`.
 
 ## Form grid — `.fdy-form-grid`
-Responsive two-column document header. Children are `.fdy-field`; `.fdy-field--full` spans both
-columns. For a form that must stay **one** column, do not reach for this grid — it pairs fields up
-as soon as the container is wide enough. Use a flex column and mark the fields `--full`.
+Responsive document header: fields fill as many 14rem columns as the container fits and drop to one
+when it is narrow. Children are `.fdy-field`; `.fdy-field--full` spans the whole row. For a form that
+must stay **one** column, do not reach for this grid: it pairs fields up as soon as the container is
+wide enough. Use a flex column and mark the fields `--full`.
 
 **Only a `.fdy-field` is a column.** Every other direct child (a heading, a `.fdy-help` line, a
 toolbar, your own row of controls, a `.fdy-card__footer`) spans the whole row. A cell that should
@@ -1867,8 +1876,8 @@ A consistent filter row of `.fdy-field`s with a width rhythm (`--w-sm` · defaul
 `.fdy-check`, `.fdy-switch`, `.fdy-radio`, or a lone `.fdy-btn`) is given `--control-h` so it
 centres on the input line instead of hanging below it. The bar aligns `flex-end` to line up
 labelled fields, which would otherwise drop a 20px checkbox below a 32px input's centre.
-`--actions-inline` keeps the actions on the control
-line. Zero JS. Composes with `.fdy-table-toolbar` on a shared baseline.
+`--actions-inline` places the actions right after the
+last field instead of pinning them to the far end. It does not change where the bar wraps. Zero JS. Composes with `.fdy-table-toolbar` on a shared baseline.
 
 ## Slider — `.fdy-slider`
 Native `<input type="range">` themed via `accent-color`; `freeday-slider.js` only mirrors the value
@@ -1926,8 +1935,9 @@ opinion on form libraries, and this event is the line that keeps it that way.
 
 **`__btn` is optional.** For a **read-only indicator** put `__marker` + `__label` straight in the
 `<li>`; for a **navigable** stepper wrap them in `<button class="fdy-step__btn">` (add `disabled`
-for a step that is not reachable yet). Both render identically; the marker carries its own lift
-over the connector line, so omitting `__btn` cannot make the connector draw through the numbers.
+for a step that is not reachable yet). Both draw the connector correctly: the marker carries its own lift
+over the connector line, so omitting `__btn` cannot make the connector draw through the numbers. The
+`__btn` version adds a `--space-2` gap between marker and label and `--space-2` padding on each side.
 
 ```html
 <ol class="fdy-stepper">
@@ -1943,7 +1953,7 @@ Semantic static table. Wrap in `.fdy-table-wrap` (bordered surface) or `.fdy-tab
 font).
 
 **`.fdy-table__num` aligns a `<td>`, not a `<th>`.** The class is specificity `(0,1,0)` and
-`.fdy-table th` is `(0,2,0)`, so on a header cell the data font and the tabular figures arrive but
+`.fdy-table th` is `(0,1,1)`, so on a header cell the data font and the tabular figures arrive but
 `text-align:left` from the header rule wins: the label stays left while the numbers under it go
 right. Put the class on the header anyway for the font, then add `style="text-align:right"` to move
 the label with them. That inline value is exactly what the typed `FdyTable` writes for a column with
@@ -2268,7 +2278,7 @@ Empty / error placeholder for a data area. `--danger` for failures. Parts: `__ic
 replaces.
 
 `--compact` is the same state inside a small card or dashboard widget: icon and text on one line,
-`__actions` pushed to the end, no `__title`. Give a failed load its own `--compact --danger` line
+`__actions` pushed to the end. Omit `__title`. Give a failed load its own `--compact --danger` line
 rather than rendering zero: a widget that shows 0 for a request that failed reads as "nothing to
 do", the opposite of what happened.
 
@@ -2727,7 +2737,8 @@ Nested groups are native `<details>`:
 
 ## App bar — `.fdy-appbar`
 Standalone top bar (distinct from the shell's `.fdy-app__topbar`). Modifiers `--sticky`
-`--elevated` `--dense` `--primary` (on-colour controls), and `--framed`, which lines the bar's
+`--elevated` `--dense` `--primary` (a primary fill; `.fdy-btn--ghost` buttons
+and `.fdy-nav__item` links in it go on-colour, other controls keep their own colours), and `--framed`, which lines the bar's
 contents up with a `.fdy-frame` below it (see Frame). Parts `__brand` `__spacer` `__actions`.
 A mark in `__brand` is an `<svg>` (1.5rem square) or an `<img>` (1.5rem tall at its own width, so a
 logo that is not square keeps its shape). The shell's `.fdy-app__brand-mark` sizes an `<img>` inside it the
@@ -2977,11 +2988,14 @@ settings screen whose sections are a list, not a strip.
   `.fdy-nav__item[aria-current="page"]` and the picker options already use for “this is where you
   are” in a vertical list. The strip's own line (`box-shadow`) is dropped with the underline.
 - **Column width:** `--fdy-tabs-list-w` on `.fdy-tabs` (default `auto`, so the column hugs the
-  longest label). Set the token rather than a `width` on `.fdy-tabs__list`: the list is a flex item
-  at `flex:none`, so a width arriving from outside has no effect and no error to show for it.
+  longest label). Set the token rather than a `width` on `.fdy-tabs__list`: the variant sets the list's
+  `width` from the token at higher specificity than a one-class rule, so a plain
+  `.fdy-tabs__list{width:…}` is silently overridden.
 - **It does not collapse on a narrow screen**, and the breakpoint is yours because the kit cannot
-  know whether these tabs span the viewport or sit in a 20rem drawer. Going back to a strip takes
-  three declarations, not one, since the variant turns both boxes:
+  know whether these tabs span the viewport or sit in a 20rem drawer. Going back to a row takes three
+  rules, since the variant turns both boxes. The row keeps the vertical look (a soft-filled selection,
+  no strip line, no underline); for the strip itself, also restore the list's `box-shadow` and the
+  tabs' `border-bottom`, `white-space:nowrap` and selected background:
 
   ```css
   @media (max-width: 63.9375rem) {
@@ -3045,7 +3059,7 @@ settings screen whose sections are a list, not a strip.
 | `open` | `boolean` | Controlled: your state decides. The wrapper cancels the native `cancel` event so the DOM can never disagree with it. |
 | `title` | `string` (Vue) · `ReactNode` | Names the dialog through `aria-labelledby`. Vue also offers a `title` slot when the heading needs markup. |
 | `onClose` | `() => void` | React. Vue emits `close`. Fires from Escape, a backdrop click and the ×, all three of which exist only under `dismissible`. |
-| `size?` | `'sm' \| 'md' \| 'lg' \| 'wide' \| 'cfl'` | Dialog width. `cfl` is the 46rem choose-from-list width; `FdyCfl` applies it itself, so pass it only for a dialog you build at that width. |
+| `size?` | `'sm' \| 'md' \| 'lg' \| 'wide' \| 'cfl'` | Dialog width. `cfl` is the choose-from-list layout: 46rem wide, with an unpadded flex-column body that does not scroll (the list inside it does) and a `space-between` footer. `FdyCfl` applies it itself; an ordinary dialog that only needs the width should not use it. |
 | `dismissible?` | `boolean` | Whether Escape, the backdrop and the × can close it. Off means the reader has to take a footer action, which is the point of a blocking confirm. |
 | `closeLabel?` | `string` | Accessible name for the × button. Default `Close`. |
 | `footer?` | `ReactNode` | React. Vue: the `footer` slot. |
@@ -3078,7 +3092,7 @@ page, so no `z-index` anywhere can put anything over it. Only another top-layer 
 `popover`, or another modal) can. It also makes the rest of the document inert, which means
 `elementFromPoint` outside the dialog returns the dialog: do not use a hit test to check what is
 painted on top of a modal, because it will tell you the dialog is, even when it visibly is not. Parts `__header` `__title` `__body` `__footer`
-`__close`. The body scrolls; the footer never clips. `aria-labelledby` → the title's `id`;
+`__close`. The body scrolls (under `--cfl` the list inside it does); the footer never clips. `aria-labelledby` → the title's `id`;
 `data-close` on any button that should close it.
 
 **Stacking two overlays is supported.** Modal and drawer are both `<dialog>` opened with
@@ -3165,8 +3179,9 @@ Parts `__head` `__body` `__title` `__desc` `__action` `__footer`. Modifiers:
   the UA button box **without** losing the card surface/border
 - `.fdy-card--button` never replaces keyboard semantics. A clickable card must be a real
   `<button>` or `<a>`.
-- **Disabled:** `disabled` (or `aria-disabled="true"`) dims the card and withdraws the pointer
-  cursor and the `--interactive` hover-lift.
+- **Disabled:** on `--button` or `--interactive`, `disabled` (or `aria-disabled="true"`) dims the
+  card and withdraws the pointer cursor and the `--interactive` hover-lift. A card with neither
+  modifier has no disabled style.
 - The card is `position:relative`, so a badge or ribbon you absolutely position inside it anchors
   to the card. That is also what keeps hidden labels inside it from escaping. See *Containment*.
 
@@ -4112,7 +4127,8 @@ row per lane, with a slot for every column in every row. The headers are not rep
 ```
 
 - Lane row: `.fdy-board__lane` with `data-lane` (the lane's key, unique in the board) and `data-label`. A
-  row without `data-lane` is the unassigned lane; give it `fdy-board__lane--unassigned`. Its head holds
+  row without `data-lane` is the unassigned lane, found by the missing attribute.
+  `fdy-board__lane--unassigned` is a naming hook the wrappers render, with no kit styling. Its head holds
   `.fdy-board__title` and `.fdy-board__lane-count`.
 - A lane's name, in the cell labels, the picker and the menu, is its `data-label` when that is not
   empty, else its `data-lane` key, and for the unassigned row the kit's `unassigned` text.

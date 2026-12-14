@@ -136,17 +136,22 @@
 .fdy-app--static .fdy-app__sidebar{position:static;height:auto;align-self:stretch;}
 .fdy-app--static .fdy-app__topbar{position:static;}
 .fdy-app--static .fdy-app__banner{position:static;}
-/* Resize handle (#146): a zero-width flex item between the sidebar and the content, sticky like the
- * sidebar. ::before is the hit area, --space-1 each side of the edge, and carries the focus ring;
+/* Resize handle (#146): a flex item between the sidebar and the content that takes no room, sticky
+ * like the sidebar. The element is the hit area, --target-min wide (WCAG 2.5.8), pulled back by a
+ * negative margin so it lies over the content's padding only: never over the sidebar, whose scrollbar
+ * and edge links it would swallow. ::before carries the focus ring, --space-1 each side of the edge;
  * ::after is a hairline over the sidebar's own border, shown on hover, on focus and while dragging,
  * in --color-control-border (a control's edge, asserted at 3:1 on the sidebar). While a drag runs
  * the root carries --resizing: the width follows the pointer with no transition and no text gets
  * selected. The enhancer hides the handle while the nav is collapsed or floating. The line, its
  * thickness and a band behind it read the look knobs shared with .fdy-resizer (resizer.css, #150);
  * with none set, the handle renders as it did in 4.1.0. */
-.fdy-app__resizer{position:sticky;top:0;align-self:flex-start;flex:none;width:0;height:100vh;height:100dvh;z-index:21;cursor:col-resize;touch-action:none;}
-.fdy-app__resizer::before{content:"";position:absolute;top:0;bottom:0;left:calc(var(--space-1) * -1);right:calc(var(--space-1) * -1);background:transparent;transition:background var(--dur-fast) var(--ease-standard);}
+.fdy-app__resizer{position:sticky;top:0;align-self:flex-start;flex:none;width:var(--target-min);margin-right:calc(var(--target-min) * -1);height:100vh;height:100dvh;z-index:21;cursor:col-resize;touch-action:none;}
+.fdy-app__resizer::before{content:"";position:absolute;top:0;bottom:0;left:calc(var(--space-1) * -1);width:calc(var(--space-1) * 2);background:transparent;transition:background var(--dur-fast) var(--ease-standard);}
 .fdy-app__resizer::after{content:"";position:absolute;top:0;bottom:0;left:calc(var(--fdy-resizer-w,var(--bw)) * -1);width:var(--fdy-resizer-w,var(--bw));background:transparent;transition:background var(--dur-fast) var(--ease-standard);}
+/* Constant, kept out of the rules above: their transition only moves a colour, and the reduced-motion
+   guard (css.test.mjs) is for a pointer-events value a transition gates. */
+.fdy-app__resizer::before,.fdy-app__resizer::after{pointer-events:none;}
 .fdy-app__resizer:hover::after,.fdy-app__resizer:focus-visible::after,.fdy-app--resizing .fdy-app__resizer::after{background:var(--fdy-resizer-color,var(--color-control-border));}
 .fdy-app__resizer:hover::before,.fdy-app__resizer:focus-visible::before,.fdy-app--resizing .fdy-app__resizer::before{background:var(--fdy-resizer-band,transparent);}
 .fdy-app__resizer:focus-visible{outline:none;}

@@ -334,19 +334,27 @@ test('a palette whose onDeep differs from the default gets its own deep ink bloc
    current list row or a selected CFL row measured 4.05:1. A palette may name its own dark soft.
    Neutral-800 fixed that but equals dark surface-3, the highlight of every option, so the selected
    and the highlighted option looked the same. The replacement is a 16% wash of neutral-50, which is
-   lighter than surface-3 and still keeps muted text above 4.5:1. */
-test('a palette with softDark states it in both dark scopes and restates the light soft', () => {
+   lighter than surface-3 and still keeps muted text above 4.5:1. Light had the mirror collision
+   (primary-50 is neutral-100, light surface-3), so noir names a light soft too: its block matches in
+   dark as well, which is why soft requires softDark. */
+test('a palette with soft and softDark states each in its own scopes and restates the light soft', () => {
   const css = buildTokensCss(TOKENS);
   assert.equal(neutralBlock(css, '[data-theme="dark"][data-primary="noir"]')['--color-primary-soft'], 'rgba(var(--neutral-50-rgb), .16)');
   const system = css.match(/:root:not\(\[data-theme="light"\]\)\[data-primary="noir"\]\s*\{([\s\S]*?)\}/);
   assert.ok(system !== null && system[1].includes('--color-primary-soft: rgba(var(--neutral-50-rgb), .16);'),
     'the system-dark twin carries it too, or an OS in dark mode keeps the light wash');
-  assert.equal(neutralBlock(css, '[data-theme="light"][data-primary="noir"]')['--color-primary-soft'], 'var(--primary-50)',
+  assert.equal(neutralBlock(css, '[data-theme="light"][data-primary="noir"]')['--color-primary-soft'], 'rgba(var(--neutral-900-rgb), .14)',
     'an explicit light region inside a dark page gets the light soft back');
-  assert.equal(neutralBlock(css, '[data-primary="noir"]')['--color-primary-soft'], undefined, 'light needs nothing: primary-50 already is the light soft');
+  assert.equal(neutralBlock(css, '[data-primary="noir"]')['--color-primary-soft'], 'rgba(var(--neutral-900-rgb), .14)', 'the light block states the light soft');
   for (const name of Object.keys(TOKENS.$primaries).filter(k => !k.startsWith('_') && k !== 'noir')) {
     assert.equal(neutralBlock(css, `[data-theme="dark"][data-primary="${name}"]`)['--color-primary-soft'], undefined, `${name} keeps the generic dark soft`);
   }
+});
+
+test('a palette naming soft without softDark is refused', () => {
+  const t = structuredClone(TOKENS);
+  delete t.$primaries.noir.softDark;
+  assert.throws(() => buildTokensCss(t), /noir names soft without softDark/);
 });
 
 test('src/freeday-calendar-layout.js is the current build of adapters/core/calendar-layout.js', () => {

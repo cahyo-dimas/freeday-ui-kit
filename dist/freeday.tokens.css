@@ -273,6 +273,7 @@
   --control-switch-w: 2.4rem;
   --control-switch-h: 1.35rem;
   --bw: 1px;
+  --target-min: 24px;
   --color-primary: var(--primary-600);
   --color-primary-hover: var(--primary-700);
   --color-primary-active: var(--primary-800);
@@ -1718,6 +1719,7 @@
   --color-on-primary-rgb: var(--neutral-0-rgb);
   --color-primary-veil: #000000;
   --color-primary-veil-rgb: 0,0,0;
+  --color-primary-soft: rgba(var(--neutral-900-rgb), .14);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"])[data-primary="noir"] {
@@ -1776,7 +1778,7 @@
   --color-on-primary-rgb: var(--neutral-0-rgb);
   --color-primary-veil: #000000;
   --color-primary-veil-rgb: 0,0,0;
-  --color-primary-soft: var(--primary-50);
+  --color-primary-soft: rgba(var(--neutral-900-rgb), .14);
 }
 /* Primary fill sub-axis, see $primaryFill in tokens.json. */
 [data-primary-fill="deep"] {

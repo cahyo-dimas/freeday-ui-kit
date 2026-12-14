@@ -301,12 +301,16 @@ for (const name of PALETTES) {
    state. A hued palette separates the two by hue, which a luminance ratio cannot see (most measure
    1.01 to 1.09 here and are plainly different colours); noir has no hue, so lightness is all it has.
    Its dark soft was neutral-800 for one commit, the same colour as dark surface-3. Measured with the
-   16% wash: 1.17. Noir LIGHT is not asserted: its primary-50 is neutral-100, which is light
-   surface-3, an older collision recorded in NEXT-UP.md as a separate decision. */
-test('noir dark: the selected wash stays apart from the highlight (surface-3)', () => {
+   16% wash: 1.17. Light had the mirror collision until its own soft: primary-50 was neutral-100, the
+   very colour of light surface-3, so the two differed by weight alone. A 14% wash of neutral-900
+   measures 1.17 too. */
+test('noir: the selected wash stays apart from the highlight (surface-3) in both themes', () => {
+  const light = { ...base, ...paletteScope('noir', '') };
   const dark = { ...base, ...darkVars, ...paletteScope('noir', ''), ...paletteScope('noir', '[data-theme="dark"]') };
-  const r = R('--color-surface-3', { soft: '--color-primary-soft', on: '--color-surface' }, dark);
-  assert.ok(r >= 1.1, `noir dark: selected wash vs surface-3 is ${r.toFixed(2)}, under 1.1`);
+  for (const [name, theme] of [['light', light], ['dark', dark]]) {
+    const r = R('--color-surface-3', { soft: '--color-primary-soft', on: '--color-surface' }, theme);
+    assert.ok(r >= 1.1, `noir ${name}: selected wash vs surface-3 is ${r.toFixed(2)}, under 1.1`);
+  }
 });
 
 /* --- palettes under the OS dark setting -----------------------------------------------------

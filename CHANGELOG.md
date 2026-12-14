@@ -9,6 +9,71 @@ benar. Perubahan seperti itu ditulis di bawah `### Changed: BREAKING (types)` �
 lama → tipe baru, dan cara menyempitkannya — bukan di bawah `### Added`, betapapun aditifnya dari
 sisi kit.
 
+## [4.3.0] - 2026-12-14
+
+**Pegangan resize 24px, noir terang, card sebagai kontrol, dan sapuan deskripsi modifier.** Rilis minor tanpa
+catatan app. Semua isinya cacat yang ditemukan kit sendiri, termasuk `NEXT-UP #15`.
+
+### Added
+- **Token `--target-min`** (24px), batas WCAG 2.5.8 untuk target pointer yang tidak bisa mengandalkan jarak ke target
+  lain. Nilainya px, jadi tidak ikut mengecil di `data-density="compact"` atau di app yang ukuran font dasarnya di
+  bawah 16px.
+- **`soft` di `$primaries`**, pasangan `softDark` untuk tema terang: sebuah palet boleh menyebut wash terpilihnya
+  sendiri. Build menolak palet yang punya `soft` tanpa `softDark`, sebab blok paletnya juga berlaku di tema gelap.
+
+### Fixed
+- **Hit area pegangan resize kini 24px** (`.fdy-resizer` dan `.fdy-app__resizer`). Di 4.2.0 lebarnya 8px, dan
+  pegangan hanya lolos WCAG 2.5.8 bila tidak ada target lain dalam lingkaran 24px di titik tengahnya. Baris tombol
+  `.fdy-list--flush` di panel sebelahnya, pola yang dianjurkan `#152`, sudah cukup untuk menggagalkannya. Kini
+  elemen pegangan itu sendiri yang jadi hit area. Margin negatif menjaganya tetap tidak memakan tempat, dan ia hanya
+  memanjang ke kanan atau ke bawah garis. Sisi sebelum garis dibiarkan karena di sana scrollbar panel berada: hit
+  area 4.2.0 menutup 4px terakhir scrollbar itu, dan klik di situ tidak menggulir. Pita dan garis tampil seperti
+  sebelumnya.
+- **Noir terang membedakan opsi terpilih dari opsi yang di-highlight.** `primary-50` noir adalah `neutral.100`, warna
+  yang sama dengan `surface-3`, latar highlight setiap opsi listbox, menu, dan chip, jadi keduanya hanya dibedakan tebal
+  huruf. Noir kini memakai wash 14% dari `neutral.900`. Jaraknya dari `surface-3` 1,17, sama dengan noir gelap sejak
+  `#128`, dan teks muted di atasnya 4,93:1. Ini nilai noir kedua yang bergeser dari snapshot 3.20.0.
+- **`.fdy-card--button` me-reset padding tombol bawaan peramban.** Padding `1px 6px` dari Chrome dulu tersisa dan
+  menggeser isi card-tombol dibanding card `<article>`.
+- **`.fdy-card--interactive` yang `disabled` kini meredup** dengan kursor not-allowed, seperti `--button`. Dulu ia
+  hanya kehilangan hover-lift.
+
+### Added: guards
+- Pegangan resize: kelima pegangan di fixture diukur dengan `elementFromPoint` (tidak ada hit sebelum garis, ada di
+  0 sampai 23px sesudahnya, tidak ada di 24px, item berikutnya mulai tepat di tepi), lalu satu tekan mouse sungguhan
+  di scrollbar panel tetangga harus menggulirnya tanpa melaporkan resize.
+- Gerbang kontras mengukur jarak wash terpilih noir dari `surface-3` di kedua tema, bukan hanya gelap.
+- Padding card-tombol dan redup ketiga bentuk card yang dinonaktifkan dibaca dari computed style.
+
+Ketiganya sudah terbukti merah di kode 4.2.0.
+
+### Docs
+- **Sapuan deskripsi modifier di `COMPONENTS.md`** (`#15`). Setiap modifier dicocokkan dengan deklarasinya, dan
+  tujuh belas kalimat dibetulkan. Yang paling mungkin membuat app membangun ulang varian yang sudah ada:
+  - `.fdy-form-grid` mengisi kolom 14rem sebanyak yang muat, jadi bisa tiga atau empat kolom. Dokumen menyebutnya
+    dua kolom.
+  - `--actions-inline` menaruh aksi tepat sesudah field terakhir. Titik bungkus bar tidak berubah.
+  - Scroller di dalam `.fdy-app__main--flush` butuh `flex:1; min-height:0; overflow:auto`. Tanpa itu ia memanjang
+    mengikuti isinya dan terpotong.
+  - `--cfl` juga membuat body modal tanpa padding dan tidak menggulir, dengan footer `space-between`.
+  - `--static` tetap `min-height:100vh`, dan panel `--nav-overlay` selalu 16rem.
+  - `--primary` di app bar hanya mewarnai `.fdy-btn--ghost` dan `.fdy-nav__item`.
+  - Resep kembali ke strip di tab tegak menghasilkan deret pil, dan dokumen kini menyebut apa lagi yang harus
+    dipulihkan.
+  - `fdy-board__lane--unassigned` adalah hook penamaan tanpa gaya. Kit mengenali lajur itu dari `data-lane` yang
+    tidak ada.
+  - Pengecualian modifier yang ditulis tanpa kelas bloknya ada dua: `.fdy-input-group__addon--icon` dan
+    `.fdy-resizer--accent`.
+- `docs/index.html` menyebut `--ghost --primary` membawa tinta aksen. Tepinya tetap netral sampai di-hover.
+
+### Untuk app
+- Kontrol yang berada kurang dari 24px dari pegangan resize, di sisi sesudah garis, kehilangan klik di area itu.
+  Beri isi panel itu padding minimal 24px dari tepi; `.fdy-app__main` sudah 32px.
+- Hapus override `padding` pada `.fdy-card--button` dan override redup untuk card `--interactive` yang `disabled`.
+- App bertema noir terang: latar opsi dan baris terpilih kini lebih gelap. Perbarui snapshot visual yang
+  memuatnya.
+- Layar yang mengandalkan `.fdy-form-grid` berhenti di dua kolom perlu membatasi lebarnya sendiri.
+
 ## [4.2.0] - 2026-12-08
 
 **Header menu, grup berlabel, trigger nonaktif, pengubah ukuran panel, chart dan daftar di dalam panel, number field.** Rilis minor dari catatan `#149` sampai `#154`.

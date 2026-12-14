@@ -34,7 +34,6 @@ Jangan dikerjakan sebelum pemicunya datang. Nomor `#` merujuk ke §10.
 | `#7` `groupBy` di `FdyTable` (layar bergrup kini satu tabel per grup) | ada layar dengan cukup banyak grup sampai N tabel jadi masalah |
 | `#9` gaya untuk `.fdy-pagination` (kini hook penamaan saja) | wrapper paginasi butuh gaya sendiri |
 | `#14` permukaan di balik angka 3.94:1 | pelapor menyebut selector dan permukaan yang diukurnya |
-| `#15` sapuan deskripsi modifier di `COMPONENTS.md` | satu lagi ketahuan salah, atau ada waktu luang |
 | Pembungkus bertipe `FdyTabs` (navigasi papan ketik daftar tab masih ditulis app) | pemakai kedua yang menulis ulang kunci tab sendiri |
 | Penyempitan cakupan `useFreeday(ref)` yang ref-nya kosong (kini memindai seluruh dokumen dan memperingatkan) | konsumen sudah membereskan peringatannya; dibahas di rilis minor |
 | `[data-fdy-number]` sebagai bawaan untuk `input[type=number]` | app berikutnya juga memakai nol, padahal punya isian angka (sebuah app konsumen: 10 isian, 0 opt-in) |
@@ -43,11 +42,10 @@ Jangan dikerjakan sebelum pemicunya datang. Nomor `#` merujuk ke §10.
 | `FdyKanban` di dalam `FdyDrawer` Vue/React tidak pernah terhidrasi: akar drawer membawa `data-fdy-ignore`, dan atribut itu menghentikan semua enhancer mentah di badannya | app pertama yang butuh |
 | `FdyChart` React belum bisa meneruskan `data-fdy-text-*` ke akarnya | app pertama yang butuh |
 | Papan berlajur, sisa kecil dari review 3.34.0: lipatan dari script atas kolom tujuan lift yang sedang berjalan mempertahankan indeks lama; pemilih lajur dikosongkan saat `<select>`-nya difokus; `@key` header di dalam RenderFragment pada papan berlajur Blazor; pengumuman pendaratan di pemilih hanya menyebut label sel; script yang memindah kartu yang terakhir difokus ke kolom terlipat setelah pengguna meninggalkan papan memindah fokus ke tombolnya | app pertama yang tersandung salah satunya |
-| Noir terang: wash terpilih (`primary-50` = `neutral.100`) sama persis dengan `surface-3`, latar highlight opsi listbox, menu, dan chip, jadi opsi terpilih dan yang di-highlight hanya dibedakan tebal huruf. Sudah begitu sejak noir ada; noir gelap dibetulkan di `#128` | owner memutuskan; memperbaikinya mengubah warna noir terang di setiap komponen dan snapshot 3.20.0 |
 | `.fdy-popover` tanpa `max-height`: panel lebih tinggi dari viewport (HP mendatar, teks besar) tidak bisa digulir; `max-height` + `overflow:auto` memotong picker absolut di dalamnya pada jalur tanpa Popover API (iOS 15) | app pertama yang panelnya melebihi layar |
 | Judul `FdyPopover` selalu `<h2>`: di avatar app bar bisa merusak urutan heading halaman | app pertama yang butuh level lain (prop level atau judul non-heading) |
 | `vue-tsc` ketat atas semua SFC kit, di samping `typecheck:react` (kini hanya dijaga pemindai `test/wrapper-imports.test.mjs`) | `vue-tsc` mendukung TypeScript 7, yang dipakai repo ini |
-| Handle resize sidebar (4.1.0) dan `.fdy-resizer` (4.2.0): area sentuh 8px di bawah 24px WCAG 2.5.8, belum ada cara tanpa seret untuk 2.5.7 selain papan ketik, belum ada `aria-valuetext`; mengubah `sidebarMin`/`Max` atau `min`/`max` tidak meng-clamp ulang ukuran yang tersimpan | app pertama yang dipakai dengan sentuhan atau pembaca layar di layar itu |
+| Handle resize sidebar (4.1.0) dan `.fdy-resizer` (4.2.0): belum ada cara tanpa seret untuk WCAG 2.5.7 (papan ketik tidak dihitung, dan klik ganda hanya kembali ke bawaan), belum ada `aria-valuetext`; mengubah `sidebarMin`/`Max` atau `min`/`max` tidak meng-clamp ulang ukuran yang tersimpan | app pertama yang dipakai dengan sentuhan atau pembaca layar di layar itu |
 | Menu bersarang: keydown sebaiknya memakai `defaultPrevented` agar Escape dan Tab dari menu dalam tetap sampai ke menu luar, dan `menuItems` ikut menghitung item menu dalam | app pertama yang butuh menu bersarang |
 | Pegangan sidebar shell belum memakai primitif `.fdy-resizer`: aturan seret, tombol dan klik gandanya kini ditulis dua kali (`src/freeday-app-shell.js` dan `adapters/core/app-shell.js` di satu sisi, `src/freeday-resizer.js` dan `adapters/core/resizer.js` di sisi lain); tampilannya sudah berbagi knob | perubahan perilaku ketiga yang harus mendarat di kedua pegangan |
 | `FdyPopover` tidak menerapkan sendiri permintaan bernilai sama (`FdyMenu` sudah sejak 4.1): app yang menolak `false` dari `triggerDisabled` memegang `open` true dengan panel tersembunyi, dan klik trigger berikutnya tidak membukanya sampai `open` berubah | app pertama yang menolak penutupan itu |
@@ -58,6 +56,8 @@ Jangan dikerjakan sebelum pemicunya datang. Nomor `#` merujuk ke §10.
 | Uji tampilan resizer yang belum ada: cat `:hover` dan `:focus-visible` sungguhan (`hoverCenter` dan Tab), outline fokus di atas pita, aksen di pegangan itu sendiri dan di elemen root, `.fdy-app--static`, dan kontras cincin fokus di atas pita aksen | menyentuh resizer lagi |
 | `FdyResizer` Vue dan React: mengganti `property` sesudah mount meninggalkan property lama di elemen induk | laporan app |
 | `form.reset()` pada `[data-fdy-number]`: nilai berubah tanpa panggilan setter dan tanpa perubahan atribut, jadi tombol langkah tidak ikut (`#153`) | app yang mengosongkan form dengan `reset()` dan melaporkan tombol yang salah |
+| `--danger` dan `--success` versi quiet (`--ghost`, `--text`) yang `aria-pressed` tampil primary, karena `.fdy-btn--ghost[aria-pressed]` datang terakhir di `button.css`. Dokumen menyebutnya sejak 4.3.0 | app yang butuh toggle quiet yang tetap hijau atau merah |
+| Rentang tanggal satu field di `--w-xl` (`COMPONENTS.md`, Date picker): hitungan dari CSS memberi trigger sekitar 18,4rem di en-US, di atas 18rem, padahal dokumen menyebut `--w-xl` muat. Belum diukur di peramban | menyentuh datepicker lagi, atau laporan label terpotong |
 
 ## 3. Menunggu ukuran di perangkat
 
@@ -224,7 +224,7 @@ Dirujuk uji dan komentar kode, jadi baris yang selesai tetap di sini dan nomorny
 | 12 | Paritas prop Blazor untuk picker | selesai 2.2.0: `setState()` di enhancer, empat pengecualian didokumentasikan |
 | 13 | Kegagalan CI terbaca tanpa hak admin | selesai: `ci.yml` menganotasi tiap `not ok` |
 | 14 | Permukaan di balik 3.94:1 | menunggu (§2). Tidak tereproduksi: 3.94 adalah `--color-border-strong`, yang tidak dipakai sebagai latar |
-| 15 | Sapuan deskripsi modifier | menunggu (§2); lihat aturan 1 |
+| 15 | Sapuan deskripsi modifier | selesai 4.3.0: tujuh belas kalimat di `COMPONENTS.md`, dua cacat CSS card; lihat aturan 1 |
 | 16 | `--hover-actionable` jadi bawaan | selesai 4.0.0: bawaan `.fdy-table`, `--hover-all` untuk semua baris |
 
 ## 11. Catatan masuk: sudah dikerjakan atau belum

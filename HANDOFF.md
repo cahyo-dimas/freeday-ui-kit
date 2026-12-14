@@ -11,6 +11,13 @@ ada di [`docs/superpowers/specs/2026-07-21-freeday-ui-kit-design.md`](docs/super
 
 ## Di mana kita sekarang
 
+**`4.3.0`, pegangan resize 24px, noir terang, card sebagai kontrol, sapuan modifier** (2026-12-14). Tanpa catatan
+app. Hit area `.fdy-resizer` dan `.fdy-app__resizer` kini `--target-min` (24px, token baru), memanjang hanya ke sisi
+sesudah garis supaya scrollbar panel sebelumnya tetap bisa diklik. Noir terang punya wash terpilih sendiri (`soft` di
+`$primaries`), jadi opsi terpilih tidak lagi sewarna dengan highlight `surface-3`. `.fdy-card--button` me-reset
+padding peramban, dan `.fdy-card--interactive` yang `disabled` ikut meredup. Sapuan `#15` membetulkan tujuh belas
+deskripsi modifier di `COMPONENTS.md`. Yang belum dikerjakan dicatat di `NEXT-UP.md` §2.
+
 **`4.2.0`, header menu, pengubah ukuran panel, chart dan daftar untuk panel** (2026-12-08). Catatan `#149` sampai
 `#154`. `FdyMenu` punya header berisi konten bebas di atas item dan grup berlabel untuk beberapa set radio;
 `triggerDisabled` ada di `FdyMenu` dan `FdyPopover`. Handle resize punya knob tampilan dan varian aksen, dan
