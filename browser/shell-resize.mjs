@@ -24,6 +24,10 @@ const settled = (px) => `window.sidebarWidth() === ${px}`;
    width runs, and clickCenter only waits for animations on its target and that target's ancestors. */
 const SIDEBAR_STILL = `document.querySelector('#app > .fdy-app__sidebar').getAnimations().length === 0`;
 
+const LIVE = `(document.querySelector('[data-fdy-live="resizer"]') || { textContent: '' }).textContent.trim()`;
+const lifted = () => `document.querySelector('${HANDLE}').hasAttribute('data-lifted')`;
+const resizing = `document.getElementById('app').classList.contains('fdy-app--resizing')`;
+
 const start = async (p) => {
   await p.setViewport(1000, 900);
   await p.waitFor(READY);
@@ -332,5 +336,65 @@ test('a resizable shell without freeday-resizer.js still syncs its handle, and t
     const errs = await json(p, 'window.__errs');
     assert.ok(errs.length > 0, 'the press threw nothing');
     assert.ok(errs.every((m) => m.includes('FreedayAppShell needs freeday-resizer.js for data-fdy-app-resizable: load freeday.js, or freeday-resizer.js.')), errs.join('\n'));
+  });
+});
+
+test('a click lifts the sidebar handle and a press in the page places the edge there, once', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await start(p);
+    const { x, y } = await p.centerXY(HANDLE);
+    const left = await p.evalJS(`document.querySelector('${HANDLE}').getBoundingClientRect().left`);
+    await p.clickAt(x, y);
+    assert.deepEqual([await p.evalJS(lifted()), await p.evalJS(resizing)], [true, true]);
+    assert.equal(await p.evalJS(LIVE), 'Click where the edge should go, or press Escape to cancel.');
+    const at = Math.round(left) + 100;
+    const expected = Math.min(480, Math.round(248 + at - left));
+    await p.clickAt(at, y);
+    await p.waitFor(settled(expected));
+    assert.deepEqual(await json(p, 'window.resizes'), [expected]);
+    assert.deepEqual([await p.evalJS(lifted()), await p.evalJS(resizing)], [false, false]);
+    assert.equal(await p.evalJS(LIVE), `Size ${expected} pixels.`);
+  });
+});
+
+test('Escape cancels a lifted sidebar: the width returns and nothing reports', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await start(p);
+    const { x, y } = await p.centerXY(HANDLE);
+    await p.clickAt(x, y);
+    await p.cmd('Input.dispatchMouseEvent', { type: 'mouseMoved', x: x + 100, y });
+    await p.waitFor(`window.sidebarWidth() > 300`);
+    await p.pressKey('Escape');
+    await p.waitFor(settled(248));
+    assert.equal(await p.evalJS('window.inlineWidth()'), '');
+    assert.deepEqual(await json(p, 'window.resizes'), []);
+    assert.equal(await p.evalJS(LIVE), 'Resize cancelled.');
+  });
+});
+
+test('collapsing the nav while the handle is lifted ends the lift without a word', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await start(p);
+    const { x, y } = await p.centerXY(HANDLE);
+    await p.clickAt(x, y);
+    await p.cmd('Input.dispatchMouseEvent', { type: 'mouseMoved', x: x + 100, y });
+    await p.waitFor(`window.sidebarWidth() > 300`);
+    await p.evalJS(`FreedayAppShell.setVisible(document.getElementById('app'), false)`);
+    await p.waitFor(`document.querySelector('${HANDLE}').hidden === true`);
+    assert.equal(await p.evalJS(lifted()), false);
+    assert.equal(await p.evalJS(resizing), false);
+    assert.equal(await p.evalJS('window.inlineWidth()'), '', 'the width the lift wrote stayed');
+    assert.equal(await p.evalJS(LIVE), 'Click where the edge should go, or press Escape to cancel.', 'the collapse announced a cancel');
+    assert.deepEqual(await json(p, 'window.resizes'), []);
+  });
+});
+
+test('data-fdy-text-resize-lifted on the root rewords the lift', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await start(p);
+    await p.evalJS(`document.getElementById('app').setAttribute('data-fdy-text-resize-lifted', 'Klik tempat tepi baru.')`);
+    const { x, y } = await p.centerXY(HANDLE);
+    await p.clickAt(x, y);
+    assert.equal(await p.evalJS(LIVE), 'Klik tempat tepi baru.');
   });
 });

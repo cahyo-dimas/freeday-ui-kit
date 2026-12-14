@@ -19,6 +19,12 @@
  * end of a drag that changed it, a reset that removed a property. Never per pointer move.
  * The same rules drive the shell's sidebar handle, through the internal FreedayResizer.bindHandle.
  *
+ * WCAG 2.5.7: a click or a tap without a move (3px or less) lifts the handle (data-lifted, focus,
+ * announced in a polite live region), and the next primary press places the edge at the pointer;
+ * the press is swallowed and its click stopped. A press back on the handle, Escape, or focus leaving
+ * cancels. A mouse moves the edge live while lifted. The three sentences are data-fdy-text-resize-lifted,
+ * -resize-placed ({px}) and -resize-cancelled on the handle.
+ *
  * A handle whose aria-controls names no element, whose edge is not one of the four, or whose property
  * does not start with -- throws a TypeError at init: a handle that silently does nothing is the bug
  * #150 reported. The pane is looked up by its id on every use, so a pane replaced under the same id is
@@ -36,6 +42,8 @@
   var SIZE_MIN = 192;
   var SIZE_MAX = 480;
   var STEP = 16;
+  /* How far a press may travel and still be a click that lifts, not a drag: a finger jitters. */
+  var SLOP = 3;
   /* Which axis each edge splits, and the arrow that moves the handle away from the pane. */
   var EDGES = { left: 'vertical', right: 'vertical', top: 'horizontal', bottom: 'horizontal' };
   var GROW = { left: 'ArrowLeft', right: 'ArrowRight', top: 'ArrowUp', bottom: 'ArrowDown' };
@@ -44,7 +52,10 @@
   /* User-facing strings, English by default and overridable per handle with data-fdy-text-<key>,
      like every enhancer string. */
   var TEXT = {
-    resize: 'Resize panel'
+    resize: 'Resize panel',
+    resizeLifted: 'Click where the edge should go, or press Escape to cancel.',
+    resizePlaced: 'Size {px} pixels.',
+    resizeCancelled: 'Resize cancelled.'
   };
   /* HTML lowercases attribute names, so the key is kebab-cased for the lookup; the run-together
      spelling still resolves. */
@@ -56,6 +67,41 @@
   function textOf(root, key) {
     var custom = textAttr(root, key);
     return custom != null && custom !== '' ? custom : TEXT[key];
+  }
+
+  /* The live region a handle speaks through: one per host, the open dialog the handle sits in or
+     <body>, as freeday-sortable.js does it. */
+  function announce(message, near) {
+    var host = near.closest('dialog[open]') || document.body;
+    var live = host.querySelector(':scope > .fdy-visually-hidden[aria-live][data-fdy-live="resizer"]');
+    if (live === null) {
+      live = document.createElement('div');
+      live.className = 'fdy-visually-hidden';
+      live.setAttribute('aria-live', 'polite');
+      live.setAttribute('data-fdy-live', 'resizer');
+      host.appendChild(live);
+    }
+    /* The same sentence twice in a row is no change, and a live region announces changes. */
+    live.textContent = live.textContent === message ? message + ' ' : message;
+  }
+
+  /* Stop the click that follows a press the lift took, so a link or a button under it does not
+     fire. The next press or key clears it, so a press that produced no click eats nothing later.
+     A dblclick still fires after a swallowed click. */
+  function swallowClick() {
+    function done() {
+      document.removeEventListener('click', onClick, true);
+      document.removeEventListener('pointerdown', done, true);
+      document.removeEventListener('keydown', done, true);
+    }
+    function onClick(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      done();
+    }
+    document.addEventListener('click', onClick, true);
+    document.addEventListener('pointerdown', done, true);
+    document.addEventListener('keydown', done, true);
   }
 
   /* One guard for the public and the per-handle setSize: a stored size is a finite number or null. */
@@ -98,20 +144,25 @@
     return dy;
   }
 
-  /* Pointer, keys and double-click on one handle: the rules the pane handle and the shell's sidebar
-     handle share. Internal: freeday-app-shell.js reaches it as FreedayResizer.bindHandle. Every
-     option is required:
+  /* Pointer, keys, double-click and the lift on one handle: the rules the pane handle and the
+     shell's sidebar handle share. Internal: freeday-app-shell.js reaches it as
+     FreedayResizer.bindHandle. Every option is required:
        edge          'left' | 'right' | 'top' | 'bottom', the pane edge the handle sits on
        prop          the custom property written on the handle's parent
        bounds()      {min, max} in px, read on every use
        measure()     the current size in px
-       onActive(on)  a press on the handle began (true), or the drag after it ended (false)
+       onActive(on)  a press on the handle began (true), or the drag or lift after it ended (false)
        report(size)  a settled size, or null after a reset
-       textRoot      the element the handle's data-fdy-text-* overrides are read from
+       textRoot      the element data-fdy-text-resize-lifted, -placed and -cancelled are read from
+     WCAG 2.5.7: a click or a tap without a move lifts the handle, and the next primary press places
+     the edge at the pointer. A press inside the box the handle had at the lift, Escape, or focus
+     leaving cancels. While a mouse is lifted the edge follows it, so the handle is always under the
+     pointer: the box is taken once, at the lift, in viewport coordinates.
      Returns {sync, setSize, unbind}. */
   function bindHandle(handle, o) {
     var parent = handle.parentElement;
     var drag = null;
+    var lift = null;
 
     function clamp(px) {
       var b = o.bounds();
@@ -128,13 +179,94 @@
       else parent.style.setProperty(o.prop, px + 'px');
       sync();
     }
-    /* Mid-drag only the size and aria-valuenow change, and both are known: no measure. */
+    /* Mid-drag and mid-lift only the size and aria-valuenow change, and both are known: no measure. */
     function preview(px) {
       parent.style.setProperty(o.prop, px + 'px');
       handle.setAttribute('aria-valuenow', String(px));
     }
+    function say(key) {
+      announce(textOf(o.textRoot, key), handle);
+    }
 
-    /* A drag writes the size on every move and reports once, on release, if it changed. */
+    /* Ends the lift and keeps the size written now; returns the lift that ended. */
+    function endLift() {
+      var l = lift;
+      lift = null;
+      handle.removeAttribute('data-lifted');
+      document.removeEventListener('pointerdown', onLiftedPress, true);
+      document.removeEventListener('pointermove', onLiftedMove, true);
+      handle.removeEventListener('focusout', onLiftedBlur);
+      o.onActive(false);
+      return l;
+    }
+    /* The value the property had at the lift, back on the parent. */
+    function restore(l) {
+      if (l.prior === '') parent.style.removeProperty(o.prop);
+      else parent.style.setProperty(o.prop, l.prior);
+    }
+    /* The reader cancelled: the size goes back and nothing is reported. */
+    function cancelLift() {
+      restore(endLift());
+      sync();
+      say('resizeCancelled');
+    }
+    /* The handle was hidden or removed, which is the page going away, not the reader: the lift
+       ends without a word. */
+    function abandonLift() {
+      restore(endLift());
+    }
+    /* Tab, a click elsewhere the lift did not take, or the handle going away. Chrome blurs a focused
+       handle that is hidden or removed, and the lift keeps it focused, so this is also how a hidden
+       or removed handle ends the lift. A removal fires focusout while the handle is still connected:
+       look once the removal is done. */
+    function onLiftedBlur() {
+      if (!lift) return;
+      if (handle.hidden) {
+        abandonLift();
+        return;
+      }
+      setTimeout(function () {
+        if (!lift) return;
+        if (handle.isConnected) cancelLift();
+        else abandonLift();
+      }, 0);
+    }
+    /* A mouse or a pen that hovers: the edge follows it, as a drag would. A finger has no hover. */
+    function onLiftedMove(e) {
+      if (!lift) return;
+      if (e.pointerType === 'touch' || e.buttons !== 0) return;
+      preview(clamp(lift.from + growth(o.edge, e.clientX - lift.x, e.clientY - lift.y)));
+    }
+    function onLiftedPress(e) {
+      if (!lift || e.button !== 0) return;
+      /* The press belongs to the lift: nothing under it, the handle's own drag included, sees it. */
+      e.stopPropagation();
+      swallowClick();
+      var b = lift.box;
+      if (e.clientX >= b.left && e.clientX < b.right && e.clientY >= b.top && e.clientY < b.bottom) {
+        cancelLift();
+        return;
+      }
+      e.preventDefault();
+      var l = endLift();
+      write(clamp(l.from + growth(o.edge, e.clientX - l.x, e.clientY - l.y)));
+      var settled = o.measure();
+      if (settled !== l.from) o.report(settled);
+      announce(textOf(o.textRoot, 'resizePlaced').replace('{px}', String(settled)), handle);
+    }
+    function startLift(from) {
+      var box = handle.getBoundingClientRect();
+      lift = { from: from, prior: parent.style.getPropertyValue(o.prop), x: box.left, y: box.top, box: box };
+      handle.setAttribute('data-lifted', '');
+      handle.focus({ preventScroll: true });
+      document.addEventListener('pointerdown', onLiftedPress, true);
+      document.addEventListener('pointermove', onLiftedMove, true);
+      handle.addEventListener('focusout', onLiftedBlur);
+      say('resizeLifted');
+    }
+
+    /* A press that moves past SLOP is a drag: it writes the size on every move and reports once, on
+       release, if it changed. A press released before that is a click, and lifts. */
     function onDown(e) {
       if (drag || e.button !== 0) return;
       e.preventDefault();
@@ -145,24 +277,43 @@
     }
     function onMove(e) {
       if (!drag || e.pointerId !== drag.id) return;
+      var dx = e.clientX - drag.x;
+      var dy = e.clientY - drag.y;
+      if (!drag.moved && Math.abs(dx) <= SLOP && Math.abs(dy) <= SLOP) return;
       drag.moved = true;
-      preview(clamp(drag.from + growth(o.edge, e.clientX - drag.x, e.clientY - drag.y)));
+      preview(clamp(drag.from + growth(o.edge, dx, dy)));
     }
-    /* pointerup, pointercancel, or capture lost without a pointerup: the handle removed or hidden,
-       or the browser releasing it. Without the last the handle would stay active. */
-    function onEnd(e) {
-      if (!drag || e.pointerId !== drag.id) return;
-      var d = drag;
-      drag = null;
+    function settle(d) {
       o.onActive(false);
-      if (!d.moved) return;
       var settled = o.measure();
       handle.setAttribute('aria-valuenow', String(settled));
       if (settled !== d.from) o.report(settled);
     }
+    function onUp(e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var d = drag;
+      drag = null;
+      if (d.moved) settle(d);
+      else startLift(d.from);
+    }
+    /* pointercancel, or capture lost without a pointerup: the handle removed or hidden, or the
+       browser releasing it. A drag still settles; a press that never moved lifts nothing. */
+    function onLost(e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var d = drag;
+      drag = null;
+      if (d.moved) settle(d);
+      else o.onActive(false);
+    }
     /* WAI-ARIA APG window splitter: the arrows of the axis step, Home and End go to the bounds.
-       Enter is left alone. */
+       Enter is left alone. While lifted, Escape cancels, and a step ends the lift at the new size. */
     function onKey(e) {
+      if (lift && e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        cancelLift();
+        return;
+      }
       /* Match the key first: measure() forces a layout, and Tab should not pay for one. */
       var step;
       if (e.key === GROW[o.edge]) step = STEP;
@@ -170,11 +321,14 @@
       else if (e.key !== 'Home' && e.key !== 'End') return;
       e.preventDefault();
       var b = o.bounds();
-      var before = o.measure();
+      var now = o.measure();
+      /* A step while lifted starts from the live size and is reported against the size at the lift. */
+      var before = lift ? lift.from : now;
       var next;
-      if (step !== undefined) next = before + step;
+      if (step !== undefined) next = now + step;
       else if (e.key === 'Home') next = b.min;
       else next = b.max;
+      if (lift) endLift();
       write(clamp(next));
       var after = o.measure();
       if (after !== before) o.report(after);
@@ -187,9 +341,9 @@
 
     handle.addEventListener('pointerdown', onDown);
     handle.addEventListener('pointermove', onMove);
-    handle.addEventListener('pointerup', onEnd);
-    handle.addEventListener('pointercancel', onEnd);
-    handle.addEventListener('lostpointercapture', onEnd);
+    handle.addEventListener('pointerup', onUp);
+    handle.addEventListener('pointercancel', onLost);
+    handle.addEventListener('lostpointercapture', onLost);
     handle.addEventListener('keydown', onKey);
     handle.addEventListener('dblclick', onDouble);
 
@@ -198,15 +352,16 @@
       /* A stored size: null goes back to the stylesheet's default, a number is clamped. */
       setSize: function (px) { write(px === null ? null : clamp(px)); },
       unbind: function () {
+        if (lift) abandonLift();
         if (drag) {
           drag = null;
           o.onActive(false);
         }
         handle.removeEventListener('pointerdown', onDown);
         handle.removeEventListener('pointermove', onMove);
-        handle.removeEventListener('pointerup', onEnd);
-        handle.removeEventListener('pointercancel', onEnd);
-        handle.removeEventListener('lostpointercapture', onEnd);
+        handle.removeEventListener('pointerup', onUp);
+        handle.removeEventListener('pointercancel', onLost);
+        handle.removeEventListener('lostpointercapture', onLost);
         handle.removeEventListener('keydown', onKey);
         handle.removeEventListener('dblclick', onDouble);
       },

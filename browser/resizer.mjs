@@ -20,6 +20,20 @@ const TRANSPARENT = 'rgba(0, 0, 0, 0)';
 const READY = `document.readyState === 'complete' && document.getElementById('app').dataset.fdyAppShellReady === '1'`;
 const json = async (p, expr) => JSON.parse(await p.evalJS(`JSON.stringify(${expr})`));
 
+/* The live region the resizer speaks through, or '' before its first sentence. */
+const LIVE = `(document.querySelector('[data-fdy-live="resizer"]') || { textContent: '' }).textContent.trim()`;
+const LIFTED_TEXT = 'Click where the edge should go, or press Escape to cancel.';
+const lifted = (p, sel) => p.evalJS(`document.querySelector('${sel}').hasAttribute('data-lifted')`);
+const leftOf = (p, sel) => p.evalJS(`document.querySelector('${sel}').getBoundingClientRect().left`);
+/* #p-right is 300px by default, between 200 and 400, and grows with x: the size a pointer at x gives. */
+const rightSizeAt = (x, left) => Math.min(400, Math.max(200, Math.round(300 + x - left)));
+const move = (p, x, y) => p.cmd('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
+const tap = async (p, x, y) => {
+  await p.cmd('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+  await p.cmd('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await p.evalJS('new Promise((r) => setTimeout(r, 100))');
+};
+
 const start = async (p) => {
   await p.setViewport(1200, 1400);
   await p.waitFor(READY);
@@ -360,5 +374,159 @@ test('the pane is looked up on every use: a pane replaced under the same id is t
     assert.deepEqual(await json(p, 'window.resizes'), [['h-left', 266], ['h-left', 316]]);
     assert.match(await p.evalJS(`(() => { try { window.FreedayResizer.setSize(document.getElementById('h-left'), 300); return 'no error'; }
       catch (e) { return e.constructor.name + ': ' + e.message; } })()`), /^TypeError: .*aria-controls="p-left" names no element/);
+  });
+});
+
+test('a click without a move lifts a pane handle: focus, the painted line, data-lifted, and the lift announced', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await start(p);
+    const { x, y } = await p.centerXY('#h-right');
+    await p.clickAt(x, y);
+    assert.deepEqual(await json(p, `(() => { const h = document.getElementById('h-right');
+      return [h.hasAttribute('data-lifted'), document.activeElement === h, h.classList.contains('fdy-resizer--resizing')]; })()`),
+      [true, true, true]);
+    assert.equal(await p.evalJS(LIVE), LIFTED_TEXT);
+    assert.deepEqual(await json(p, 'window.resizes'), []);
+  });
+});
+
+test('a lifted pane handle follows the mouse live, clamped, and reports nothing until it is placed', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await start(p);
+    const { x, y } = await p.centerXY('#h-right');
+    const left = await leftOf(p, '#h-right');
+    await p.clickAt(x, y);
+    await move(p, Math.round(left) + 50, y);
+    await p.waitFor(`window.sizeOf('p-right') === ${rightSizeAt(Math.round(left) + 50, left)}`);
+    assert.equal(await p.evalJS(`document.getElementById('h-right').getAttribute('aria-valuenow')`), String(rightSizeAt(Math.round(left) + 50, left)));
+    await move(p, Math.round(left) + 400, y);
+    await p.waitFor(`window.sizeOf('p-right') === 400`);
+    assert.deepEqual(await json(p, 'window.resizes'), []);
+    assert.equal(await lifted(p, '#h-right'), true);
+  });
+});
+
+test('a press outside the handle places the edge there, reports once, and swallows the click under it', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await start(p);
+    const { x, y } = await p.centerXY('#h-right');
+    await p.clickAt(x, y);
+    await p.clickCenter('#detail-btn');
+    await p.waitFor('window.resizes.length === 1');
+    /* The button sits past the maximum, so the edge stops at 400 and the press lands on the button. */
+    assert.deepEqual(await json(p, 'window.resizes'), [['h-right', 400]]);
+    assert.equal(await p.evalJS(`window.sizeOf('p-right')`), 400);
+    assert.equal(await p.evalJS('window.clicks'), 0, 'the click under the placing press fired');
+    assert.equal(await lifted(p, '#h-right'), false);
+    assert.equal(await p.evalJS(`document.getElementById('h-right').classList.contains('fdy-resizer--resizing')`), false);
+    assert.equal(await p.evalJS(LIVE), 'Size 400 pixels.');
+    await p.clickCenter('#detail-btn');
+    assert.equal(await p.evalJS('window.clicks'), 1, 'the next click was eaten as well');
+  });
+});
+
+for (const [how, cancel] of [
+  ['a press back on the handle', async (p, at) => { await p.clickAt(at.x, at.y); }],
+  ['Escape', async (p) => { await p.pressKey('Escape'); }],
+  ['Tab', async (p) => { await p.pressKey('Tab'); }],
+]) {
+  test(`${how} cancels a lift: the size returns, nothing reports, and the cancel is announced`, { skip }, async () => {
+    await withPage(PAGE, async (p) => {
+      await start(p);
+      const at = await p.centerXY('#h-right');
+      const left = await leftOf(p, '#h-right');
+      await p.clickAt(at.x, at.y);
+      await move(p, Math.round(left) + 50, at.y);
+      await p.waitFor(`window.sizeOf('p-right') === ${rightSizeAt(Math.round(left) + 50, left)}`);
+      await cancel(p, at);
+      await p.waitFor(`window.sizeOf('p-right') === 300`);
+      assert.equal(await p.evalJS(`document.getElementById('s-right').style.getPropertyValue('--right-w')`), '');
+      assert.deepEqual(await json(p, 'window.resizes'), []);
+      assert.equal(await lifted(p, '#h-right'), false);
+      assert.equal(await p.evalJS(LIVE), 'Resize cancelled.');
+    });
+  });
+}
+
+test('an arrow while lifted steps from the live size, reports against the lift, and ends the lift', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await start(p);
+    const { x, y } = await p.centerXY('#h-right');
+    const left = await leftOf(p, '#h-right');
+    const live = rightSizeAt(Math.round(left) + 50, left);
+    await p.clickAt(x, y);
+    await move(p, Math.round(left) + 50, y);
+    await p.waitFor(`window.sizeOf('p-right') === ${live}`);
+    await p.pressKey('ArrowRight');
+    await p.waitFor('window.resizes.length === 1');
+    assert.deepEqual(await json(p, 'window.resizes'), [['h-right', Math.min(400, live + 16)]]);
+    assert.equal(await lifted(p, '#h-right'), false);
+    await move(p, Math.round(left) + 100, y);
+    assert.equal(await p.evalJS(`window.sizeOf('p-right')`), Math.min(400, live + 16), 'a move after the key still resized');
+  });
+});
+
+test('a double-click still resets with one null report, through the lift its first click makes', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await start(p);
+    await p.evalJS(`document.getElementById('h-right').focus()`);
+    await p.pressKey('End');
+    await p.waitFor(`window.sizeOf('p-right') === 400`);
+    const { x, y } = await p.centerXY('#h-right');
+    await dblClickAt(p, x, y);
+    await p.waitFor(`window.sizeOf('p-right') === 300`);
+    assert.deepEqual(await json(p, 'window.resizes'), [['h-right', 400], ['h-right', null]]);
+    assert.equal(await lifted(p, '#h-right'), false);
+  });
+});
+
+test('touch: a tap lifts a pane handle and a second tap places the edge where it lands', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await start(p);
+    const { x, y } = await p.centerXY('#h-right');
+    const left = await leftOf(p, '#h-right');
+    await p.cmd('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
+    try {
+      await tap(p, x, y);
+      assert.equal(await lifted(p, '#h-right'), true, 'the tap did not lift');
+      const at = Math.round(left) + 60;
+      await tap(p, at, y);
+      await p.waitFor('window.resizes.length === 1');
+      assert.deepEqual(await json(p, 'window.resizes'), [['h-right', rightSizeAt(at, left)]]);
+      assert.equal(await lifted(p, '#h-right'), false);
+    } finally {
+      await p.cmd('Emulation.setTouchEmulationEnabled', { enabled: false });
+    }
+  });
+});
+
+test('a lifted handle that is hidden ends the lift without a word and puts the size back', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await start(p);
+    const { x, y } = await p.centerXY('#h-right');
+    const left = await leftOf(p, '#h-right');
+    await p.clickAt(x, y);
+    await move(p, Math.round(left) + 50, y);
+    await p.waitFor(`window.sizeOf('p-right') === ${rightSizeAt(Math.round(left) + 50, left)}`);
+    await p.evalJS(`document.getElementById('h-right').hidden = true`);
+    await p.waitFor(`window.sizeOf('p-right') === 300`);
+    assert.equal(await lifted(p, '#h-right'), false);
+    assert.equal(await p.evalJS(`document.getElementById('h-right').classList.contains('fdy-resizer--resizing')`), false);
+    assert.equal(await p.evalJS(LIVE), LIFTED_TEXT, 'a hidden handle announced a cancel');
+    assert.deepEqual(await json(p, 'window.resizes'), []);
+  });
+});
+
+test('a lifted handle that is removed leaves no listener behind: the next click lands', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await start(p);
+    const { x, y } = await p.centerXY('#h-right');
+    await p.clickAt(x, y);
+    await p.evalJS(`document.getElementById('h-right').remove()`);
+    await p.clickCenter('#detail-btn');
+    assert.equal(await p.evalJS('window.clicks'), 1, 'a press after the handle was removed was swallowed');
+    assert.equal(await p.evalJS(`window.sizeOf('p-right')`), 300);
+    assert.deepEqual(await json(p, 'window.resizes'), []);
+    assert.equal(await p.evalJS(LIVE), LIFTED_TEXT, 'a removed handle announced a cancel');
   });
 });

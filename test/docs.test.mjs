@@ -552,6 +552,9 @@ test('the enhancers ship exactly these strings (#006)', () => {
     },
     'freeday-resizer.js': {
       resize: 'Resize panel',
+      resizeLifted: 'Click where the edge should go, or press Escape to cancel.',
+      resizePlaced: 'Size {px} pixels.',
+      resizeCancelled: 'Resize cancelled.',
     },
     'freeday-board.js': {
       count: '{count}',

@@ -36,7 +36,7 @@
           <div class="fdy-resizer" id="h-right" data-fdy-resizer aria-controls="p-right" data-fdy-resizer-edge="right"
                data-fdy-resizer-var="--right-w" data-fdy-resizer-min="200" data-fdy-resizer-max="400"
                data-fdy-text-resize="Resize the list"></div>
-          <div class="pane-main">Detail</div>
+          <div class="pane-main">Detail <button type="button" id="detail-btn" style="float:right">Open</button></div>
         </div>
         <div class="split split--col" id="s-top">
           <div class="pane-main">Editor</div>
@@ -58,6 +58,9 @@
 <script>
   /* Every settled size, as [handle id, size]. */
   window.resizes = [];
+  /* Clicks that reached the Detail pane's button: a press that places a lifted edge must not count. */
+  window.clicks = 0;
+  document.getElementById('detail-btn').addEventListener('click', function () { window.clicks += 1; });
   document.addEventListener('fdy-resize', function (e) { window.resizes.push([e.target.id, e.detail.size]); });
 </script>
 <script src="../../dist/freeday.js"></script>
