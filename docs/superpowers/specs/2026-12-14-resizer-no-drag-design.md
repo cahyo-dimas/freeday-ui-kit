@@ -44,7 +44,7 @@ Three details the table leaves out:
   positions at the lift; scrolling the page while lifted is not handled.
 - A press counts as a click while it moves no more than 3px on either axis, so a finger's jitter still lifts. Past
   3px it is a drag, as today.
-- While lifted, a press with any button other than the primary is left alone.
+- While lifted, a press with a button other than the primary is not placed. One that moves focus away cancels like any blur.
 
 Not in this design:
 

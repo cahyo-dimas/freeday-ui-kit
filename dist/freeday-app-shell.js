@@ -32,7 +32,9 @@
  * bounds) and a double-click (the stylesheet's default) resize the sidebar between data-fdy-app-sidebar-min and
  * data-fdy-app-sidebar-max (192 and 480 by default). The width goes on the root as
  * --fdy-app-sidebar-w and is reported as a bubbling `fdy-app-resize` (detail {width}, null after a
- * reset) when it settles: each key, each reset, the end of a drag. The app stores it and gives it
+ * reset) when it settles: each key, each reset, a placed lift, the end of a drag. A press or key on the
+ * handle without freeday-resizer.js loaded throws a TypeError naming the file. The shell's
+ * data-fdy-text-resize-* go on the root. The app stores it and gives it
  * back with FreedayAppShell.setWidth(root, px).
  * FreedayAppShell.init(root) for late-mounted markup.
  */
