@@ -14,6 +14,7 @@
 // controlled wrapper can own `navOpen` as a prop and still get the parts that are easy to forget.
 
 import { breakpoints } from '../../tokens/breakpoints.mjs';
+import { RESIZER_MAX, RESIZER_MIN, RESIZE_STEP, bindPaneResizer, clampWidth } from './resizer.js';
 
 /** The media query the shell switches at, the same 721px app-shell.css uses. */
 export const NAV_QUERY = `(min-width: ${breakpoints.nav}px)`;
@@ -27,11 +28,11 @@ export const TOGGLE_SELECTOR = '.fdy-app__navtoggle, [data-fdy-app-toggle]';
 /* What can mount after the shell and needs its ARIA state on arrival. */
 const LATE_PARTS = `${TOGGLE_SELECTOR}, .fdy-app__resizer`;
 
-/** The sidebar's width range in px when the app sets none, and how far one arrow key moves it.
- *  The same numbers as src/freeday-app-shell.js. */
-export const SIDEBAR_MIN = 192;
-export const SIDEBAR_MAX = 480;
-export const RESIZE_STEP = 16;
+/** The sidebar's width range in px when the app sets none, and how far one arrow key moves it:
+ *  the resizer's, which owns them. */
+export const SIDEBAR_MIN = RESIZER_MIN;
+export const SIDEBAR_MAX = RESIZER_MAX;
+export { RESIZE_STEP, clampWidth };
 
 /**
  * This shell's toggles, in document order. A shell nested inside it keeps its own.
@@ -202,16 +203,6 @@ export function trapTab(root, event) {
 }
 
 /**
- * A width inside the bounds, in whole px.
- * @param {number} px
- * @param {{min: number, max: number}} bounds
- * @returns {number}
- */
-export function clampWidth(px, bounds) {
-  return Math.min(bounds.max, Math.max(bounds.min, Math.round(px)));
-}
-
-/**
  * The width the stylesheet resolves now, from a probe. The sidebar's own box is 0 wide while
  * collapsed and mid-transition after a key press. 15.5rem matches app-shell.css.
  * @param {HTMLElement} root
@@ -251,95 +242,38 @@ export function syncResizer(root, bounds) {
 }
 
 /**
- * Pointer, keys and double-click on the handle, delegated on the root. The width is written while it
- * moves and handed to `onChange` when it settles: each key, the end of a drag, and `null` after a
- * reset. WAI-ARIA APG window splitter: arrows step, Home and End go to the bounds, Enter is left to
- * the toggle.
+ * The handle's pointer, keys and double-click, through bindPaneResizer. Bound lazily, at the first
+ * press or key that reaches the handle, and bound again when the wrapper renders a new handle
+ * element. A listener added to the target during the capture phase still runs for that event, so the
+ * first press is handled. The width is written while it moves and handed to `onChange` when it
+ * settles: each key, the end of a drag, and `null` after a reset.
  * @param {HTMLElement} root
  * @param {{bounds: () => {min: number, max: number}, onChange: (width: number|null) => void}} options
  * @returns {() => void} removes the listeners
  */
 export function bindResizer(root, options) {
-  /** @type {{id: number, x: number, w: number, from: number, moved: boolean}|null} */
-  let drag = null;
-  const onHandle = (target) => {
+  /** @type {{handle: HTMLElement, unbind: () => void}|null} */
+  let binding = null;
+  const ensure = (e) => {
     const { resizer } = shellParts(root);
-    return resizer !== null && target instanceof Node && resizer.contains(target) ? resizer : null;
+    if (resizer === null || !(e.target instanceof Node) || !resizer.contains(e.target)) return;
+    if (binding !== null && binding.handle === resizer) return;
+    if (binding !== null) binding.unbind();
+    binding = {
+      handle: resizer,
+      unbind: bindPaneResizer(resizer, {
+        config: () => ({ edge: 'right', property: '--fdy-app-sidebar-w', bounds: options.bounds(), measure: () => sidebarWidth(root) }),
+        onChange: options.onChange,
+        onActive: (on) => { root.classList.toggle('fdy-app--resizing', on); },
+      }),
+    };
   };
-  const write = (px) => {
-    writeSidebarWidth(root, px);
-    syncResizer(root, options.bounds());
-  };
-  const onDown = (e) => {
-    const handle = onHandle(e.target);
-    if (drag !== null || handle === null || e.button !== 0) return;
-    e.preventDefault();
-    handle.setPointerCapture(e.pointerId);
-    /* The start width is read once here, so a move only does arithmetic. */
-    const w = sidebarWidth(root);
-    drag = { id: e.pointerId, x: e.clientX, w, from: w, moved: false };
-    root.classList.add('fdy-app--resizing');
-  };
-  const onMove = (e) => {
-    if (drag === null || e.pointerId !== drag.id) return;
-    drag.moved = true;
-    /* Only the width and aria-valuenow change mid-drag, and both are known here: skip
-       syncResizer, whose probe would force a layout on every move. */
-    const px = clampWidth(drag.w + e.clientX - drag.x, options.bounds());
-    writeSidebarWidth(root, px);
-    const { resizer } = shellParts(root);
-    if (resizer !== null) resizer.setAttribute('aria-valuenow', String(px));
-  };
-  /* Ends the drag and reports once, and only when the width really changed. */
-  const endDrag = () => {
-    const d = drag;
-    drag = null;
-    root.classList.remove('fdy-app--resizing');
-    if (d === null || !d.moved) return;
-    const width = sidebarWidth(root);
-    if (width !== d.from) options.onChange(width);
-  };
-  const onEnd = (e) => {
-    if (drag !== null && e.pointerId === drag.id) endDrag();
-  };
-  const onKey = (e) => {
-    if (onHandle(e.target) === null) return;
-    const bounds = options.bounds();
-    const before = sidebarWidth(root);
-    let next;
-    if (e.key === 'ArrowLeft') next = before - RESIZE_STEP;
-    else if (e.key === 'ArrowRight') next = before + RESIZE_STEP;
-    else if (e.key === 'Home') next = bounds.min;
-    else if (e.key === 'End') next = bounds.max;
-    else return;
-    e.preventDefault();
-    write(clampWidth(next, bounds));
-    const after = sidebarWidth(root);
-    if (after !== before) options.onChange(after);
-  };
-  const onDouble = (e) => {
-    if (onHandle(e.target) === null) return;
-    const overridden = root.style.getPropertyValue('--fdy-app-sidebar-w') !== '';
-    write(null);
-    if (overridden) options.onChange(null);
-  };
-  root.addEventListener('pointerdown', onDown);
-  root.addEventListener('pointermove', onMove);
-  root.addEventListener('pointerup', onEnd);
-  root.addEventListener('pointercancel', onEnd);
-  /* Capture can be lost without a pointerup (handle removed or hidden, browser release). It does not
-     bubble, so listen in the capture phase. */
-  root.addEventListener('lostpointercapture', onEnd, true);
-  root.addEventListener('keydown', onKey);
-  root.addEventListener('dblclick', onDouble);
+  root.addEventListener('pointerdown', ensure, true);
+  root.addEventListener('keydown', ensure, true);
   return () => {
-    root.removeEventListener('pointerdown', onDown);
-    root.removeEventListener('pointermove', onMove);
-    root.removeEventListener('pointerup', onEnd);
-    root.removeEventListener('pointercancel', onEnd);
-    root.removeEventListener('lostpointercapture', onEnd, true);
-    root.removeEventListener('keydown', onKey);
-    root.removeEventListener('dblclick', onDouble);
+    root.removeEventListener('pointerdown', ensure, true);
+    root.removeEventListener('keydown', ensure, true);
+    if (binding !== null) binding.unbind();
   };
 }
 

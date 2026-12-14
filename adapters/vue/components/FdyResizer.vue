@@ -8,6 +8,7 @@ import {
   clampWidth,
   orientationOf,
   paneOf,
+  paneSize,
   syncPaneResizer,
   writeSize,
 } from '../../core/resizer.js';
@@ -48,7 +49,12 @@ const orientation: ComputedRef<'vertical' | 'horizontal'> = computed((): 'vertic
 
 /* Read fresh on every use, so a changed prop applies without rebinding. */
 function config(): FdyPaneConfig {
-  return { pane: paneOf(props.controls), edge: props.edge, property: props.property, bounds: { min: props.min, max: props.max } };
+  return {
+    edge: props.edge,
+    property: props.property,
+    bounds: { min: props.min, max: props.max },
+    measure: (): number => paneSize(paneOf(props.controls), props.edge),
+  };
 }
 
 /* A stored size. A clamp the app did not ask for is reported back, so the app's copy follows. */
@@ -72,6 +78,7 @@ onMounted((): void => {
   unbind = bindPaneResizer(el, {
     config,
     onChange: (size: number | null): void => emit('update:size', size === null ? undefined : size),
+    onActive: (on: boolean): void => { el.classList.toggle('fdy-resizer--resizing', on); },
   });
   applySize();
 });

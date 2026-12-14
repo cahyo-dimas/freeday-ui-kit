@@ -7,6 +7,7 @@ import {
   clampWidth,
   orientationOf,
   paneOf,
+  paneSize,
   syncPaneResizer,
   writeSize,
 } from '../../core/resizer.js';
@@ -47,7 +48,12 @@ export function FdyResizer(props: FdyResizerProps): JSX.Element {
   latest.current = props;
   const config = (): FdyPaneConfig => {
     const p: FdyResizerProps = latest.current;
-    return { pane: paneOf(p.controls), edge: p.edge, property: p.property, bounds: { min: p.min ?? RESIZER_MIN, max: p.max ?? RESIZER_MAX } };
+    return {
+      edge: p.edge,
+      property: p.property,
+      bounds: { min: p.min ?? RESIZER_MIN, max: p.max ?? RESIZER_MAX },
+      measure: (): number => paneSize(paneOf(p.controls), p.edge),
+    };
   };
 
   useEffect((): (() => void) | undefined => {
@@ -59,6 +65,7 @@ export function FdyResizer(props: FdyResizerProps): JSX.Element {
         const report = latest.current.onSizeChange;
         if (report !== undefined) report(size === null ? undefined : size);
       },
+      onActive: (on: boolean): void => { el.classList.toggle('fdy-resizer--resizing', on); },
     });
   }, []);
 

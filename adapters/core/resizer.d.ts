@@ -7,16 +7,20 @@ export type FdyResizerEdge = 'left' | 'right' | 'top' | 'bottom';
 
 /** What a handle needs on every use, read fresh so a changed prop applies without rebinding. */
 export interface FdyPaneConfig {
-  pane: HTMLElement;
   edge: FdyResizerEdge;
   property: string;
   bounds: FdyWidthBounds;
+  /** The current size in px: a pane's border box along the axis, or the shell's width probe. */
+  measure: () => number;
 }
 
-/** What bindPaneResizer needs: the config, and where a settled size goes (`null` after a reset). */
+/** What bindPaneResizer needs. */
 export interface FdyPaneResizerOptions {
   config: () => FdyPaneConfig;
+  /** A settled size, or `null` after a reset. */
   onChange: (size: number | null) => void;
+  /** A press on the handle began (`true`), or the drag after it ended (`false`). */
+  onActive: (on: boolean) => void;
 }
 
 /** The props every FdyResizer checks before it renders. */
@@ -28,6 +32,7 @@ export interface FdyResizerRequired {
 
 export declare const RESIZER_MIN: number;
 export declare const RESIZER_MAX: number;
+export declare const RESIZE_STEP: number;
 export declare function clampWidth(px: number, bounds: FdyWidthBounds): number;
 /** Throws an Error naming the first required prop that is missing or invalid. */
 export declare function assertResizerProps(props: FdyResizerRequired): void;

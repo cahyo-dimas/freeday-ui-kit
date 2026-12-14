@@ -1,19 +1,28 @@
-// Freeday pane resizer behaviour, framework-agnostic (DOM helpers, zero dependencies, #150).
+// Freeday resize handle behaviour, framework-agnostic (DOM helpers, zero dependencies, #150).
 //
-// FdyResizer in the Vue and React adapters drives its handle with these; Blazor binds the raw
-// enhancer (src/freeday-resizer.js) instead. The rules are the raw enhancer's, and
-// browser/resizer-wrappers.mjs holds the wrappers to them. The bounds and the step come from
-// app-shell.js, so a pane handle and the shell's handle cannot drift apart.
+// One primitive for both handles: FdyResizer in the Vue and React adapters drives a pane handle with
+// it, and bindResizer in app-shell.js drives the shell's sidebar handle with it. Blazor binds the raw
+// enhancers (src/freeday-resizer.js, src/freeday-app-shell.js) instead. The rules are the raw
+// enhancer's, and browser/resizer-wrappers.mjs and browser/shell-resize-wrappers.mjs hold the
+// wrappers to them.
 //
 // State stays with the caller: these read and write the DOM and nothing else.
 
-import { RESIZE_STEP, SIDEBAR_MAX, SIDEBAR_MIN, clampWidth } from './app-shell.js';
+/** The size range in px when the app sets none, and how far one arrow key moves a handle. The same
+ *  numbers as src/freeday-resizer.js and src/freeday-app-shell.js. */
+export const RESIZER_MIN = 192;
+export const RESIZER_MAX = 480;
+export const RESIZE_STEP = 16;
 
-export { clampWidth };
-
-/** The size range in px when the app sets none: the shell's. */
-export const RESIZER_MIN = SIDEBAR_MIN;
-export const RESIZER_MAX = SIDEBAR_MAX;
+/**
+ * A size clamped to the bounds, in whole px.
+ * @param {number} px
+ * @param {{min: number, max: number}} bounds
+ * @returns {number}
+ */
+export function clampWidth(px, bounds) {
+  return Math.min(bounds.max, Math.max(bounds.min, Math.round(px)));
+}
 
 const EDGES = ['left', 'right', 'top', 'bottom'];
 /* The arrow that moves the handle away from the pane (the pane grows), and the one that moves it back. */
@@ -93,7 +102,7 @@ export function writeSize(handle, property, px) {
 export function syncPaneResizer(handle, config) {
   handle.setAttribute('aria-valuemin', String(config.bounds.min));
   handle.setAttribute('aria-valuemax', String(config.bounds.max));
-  handle.setAttribute('aria-valuenow', String(paneSize(config.pane, config.edge)));
+  handle.setAttribute('aria-valuenow', String(config.measure()));
 }
 
 /* How much the pane grows for a pointer move of (dx, dy): it grows as the handle moves away. */
@@ -105,7 +114,7 @@ function growth(edge, dx, dy) {
 }
 
 /**
- * Pointer, keys and double-click on the handle. `config()` is read on every use, so a changed prop
+ * Pointer, keys and double-click on a handle, the pane's or the shell's sidebar's. `config()` is read on every use, so a changed prop
  * applies without rebinding. The size is written while it moves and handed to `onChange` when it
  * settles: each key that changed it, the end of a drag that changed it, and `null` after a reset
  * that removed a property.
@@ -122,8 +131,8 @@ export function bindPaneResizer(handle, options) {
     handle.setPointerCapture(e.pointerId);
     const c = options.config();
     /* The start size is read once here, so a move only does arithmetic. */
-    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, from: paneSize(c.pane, c.edge), moved: false };
-    handle.classList.add('fdy-resizer--resizing');
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, from: c.measure(), moved: false };
+    options.onActive(true);
   };
   const onMove = (e) => {
     if (drag === null || e.pointerId !== drag.id) return;
@@ -136,10 +145,10 @@ export function bindPaneResizer(handle, options) {
   const endDrag = () => {
     const d = drag;
     drag = null;
-    handle.classList.remove('fdy-resizer--resizing');
+    if (d !== null) options.onActive(false);
     if (d === null || !d.moved) return;
     const c = options.config();
-    const settled = paneSize(c.pane, c.edge);
+    const settled = c.measure();
     handle.setAttribute('aria-valuenow', String(settled));
     if (settled !== d.from) options.onChange(settled);
   };
@@ -155,7 +164,7 @@ export function bindPaneResizer(handle, options) {
     if (e.key === GROW[c.edge]) step = RESIZE_STEP;
     else if (e.key === SHRINK[c.edge]) step = -RESIZE_STEP;
     else if (e.key !== 'Home' && e.key !== 'End') return;
-    const before = paneSize(c.pane, c.edge);
+    const before = c.measure();
     let next;
     if (step !== 0) next = before + step;
     else if (e.key === 'Home') next = c.bounds.min;
@@ -163,7 +172,7 @@ export function bindPaneResizer(handle, options) {
     e.preventDefault();
     writeSize(handle, c.property, clampWidth(next, c.bounds));
     syncPaneResizer(handle, c);
-    const after = paneSize(c.pane, c.edge);
+    const after = c.measure();
     if (after !== before) options.onChange(after);
   };
   const onDouble = () => {
