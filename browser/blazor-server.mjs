@@ -402,6 +402,35 @@ test('toggling Resizable off and on brings the handle back visible with its aria
   });
 });
 
+test('a resizable FdyAppShell lifts and places its edge with two clicks, on a handle a re-render replaced (WCAG 2.5.7)', { skip }, async () => {
+  await withPage(URL, async (p) => {
+    const HANDLE = '[data-fdy-app] > .fdy-app__resizer';
+    await p.waitFor('window.__interactive === true');
+    await p.waitFor(`!!document.querySelector('${HANDLE}') && !document.querySelector('${HANDLE}').hidden`);
+    /* Bind the first handle with a key, so the shell holds a binding to an element that then goes. */
+    await p.evalJS(`window.__first = document.querySelector('${HANDLE}'); window.__first.focus()`);
+    await p.pressKey('ArrowRight');
+    await p.waitFor(`document.getElementById('sidebar-width').textContent === '264'`);
+    await p.clickCenter('#flip-resizable');
+    await p.waitFor(`!document.querySelector('${HANDLE}')`);
+    await p.clickCenter('#flip-resizable');
+    await p.waitFor(`!!document.querySelector('${HANDLE}') && !document.querySelector('${HANDLE}').hidden`);
+    assert.equal(await p.evalJS(`document.querySelector('${HANDLE}') !== window.__first`), true, 'premise: Blazor rendered a new handle');
+    const from = Number(await p.evalJS(`document.querySelector('${HANDLE}').getAttribute('aria-valuenow')`));
+    /* The sidebar's width transition runs after the re-render: measure once it has settled on the width. */
+    await p.waitFor(`Math.abs(document.querySelector('${HANDLE}').getBoundingClientRect().left - ${from}) < 1`);
+    const { x, y } = await p.centerXY(HANDLE);
+    const left = await p.evalJS(`document.querySelector('${HANDLE}').getBoundingClientRect().left`);
+    await p.clickAt(x, y);
+    await p.waitFor(`document.querySelector('${HANDLE}').hasAttribute('data-lifted')`);
+    const at = Math.round(left) + 60;
+    const expected = Math.min(480, Math.round(from + at - left));
+    await p.clickAt(at, y);
+    await p.waitFor(`document.getElementById('sidebar-width').textContent === '${expected}'`);
+    assert.equal(await p.evalJS(`document.querySelector('${HANDLE}').hasAttribute('data-lifted')`), false);
+  });
+});
+
 test('FdyMenu: a radio chosen by keyboard reaches the app, and the menu closes on its answer (#148)', { skip }, async () => {
   await withPage(URL, async (p) => {
     const TRIGGER = '#bm [aria-haspopup="menu"]';
