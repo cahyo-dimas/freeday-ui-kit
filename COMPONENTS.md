@@ -183,7 +183,7 @@ which is why React's list is longer while offering the same thing.
 | `showTopbar?` | `boolean` | Default `true`. `false` renders no topbar and adds `fdy-app--no-topbar`; put a button with `data-fdy-app-toggle` in the page instead (a chat header), and the shell handles it like the built-in toggle. Blazor `ShowTopbar`. |
 | `banner?` | `ReactNode` | React. A notice between the topbar and `<main>`, sticky under the topbar. Vue: the `banner` slot. Blazor `BannerContent`. |
 | `mainFlush?` | `boolean` | `<main>` with no padding and no share of the page scroll, for a screen that scrolls inside itself. Blazor `MainFlush`. |
-| `resizable?` | `boolean` | A drag handle on the sidebar's edge (`role="separator"`). Pointer, ArrowLeft and ArrowRight (16px), Home and End (the bounds), and a double-click back to the stylesheet's default. Hidden while the nav is collapsed or floating. Blazor `Resizable`. |
+| `resizable?` | `boolean` | A drag handle on the sidebar's edge (`role="separator"`). A drag, a click then a press where the edge goes, ArrowLeft and ArrowRight (16px), Home and End (the bounds), and a double-click back to the stylesheet's default. Hidden while the nav is collapsed or floating. Blazor `Resizable`. |
 | `sidebarMin?` · `sidebarMax?` | `number` | The handle's bounds in px. Default 192 and 480. Blazor `SidebarMin`, `SidebarMax`. |
 | `sidebarWidth?` | `number` | The width in px; `undefined` is the stylesheet's default. The app stores it and hands it back; the kit reports a width when it settles. It clamps a width outside the bounds when it applies one, so changing `sidebarMin` or `sidebarMax` later leaves a stored width where it is. Vue binds `v-model:sidebarWidth`, Blazor `@bind-SidebarWidth` (`int?`). |
 | `onSidebarWidthChange?` | `(width: number \| undefined) => void` | React. A drag ended, a key moved the width, a double-click reset it (`undefined`), or a stored width was clamped. Vue emits `update:sidebarWidth`. |
@@ -320,7 +320,11 @@ tall containing block. The brand goes in the **sidebar** (sized to match the top
 - **Resizable sidebar.** `data-fdy-app-resizable` on the root (`resizable`, Blazor `Resizable`) adds
   `.fdy-app__resizer`, a `role="separator"` handle on the sidebar's edge. A drag, ArrowLeft and ArrowRight
   (16px), Home and End (the bounds) and a double-click (back to the stylesheet's default) resize the
-  sidebar. The bounds are `data-fdy-app-sidebar-min` and `data-fdy-app-sidebar-max` in px, default 192 and
+  sidebar. A click or tap on the handle lifts it and the next press places the edge, with the pane resizer's
+  rules (see Pane resizer, Input and Text); the three lift sentences are read from the root. The handle's input
+  comes from `freeday-resizer.js`. `freeday.js` includes it; a page that loads the enhancers one by one must
+  load it too, or the first press on the handle throws a `TypeError` that names the file.
+  The bounds are `data-fdy-app-sidebar-min` and `data-fdy-app-sidebar-max` in px, default 192 and
   480 (`sidebarMin`, `sidebarMax`). The handle is hidden while the nav is collapsed or floating. The width is
   written as `--fdy-app-sidebar-w` on the root. A bubbling `fdy-app-resize` event (`detail {width}`, `null`
   after a reset) reports a change once it settles: a key press, a reset, or the end of a drag, and a drag only
@@ -369,18 +373,28 @@ handle takes their clicks there.
   `bottom`.
 - **Bounds.** `data-fdy-resizer-min` and `data-fdy-resizer-max` in px, default 192 and 480. They are read on
   every use, so change them whenever you like; the ARIA values follow.
-- **Input.** A drag writes the size on every move. The arrow keys of the splitter's axis move the handle
-  16px, and the pane grows when the handle moves away from it: on a `left` handle ArrowLeft grows the pane,
-  on a `bottom` handle ArrowDown does. Home goes to the minimum, End to the maximum, and a double-click
-  removes the property, which gives the stylesheet's default back. Enter does nothing.
+- **Input.** A drag writes the size on every move. A click or tap that moves 3px or less lifts the handle
+  instead: it takes focus and carries `data-lifted`, and the edge follows a mouse or pen until the next primary
+  press, which places the edge at that point. That press is swallowed, so a link or button under it does not
+  fire. A press back where the handle was at the lift, Escape, or focus leaving the handle cancels the lift and
+  restores the size. A finger has no hover, so a tap lifts and the next tap places. This is the single-pointer
+  way to resize that WCAG 2.5.7 asks for. The arrow keys of the splitter's axis move the handle 16px, and the
+  pane grows when the handle moves away from it: on a `left` handle ArrowLeft grows the pane, on a `bottom`
+  handle ArrowDown does. Home goes to the minimum, End to the maximum, and an arrow, Home or End during a lift
+  ends it at the new size. A double-click removes the property, which gives the stylesheet's default back.
+  Enter does nothing.
 - **Event.** A bubbling `fdy-resize` on the handle, `detail {size}` (`null` after a reset), reports a size
-  once it settles: a key that changed it, the end of a drag that changed it, or a reset that removed a
+  once it settles: a key that changed it, the end of a drag or a placed lift that changed it, or a reset that removed a
   property. It never fires per pointer move. The kit stores nothing: keep the size and hand it back with
   `FreedayResizer.setSize(handle, px)`, which clamps a number, removes the property for `null`, throws a
   `TypeError` for anything else, and reports nothing.
 - **ARIA.** The enhancer sets `role="separator"`, `tabindex="0"`, `aria-orientation`, `aria-valuemin`,
   `aria-valuemax` and `aria-valuenow`. A handle without `aria-label` or `aria-labelledby` is named
   `Resize panel`; `data-fdy-text-resize` on the handle changes that.
+- **Text.** A lift speaks in a polite live region: `Click where the edge should go, or press Escape to
+  cancel.`, then `Size {px} pixels.` or `Resize cancelled.`. Change them with
+  `data-fdy-text-resize-lifted`, `data-fdy-text-resize-placed` and `data-fdy-text-resize-cancelled` on the
+  handle. A handle that is hidden or removed during a lift ends it without a word.
 - **Errors.** A handle throws a `TypeError` naming the attribute when `aria-controls` names no element, the edge
   is not one of the four, or the property does not start with `--`. The pane is looked up by its id on every
   use, so a pane your framework replaces under the same id keeps working, and a key, a drag or `setSize` after
@@ -413,9 +427,9 @@ drive it through `adapters/core/resizer.js` with the enhancer's rules, so they n
 </div>
 ```
 
-The size is reported when it settles: a key, the end of a drag, and `undefined` (Blazor `null`) after a
+The size is reported when it settles: a key, the end of a drag, a placed lift, and `undefined` (Blazor `null`) after a
 double-click reset. A size outside the bounds is clamped when it is applied, and the clamped value is reported
-back. A changed `min` or `max` updates the ARIA values and leaves a stored size as it is. An empty `controls`, an
+back. A changed `min` or `max` updates the ARIA values and leaves a stored size as it is. The `data-fdy-text-resize-*` attributes reach the handle: as attributes in Vue and as props in React. An empty `controls`, an
 unknown or unset `edge`, or a `property` without `--` throws an `Error` in Vue and React and an
 `ArgumentException` in Blazor, naming it.
 
