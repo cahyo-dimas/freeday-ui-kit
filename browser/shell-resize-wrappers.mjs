@@ -22,6 +22,9 @@ const width = `Math.round(document.querySelector('.fdy-app > .fdy-app__sidebar')
 /* The sidebar's width transition has ended. The toggle sits beside the sidebar, so it slides while the
    width runs, and clickCenter only waits for animations on its target and that target's ancestors. */
 const SIDEBAR_STILL = `document.querySelector('.fdy-app > .fdy-app__sidebar').getAnimations().length === 0`;
+const LIVE = `(document.querySelector('[data-fdy-live="resizer"]') || { textContent: '' }).textContent.trim()`;
+const liftedNow = `document.querySelector('${HANDLE}').hasAttribute('data-lifted')`;
+const resizingNow = `document.querySelector('.fdy-app').classList.contains('fdy-app--resizing')`;
 const start = async (p) => {
   await p.setViewport(1000, 900);
   await p.waitFor(`!!document.querySelector('${HANDLE}') && !document.querySelector('${HANDLE}').hidden`);
@@ -200,6 +203,30 @@ for (const [stack, file] of [['Vue', 'vue-shell-resize.html'], ['React', 'react-
       await p.waitFor(`document.querySelector('.fdy-app').classList.contains('fdy-app--resizing') === false`);
       assert.equal(await p.evalJS(width), 368);
       assert.deepEqual(await json(p, 'window.shell.reported'), [368]);
+    });
+  });
+
+  test(`${stack}: a click lifts the sidebar handle, a press places it once, and Escape on a second lift cancels`, { skip }, async () => {
+    await withPage(fixture(file), async (p) => {
+      await start(p);
+      const { x, y } = await p.centerXY(HANDLE);
+      const left = await p.evalJS(`document.querySelector('${HANDLE}').getBoundingClientRect().left`);
+      await p.clickAt(x, y);
+      assert.deepEqual([await p.evalJS(liftedNow), await p.evalJS(resizingNow)], [true, true]);
+      const at = Math.round(left) + 100;
+      const expected = Math.min(480, Math.round(248 + at - left));
+      await p.clickAt(at, y);
+      await p.waitFor(`window.shell.width() === ${expected}`);
+      assert.deepEqual(await json(p, 'window.shell.reported'), [expected]);
+      assert.deepEqual([await p.evalJS(liftedNow), await p.evalJS(resizingNow)], [false, false]);
+      const again = await p.centerXY(HANDLE);
+      await p.clickAt(again.x, again.y);
+      await p.cmd('Input.dispatchMouseEvent', { type: 'mouseMoved', x: again.x + 60, y: again.y });
+      await p.waitFor(`${width} > ${expected}`);
+      await p.pressKey('Escape');
+      await p.waitFor(`${width} === ${expected}`);
+      assert.deepEqual(await json(p, 'window.shell.reported'), [expected]);
+      assert.equal(await p.evalJS(LIVE), 'Batal.', 'data-fdy-text-resize-cancelled did not reach the root');
     });
   });
 }

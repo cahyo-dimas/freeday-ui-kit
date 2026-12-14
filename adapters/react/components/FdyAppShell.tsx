@@ -66,6 +66,8 @@ export interface FdyAppShellProps {
   onSidebarWidthChange?: (width: number | undefined) => void;
   /** The handle's accessible name. Default `Resize navigation`. */
   resizeLabel?: string;
+  /** Text overrides (e.g. `data-fdy-text-resize`, `data-fdy-text-resize-lifted`); they land on the root. */
+  [text: `data-fdy-text-${string}`]: string | undefined;
 }
 
 export function FdyAppShell(props: FdyAppShellProps): JSX.Element {
@@ -245,9 +247,11 @@ export function FdyAppShell(props: FdyAppShellProps): JSX.Element {
     ? `fdy-app${modeClass}${barClass}${navVisible ? ' fdy-app--nav-open' : ''}`
     : `fdy-app${modeClass}${barClass}${navVisible ? '' : ' fdy-app--nav-collapsed'}`;
 
+  const texts = Object.fromEntries(Object.entries(props).filter(([k]) => k.startsWith('data-fdy-text-')));
   return (
     <div
       ref={rootRef}
+      {...texts}
       className={shellClass}
       onClick={(e): void => {
         // One listener for every toggle, the topbar's and the app's, a toggle mounted later included (#146).

@@ -265,6 +265,7 @@ export function bindResizer(root, options) {
         config: () => ({ edge: 'right', property: '--fdy-app-sidebar-w', bounds: options.bounds(), measure: () => sidebarWidth(root) }),
         onChange: options.onChange,
         onActive: (on) => { root.classList.toggle('fdy-app--resizing', on); },
+        textRoot: root,
       }),
     };
   };

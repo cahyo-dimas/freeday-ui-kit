@@ -19,6 +19,8 @@ const paneWidth = (p) => p.evalJS(`Math.round(document.getElementById('rz-pane')
 const written = (p) => p.evalJS(`document.getElementById('rz-split').style.getPropertyValue('--rz-w')`);
 const attr = (p, name) => p.evalJS(`document.getElementById('rz').getAttribute('${name}')`);
 const pause = (p) => p.evalJS('new Promise((r) => setTimeout(r, 200))');
+const LIVE = `(document.querySelector('[data-fdy-live="resizer"]') || { textContent: '' }).textContent.trim()`;
+const lifted = (p) => p.evalJS(`document.getElementById('rz').hasAttribute('data-lifted')`);
 /* A real double-click: two press/release pairs at one point, clickCount 1 then 2. */
 const dblClickAt = async (p, x, y) => {
   await p.cmd('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
@@ -159,6 +161,45 @@ for (const [stack, file] of [['Vue', 'vue-resizer.html'], ['React', 'react-resiz
       await p.evalJS(`window.rz.setBad('property')`);
       await p.waitFor('window.rz.errors.length > 0');
       assert.match(await p.evalJS('window.rz.errors[0]'), /^FdyResizer: property .*"bad-h"/);
+    });
+  });
+
+  test(`${stack}: a click lifts, a press in the page places the edge there once, and swallows the click under it`, { skip }, async () => {
+    await withPage(fixture(file), async (p) => {
+      await start(p);
+      await p.evalJS(`window.__clicks = 0; document.addEventListener('click', () => { window.__clicks += 1; }); true`);
+      const { x, y } = await p.centerXY('#rz');
+      const left = await p.evalJS(`document.getElementById('rz').getBoundingClientRect().left`);
+      await p.clickAt(x, y);
+      assert.equal(await lifted(p), true);
+      assert.equal(await p.evalJS(LIVE), 'Click where the edge should go, or press Escape to cancel.');
+      /* A left-edge pane grows as the pointer goes left of the line. */
+      const at = Math.round(left) - 60;
+      const expected = Math.min(400, Math.max(200, Math.round(300 + left - at)));
+      await p.clickAt(at, y);
+      await p.waitFor('window.rz.reported.length === 1');
+      assert.deepEqual(await json(p, 'window.rz.reported'), [expected]);
+      assert.deepEqual([await paneWidth(p), await attr(p, 'aria-valuenow')], [expected, String(expected)]);
+      assert.equal(await lifted(p), false);
+      assert.equal(await p.evalJS('window.__clicks'), 1, 'only the lifting click reached the document');
+      assert.equal(await p.evalJS(LIVE), `Width ${expected}.`, 'data-fdy-text-resize-placed did not reach the handle');
+    });
+  });
+
+  test(`${stack}: Escape cancels a lift that moved the edge: the size returns and nothing reports`, { skip }, async () => {
+    await withPage(fixture(file), async (p) => {
+      await start(p);
+      const { x, y } = await p.centerXY('#rz');
+      const left = await p.evalJS(`document.getElementById('rz').getBoundingClientRect().left`);
+      await p.clickAt(x, y);
+      await p.cmd('Input.dispatchMouseEvent', { type: 'mouseMoved', x: Math.round(left) - 60, y });
+      await p.waitFor(`Math.round(document.getElementById('rz-pane').getBoundingClientRect().width) > 340`);
+      await p.pressKey('Escape');
+      await p.waitFor(`Math.round(document.getElementById('rz-pane').getBoundingClientRect().width) === 300`);
+      assert.equal(await written(p), '');
+      assert.deepEqual(await json(p, 'window.rz.reported'), []);
+      assert.equal(await lifted(p), false);
+      assert.equal(await p.evalJS(LIVE), 'Resize cancelled.');
     });
   });
 }

@@ -24,6 +24,7 @@ function App(): JSX.Element {
   return (
     <FdyAppShell
       title="Orders"
+      data-fdy-text-resize-cancelled="Batal."
       resizable={resizable}
       sidebarWidth={stored}
       onSidebarWidthChange={(v: number | undefined): void => { window.shell.reported.push(v === undefined ? 'default' : v); setStored(v); }}

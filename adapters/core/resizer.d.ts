@@ -19,8 +19,11 @@ export interface FdyPaneResizerOptions {
   config: () => FdyPaneConfig;
   /** A settled size, or `null` after a reset. */
   onChange: (size: number | null) => void;
-  /** A press on the handle began (`true`), or the drag after it ended (`false`). */
+  /** A press on the handle began (`true`), or the drag or lift after it ended (`false`). */
   onActive: (on: boolean) => void;
+  /** The element data-fdy-text-resize-lifted, -placed and -cancelled are read from: the handle for
+   *  a pane, the shell root for the sidebar handle. */
+  textRoot: HTMLElement;
 }
 
 /** The props every FdyResizer checks before it renders. */

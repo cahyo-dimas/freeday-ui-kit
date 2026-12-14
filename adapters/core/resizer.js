@@ -31,6 +31,66 @@ const SHRINK = { left: 'ArrowRight', right: 'ArrowLeft', top: 'ArrowDown', botto
 /* Every key a handle can act on, whatever its edge: the arrows of both axes, Home and End. */
 const KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End']);
 
+/** How far a press may travel and still be a click that lifts, not a drag: a finger jitters. */
+const SLOP = 3;
+
+/* The lift's sentences, English by default, overridable with data-fdy-text-<kebab key> on the
+   options' textRoot, as on the raw path. */
+const TEXT = {
+  resizeLifted: 'Click where the edge should go, or press Escape to cancel.',
+  resizePlaced: 'Size {px} pixels.',
+  resizeCancelled: 'Resize cancelled.',
+};
+
+/**
+ * @param {HTMLElement} root
+ * @param {'resizeLifted'|'resizePlaced'|'resizeCancelled'} key
+ * @returns {string}
+ */
+function textOf(root, key) {
+  const custom = root.getAttribute(`data-fdy-text-${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`);
+  return custom !== null && custom !== '' ? custom : TEXT[key];
+}
+
+/**
+ * Say `message` in the polite live region of the handle's host, the open dialog it sits in or
+ * <body>. One region per host, the one the raw enhancer uses too.
+ * @param {string} message
+ * @param {HTMLElement} near
+ */
+function announce(message, near) {
+  const host = near.closest('dialog[open]') ?? document.body;
+  let live = host.querySelector(':scope > .fdy-visually-hidden[aria-live][data-fdy-live="resizer"]');
+  if (live === null) {
+    live = document.createElement('div');
+    live.className = 'fdy-visually-hidden';
+    live.setAttribute('aria-live', 'polite');
+    live.setAttribute('data-fdy-live', 'resizer');
+    host.appendChild(live);
+  }
+  /* The same sentence twice in a row is no change, and a live region announces changes. */
+  live.textContent = live.textContent === message ? `${message} ` : message;
+}
+
+/* Stop the click that follows a press the lift took, so a link or a button under it does not fire.
+   The next press or key clears it, so a press that produced no click eats nothing later. A dblclick
+   still fires after a swallowed click. */
+function swallowClick() {
+  const onClick = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    done();
+  };
+  const done = () => {
+    document.removeEventListener('click', onClick, true);
+    document.removeEventListener('pointerdown', done, true);
+    document.removeEventListener('keydown', done, true);
+  };
+  document.addEventListener('click', onClick, true);
+  document.addEventListener('pointerdown', done, true);
+  document.addEventListener('keydown', done, true);
+}
+
 /**
  * Throws an Error naming the first required prop that is missing or invalid.
  * @param {{controls: unknown, edge: unknown, property: unknown}} props
@@ -114,49 +174,176 @@ function growth(edge, dx, dy) {
 }
 
 /**
- * Pointer, keys and double-click on a handle, the pane's or the shell's sidebar's. `config()` is read on every use, so a changed prop
- * applies without rebinding. The size is written while it moves and handed to `onChange` when it
- * settles: each key that changed it, the end of a drag that changed it, and `null` after a reset
- * that removed a property.
+ * Pointer, keys, double-click and the lift on a handle, the pane's or the shell's sidebar's.
+ * `config()` is read on every use, so a changed prop applies without rebinding. The size is written
+ * while it moves and handed to `onChange` when it settles: each key that changed it, the end of a
+ * drag that changed it, a placed lift that changed it, and `null` after a reset that removed a
+ * property.
+ *
+ * WCAG 2.5.7: a click or a tap without a move lifts the handle, and the next primary press places
+ * the edge at the pointer. A press inside the box the handle had at the lift, Escape, or focus
+ * leaving cancels. While a mouse is lifted the edge follows it, so the handle is always under the
+ * pointer: the box is taken once, at the lift, in viewport coordinates.
  * @param {HTMLElement} handle
  * @param {import('./resizer.js').FdyPaneResizerOptions} options
- * @returns {() => void} removes the listeners
+ * @returns {() => void} ends a lift and removes the listeners
  */
 export function bindPaneResizer(handle, options) {
   /** @type {{id: number, x: number, y: number, from: number, moved: boolean}|null} */
   let drag = null;
+  /** @type {{from: number, prior: string, x: number, y: number, box: DOMRect}|null} */
+  let lift = null;
+
+  /* Mid-drag and mid-lift only the size and aria-valuenow change, and both are known: no measure. */
+  const preview = (c, px) => {
+    writeSize(handle, c.property, px);
+    handle.setAttribute('aria-valuenow', String(px));
+  };
+  const say = (key) => announce(textOf(options.textRoot, key), handle);
+
+  /* Ends the lift and keeps the size written now; returns the lift that ended. */
+  const endLift = () => {
+    const l = lift;
+    lift = null;
+    handle.removeAttribute('data-lifted');
+    document.removeEventListener('pointerdown', onLiftedPress, true);
+    document.removeEventListener('pointermove', onLiftedMove, true);
+    handle.removeEventListener('focusout', onLiftedBlur);
+    options.onActive(false);
+    return l;
+  };
+  /* The value the property had at the lift, back on the parent. */
+  const restore = (l) => {
+    const c = options.config();
+    if (l.prior === '') writeSize(handle, c.property, null);
+    else if (handle.parentElement !== null) handle.parentElement.style.setProperty(c.property, l.prior);
+  };
+  /* The reader cancelled: the size goes back and nothing is reported. */
+  const cancelLift = () => {
+    restore(endLift());
+    syncPaneResizer(handle, options.config());
+    say('resizeCancelled');
+  };
+  /* The handle was hidden or removed, which is the page going away, not the reader: the lift ends
+     without a word. */
+  const abandonLift = () => {
+    restore(endLift());
+  };
+  /* The handle can no longer be the target of a lift: removed, or not rendered (its own hidden, an
+     ancestor's display:none, a media query). Checked on every lifted event, not only on focusout:
+     Firefox fires no focusout for a removed element. */
+  const gone = () => !handle.isConnected || handle.getClientRects().length === 0;
+  /* Tab, a click elsewhere the lift did not take, or the handle going away. */
+  const onLiftedBlur = () => {
+    if (lift === null) return;
+    if (gone()) {
+      abandonLift();
+      return;
+    }
+    /* A removal fires focusout (in Chrome) while the handle is still connected: look again once the
+       removal is done. */
+    queueMicrotask(() => {
+      if (lift === null) return;
+      if (gone()) abandonLift();
+      else cancelLift();
+    });
+  };
+  /* A mouse or a pen that hovers: the edge follows it, as a drag would. A finger has no hover. */
+  const onLiftedMove = (e) => {
+    if (lift === null) return;
+    if (gone()) {
+      abandonLift();
+      return;
+    }
+    if (e.pointerType === 'touch' || e.buttons !== 0) return;
+    const c = options.config();
+    preview(c, clampWidth(lift.from + growth(c.edge, e.clientX - lift.x, e.clientY - lift.y), c.bounds));
+  };
+  const onLiftedPress = (e) => {
+    if (lift === null) return;
+    if (gone()) {
+      abandonLift();
+      return;
+    }
+    if (e.button !== 0) return;
+    /* The press belongs to the lift: nothing under it, the handle's own drag included, sees it. */
+    e.stopPropagation();
+    swallowClick();
+    const b = lift.box;
+    if (e.clientX >= b.left && e.clientX < b.right && e.clientY >= b.top && e.clientY < b.bottom) {
+      cancelLift();
+      return;
+    }
+    e.preventDefault();
+    const c = options.config();
+    const l = endLift();
+    writeSize(handle, c.property, clampWidth(l.from + growth(c.edge, e.clientX - l.x, e.clientY - l.y), c.bounds));
+    syncPaneResizer(handle, c);
+    const settled = c.measure();
+    if (settled !== l.from) options.onChange(settled);
+    announce(textOf(options.textRoot, 'resizePlaced').replace('{px}', String(settled)), handle);
+  };
+  const startLift = (from) => {
+    const box = handle.getBoundingClientRect();
+    const parent = handle.parentElement;
+    lift = { from, prior: parent === null ? '' : parent.style.getPropertyValue(options.config().property), x: box.left, y: box.top, box };
+    handle.setAttribute('data-lifted', '');
+    handle.focus({ preventScroll: true });
+    document.addEventListener('pointerdown', onLiftedPress, true);
+    document.addEventListener('pointermove', onLiftedMove, true);
+    handle.addEventListener('focusout', onLiftedBlur);
+    say('resizeLifted');
+  };
+
+  /* A press that moves past SLOP is a drag: it writes the size on every move and reports once, on
+     release, if it changed. A press released before that is a click, and lifts. */
   const onDown = (e) => {
     if (drag !== null || e.button !== 0) return;
     e.preventDefault();
     handle.setPointerCapture(e.pointerId);
-    const c = options.config();
     /* The start size is read once here, so a move only does arithmetic. */
-    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, from: c.measure(), moved: false };
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, from: options.config().measure(), moved: false };
     options.onActive(true);
   };
   const onMove = (e) => {
     if (drag === null || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x;
+    const dy = e.clientY - drag.y;
+    if (!drag.moved && Math.abs(dx) <= SLOP && Math.abs(dy) <= SLOP) return;
     drag.moved = true;
     const c = options.config();
-    const px = clampWidth(drag.from + growth(c.edge, e.clientX - drag.x, e.clientY - drag.y), c.bounds);
-    writeSize(handle, c.property, px);
-    handle.setAttribute('aria-valuenow', String(px));
+    preview(c, clampWidth(drag.from + growth(c.edge, dx, dy), c.bounds));
   };
-  const endDrag = () => {
-    const d = drag;
-    drag = null;
-    if (d !== null) options.onActive(false);
-    if (d === null || !d.moved) return;
-    const c = options.config();
-    const settled = c.measure();
+  const settle = (d) => {
+    options.onActive(false);
+    const settled = options.config().measure();
     handle.setAttribute('aria-valuenow', String(settled));
     if (settled !== d.from) options.onChange(settled);
   };
-  const onEnd = (e) => {
-    if (drag !== null && e.pointerId === drag.id) endDrag();
+  const onUp = (e) => {
+    if (drag === null || e.pointerId !== drag.id) return;
+    const d = drag;
+    drag = null;
+    if (d.moved) settle(d);
+    else startLift(d.from);
+  };
+  /* pointercancel, or capture lost without a pointerup (handle removed or hidden, browser release).
+     A drag still settles; a press that never moved lifts nothing. */
+  const onLost = (e) => {
+    if (drag === null || e.pointerId !== drag.id) return;
+    const d = drag;
+    drag = null;
+    if (d.moved) settle(d);
+    else options.onActive(false);
   };
   const onKey = (e) => {
-    /* Match the key first, as the raw enhancer does: config() looks the pane up and paneSize forces a
+    if (lift !== null && e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      cancelLift();
+      return;
+    }
+    /* Match the key first, as the raw enhancer does: config() looks the pane up and measure forces a
        layout, and Tab should pay for neither. The axis is known only from config(). */
     if (!KEYS.has(e.key)) return;
     const c = options.config();
@@ -164,12 +351,15 @@ export function bindPaneResizer(handle, options) {
     if (e.key === GROW[c.edge]) step = RESIZE_STEP;
     else if (e.key === SHRINK[c.edge]) step = -RESIZE_STEP;
     else if (e.key !== 'Home' && e.key !== 'End') return;
-    const before = c.measure();
+    e.preventDefault();
+    const now = c.measure();
+    /* A step while lifted starts from the live size and is reported against the size at the lift. */
+    const before = lift !== null ? lift.from : now;
     let next;
-    if (step !== 0) next = before + step;
+    if (step !== 0) next = now + step;
     else if (e.key === 'Home') next = c.bounds.min;
     else next = c.bounds.max;
-    e.preventDefault();
+    if (lift !== null) endLift();
     writeSize(handle, c.property, clampWidth(next, c.bounds));
     syncPaneResizer(handle, c);
     const after = c.measure();
@@ -185,18 +375,22 @@ export function bindPaneResizer(handle, options) {
   };
   handle.addEventListener('pointerdown', onDown);
   handle.addEventListener('pointermove', onMove);
-  handle.addEventListener('pointerup', onEnd);
-  handle.addEventListener('pointercancel', onEnd);
-  /* Capture can be lost without a pointerup (handle removed or hidden, browser release). */
-  handle.addEventListener('lostpointercapture', onEnd);
+  handle.addEventListener('pointerup', onUp);
+  handle.addEventListener('pointercancel', onLost);
+  handle.addEventListener('lostpointercapture', onLost);
   handle.addEventListener('keydown', onKey);
   handle.addEventListener('dblclick', onDouble);
   return () => {
+    if (lift !== null) abandonLift();
+    if (drag !== null) {
+      drag = null;
+      options.onActive(false);
+    }
     handle.removeEventListener('pointerdown', onDown);
     handle.removeEventListener('pointermove', onMove);
-    handle.removeEventListener('pointerup', onEnd);
-    handle.removeEventListener('pointercancel', onEnd);
-    handle.removeEventListener('lostpointercapture', onEnd);
+    handle.removeEventListener('pointerup', onUp);
+    handle.removeEventListener('pointercancel', onLost);
+    handle.removeEventListener('lostpointercapture', onLost);
     handle.removeEventListener('keydown', onKey);
     handle.removeEventListener('dblclick', onDouble);
   };

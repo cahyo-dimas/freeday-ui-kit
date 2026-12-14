@@ -79,6 +79,7 @@ onMounted((): void => {
     config,
     onChange: (size: number | null): void => emit('update:size', size === null ? undefined : size),
     onActive: (on: boolean): void => { el.classList.toggle('fdy-resizer--resizing', on); },
+    textRoot: el,
   });
   applySize();
 });

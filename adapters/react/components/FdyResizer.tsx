@@ -36,6 +36,8 @@ export interface FdyResizerProps {
   /** Adds fdy-resizer--accent: a primary line over a primary-soft band. */
   accent?: boolean;
   id?: string;
+  /** Text overrides for the lift (e.g. `data-fdy-text-resize-placed`); they land on the handle. */
+  [text: `data-fdy-text-${string}`]: string | undefined;
 }
 
 export function FdyResizer(props: FdyResizerProps): JSX.Element {
@@ -43,6 +45,7 @@ export function FdyResizer(props: FdyResizerProps): JSX.Element {
   const handle = useRef<HTMLDivElement | null>(null);
   const min: number = props.min ?? RESIZER_MIN;
   const max: number = props.max ?? RESIZER_MAX;
+  const texts = Object.fromEntries(Object.entries(props).filter(([k]) => k.startsWith('data-fdy-text-')));
   /* Read by the listeners, which bind once. */
   const latest = useRef<FdyResizerProps>(props);
   latest.current = props;
@@ -66,6 +69,7 @@ export function FdyResizer(props: FdyResizerProps): JSX.Element {
         if (report !== undefined) report(size === null ? undefined : size);
       },
       onActive: (on: boolean): void => { el.classList.toggle('fdy-resizer--resizing', on); },
+      textRoot: el,
     });
   }, []);
 
@@ -90,7 +94,7 @@ export function FdyResizer(props: FdyResizerProps): JSX.Element {
   }, [min, max]);
 
   return (
-    <div ref={handle} id={props.id} className={props.accent === true ? 'fdy-resizer fdy-resizer--accent' : 'fdy-resizer'}
+    <div ref={handle} {...texts} id={props.id} className={props.accent === true ? 'fdy-resizer fdy-resizer--accent' : 'fdy-resizer'}
          role="separator" tabIndex={0} aria-orientation={orientationOf(props.edge)} aria-controls={props.controls}
          aria-label={props.label ?? 'Resize panel'} data-fdy-resizer-edge={props.edge} />
   );

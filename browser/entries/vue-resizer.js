@@ -28,6 +28,7 @@ const app = createApp({
         h('div', { class: 'pane-main' }, 'Chat'),
         h(FdyResizer, {
           id: 'rz', controls: 'rz-pane', edge: 'left', property: '--rz-w', min: 200, max: max.value, size: size.value, accent: true,
+          'data-fdy-text-resize-placed': 'Width {px}.',
           'onUpdate:size': (v) => { window.rz.reported.push(v === undefined ? 'undefined' : v); size.value = v; },
         }),
         h('aside', { id: 'rz-pane' }, 'Pane'),

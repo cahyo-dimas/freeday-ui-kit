@@ -17,6 +17,7 @@ createApp({
   setup() {
     return () => h(FdyAppShell, {
       title: 'Orders',
+      'data-fdy-text-resize-cancelled': 'Batal.',
       resizable: resizable.value,
       sidebarWidth: stored.value,
       'onUpdate:sidebarWidth': (v) => { window.shell.reported.push(v === undefined ? 'default' : v); stored.value = v; },

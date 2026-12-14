@@ -40,6 +40,7 @@ function App(): JSX.Element {
       <div id="rz-split" className="split">
         <div className="pane-main">Chat</div>
         <FdyResizer id="rz" controls="rz-pane" edge="left" property="--rz-w" min={200} max={max} size={size} accent={true}
+                    data-fdy-text-resize-placed="Width {px}."
                     onSizeChange={(v: number | undefined): void => { window.rz.reported.push(v === undefined ? 'undefined' : v); setSize(v); }} />
         <aside id="rz-pane">Pane</aside>
       </div>
