@@ -11,6 +11,13 @@ ada di [`docs/superpowers/specs/2026-07-21-freeday-ui-kit-design.md`](docs/super
 
 ## Di mana kita sekarang
 
+**`4.4.0`, ubah ukuran tanpa seret** (2026-12-14). Catatan app terpenting: halaman yang memuat enhancer satu per satu
+dengan `data-fdy-app-resizable` kini juga butuh `freeday-resizer.js`. Kedua pegangan resize lolos WCAG 2.5.7: klik
+pegangan untuk mengangkatnya, lalu klik tempat tepinya harus berada. Escape atau fokus yang pindah membatalkan, dan
+live region mengumumkan setiap langkahnya. Pegangan sidebar shell kini berjalan di atas `FreedayResizer` dan
+`bindPaneResizer`, jadi aturan resize ditulis sekali per lapis. Blazor belum bisa mengganti kalimat lift, dan pegangan
+yang terangkat di layar sentuh belum tampil beda; keduanya ada di `NEXT-UP.md` §2.
+
 **`4.3.0`, pegangan resize 24px, noir terang, card sebagai kontrol, sapuan modifier** (2026-12-14). Tanpa catatan
 app. Hit area `.fdy-resizer` dan `.fdy-app__resizer` kini `--target-min` (24px, token baru), memanjang hanya ke sisi
 sesudah garis supaya scrollbar panel sebelumnya tetap bisa diklik. Noir terang punya wash terpilih sendiri (`soft` di

@@ -9,6 +9,46 @@ benar. Perubahan seperti itu ditulis di bawah `### Changed: BREAKING (types)` �
 lama → tipe baru, dan cara menyempitkannya — bukan di bawah `### Added`, betapapun aditifnya dari
 sisi kit.
 
+## [4.4.0] - 2026-12-14
+
+**Ubah ukuran tanpa seret.** Rilis minor dengan catatan app. Kedua pegangan resize kini bisa dipakai dengan satu
+pointer tanpa menyeret (WCAG 2.5.7), dan pegangan sidebar shell berjalan di atas primitif `.fdy-resizer`. Pemicunya
+baris resize di `NEXT-UP.md` §2.
+
+### Added
+- **Angkat lalu taruh** di `.fdy-resizer` dan `.fdy-app__resizer`. Klik atau tap yang bergeser paling jauh 3px
+  mengangkat pegangan: ia mendapat fokus dan `data-lifted`, dan tepinya mengikuti mouse atau pen. Tekan tombol utama
+  berikutnya menaruh tepi di titik itu. Tekan itu ditelan, jadi tautan atau tombol di bawahnya tidak ikut jalan.
+  Tekan di tempat pegangan berada saat diangkat, Escape, atau fokus yang pindah membatalkan lift dan mengembalikan
+  ukuran. Panah, Home dan End saat terangkat mengakhiri lift di ukuran baru. `fdy-resize`, `fdy-app-resize` dan
+  laporan wrapper datang sekali, saat tepi ditaruh. Pegangan yang disembunyikan atau dihapus saat terangkat
+  mengakhiri lift tanpa suara.
+- **Tiga kalimat di live region sopan:** `Click where the edge should go, or press Escape to cancel.`,
+  `Size {px} pixels.` dan `Resize cancelled.`. Gantinya lewat `data-fdy-text-resize-lifted`,
+  `data-fdy-text-resize-placed` dan `data-fdy-text-resize-cancelled` di pegangan panel atau di root `.fdy-app`.
+  `FdyResizer` dan `FdyAppShell` React menerimanya sebagai props, Vue meneruskannya sebagai atribut.
+
+### Changed
+- **Pegangan sidebar shell memakai primitif resizer.** `freeday-app-shell.js` tidak lagi punya kode seret, tombol dan
+  klik ganda sendiri. Ia memasang `FreedayResizer` di pegangan pada tekan atau tombol pertama, jadi pegangan yang
+  dirender ulang oleh Vue, React atau Blazor ikut terpasang. Di adapter core, `bindResizer` shell memanggil
+  `bindPaneResizer`. Seret, panah, Home, End dan klik ganda berperilaku sama seperti di 4.3.0.
+
+### Added: guards
+- Uji peramban dengan input CDP sungguhan untuk angkat, taruh, batal (kotak pegangan, Escape, Tab, blur), pegangan
+  yang disembunyikan atau dihapus saat terangkat, tekan di pegangan lain, klik ganda, teks override dalam dua ejaan,
+  dan kalimat yang sama dua kali berturut-turut. Semuanya jalan di vanilla, Vue dan React; di Blazor yang diuji
+  pegangan shell yang dirender ulang. Setiap uji sudah terbukti merah sebelum kodenya ditulis.
+
+### Untuk app
+- Halaman yang memuat enhancer satu per satu dan memakai `data-fdy-app-resizable` kini juga harus memuat
+  `freeday-resizer.js`. Tanpa berkas itu, tekan atau tombol pertama di pegangan melempar `TypeError` yang menyebut
+  namanya. `freeday.js` sudah memuat keduanya.
+- Klik di pegangan yang tidak bergeser kini mengangkatnya, dan klik berikutnya menaruh tepi alih-alih mengenai target
+  di bawahnya. Test e2e app yang mengklik pegangan lalu mengklik hal lain perlu menyesuaikan.
+- App yang tidak berbahasa Inggris memberi ketiga atribut `data-fdy-text-resize-*` di pegangan panel dan di root
+  `.fdy-app`. Blazor belum bisa menyetelnya; celah itu dicatat di `NEXT-UP.md`.
+
 ## [4.3.0] - 2026-12-14
 
 **Pegangan resize 24px, noir terang, card sebagai kontrol, dan sapuan deskripsi modifier.** Rilis minor tanpa
