@@ -91,7 +91,7 @@ memegang data dan aturan bisnis. Pembungkus Vue, React dan Blazor ikut di tiap f
 | 1 | Papan kanban | **Selesai: papan 3.29.0, `FdyKanban` 3.30.0, swimlane dan lipat kolom 3.34.0.** Catatan awal: swimlane dan lipat kolom (spec `2026-11-27-kanban-board-design.md` §10). Untuk lajur, `applyBoardMove` perlu `laneOf`/`withLane` opsional dan `canMove` argumen ketiga `toLane`, keduanya aditif |
 | 2 | Kalender acara | **Selesai: jalur vanilla 3.36.0, `FdyCalendar` 3.37.0, memindah acara 3.39.0.** Tampilan Bulan dan Agenda, acara seharian, "+N more", klik tanggal membuka hari, klik acara membuka detail |
 | 3 | Penjadwal sumber daya | Baris sumber daya berkelompok lawan kolom jam, baris kapasitas, lajur "Not assigned", strip 7 hari, klik sel kosong membuat entri (yang penuh, lampau, atau libur ditolak dengan alasan), seret untuk pindah atau ubah ukuran dengan veto app, jalur papan ketik. Ditambah mode Gantt |
-| 4 | Timeline aktivitas | `.fdy-timeline` dengan pengelompokan tanggal, butir yang dapat dibuka, saringan jenis event, dan muat lebih banyak |
+| 4 | Timeline aktivitas | **Jalur vanilla 4.5.0** (`.fdy-timeline-feed`, `freeday-timeline.js`, `@cahyo-dimas/freeday/timeline-layout`). Wrapper Vue, React dan Blazor menyusul di 4.6.0 (spec `2026-12-15-activity-timeline-design.md` §4.3). Isi: pengelompokan tanggal, butir yang dapat dibuka, saringan jenis event, dan muat lebih banyak |
 
 **Identitas, lanjutan 3.21.0 dan 3.22.0.**
 

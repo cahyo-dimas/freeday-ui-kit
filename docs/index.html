@@ -2183,6 +2183,10 @@
           </li>
         </ol>
       </div>
+      <p class="doc-desc">Timeline aktivitas (<code>.fdy-timeline-feed</code>): satu <code>.fdy-timeline</code> per hari, yang terbaru di atas. Kit menulis label hari, jam, tombol "Muat lagi" dan teks kosong. Chip menyaring jenis peristiwa, dan rincian terbuka lewat <code>&lt;details&gt;</code> bawaan. App memberi <code>loadMore()</code> yang mengembalikan promise. Selama promise itu berjalan, kit menahan tombol dan memasang <code>aria-busy</code>, lalu memindahkan fokus ke peristiwa baru yang pertama. Butuh <code>freeday-timeline.js</code>, <code>freeday-timeline-layout.js</code> dan <code>freeday-chip.js</code>.</p>
+      <div class="doc-demo doc-demo--block" style="max-width:34rem">
+        <div id="demo-timeline"></div>
+      </div>
     </section>
 
     <section class="doc-section" id="sec-appbar">
@@ -2606,6 +2610,8 @@
 <script src="../dist/freeday-board.js"></script>
 <script src="../dist/freeday-calendar-layout.js"></script>
 <script src="../dist/freeday-calendar.js"></script>
+<script src="../dist/freeday-timeline-layout.js"></script>
+<script src="../dist/freeday-timeline.js"></script>
 <script src="../dist/freeday-sortable.js"></script>
 <script src="../dist/freeday-rating.js"></script>
 <script src="../dist/freeday-autocomplete.js"></script>
@@ -2684,6 +2690,81 @@
     });
     window.demoCalendar = { draw: draw };
     draw(false, lang.tr);
+  })();
+</script>
+<script>
+  /* Activity timeline demo. Events are dated from today, so the labels always read Hari ini and Kemarin. The kit's
+   * strings come from data-fdy-text-* on the root (Indonesian here, removed by the EN toggle); dates and times follow
+   * <html lang> read when freeday-timeline.js loaded. "Muat lagi" answers after a short wait, as a server would. */
+  (function () {
+    var host = document.getElementById('demo-timeline');
+    var pad = function (n) { return n < 10 ? '0' + n : String(n); };
+    var at = function (daysBack, time) {
+      var d = new Date();
+      d.setDate(d.getDate() - daysBack);
+      return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + time;
+    };
+    var TEXT_ID = {
+      'timeline-today': 'Hari ini', 'timeline-yesterday': 'Kemarin', 'timeline-filter': 'Jenis peristiwa',
+      'timeline-details': 'Rincian', 'timeline-more': 'Muat lagi', 'timeline-loading': 'Memuat…', 'timeline-retry': 'Coba lagi',
+      'timeline-more-failed': 'Aktivitas berikutnya gagal dimuat.', 'timeline-filter-failed': 'Saringan gagal diterapkan.',
+      'timeline-loaded-one': '1 peristiwa lagi dimuat.', 'timeline-loaded': '{n} peristiwa lagi dimuat.',
+      'timeline-all-loaded': 'Semua aktivitas sudah dimuat.', 'timeline-shown-one': '1 peristiwa ditampilkan.',
+      'timeline-shown': '{n} peristiwa ditampilkan.', 'timeline-empty': 'Belum ada aktivitas.',
+      'timeline-no-match': 'Tidak ada yang cocok dengan saringan.'
+    };
+    var EN = {
+      'Pembayaran': 'Payment', 'Catatan': 'Note', 'Pembayaran diterima': 'Payment received', 'Pesanan dikirim': 'Order shipped',
+      'Catatan ditambahkan': 'Note added', 'Pesanan dikemas': 'Order packed', 'Uang muka diterima': 'Deposit received',
+      'Pesanan dikonfirmasi': 'Order confirmed', 'Pesanan dibuat': 'Order created', 'Referensi bank': 'Bank reference',
+      'INV-1042, Rp 1.240.000 lewat transfer bank.': 'INV-1042, Rp 1,240,000 by bank transfer.',
+      'Pelanggan minta ditelepon sebelum barang dikirim.': 'The customer asked for a call before shipping.'
+    };
+    var FIRST = [
+      { key: 'bayar-2', at: at(0, '09:12'), type: 'payment', title: 'Pembayaran diterima', text: 'INV-1042, Rp 1.240.000 lewat transfer bank.', level: 'success' },
+      { key: 'kirim', at: at(0, '08:30'), type: 'status', title: 'Pesanan dikirim' },
+      { key: 'catat', at: at(1, '16:05'), type: 'note', title: 'Catatan ditambahkan', text: 'Pelanggan minta ditelepon sebelum barang dikirim.' },
+      { key: 'kemas', at: at(1, '10:00'), type: 'status', title: 'Pesanan dikemas', level: 'muted' },
+      { key: 'bayar-1', at: at(4, '13:45'), type: 'payment', title: 'Uang muka diterima', level: 'success' }
+    ];
+    var OLDER = [
+      { key: 'konfirmasi', at: at(6, '11:00'), type: 'status', title: 'Pesanan dikonfirmasi' },
+      { key: 'buat', at: at(7, '09:00'), type: 'note', title: 'Pesanan dibuat' }
+    ];
+    var events = FIRST;
+    var hasMore = true;
+    var tr = function (t) { return t; };
+    var translated = function (list) {
+      return list.map(function (e) { return Object.assign({}, e, { title: tr(e.title), text: e.text == null ? null : tr(e.text) }); });
+    };
+    var draw = function (en) {
+      tr = function (t) { return en && EN[t] != null ? EN[t] : t; };
+      Object.keys(TEXT_ID).forEach(function (k) {
+        if (en) host.removeAttribute('data-fdy-text-' + k); else host.setAttribute('data-fdy-text-' + k, TEXT_ID[k]);
+      });
+      FreedayTimeline.render(host, translated(events), {
+        types: [{ value: 'payment', label: tr('Pembayaran') }, { value: 'status', label: 'Status' }, { value: 'note', label: tr('Catatan') }],
+        hasMore: hasMore,
+        loadMore: function () {
+          return new Promise(function (resolve) {
+            setTimeout(function () {
+              events = events.concat(OLDER);
+              hasMore = false;
+              resolve({ events: translated(OLDER), hasMore: false });
+            }, 700);
+          });
+        },
+        hasDetails: function (e) { return e.type === 'payment'; },
+        renderDetails: function (e, el) {
+          var p = document.createElement('p');
+          p.className = 'fdy-timeline__text';
+          p.textContent = tr('Referensi bank') + ': TRX-' + e.key.toUpperCase();
+          el.appendChild(p);
+        }
+      });
+    };
+    window.demoTimeline = { draw: draw };
+    draw(false);
   })();
 </script>
 <script>
@@ -2801,6 +2882,7 @@
 
   // Secondary/tertiary section descriptions (the extra .doc-desc paragraphs).
   const SEC2 = {
+    'sec-timeline': ['The activity timeline (<code>.fdy-timeline-feed</code>): one <code>.fdy-timeline</code> per day, newest first. The kit writes the day labels, the times, the "Load more" button and the empty text. Chips filter by event type, and details open through a native <code>&lt;details&gt;</code>. The app hands over a <code>loadMore()</code> that returns a promise. While it is pending the kit holds the button and sets <code>aria-busy</code>, then moves focus to the first new event. Needs <code>freeday-timeline.js</code>, <code>freeday-timeline-layout.js</code> and <code>freeday-chip.js</code>.'],
     'sec-screen': ['The page header under the breadcrumb puts a labelled field and a button on one bottom line, and its actions drop to their own line once the title would get narrower than <code>--fdy-page-heading-min</code>.'],
     'sec-tombol': ['Text + icon · text-only (low emphasis) · icon-only (needs <code>aria-label</code>).', 'Button group (segmented, in a row or <code>--stack</code>ed for picking one with a thumb) &amp; FAB (round · small · extended).'],
     'sec-cfl': ['Single-select commits on row click (no "OK"). Keyboard: type to search, <kbd class="fdy-kbd">↓</kbd> enters the list, <kbd class="fdy-kbd">↑</kbd>/<kbd class="fdy-kbd">↓</kbd> navigate, <kbd class="fdy-kbd">Enter</kbd> pick, <kbd class="fdy-kbd">Esc</kbd> close. Multi-select uses checkboxes + an "Apply" footer.'],
@@ -2890,6 +2972,7 @@
     root.lang = l;
     paintDensity();
     window.demoCalendar.draw(en, (t) => (en && TXT[t] != null ? TXT[t] : t));
+    window.demoTimeline.draw(en);
     langBtn.textContent = l === 'id' ? 'EN' : 'ID';
     langBtn.setAttribute('aria-label', l === 'id' ? 'Switch to English' : 'Ganti ke Bahasa Indonesia');
   };
