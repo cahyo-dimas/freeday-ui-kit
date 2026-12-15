@@ -1,0 +1,27 @@
+{
+  "newest-first-across-days": [
+    { "date": "2026-12-15", "keys": ["p1", "s1"] },
+    { "date": "2026-12-14", "keys": ["n1", "s2"] },
+    { "date": "2026-12-10", "keys": ["p0"] }
+  ],
+  "ties-keep-input-order": [{ "date": "2026-12-15", "keys": ["d", "a", "b", "c"] }],
+  "seconds-and-fraction": [{ "date": "2026-12-15", "keys": ["x", "y", "z"] }],
+  "midnight-edges": [
+    { "date": "2027-01-01", "keys": ["newyear"] },
+    { "date": "2026-12-15", "keys": ["early"] },
+    { "date": "2026-12-14", "keys": ["late"] }
+  ],
+  "empty": [],
+  "duplicate-key": { "throws": "TypeError" },
+  "zoned-at": { "throws": "TypeError" },
+  "offset-at": { "throws": "TypeError" },
+  "date-only-at": { "throws": "TypeError" },
+  "impossible-date": { "throws": "TypeError" },
+  "impossible-time": { "throws": "TypeError" },
+  "bad-level": { "throws": "RangeError" },
+  "missing-type": { "throws": "TypeError" },
+  "missing-title": { "throws": "TypeError" },
+  "empty-key": { "throws": "TypeError" },
+  "text-not-string": { "throws": "TypeError" },
+  "not-an-array": { "throws": "TypeError" }
+}
