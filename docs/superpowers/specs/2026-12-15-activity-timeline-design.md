@@ -62,7 +62,8 @@ Rules:
 - **One day per section, newest day first, newest event first inside a day.** Oldest-first is out of scope (§8).
 - **The day label is a real heading.** Its level comes from `data-heading-level` (`headingLevel`), 2 to 6, default 3,
   so a page's heading order is the app's choice. The label is `Today`, `Yesterday`, or the full date from `Intl` in the
-  page's `lang` (`Mon, 14 Dec 2026` in `en`). The time is `HH:mm` from `Intl` in the same locale.
+  page's `lang` (`Thu, Dec 10, 2026` in `en`). The time comes from `Intl` in the same locale, as the calendar
+  formats it (`09:12 AM` in `en`).
 - **`data-today`** (`today`) is the date the labels count from, default the browser's local date, recomputed on
   every render when left out. The calendar works the same way.
 - **An item opens with a native `<details>`.** Keyboard and screen reader support come from the browser. An item with
@@ -84,9 +85,10 @@ pending. The app never keeps its own `loading` flag, and a double press can neve
   carries `aria-busy="true"`.
 - **Success:** the new events appear. When the press came from the button, focus moves to the first new item, which
   gets `tabindex="-1"`. Focus is not lost when the button disappears because `hasMore` turned false. The live region
-  says `{n} more events loaded.`, or `All activity loaded.` when nothing more remains. Under a local filter, `{n}`
-  and the focus target count only the new events the filter shows; when it shows none, focus stays on the button.
-- **Failure:** `Couldn't load more activity.` shows above the button and is announced, the button reads `Try again`,
+  says `{n} more events loaded.` (`1 more event loaded.` for one). When nothing more remains, `All activity loaded.`
+  follows it, or stands alone when the last page brought nothing. Under a local filter, `{n}` and the focus target
+  count only the new events the filter shows; when it shows none, focus stays on the button.
+- **Failure:** `Could not load more activity.` shows above the button and is announced, the button reads `Try again`,
   and the error is thrown again so the app's console and error reporting see it. Nothing fails silently.
 - **`autoLoad`** watches the `__more` area with an `IntersectionObserver` and calls `loadMore()` under the same rules
   when it comes into view. An automatic load never moves focus. After one failure the automatic load stops and the
@@ -105,12 +107,12 @@ already narrowed and silently miss events that were never loaded.
   - The kit hides items whose type is not selected, hides a day left with no visible item, and shows
     `Nothing matches the filter.` when every item is hidden.
   - All chips off is an empty feed with that text.
-  - The live region says `{n} events shown.`
+  - The live region says `{n} events shown.` (`1 event shown.` for one).
   - An item whose `data-type` has no chip throws a `TypeError` naming the item, because no filter could ever hide it.
 - **`remote`:**
   - A chip change calls `onFilter(types)` (wrappers: `filter`). The whole feed is busy until the promise settles.
   - **The latest change wins:** a result from an older promise is discarded.
-  - On failure the chips go back to the last applied selection, `Couldn't apply the filter.` shows and is announced,
+  - On failure the chips go back to the last applied selection, `Could not apply the filter.` shows and is announced,
     and the error is thrown again. A wrapper's `selected` changes only once a selection is applied, so after a
     failure it still holds the old one and the chips render from it.
   - On success the live region says `{n} events shown.`
@@ -127,23 +129,28 @@ event. The kit adds no event of its own.
 Every string is a key in the enhancer's `TEXT` table, overridable with `data-fdy-text-<key>` on the feed (kebab-case,
 with the run-together fallback the other enhancers accept):
 
-| Key | Default |
-|---|---|
-| `timeline-today` | `Today` |
-| `timeline-yesterday` | `Yesterday` |
-| `timeline-details` | `Details` |
-| `timeline-more` | `Load more` |
-| `timeline-loading` | `Loading…` |
-| `timeline-retry` | `Try again` |
-| `timeline-more-failed` | `Couldn't load more activity.` |
-| `timeline-filter-failed` | `Couldn't apply the filter.` |
-| `timeline-loaded` | `{n} more events loaded.` |
-| `timeline-all-loaded` | `All activity loaded.` |
-| `timeline-shown` | `{n} events shown.` |
-| `timeline-empty` | `No activity yet.` |
-| `timeline-no-match` | `Nothing matches the filter.` |
+| Key (`TEXT`) | Attribute | Default |
+|---|---|---|
+| `timelineToday` | `data-fdy-text-timeline-today` | `Today` |
+| `timelineYesterday` | `data-fdy-text-timeline-yesterday` | `Yesterday` |
+| `timelineFilter` | `data-fdy-text-timeline-filter` | `Event types` (the chip row's name) |
+| `timelineDetails` | `data-fdy-text-timeline-details` | `Details` |
+| `timelineMore` | `data-fdy-text-timeline-more` | `Load more` |
+| `timelineLoading` | `data-fdy-text-timeline-loading` | `Loading…` |
+| `timelineRetry` | `data-fdy-text-timeline-retry` | `Try again` |
+| `timelineMoreFailed` | `data-fdy-text-timeline-more-failed` | `Could not load more activity.` |
+| `timelineFilterFailed` | `data-fdy-text-timeline-filter-failed` | `Could not apply the filter.` |
+| `timelineLoadedOne` | `data-fdy-text-timeline-loaded-one` | `1 more event loaded.` |
+| `timelineLoaded` | `data-fdy-text-timeline-loaded` | `{n} more events loaded.` |
+| `timelineAllLoaded` | `data-fdy-text-timeline-all-loaded` | `All activity loaded.` |
+| `timelineShownOne` | `data-fdy-text-timeline-shown-one` | `1 event shown.` |
+| `timelineShown` | `data-fdy-text-timeline-shown` | `{n} events shown.` |
+| `timelineEmpty` | `data-fdy-text-timeline-empty` | `No activity yet.` |
+| `timelineNoMatch` | `data-fdy-text-timeline-no-match` | `Nothing matches the filter.` |
 
-Announcements go to one polite live region per host, the pattern the resizer uses (a repeated sentence gets ` `
+No default contains an apostrophe: the `TEXT` snapshot in `test/docs.test.mjs` reads single-quoted values.
+
+Announcements go to one polite live region per host, the pattern the resizer uses (a repeated sentence gets `\u00a0`
 appended so it is read again).
 
 ### 3.5 Errors
@@ -161,14 +168,13 @@ Each throws and names the offending event or option; nothing is dropped:
 
 ### 4.1 Layout core: `timeline-layout`
 
-`adapters/core/timeline-layout.js` holds pure functions, exported as `@cahyo-dimas/freeday/timeline-layout`:
-
-- `validateEvents(events)`: the §3.5 event checks.
-- `groupByDay(events)`: days newest first, events newest first inside a day, ties kept in input order.
-- `filterByTypes(events, types)`: the local filter.
+`adapters/core/timeline-layout.js` holds one pure function, exported as `@cahyo-dimas/freeday/timeline-layout`:
+`groupByDay(events)` checks every event (the §3.5 event errors) and returns the days newest first, events newest
+first inside a day, ties kept in input order. The local filter needs no core function: the kit hides rendered
+items by `data-type`, on every stack.
 
 Labels and times are not in the core. The enhancer formats them, so `Intl` and the `TEXT` table live in one place
-and the C# mirror only has to group. `adapters/blazor/FdyTimelineLayout.cs` mirrors the three functions. A shared
+and the C# mirror only has to group. `adapters/blazor/FdyTimelineLayout.cs` mirrors it. A shared
 fixture set in `test/fixtures/timeline/` (`cases.json`, `expected.json`) holds them to the same answers, as
 `test/fixtures/calendar/` does for the calendar.
 
@@ -189,7 +195,8 @@ The raw ES5 copy is `src/freeday-timeline-layout.js` (`window.FreedayTimelineLay
   - `renderItem(event, el)` fills an item's body instead of title and text; `renderDetails(event, el)` fills its
     `<details>`; `hasDetails(event)` decides which items get one (default: all, when `renderDetails` is given).
 - `FreedayTimeline.init(el, { loadMore, onFilter })` adds the behaviour to markup another stack drew. The wrappers
-  use it. It returns `{ destroy }`.
+  use it. It returns `{ destroy }`, or `null` for a feed inside `data-fdy-ignore`. Calling it again on the same feed
+  swaps the callbacks and returns the same handle. `render` returns what `init` returns.
 - `FreedayTimeline.initAll(ctx)` inits every `[data-fdy-timeline]` that has no callbacks to wait for (a local filter,
   no paging).
 - Events: `{ key, at, type, title, text?, level? }`. `title` and `text` are written as text.
