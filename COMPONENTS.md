@@ -4485,6 +4485,84 @@ Vertical event feed, pure CSS. `<ol class="fdy-timeline">` of `.fdy-timeline__it
 `--success` `--warning` `--danger`) with `__marker` `__time` `__title` `__text`. Status is carried
 by the accompanying text, not the marker colour alone.
 
+## Activity timeline: `.fdy-timeline-feed`
+A record's history or an activity feed built from `.fdy-timeline`: one list per day, newest day and newest event
+first, with an event-type filter and "Load more". It needs `freeday-timeline.js`, `freeday-timeline-layout.js` (for
+`render`) and `freeday-chip.js` (for the filter row); all three are in `freeday.js`. The layout core is also
+importable as `@cahyo-dimas/freeday/timeline-layout` (`groupByDay`).
+
+```html
+<div class="fdy-timeline-feed" data-fdy-timeline data-filter="local" data-today="2026-12-15">
+  <div class="fdy-chips fdy-timeline-feed__filters" data-fdy-chips>
+    <button class="fdy-chip fdy-chip--filter" type="button" data-value="payment" aria-pressed="true">Payment</button>
+  </div>
+  <section class="fdy-timeline-feed__day" data-date="2026-12-15">
+    <h3 class="fdy-timeline-feed__date"></h3>
+    <ol class="fdy-timeline">
+      <li class="fdy-timeline__item fdy-timeline__item--success" data-key="ev-9" data-type="payment">
+        <span class="fdy-timeline__marker"></span>
+        <time class="fdy-timeline__time" datetime="2026-12-15T09:12"></time>
+        <p class="fdy-timeline__title">Payment received</p>
+        <details class="fdy-timeline__details">
+          <summary class="fdy-timeline__summary"></summary>
+          <!-- app content -->
+        </details>
+      </li>
+    </ol>
+  </section>
+  <p class="fdy-timeline-feed__empty" hidden></p>
+  <div class="fdy-timeline-feed__more">
+    <p class="fdy-timeline-feed__error" hidden></p>
+    <button class="fdy-btn fdy-btn--ghost fdy-timeline-feed__load" type="button" hidden></button>
+  </div>
+</div>
+```
+
+- **Render these empty:** the day heading, each `<time>`, each `<summary>`, `__empty`, `__error` and the load
+  button. The kit fills them, and fills them again after a framework re-render.
+- **Day heading:** `Today`, `Yesterday`, or the date from `Intl` in the page's `lang`. The app sets its level
+  (`data-heading-level` / `headingLevel`, 2 to 6, default 3), and each day is a region named by it.
+- **Root attributes:** `data-filter` is `local` (default) or `remote`; `data-today` is YYYY-MM-DD (default the
+  viewer's date); `data-has-more`; `data-auto-load`. `data-type` on each item is required when the feed has chips.
+- **Times** are wall-clock `YYYY-MM-DDTHH:mm` with no zone, as in the calendar (USAGE.md, Dates and time).
+- **Status** is the item modifier plus the title and text; the marker colour is never the only signal.
+
+**JavaScript.**
+- `FreedayTimeline.render(el, events, opts)` draws the feed and returns `{ destroy }`. An event is
+  `{ key, at, type, title, text?, level? }`; `title` and `text` are written as text. Options: `types`
+  (`[{ value, label }]`, the filter row), `filter`, `selected`, `hasMore`, `loadMore()`, `onFilter(types)`,
+  `autoLoad`, `headingLevel`, `today`, `renderItem(event, li)`, `renderDetails(event, details)`, `hasDetails(event)`.
+  `hasDetails` needs `renderDetails`.
+- `loadMore()` and `onFilter(types)` return a promise of `{ events, hasMore }`. The kit appends the events
+  `loadMore` brings and replaces the feed with the ones `onFilter` brings.
+- `FreedayTimeline.init(el, { loadMore, onFilter })` adds the behaviour to markup another stack drew and returns
+  `{ destroy }`, or `null` under `data-fdy-ignore`. There the app draws the answer itself, so the promise only has to
+  settle once the app's state holds it. On that markup a remote filter can start while a load is still pending, so the
+  app must drop a load answer that arrives after a filter change, for example with its own request token.
+  `FreedayTimeline.initAll()` takes every feed that needs no callback (no `data-has-more`, not `remote`).
+
+**Behaviour.**
+- While a promise is pending the feed carries `aria-busy="true"`, the button reads `Loading…` with
+  `aria-disabled="true"`, and another press sends nothing. After a press on the button, focus moves to the first new
+  event the filter shows (`tabindex="-1"`), else the button, else the last event. An automatic load moves focus only
+  to rescue it: when it was inside the feed and the load left it on the page body.
+- A failure shows `Could not load more activity.` or `Could not apply the filter.`, says it in the live region,
+  turns the button into `Try again`, and throws the error again. A failed remote filter puts the chips back. After
+  one failed automatic load, only the button loads.
+- `local` hides the types not selected and any day left empty. `remote` calls `onFilter`, and the latest change
+  wins. Both dispatch `fdy-timeline-filter` (`detail.types`) once a selection is applied.
+- The live region says `{n} more events loaded.`, `All activity loaded.` and `{n} events shown.`. When the same
+  sentence comes twice in a row, the kit appends a no-break space so screen readers say it again.
+
+**Text** (`data-fdy-text-<key>` on the root, `{n}` is the count): `timeline-today`, `timeline-yesterday`,
+`timeline-filter` (the chip row's name), `timeline-details`, `timeline-more`, `timeline-loading`, `timeline-retry`,
+`timeline-more-failed`, `timeline-filter-failed`, `timeline-loaded-one`, `timeline-loaded`, `timeline-all-loaded`,
+`timeline-shown-one`, `timeline-shown`, `timeline-empty`, `timeline-no-match`.
+
+**Errors**, thrown before the page changes: `TypeError` for a duplicate `key`, an `at` that is not wall-clock time,
+an item type no chip shows, `remote` without `onFilter`, and `hasMore` without `loadMore`; `RangeError` for a
+`headingLevel` outside 2 to 6, a `filter` other than `local` or `remote`, and a `level` outside the four modifiers.
+
 ---
 
 *Anything not listed here is not part of the public surface. If a screen needs a primitive that

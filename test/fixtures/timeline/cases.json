@@ -1,0 +1,41 @@
+[
+  { "name": "newest-first-across-days", "events": [
+    { "key": "s2", "at": "2026-12-14T10:00", "type": "status", "title": "Order packed", "level": "muted" },
+    { "key": "p1", "at": "2026-12-15T09:12", "type": "payment", "title": "Payment received", "level": "success" },
+    { "key": "p0", "at": "2026-12-10T13:45", "type": "payment", "title": "Deposit received", "level": "success" },
+    { "key": "n1", "at": "2026-12-14T16:05", "type": "note", "title": "Note added", "text": "Customer asked for a call." },
+    { "key": "s1", "at": "2026-12-15T08:30", "type": "status", "title": "Order shipped", "text": null, "level": null }
+  ] },
+  { "name": "ties-keep-input-order", "events": [
+    { "key": "a", "at": "2026-12-15T09:00", "type": "note", "title": "A" },
+    { "key": "d", "at": "2026-12-15T10:00", "type": "note", "title": "D" },
+    { "key": "b", "at": "2026-12-15T09:00:00", "type": "note", "title": "B" },
+    { "key": "c", "at": "2026-12-15T09:00:00.000", "type": "note", "title": "C" }
+  ] },
+  { "name": "seconds-and-fraction", "events": [
+    { "key": "y", "at": "2026-12-15T09:00:00.499", "type": "note", "title": "Y" },
+    { "key": "z", "at": "2026-12-15T09:00:00.4999", "type": "note", "title": "Z" },
+    { "key": "x", "at": "2026-12-15T09:00:00.5", "type": "note", "title": "X" }
+  ] },
+  { "name": "midnight-edges", "events": [
+    { "key": "late", "at": "2026-12-14T23:59:59.999", "type": "note", "title": "Late" },
+    { "key": "early", "at": "2026-12-15T00:00", "type": "note", "title": "Early" },
+    { "key": "newyear", "at": "2027-01-01T00:00", "type": "note", "title": "New year" }
+  ] },
+  { "name": "empty", "events": [] },
+  { "name": "duplicate-key", "events": [
+    { "key": "k", "at": "2026-12-15T09:00", "type": "note", "title": "One" },
+    { "key": "k", "at": "2026-12-15T10:00", "type": "note", "title": "Two" }
+  ] },
+  { "name": "zoned-at", "events": [{ "key": "k", "at": "2026-12-15T09:12Z", "type": "note", "title": "T" }] },
+  { "name": "offset-at", "events": [{ "key": "k", "at": "2026-12-15T09:12+07:00", "type": "note", "title": "T" }] },
+  { "name": "date-only-at", "events": [{ "key": "k", "at": "2026-12-15", "type": "note", "title": "T" }] },
+  { "name": "impossible-date", "events": [{ "key": "k", "at": "2026-02-30T09:00", "type": "note", "title": "T" }] },
+  { "name": "impossible-time", "events": [{ "key": "k", "at": "2026-12-15T24:00", "type": "note", "title": "T" }] },
+  { "name": "bad-level", "events": [{ "key": "k", "at": "2026-12-15T09:00", "type": "note", "title": "T", "level": "info" }] },
+  { "name": "missing-type", "events": [{ "key": "k", "at": "2026-12-15T09:00", "title": "T" }] },
+  { "name": "missing-title", "events": [{ "key": "k", "at": "2026-12-15T09:00", "type": "note" }] },
+  { "name": "empty-key", "events": [{ "key": "", "at": "2026-12-15T09:00", "type": "note", "title": "T" }] },
+  { "name": "text-not-string", "events": [{ "key": "k", "at": "2026-12-15T09:00", "type": "note", "title": "T", "text": 5 }] },
+  { "name": "not-an-array", "events": { "key": "k" } }
+]

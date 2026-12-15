@@ -59,6 +59,7 @@
     ['[data-fdy-search]', 'fdySearchReady', 'FreedaySearch'],
     ['[data-fdy-board]', 'fdyBoardReady', 'FreedayBoard'],
     ['[data-fdy-calendar]', 'fdyCalendarReady', 'FreedayCalendar'],
+    ['[data-fdy-timeline]', 'fdyTimelineReady', 'FreedayTimeline'],
     ['[data-fdy-combo]', 'fdyComboReady', 'FreedayCombo'],
     ['[data-fdy-slider]', 'fdySliderReady', 'FreedaySlider'],
     ['[data-fdy-sortable]', 'fdySortableReady', 'FreedaySortable'],

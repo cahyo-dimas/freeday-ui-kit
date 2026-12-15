@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { flatten, resolveValue, buildTokensCss, bundleCss, bundleJs, bundleFullCss, buildMediaCss, buildNeutralsCss, buildPrimaryFillCss, hexToTriple, hexOfName, valueIndex, neutralDarkKeys, NEUTRAL_SHADES, evalMix, flattenMixes, calendarLayoutScript } from '../tokens/build.mjs';
+import { flatten, resolveValue, buildTokensCss, bundleCss, bundleJs, bundleFullCss, buildMediaCss, buildNeutralsCss, buildPrimaryFillCss, hexToTriple, hexOfName, valueIndex, neutralDarkKeys, NEUTRAL_SHADES, evalMix, flattenMixes, calendarLayoutScript, timelineLayoutScript } from '../tokens/build.mjs';
 
 test('bundleFullCss: tokens then components, both present', () => {
   const out = bundleFullCss('/* tok */\n:root{--a:1}', '/* comp */\n.fdy-x{color:var(--a)}');
@@ -378,4 +378,21 @@ test('the classic copy runs as a script and exposes the core', async () => {
   assert.equal(JSON.stringify(window.FreedayCalendarLayout.shiftCalendarDates({ start: '2026-12-31', end: null }, 1)), '{"start":"2027-01-01","end":null}');
   const r = window.FreedayCalendarLayout.layoutMonth([], { month: '2027-02', weekStart: 'monday', maxPerDay: 3, today: null });
   assert.equal(r.weeks.length, 4);
+});
+
+test('src/freeday-timeline-layout.js is the current build of adapters/core/timeline-layout.js', () => {
+  const module = readFileSync(new URL('../adapters/core/timeline-layout.js', import.meta.url), 'utf8');
+  const generated = readFileSync(new URL('../src/freeday-timeline-layout.js', import.meta.url), 'utf8');
+  assert.equal(generated, timelineLayoutScript(module), 'run `node tokens/build.mjs` after changing the core');
+  assert.throws(() => timelineLayoutScript("import x from './x.js';\n"), /adapters\/core\/timeline-layout\.js: an import/);
+});
+
+test('the timeline classic copy runs as a script and exposes groupByDay', async () => {
+  const { runInNewContext } = await import('node:vm');
+  const window = {};
+  runInNewContext(readFileSync(new URL('../src/freeday-timeline-layout.js', import.meta.url), 'utf8'), { window });
+  assert.deepEqual(Object.keys(window.FreedayTimelineLayout), ['groupByDay']);
+  // Built in the vm realm, so strict deepEqual would reject its prototype: compare the JSON form.
+  const days = window.FreedayTimelineLayout.groupByDay([{ key: 'a', at: '2026-12-15T09:00', type: 'note', title: 'A' }]);
+  assert.equal(JSON.stringify(days), '[{"date":"2026-12-15","events":[{"key":"a","at":"2026-12-15T09:00","type":"note","title":"A"}]}]');
 });
