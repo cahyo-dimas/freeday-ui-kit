@@ -334,7 +334,7 @@ a { color: var(--color-primary-strong); }
 .fdy-app__resizer:hover::after,.fdy-app__resizer:focus-visible::after,.fdy-app--resizing .fdy-app__resizer::after{background:var(--fdy-resizer-color,var(--color-control-border));}
 .fdy-app__resizer:hover::before,.fdy-app__resizer:focus-visible::before,.fdy-app--resizing .fdy-app__resizer::before{background:var(--fdy-resizer-band,transparent);}
 .fdy-app__resizer:focus-visible{outline:none;}
-.fdy-app__resizer:focus-visible::before{outline:var(--focus-ring-width) solid var(--focus-ring);outline-offset:calc(var(--focus-ring-width) * -1);}
+.fdy-app__resizer:focus-visible::before{outline:var(--focus-ring-width) solid var(--fdy-resizer-ring,var(--focus-ring));outline-offset:calc(var(--focus-ring-width) * -1);}
 .fdy-app--resizing{cursor:col-resize;-webkit-user-select:none;user-select:none;}
 .fdy-app--resizing .fdy-app__sidebar{transition:none;}
 .fdy-app--static .fdy-app__resizer{position:relative;top:auto;height:auto;align-self:stretch;}
@@ -2274,9 +2274,11 @@ button.fdy-link:disabled{opacity:.5;cursor:not-allowed;}
  * and right split vertically, top and bottom horizontally), so the cursor is right before the
  * enhancer runs. The look knobs are shared with .fdy-app__resizer, so one setting restyles both:
  * --fdy-resizer-color (the line, default the control border), --fdy-resizer-w (its thickness,
- * default --bw) and --fdy-resizer-band (the band, default transparent). Both are painted on hover,
- * on focus and while a drag runs (--resizing). --accent sets the line to the primary ink over a
- * primary-soft band; it only sets inherited knobs, so it works on a handle or on any ancestor. */
+ * default --bw), --fdy-resizer-band (the band, default transparent) and --fdy-resizer-ring (the
+ * focus ring, default --focus-ring). Line and band are painted on hover, on focus and while a drag
+ * runs (--resizing). --accent sets the line and the ring to the primary ink over a primary-soft
+ * band, because the plain focus ring is 2.98:1 over the lime band in the light theme. It only sets
+ * inherited knobs, so it works on a handle or on any ancestor. */
 .fdy-resizer{position:relative;flex:none;align-self:stretch;width:var(--target-min);margin-right:calc(var(--target-min) * -1);z-index:1;cursor:col-resize;touch-action:none;}
 .fdy-resizer::before{content:"";position:absolute;top:0;bottom:0;left:calc(var(--space-1) * -1);width:calc(var(--space-1) * 2);background:transparent;transition:background var(--dur-fast) var(--ease-standard);}
 .fdy-resizer::after{content:"";position:absolute;top:0;bottom:0;left:calc(var(--fdy-resizer-w,var(--bw)) * -1);width:var(--fdy-resizer-w,var(--bw));background:transparent;transition:background var(--dur-fast) var(--ease-standard);}
@@ -2289,9 +2291,9 @@ button.fdy-link:disabled{opacity:.5;cursor:not-allowed;}
 .fdy-resizer:hover::after,.fdy-resizer:focus-visible::after,.fdy-resizer--resizing::after{background:var(--fdy-resizer-color,var(--color-control-border));}
 .fdy-resizer:hover::before,.fdy-resizer:focus-visible::before,.fdy-resizer--resizing::before{background:var(--fdy-resizer-band,transparent);}
 .fdy-resizer:focus-visible{outline:none;}
-.fdy-resizer:focus-visible::before{outline:var(--focus-ring-width) solid var(--focus-ring);outline-offset:calc(var(--focus-ring-width) * -1);}
+.fdy-resizer:focus-visible::before{outline:var(--focus-ring-width) solid var(--fdy-resizer-ring,var(--focus-ring));outline-offset:calc(var(--focus-ring-width) * -1);}
 .fdy-resizer--resizing{-webkit-user-select:none;user-select:none;}
-.fdy-resizer--accent{--fdy-resizer-color:var(--color-primary-strong);--fdy-resizer-band:var(--color-primary-soft);}
+.fdy-resizer--accent{--fdy-resizer-color:var(--color-primary-strong);--fdy-resizer-band:var(--color-primary-soft);--fdy-resizer-ring:var(--color-primary-strong);}
 
 /* Freeday. Selection controls */
 /* `flex:none` on every box, track and standalone checkbox is load-bearing, not tidiness.

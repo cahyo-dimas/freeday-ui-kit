@@ -155,7 +155,7 @@
 .fdy-app__resizer:hover::after,.fdy-app__resizer:focus-visible::after,.fdy-app--resizing .fdy-app__resizer::after{background:var(--fdy-resizer-color,var(--color-control-border));}
 .fdy-app__resizer:hover::before,.fdy-app__resizer:focus-visible::before,.fdy-app--resizing .fdy-app__resizer::before{background:var(--fdy-resizer-band,transparent);}
 .fdy-app__resizer:focus-visible{outline:none;}
-.fdy-app__resizer:focus-visible::before{outline:var(--focus-ring-width) solid var(--focus-ring);outline-offset:calc(var(--focus-ring-width) * -1);}
+.fdy-app__resizer:focus-visible::before{outline:var(--focus-ring-width) solid var(--fdy-resizer-ring,var(--focus-ring));outline-offset:calc(var(--focus-ring-width) * -1);}
 .fdy-app--resizing{cursor:col-resize;-webkit-user-select:none;user-select:none;}
 .fdy-app--resizing .fdy-app__sidebar{transition:none;}
 .fdy-app--static .fdy-app__resizer{position:relative;top:auto;height:auto;align-self:stretch;}

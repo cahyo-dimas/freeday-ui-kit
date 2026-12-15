@@ -359,13 +359,16 @@ handle takes their clicks there.
 - **Edge.** `data-fdy-resizer-edge` names the pane edge the handle sits on. `left` and `right` make a
   vertical splitter (`col-resize`), `top` and `bottom` a horizontal one (`row-resize`). The stylesheet reads
   it, so the axis is right before any script runs.
-- **Look.** Three knobs, read by `.fdy-resizer` and the shell's `.fdy-app__resizer` alike, so one setting
+- **Look.** Four knobs, read by `.fdy-resizer` and the shell's `.fdy-app__resizer` alike, so one setting
   restyles both: `--fdy-resizer-color` (the line, default `--color-control-border`), `--fdy-resizer-w` (its
-  thickness, default `--bw`) and `--fdy-resizer-band` (a band behind the line, default
-  `transparent`). Both are painted on hover, on focus and while a drag runs (`.fdy-resizer--resizing`).
-- **Accent.** `.fdy-resizer--accent` paints the line in `--color-primary-strong` over a
-  `--color-primary-soft` band. It only sets the knobs, which inherit, so put it on a handle, on `.fdy-app` for
-  the shell handle, or on the root element for every handle on the page.
+  thickness, default `--bw`), `--fdy-resizer-band` (a band behind the line, default `transparent`) and
+  `--fdy-resizer-ring` (the focus ring, default `--focus-ring`). Line and band are painted on hover, on focus
+  and while a drag runs (`.fdy-resizer--resizing`). An app that sets its own band owns the contrast of the
+  line and the ring against it.
+- **Accent.** `.fdy-resizer--accent` paints the line and the focus ring in `--color-primary-strong` over a
+  `--color-primary-soft` band; the plain focus ring would fall to 2.98:1 over the lime band. It only sets the
+  knobs, which inherit, so put it on a handle, on `.fdy-app` for the shell handle, or on the root element for
+  every handle on the page.
 - **Size.** `freeday-resizer.js` writes the custom property named in `data-fdy-resizer-var` (it must start
   with `--`) on the handle's parent, in px. The parent is the element both the container and the pane can
   read; give the default size as the property's fallback in the pane's CSS. The current size is the border

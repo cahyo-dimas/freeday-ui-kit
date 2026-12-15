@@ -673,3 +673,29 @@ test('under .fdy-app--static the shell handle follows the row instead of the vie
     });
   });
 });
+
+test('under --accent the focus ring is primary-strong and is drawn over the band, lime light included', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await begin(p);
+    await p.evalJS(`document.getElementById('app').classList.add('fdy-resizer--accent')`);
+    const space1 = parseFloat(await p.evalJS(`window.resolvedWidth('var(--space-1)')`));
+    const rgb = (s) => s.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number);
+    const near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) <= 2);
+    for (const [palette, theme] of [['azure', 'light'], ['azure', 'dark'], ['lime', 'light']]) {
+      await p.evalJS(`document.documentElement.setAttribute('data-primary', '${palette}')`);
+      await setTheme(p, theme);
+      await tabFrom(p, '#h-left', '#h-right');
+      const strong = await p.evalJS(`window.resolved('--color-primary-strong')`);
+      assert.equal((await ring(p, '#h-right')).color, strong, `${palette} ${theme}: ring colour`);
+      await p.evalJS('new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true))))');
+      const at = await json(p, `(() => { const r = document.querySelector('#h-right').getBoundingClientRect();
+        return { left: r.left, y: Math.round(r.top + r.height / 2) }; })()`);
+      /* ::before spans the edge ± --space-1 and the ring is drawn inside it, so the column one px inside its left
+         side is ring; the column one px right of the edge is band (the line sits just left of the edge). */
+      const ringPx = await p.pixelAt(Math.round(at.left - space1 + 1), at.y);
+      const bandPx = await p.pixelAt(Math.round(at.left + 1), at.y);
+      assert.ok(near([ringPx.r, ringPx.g, ringPx.b], rgb(strong)), `${palette} ${theme}: ring column is ${JSON.stringify(ringPx)}, want ${strong}`);
+      assert.ok(!near([bandPx.r, bandPx.g, bandPx.b], rgb(strong)), `${palette} ${theme}: band column ${JSON.stringify(bandPx)} is ring-coloured`);
+    }
+  });
+});
