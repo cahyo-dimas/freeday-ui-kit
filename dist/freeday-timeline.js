@@ -195,7 +195,8 @@
     });
     var empty = root.querySelector('.fdy-timeline-feed__empty');
     if (empty !== null) {
-      setText(empty, textOf(root, on.length < chips.length ? 'timelineNoMatch' : 'timelineEmpty', {}));
+      var noEvents = q(root, '.fdy-timeline__item').length === 0 && !(remote && on.length < chips.length);
+      setText(empty, textOf(root, on.length < chips.length && !noEvents ? 'timelineNoMatch' : 'timelineEmpty', {}));
       setHidden(empty, shown > 0);
     }
     var busy = s.loading || s.filtering;

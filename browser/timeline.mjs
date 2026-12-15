@@ -122,6 +122,30 @@ test('local filter: hides the type and the day it empties, says the count, and r
   });
 });
 
+test('local filter: the last visible item of a day drops the connector line and its bottom padding', { skip }, async () => {
+  await withPage(fixture('vanilla-timeline.html'), async (p) => {
+    await open(p);
+    await p.clickCenter(chip('#feed', 'status'));
+    const last = await json(p, `(() => {
+      const day = document.querySelector('#feed .fdy-timeline-feed__day[data-date="2026-12-15"]');
+      const items = [...day.querySelectorAll('.fdy-timeline__item')].filter((i) => !i.hidden);
+      const cs = getComputedStyle(items[items.length - 1]);
+      return { hiddenAfter: day.querySelector('.fdy-timeline__item:last-child').hidden, line: cs.borderLeftColor, pad: cs.paddingBottom };
+    })()`);
+    assert.equal(last.hiddenAfter, true, 'the fixture must hide the last item of a day');
+    assert.equal(last.line, 'rgba(0, 0, 0, 0)');
+    assert.equal(last.pad, '0px');
+  });
+});
+
+test('an empty feed with a chip turned off still says no activity yet', { skip }, async () => {
+  await withPage(fixture('vanilla-timeline.html?empty'), async (p) => {
+    await open(p);
+    await p.clickCenter(chip('#feed', 'note'));
+    assert.equal(await text(p, '#feed .fdy-timeline-feed__empty'), 'No activity yet.');
+  });
+});
+
 test('details: a summary opens from the keyboard, and stays open and focused across a render', { skip }, async () => {
   await withPage(fixture('vanilla-timeline.html'), async (p) => {
     await open(p);

@@ -4537,8 +4537,9 @@ importable as `@cahyo-dimas/freeday/timeline-layout` (`groupByDay`).
   `loadMore` brings and replaces the feed with the ones `onFilter` brings.
 - `FreedayTimeline.init(el, { loadMore, onFilter })` adds the behaviour to markup another stack drew and returns
   `{ destroy }`, or `null` under `data-fdy-ignore`. There the app draws the answer itself, so the promise only has to
-  settle once the app's state holds it. `FreedayTimeline.initAll()` takes every feed that needs no callback (no
-  `data-has-more`, not `remote`).
+  settle once the app's state holds it. On that markup a remote filter can start while a load is still pending, so the
+  app must drop a load answer that arrives after a filter change, for example with its own request token.
+  `FreedayTimeline.initAll()` takes every feed that needs no callback (no `data-has-more`, not `remote`).
 
 **Behaviour.**
 - While a promise is pending the feed carries `aria-busy="true"`, the button reads `Loading…` with
