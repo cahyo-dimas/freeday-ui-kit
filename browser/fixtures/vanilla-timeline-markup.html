@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Freeday, activity timeline, markup another stack drew</title>
+<link rel="stylesheet" href="../../dist/freeday.bundle.css">
+<style>body { padding: 24px; }</style>
+<script src="../../dist/freeday.js" defer></script>
+</head>
+<body>
+<!-- #static: a local filter and no paging, so initAll takes it. Kit-owned elements are empty. -->
+<div id="static" class="fdy-timeline-feed" data-fdy-timeline data-today="2026-12-15" data-heading-level="2">
+  <div class="fdy-chips fdy-timeline-feed__filters" data-fdy-chips>
+    <button class="fdy-chip fdy-chip--filter" type="button" data-value="payment" aria-pressed="true">Payment</button>
+    <button class="fdy-chip fdy-chip--filter" type="button" data-value="status" aria-pressed="true">Status</button>
+  </div>
+  <section class="fdy-timeline-feed__day" data-date="2026-12-14">
+    <h2 class="fdy-timeline-feed__date"></h2>
+    <ol class="fdy-timeline">
+      <li class="fdy-timeline__item fdy-timeline__item--success" data-key="a" data-type="payment">
+        <span class="fdy-timeline__marker"></span>
+        <time class="fdy-timeline__time" datetime="2026-12-14T16:05"></time>
+        <p class="fdy-timeline__title">Payment received</p>
+        <details class="fdy-timeline__details"><summary class="fdy-timeline__summary"></summary><p>Ref a</p></details>
+      </li>
+      <li class="fdy-timeline__item" data-key="b" data-type="status">
+        <span class="fdy-timeline__marker"></span>
+        <time class="fdy-timeline__time" datetime="2026-12-14T10:00"></time>
+        <p class="fdy-timeline__title">Order packed</p>
+      </li>
+    </ol>
+  </section>
+  <p class="fdy-timeline-feed__empty" hidden></p>
+</div>
+
+<!-- #paged: has more, so initAll leaves it for the app, which inits it with loadMore. -->
+<div id="paged" class="fdy-timeline-feed" data-fdy-timeline data-today="2026-12-15" data-has-more>
+  <section class="fdy-timeline-feed__day" data-date="2026-12-15">
+    <h3 class="fdy-timeline-feed__date"></h3>
+    <ol class="fdy-timeline">
+      <li class="fdy-timeline__item" data-key="c" data-type="note">
+        <span class="fdy-timeline__marker"></span>
+        <time class="fdy-timeline__time" datetime="2026-12-15T09:00"></time>
+        <p class="fdy-timeline__title">Note added</p>
+      </li>
+    </ol>
+  </section>
+  <div class="fdy-timeline-feed__more">
+    <p class="fdy-timeline-feed__error" hidden></p>
+    <button class="fdy-btn fdy-btn--ghost fdy-timeline-feed__load" type="button" hidden></button>
+  </div>
+</div>
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    var paged = document.getElementById('paged');
+    FreedayTimeline.init(paged, {
+      /* What a framework does: the promise settles once its state holds the next page, and it draws a moment later. */
+      loadMore: function () {
+        return new Promise(function (resolve) {
+          resolve();
+          setTimeout(function () {
+            var day = document.createElement('section');
+            day.className = 'fdy-timeline-feed__day';
+            day.setAttribute('data-date', '2026-12-13');
+            day.innerHTML = '<h3 class="fdy-timeline-feed__date"></h3><ol class="fdy-timeline"><li class="fdy-timeline__item" data-key="d" data-type="note">'
+              + '<span class="fdy-timeline__marker"></span><time class="fdy-timeline__time" datetime="2026-12-13T08:00"></time>'
+              + '<p class="fdy-timeline__title">Order created</p></li></ol>';
+            paged.insertBefore(day, paged.querySelector('.fdy-timeline-feed__more'));
+            paged.removeAttribute('data-has-more');
+          }, 0);
+        });
+      },
+      onFilter: null
+    });
+    window.ready = true;
+  });
+</script>
+</body>
+</html>

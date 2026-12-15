@@ -1,0 +1,189 @@
+/* Browser regression spec, the activity timeline (spec docs/superpowers/specs/2026-12-15-activity-timeline-design.md).
+ * Run via `npm run test:browser`; NOT part of the default `node --test` gate. Auto-skips without Chrome.
+ * The fixtures load dist/freeday.js: run `node tokens/build.mjs` after changing src/freeday-timeline.js. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { findChrome, withPage } from './harness.mjs';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const fixture = (name) => 'file://' + join(HERE, 'fixtures', name);
+const skip = findChrome() === null ? 'no Chrome binary (set CHROME_BIN to run browser tests)' : false;
+const json = async (p, expr) => JSON.parse(await p.evalJS(`JSON.stringify(${expr})`));
+const text = (p, sel) => p.evalJS(`document.querySelector(${JSON.stringify(sel)}).textContent`);
+const attr = (p, sel, name) => p.evalJS(`document.querySelector(${JSON.stringify(sel)}).getAttribute(${JSON.stringify(name)})`);
+const hidden = (p, sel) => p.evalJS(`document.querySelector(${JSON.stringify(sel)}).hidden`);
+/* The polite live region's last sentence, without the no-break space a repeat gets. */
+const said = (p) => p.evalJS(`(document.querySelector('[data-fdy-live="timeline"]') || { textContent: '' }).textContent.replace(/\\u00a0$/, '')`);
+const shown = (p, feed) => json(p, `[...document.querySelectorAll('${feed} .fdy-timeline__item')].filter((i) => i.checkVisibility()).map((i) => i.dataset.key)`);
+const chip = (feed, value) => `${feed} .fdy-chip--filter[data-value="${value}"]`;
+const LOAD = '#feed .fdy-timeline-feed__load';
+const open = async (p) => {
+  await p.setViewport(1000, 900);
+  await p.waitFor('window.ready === true');
+};
+const tick = (p) => p.evalJS('new Promise((r) => setTimeout(r, 80))');
+
+test('render: day headings, times, summaries and the filter row come from the kit', { skip }, async () => {
+  await withPage(fixture('vanilla-timeline.html'), async (p) => {
+    await open(p);
+    assert.deepEqual(await json(p, `[...document.querySelectorAll('#feed .fdy-timeline-feed__date')].map((h) => h.tagName + ':' + h.textContent)`),
+      ['H3:Today', 'H3:Yesterday', 'H3:Thu, Dec 10, 2026']);
+    assert.equal(await p.axName('#feed .fdy-timeline-feed__day[data-date="2026-12-14"]'), 'Yesterday', 'each day is a region named by its heading');
+    assert.deepEqual(await json(p, `[...document.querySelectorAll('#feed .fdy-timeline__item')].map((i) => i.dataset.key + '@' + i.querySelector('time').textContent)`),
+      ['p1@09:12 AM', 's1@08:30 AM', 'n1@04:05 PM', 's2@10:00 AM', 'p0@01:45 PM']);
+    assert.deepEqual(await json(p, `[...document.querySelectorAll('#feed .fdy-timeline__summary')].map((s) => s.closest('li').dataset.key + ':' + s.textContent)`),
+      ['p1:Details', 'p0:Details']);
+    assert.equal(await p.axName('#feed .fdy-timeline-feed__filters'), 'Event types');
+    assert.deepEqual(await json(p, `[...document.querySelectorAll('#feed .fdy-chip--filter')].map((c) => c.textContent + ':' + c.getAttribute('aria-pressed'))`),
+      ['Payment:true', 'Status:true', 'Note:true']);
+    assert.equal(await text(p, LOAD), 'Load more');
+    assert.equal(await hidden(p, '#feed .fdy-timeline-feed__error'), true);
+    assert.equal(await hidden(p, '#feed .fdy-timeline-feed__empty'), true);
+    assert.equal(await p.evalJS(`document.getElementById('feed').hasAttribute('aria-busy')`), false);
+    assert.equal(await p.evalJS(`getComputedStyle(document.getElementById('feed')).display`), 'flex', 'timeline.css styles the feed');
+    assert.equal(await p.evalJS(`getComputedStyle(document.querySelector('#feed time')).display`), 'block');
+  });
+});
+
+test('render refuses a broken contract before it touches the page', { skip }, async () => {
+  await withPage(fixture('vanilla-timeline.html'), async (p) => {
+    await open(p);
+    const r = await json(p, `(function () {
+      var feed = document.getElementById('feed');
+      var before = feed.innerHTML;
+      var out = [];
+      var attempt = function (events, patch) {
+        try { FreedayTimeline.render(feed, events, Object.assign({}, OPTS, patch)); out.push('drew'); }
+        catch (e) { out.push(e.constructor.name + ': ' + e.message); }
+      };
+      attempt(PAGE1.concat([PAGE1[0]]), {});
+      attempt([{ key: 'z', at: '2026-12-15T09:00Z', type: 'note', title: 'Z' }], {});
+      attempt([{ key: 'z', at: '2026-12-15T09:00', type: 'audit', title: 'Z' }], {});
+      attempt([{ key: 'z', at: '2026-12-15T09:00', type: 'note', title: 'Z', level: 'info' }], {});
+      attempt(PAGE1, { filter: 'remote', onFilter: null });
+      attempt(PAGE1, { loadMore: null });
+      attempt(PAGE1, { headingLevel: 7 });
+      attempt(PAGE1, { filter: 'server' });
+      attempt(PAGE1, { hasDetails: function () { return 1; } });
+      return { out: out, same: feed.innerHTML === before };
+    })()`);
+    assert.equal(r.same, true, 'nothing was drawn');
+    assert.match(r.out[0], /^TypeError: .*"p1" appears twice/);
+    assert.match(r.out[1], /^TypeError: .*"z" at "2026-12-15T09:00Z" carries a time zone/);
+    assert.match(r.out[2], /^TypeError: .*"z" has type "audit", which no filter chip shows/);
+    assert.match(r.out[3], /^RangeError: .*"z" level "info"/);
+    assert.match(r.out[4], /^TypeError: .*onFilter/);
+    assert.match(r.out[5], /^TypeError: .*hasMore needs loadMore/);
+    assert.match(r.out[6], /^RangeError: .*headingLevel 7/);
+    assert.match(r.out[7], /^RangeError: .*filter "server"/);
+    assert.match(r.out[8], /^TypeError: .*hasDetails must return a boolean/);
+  });
+});
+
+test('local filter: hides the type and the day it empties, says the count, and reports the selection', { skip }, async () => {
+  await withPage(fixture('vanilla-timeline.html'), async (p) => {
+    await open(p);
+    await p.clickCenter(chip('#feed', 'note'));
+    assert.deepEqual(await shown(p, '#feed'), ['p1', 's1', 's2', 'p0']);
+    assert.equal(await said(p), '4 events shown.');
+    await p.clickCenter(chip('#feed', 'status'));
+    assert.deepEqual(await shown(p, '#feed'), ['p1', 'p0']);
+    assert.equal(await hidden(p, '#feed .fdy-timeline-feed__day[data-date="2026-12-14"]'), true, 'a day with nothing left goes');
+    assert.equal(await said(p), '2 events shown.');
+    await p.clickCenter(chip('#feed', 'payment'));
+    assert.deepEqual(await shown(p, '#feed'), []);
+    assert.equal(await hidden(p, '#feed .fdy-timeline-feed__empty'), false);
+    assert.equal(await text(p, '#feed .fdy-timeline-feed__empty'), 'Nothing matches the filter.');
+    assert.equal(await said(p), '0 events shown.');
+    await p.clickCenter(chip('#feed', 'note'));
+    assert.deepEqual(await shown(p, '#feed'), ['n1']);
+    assert.equal(await said(p), '1 event shown.');
+    assert.deepEqual(await json(p, 'window.log'), [['payment', 'status'], ['payment'], [], ['note']]);
+    assert.equal(await json(p, 'window.calls.length'), 0, 'a local filter asks the app nothing');
+  });
+});
+
+test('details: a summary opens from the keyboard, and stays open and focused across a render', { skip }, async () => {
+  await withPage(fixture('vanilla-timeline.html'), async (p) => {
+    await open(p);
+    await p.evalJS(`document.querySelector('#feed [data-key="p1"] .fdy-timeline__summary').focus()`);
+    await p.pressEnter();
+    assert.equal(await p.evalJS(`document.querySelector('#feed [data-key="p1"] details').open`), true);
+    assert.equal(await p.evalJS(`document.querySelector('#feed [data-key="p1"] .detail').checkVisibility()`), true);
+    await p.evalJS(`FreedayTimeline.render(document.getElementById('feed'), PAGE1, OPTS)`);
+    assert.equal(await p.evalJS(`document.querySelector('#feed [data-key="p1"] details').open`), true, 'render keeps what the reader opened');
+    assert.equal(await p.evalJS(`document.activeElement.matches('#feed [data-key="p1"] .fdy-timeline__summary')`), true, 'and where focus was');
+  });
+});
+
+test('an empty feed says so and offers no load', { skip }, async () => {
+  await withPage(fixture('vanilla-timeline.html?empty'), async (p) => {
+    await open(p);
+    assert.equal(await text(p, '#feed .fdy-timeline-feed__empty'), 'No activity yet.');
+    assert.equal(await hidden(p, '#feed .fdy-timeline-feed__empty'), false);
+    assert.equal(await p.evalJS(`document.querySelectorAll('#feed .fdy-timeline-feed__day').length`), 0);
+    assert.equal(await hidden(p, '#feed .fdy-timeline-feed__more'), true);
+  });
+});
+
+test('markup another stack drew: initAll writes the kit text, and a re-render that drops it gets it back', { skip }, async () => {
+  await withPage(fixture('vanilla-timeline-markup.html'), async (p) => {
+    await open(p);
+    assert.equal(await attr(p, '#static', 'data-fdy-timeline-ready'), '1');
+    assert.equal(await attr(p, '#paged', 'data-fdy-timeline-ready'), '1', 'the app inits the paged feed with its callback');
+    assert.equal(await text(p, '#static .fdy-timeline-feed__date'), 'Yesterday');
+    assert.equal(await text(p, '#static [data-key="a"] time'), '04:05 PM');
+    assert.equal(await text(p, '#static .fdy-timeline__summary'), 'Details');
+    assert.equal(await p.axName('#static .fdy-timeline-feed__filters'), 'Event types');
+    /* A framework replaces a kit-owned node with the empty one it rendered. */
+    await p.evalJS(`(function () {
+      var t = document.querySelector('#static [data-key="a"] time');
+      var n = document.createElement('time');
+      n.className = 'fdy-timeline__time';
+      n.setAttribute('datetime', '2026-12-14T16:05');
+      t.replaceWith(n);
+    })()`);
+    await p.waitFor(`document.querySelector('#static [data-key="a"] time').textContent === '04:05 PM'`);
+    await p.evalJS(`document.getElementById('static').setAttribute('data-today', '2026-12-14')`);
+    await p.waitFor(`document.querySelector('#static .fdy-timeline-feed__date').textContent === 'Today'`);
+    await p.clickCenter(chip('#static', 'status'));
+    assert.deepEqual(await shown(p, '#static'), ['a']);
+    assert.equal(await said(p), '1 event shown.');
+  });
+});
+
+test('init refuses markup it cannot serve, and destroy lets go', { skip }, async () => {
+  await withPage(fixture('vanilla-timeline-markup.html'), async (p) => {
+    await open(p);
+    /* Each attempt builds a feed off the page's other feeds and reports what init threw and whether it stamped. */
+    const attempt = (attrs, html, cb) => p.evalJS(`(function () {
+      var d = document.createElement('div');
+      d.setAttribute('data-fdy-timeline', '');
+      ${JSON.stringify(attrs)}.forEach(function (a) { d.setAttribute(a[0], a[1]); });
+      d.innerHTML = ${JSON.stringify(html)};
+      document.body.appendChild(d);
+      try { FreedayTimeline.init(d, ${cb}); return 'stamped'; }
+      catch (e) { return e.constructor.name + ': ' + e.message + ' | ' + d.hasAttribute('data-fdy-timeline-ready'); }
+    })()`);
+    const NONE = '{ loadMore: null, onFilter: null }';
+    const chips = '<div class="fdy-chips fdy-timeline-feed__filters" data-fdy-chips><button class="fdy-chip fdy-chip--filter" type="button" data-value="payment" aria-pressed="true">Payment</button></div>';
+    const day = (li) => '<section class="fdy-timeline-feed__day" data-date="2026-12-14"><h3 class="fdy-timeline-feed__date"></h3><ol class="fdy-timeline">' + li + '</ol></section>';
+    assert.match(await attempt([], chips + day('<li class="fdy-timeline__item" data-key="x" data-type="audit"></li>'), NONE), /^TypeError: .*"x" has type "audit".* \| false$/);
+    assert.match(await attempt([], day('<li class="fdy-timeline__item" data-key="y" data-type="note"><time class="fdy-timeline__time" datetime="2026-12-14T16:05Z"></time></li>'), NONE),
+      /^TypeError: .*"y" has datetime "2026-12-14T16:05Z".* \| false$/);
+    assert.match(await attempt([['data-has-more', '']], '', NONE), /^TypeError: .*data-has-more needs loadMore.* \| false$/);
+    assert.match(await attempt([['data-filter', 'remote']], '', NONE), /^TypeError: .*needs onFilter.* \| false$/);
+    assert.match(await attempt([['data-filter', 'server']], '', NONE), /^RangeError: .*"server".* \| false$/);
+    assert.match(await attempt([], '', '{ loadMore: 5, onFilter: null }'), /^TypeError: .*loadMore must be a function or null.* \| false$/);
+    assert.match(await attempt([], '', 'undefined'), /^TypeError: .*init.* \| false$/);
+
+    const again = `FreedayTimeline.init(document.getElementById('static'), ${NONE})`;
+    assert.equal(await p.evalJS(`${again} === ${again}`), true, 'init again returns the same handle');
+    await p.evalJS(`${again}.destroy()`);
+    assert.equal(await p.evalJS(`document.getElementById('static').hasAttribute('data-fdy-timeline-ready')`), false);
+    await p.clickCenter(chip('#static', 'status'));
+    assert.deepEqual(await shown(p, '#static'), ['a', 'b'], 'after destroy the kit no longer filters');
+  });
+});

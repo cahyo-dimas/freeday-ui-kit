@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Freeday, activity timeline, raw path</title>
+<link rel="stylesheet" href="../../dist/freeday.bundle.css">
+<style>body { padding: 24px; } #spacer { height: 1600px; }</style>
+<script src="../../dist/freeday.js" defer></script>
+</head>
+<body>
+<div id="spacer" hidden></div>
+<div id="feed"></div>
+<script>
+  /* ?remote: the server filters. ?auto: autoLoad, below a spacer taller than the viewport. ?empty: no events.
+   * Every callback returns a promise the test settles by hand: window.deferred holds one per call, in call order. */
+  var query = new URLSearchParams(location.search);
+  window.calls = [];
+  window.deferred = [];
+  window.log = [];
+  window.errors = [];
+  /* The kit throws a failure again; the page records it instead of letting it reach the console. */
+  window.addEventListener('unhandledrejection', function (e) { window.errors.push(e.reason.message); e.preventDefault(); });
+  function pending(fn, args) {
+    window.calls.push({ fn: fn, args: args });
+    return new Promise(function (resolve, reject) { window.deferred.push({ resolve: resolve, reject: reject }); });
+  }
+  window.TYPES = [
+    { value: 'payment', label: 'Payment' },
+    { value: 'status', label: 'Status' },
+    { value: 'note', label: 'Note' }
+  ];
+  window.PAGE1 = [
+    { key: 'p1', at: '2026-12-15T09:12', type: 'payment', title: 'Payment received', text: 'INV-1042 by bank transfer.', level: 'success' },
+    { key: 's1', at: '2026-12-15T08:30', type: 'status', title: 'Order shipped' },
+    { key: 'n1', at: '2026-12-14T16:05', type: 'note', title: 'Note added', text: 'Customer asked for a call.' },
+    { key: 's2', at: '2026-12-14T10:00', type: 'status', title: 'Order packed', level: 'muted' },
+    { key: 'p0', at: '2026-12-10T13:45', type: 'payment', title: 'Deposit received', level: 'success' }
+  ];
+  window.PAGE2 = [
+    { key: 's0', at: '2026-12-08T11:00', type: 'status', title: 'Order confirmed' },
+    { key: 'n0', at: '2026-12-01T09:00', type: 'note', title: 'Order created' }
+  ];
+  window.OPTS = {
+    types: window.TYPES,
+    filter: query.has('remote') ? 'remote' : 'local',
+    today: '2026-12-15',
+    hasMore: !query.has('empty'),
+    loadMore: function () { return pending('loadMore', []); },
+    onFilter: query.has('remote') ? function (types) { return pending('onFilter', [types]); } : null,
+    autoLoad: query.has('auto'),
+    hasDetails: function (ev) { return ev.type === 'payment'; },
+    renderDetails: function (ev, el) {
+      var p = document.createElement('p');
+      p.className = 'detail';
+      p.textContent = 'Ref ' + ev.key;
+      el.appendChild(p);
+    }
+  };
+  document.addEventListener('DOMContentLoaded', function () {
+    var feed = document.getElementById('feed');
+    feed.addEventListener('fdy-timeline-filter', function (e) { window.log.push(e.detail.types); });
+    document.getElementById('spacer').hidden = !query.has('auto');
+    FreedayTimeline.render(feed, query.has('empty') ? [] : window.PAGE1, window.OPTS);
+    window.ready = true;
+  });
+</script>
+</body>
+</html>

@@ -2769,9 +2769,20 @@ button.fdy-link:disabled{opacity:.5;cursor:not-allowed;}
 .fdy-timeline__item--warning .fdy-timeline__marker{background:var(--color-warning);}
 .fdy-timeline__item--danger .fdy-timeline__marker{background:var(--color-danger);}
 .fdy-timeline__item--muted .fdy-timeline__marker{background:var(--color-border-strong);}
-.fdy-timeline__time{font-size:var(--text-xs);color:var(--color-text-muted);font-variant-numeric:tabular-nums;}
+.fdy-timeline__time{display:block;font-size:var(--text-xs);color:var(--color-text-muted);font-variant-numeric:tabular-nums;}
 .fdy-timeline__title{margin:0;font-size:var(--text-sm);font-weight:var(--weight-semibold);color:var(--color-text);}
 .fdy-timeline__text{margin:var(--space-1) 0 0;font-size:var(--text-sm);color:var(--color-text-muted);line-height:var(--leading-normal);}
+.fdy-timeline__details{margin-top:var(--space-2);font-size:var(--text-sm);color:var(--color-text);}
+.fdy-timeline__summary{width:fit-content;cursor:pointer;color:var(--color-text-muted);}
+.fdy-timeline__summary:hover{color:var(--color-text);}
+
+/* Activity timeline (freeday-timeline.js): one .fdy-timeline per day, newest first, with a filter row and "Load more". */
+.fdy-timeline-feed{display:flex;flex-direction:column;gap:var(--space-5);}
+.fdy-timeline-feed__day{display:flex;flex-direction:column;gap:var(--space-3);}
+.fdy-timeline-feed__date{margin:0;font-family:var(--font-body);font-size:var(--text-sm);font-weight:var(--weight-semibold);color:var(--color-text-muted);}
+.fdy-timeline-feed__empty{margin:0;font-size:var(--text-sm);color:var(--color-text-muted);}
+.fdy-timeline-feed__more{display:flex;flex-direction:column;align-items:flex-start;gap:var(--space-2);}
+.fdy-timeline-feed__error{margin:0;font-size:var(--text-sm);color:var(--color-danger-strong);}
 
 /* Freeday. Time picker (input-styled trigger + scrollable time-list popover).
  * Built by freeday-timepicker.js from an empty [data-fdy-timepicker] wrapper.
