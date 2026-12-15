@@ -26,7 +26,7 @@ public partial class FdyResizer
     [Parameter] public EventCallback<int?> SizeChanged { get; set; }
     /// <summary>The handle's accessible name. Default <c>Resize panel</c>.</summary>
     [Parameter] public string Label { get; set; } = "Resize panel";
-    /// <summary>Adds <c>fdy-resizer--accent</c>: a primary line over a primary-soft band.</summary>
+    /// <summary>Adds <c>fdy-resizer--accent</c>: a primary-strong line and focus ring over a primary-soft band.</summary>
     [Parameter] public bool Accent { get; set; }
     /// <summary>The sentence a lift says, for <c>data-fdy-text-resize-lifted</c>. <c>null</c> keeps the kit's
     /// English default.</summary>

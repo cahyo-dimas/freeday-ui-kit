@@ -692,6 +692,7 @@ test('under --accent the focus ring is primary-strong and is drawn over the band
         return { left: r.left, y: Math.round(r.top + r.height / 2) }; })()`);
       /* ::before spans the edge ± --space-1 and the ring is drawn inside it, so the column one px inside its left
          side is ring; the column one px right of the edge is band (the line sits just left of the edge). */
+      assert.ok(await p.evalJS('window.scrollY === 0 && window.scrollX === 0'), 'pixel sampling assumes an unscrolled page');
       const ringPx = await p.pixelAt(Math.round(at.left - space1 + 1), at.y);
       const bandPx = await p.pixelAt(Math.round(at.left + 1), at.y);
       assert.ok(near([ringPx.r, ringPx.g, ringPx.b], rgb(strong)), `${palette} ${theme}: ring column is ${JSON.stringify(ringPx)}, want ${strong}`);
@@ -719,12 +720,23 @@ test('[data-lifted] alone paints the band, line and ring on a pane handle and on
         await p.evalJS(`document.querySelector('${sel}').removeAttribute('data-lifted')`);
         assert.equal((await ring(p, sel)).style, 'none', `${sel} ${theme}: ring after removal`);
         assert.equal((await look(p, sel)).line, TRANSPARENT, `${sel} ${theme}: line after removal`);
+        // Accent sets the band knob, so a lift that drops the band rule shows here and nowhere above.
+        await p.evalJS(`document.getElementById('app').classList.add('fdy-resizer--accent')`);
+        await p.evalJS(`document.querySelector('${sel}').setAttribute('data-lifted', '')`);
+        const strong = await p.evalJS(`window.resolved('--color-primary-strong')`);
+        const accent = { band: await p.evalJS(`window.resolved('--color-primary-soft')`), line: strong, ring: strong };
+        const seen = await look(p, sel);
+        assert.deepEqual({ band: seen.band, line: seen.line, ring: (await ring(p, sel)).color }, accent, `${sel} ${theme}: accent look while lifted`);
+        await p.evalJS(`document.querySelector('${sel}').removeAttribute('data-lifted')`);
+        await p.evalJS(`document.getElementById('app').classList.remove('fdy-resizer--accent')`);
       }
     }
   });
 });
 
-test('a tap-lifted pane handle shows the ring and the line until the placing tap', { skip }, async () => {
+// A gesture regression test: the tap lifts and the placing tap clears the look. The CSS guard is the test above,
+// because in Chrome :focus-visible and --resizing already paint during a lift.
+test('a tap lifts a pane handle and the placing tap ends the lift with the look cleared', { skip }, async () => {
   await withPage(PAGE, async (p) => {
     await begin(p);
     const width = await p.evalJS(`window.resolvedWidth('var(--focus-ring-width)')`);
