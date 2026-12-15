@@ -1174,7 +1174,7 @@ Expected: FAIL in every test, `waited 4000ms and this never became true: window.
       host.appendChild(live);
     }
     /* The same text twice in a row is no change, and a live region announces changes. */
-    live.textContent = live.textContent === message ? message + ' ' : message;
+    live.textContent = live.textContent === message ? message + '\u00a0' : message;
   }
 
   /* ---------- the app's promises ---------- */
@@ -1763,7 +1763,7 @@ test('markup another stack draws: the kit waits for the drawn page, then says it
 - [ ] **Step 2: Run them to see them pass**
 
 Run: `node --test browser/timeline.mjs`
-Expected: PASS, 13 tests.
+Expected: PASS, 15 tests.
 
 - [ ] **Step 3: Prove each new guard red with its mutation**
 
@@ -1891,7 +1891,7 @@ test('autoLoad: a real wheel scroll loads the next page without moving focus, an
 - [ ] **Step 2: Run them to see them pass**
 
 Run: `node --test browser/timeline.mjs`
-Expected: PASS, 17 tests.
+Expected: PASS, 19 tests.
 
 - [ ] **Step 3: Prove each new guard red with its mutation**
 
@@ -1903,7 +1903,7 @@ Same procedure as Task 3 Step 3 (edit, `node tokens/build.mjs && node --test --t
 | In `changeFilter`'s failure handler, delete the `chipsOf(root).forEach(…)` line | `failed remote filter` | the note chip stays unpressed |
 | In `loadMore`, change the guard to `if (s.loading \|\| s.loadMore === null) return null;` | `no load starts` | a `loadMore` call follows `onFilter` |
 | In `loadMore`'s failure handler, delete `if (!byButton) s.autoFailed = true;` | `autoLoad` | the wheel after the failure loads again |
-| In `afterMore`, delete the `if (!byButton) { … return; }` block | `autoLoad` | focus moves to `s0` |
+| In `afterMore`, replace `if (byButton ? !lost && !root.contains(active) : !(hadFocus && lost)) return;` with `if (!lost && !root.contains(active)) return;` | `autoLoad` | focus moves to `s0` |
 | In `render`, delete `restoreFocus(root, mark);` | `latest change wins` | focus is lost with the redrawn chip |
 
 Run after the last restore: `git status --short src dist` → empty.
@@ -2168,7 +2168,7 @@ Run: `open docs/index.html` (or open it in Chrome), go to Timeline. Check: day l
 - [ ] **Step 6: Run the full gate**
 
 Run: `node tokens/build.mjs && node --test && npm run test:browser && npx tsc --noEmit --strict adapters/core/timeline-layout.d.ts && npm pack --dry-run 2>&1 | grep -E "timeline|improvement-notes|browser/|docs/superpowers"`
-Expected: `node --test` all pass; `test:browser` all pass (930 before this plan, plus 17); tsc silent; the pack listing shows `adapters/core/timeline-layout.js`, `adapters/core/timeline-layout.d.ts`, `dist/freeday-timeline.js`, `dist/freeday-timeline-layout.js`, and nothing from `improvement-notes/`, `browser/` or `docs/superpowers/`.
+Expected: `node --test` all pass; `test:browser` all pass (930 before this plan, plus 19); tsc silent; the pack listing shows `adapters/core/timeline-layout.js`, `adapters/core/timeline-layout.d.ts`, `dist/freeday-timeline.js`, `dist/freeday-timeline-layout.js`, and nothing from `improvement-notes/`, `browser/` or `docs/superpowers/`.
 
 - [ ] **Step 7: Commit**
 
