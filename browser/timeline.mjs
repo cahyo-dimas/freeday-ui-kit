@@ -23,6 +23,23 @@ const open = async (p) => {
   await p.setViewport(1000, 900);
   await p.waitFor('window.ready === true');
 };
+/* Resolves once window.scrollY is identical for 6 consecutive animation frames (wheel easing is not a Web Animation, so the harness cannot see it), then lets 2 more frames pass so an IntersectionObserver callback has run. Throws if it never settles. */
+const settle = (p) => p.evalJS(`new Promise((resolve, reject) => {
+  const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
+  (async () => {
+    const deadline = performance.now() + 5000;
+    let last = window.scrollY;
+    let still = 0;
+    while (still < 6) {
+      if (performance.now() > deadline) throw new Error('window.scrollY never stopped changing within 5s (last ' + window.scrollY + ')');
+      await frame();
+      still = window.scrollY === last ? still + 1 : 0;
+      last = window.scrollY;
+    }
+    await frame();
+    await frame();
+  })().then(resolve, (e) => reject(e));
+})`);
 const tick = (p) => p.evalJS('new Promise((r) => setTimeout(r, 80))');
 
 test('render: day headings, times, summaries and the filter row come from the kit', { skip }, async () => {
@@ -381,9 +398,8 @@ test('autoLoad: a real wheel scroll loads the next page without moving focus, an
     assert.equal(await text(p, LOAD), 'Try again');
     await wheel(-4000);
     await wheel(4000);
-    await tick(p);
+    await settle(p);
     assert.equal(await json(p, 'window.calls.length'), 2, 'after a failure only the button loads');
-    await tick(p); /* the wheel scroll is still easing; a click now would land where the button was */
     await p.clickCenter(LOAD);
     assert.equal(await json(p, 'window.calls.length'), 3);
   });
