@@ -308,3 +308,83 @@ test('markup another stack draws: the kit waits for the drawn page, then says it
     assert.equal(await hidden(p, '#paged .fdy-timeline-feed__more'), true);
   });
 });
+
+test('remote filter: busy until it settles, the latest change wins, and the answer is drawn', { skip }, async () => {
+  await withPage(fixture('vanilla-timeline.html?remote'), async (p) => {
+    await open(p);
+    await p.clickCenter(chip('#feed', 'note'));
+    assert.deepEqual(await json(p, 'window.calls'), [{ fn: 'onFilter', args: [['payment', 'status']] }]);
+    assert.equal(await attr(p, '#feed', 'aria-busy'), 'true');
+    assert.equal(await attr(p, LOAD, 'aria-disabled'), 'true');
+    assert.deepEqual(await shown(p, '#feed'), ['p1', 's1', 'n1', 's2', 'p0'], 'remote mode hides nothing itself');
+    await p.clickCenter(chip('#feed', 'status'));
+    assert.deepEqual(await json(p, 'window.calls[1]'), { fn: 'onFilter', args: [['payment']] });
+    await p.evalJS(`window.deferred[1].resolve({ events: PAGE1.filter((e) => e.type === 'payment'), hasMore: false })`);
+    await p.waitFor(`document.querySelector('#feed [data-key="s1"]') === null`);
+    assert.deepEqual(await shown(p, '#feed'), ['p1', 'p0']);
+    assert.equal(await said(p), '2 events shown.');
+    assert.deepEqual(await json(p, 'window.log'), [['payment']]);
+    assert.equal(await p.evalJS(`document.getElementById('feed').hasAttribute('aria-busy')`), false);
+    assert.equal(await p.evalJS(`document.activeElement.matches('${chip('#feed', 'status')}')`), true, 'focus stays on the chip that was pressed');
+    assert.deepEqual(await json(p, `[...document.querySelectorAll('#feed .fdy-chip--filter')].map((c) => c.getAttribute('aria-pressed'))`), ['true', 'false', 'false']);
+    await p.evalJS('window.deferred[0].resolve({ events: PAGE1, hasMore: true })');
+    await tick(p);
+    assert.deepEqual(await shown(p, '#feed'), ['p1', 'p0'], 'the older answer is dropped');
+    assert.deepEqual(await json(p, 'window.log'), [['payment']]);
+  });
+});
+
+test('a failed remote filter puts the chips back, says so, and throws the error again', { skip }, async () => {
+  await withPage(fixture('vanilla-timeline.html?remote'), async (p) => {
+    await open(p);
+    await p.clickCenter(chip('#feed', 'note'));
+    await p.evalJS(`window.deferred[0].reject(new Error('HTTP 502 from /activity?types=payment,status'))`);
+    await p.waitFor(`!document.querySelector('#feed .fdy-timeline-feed__error').hidden`);
+    assert.equal(await text(p, '#feed .fdy-timeline-feed__error'), 'Could not apply the filter.');
+    assert.equal(await said(p), 'Could not apply the filter.');
+    assert.equal(await attr(p, chip('#feed', 'note'), 'aria-pressed'), 'true', 'the chips go back to what is applied');
+    assert.deepEqual(await shown(p, '#feed'), ['p1', 's1', 'n1', 's2', 'p0']);
+    assert.deepEqual(await json(p, 'window.log'), [], 'nothing was applied');
+    await p.waitFor('window.errors.length === 1');
+    assert.deepEqual(await json(p, 'window.errors'), ['HTTP 502 from /activity?types=payment,status']);
+    assert.equal(await p.evalJS(`document.getElementById('feed').hasAttribute('aria-busy')`), false);
+  });
+});
+
+test('no load starts while a remote filter is pending', { skip }, async () => {
+  await withPage(fixture('vanilla-timeline.html?remote'), async (p) => {
+    await open(p);
+    await p.clickCenter(chip('#feed', 'note'));
+    await p.clickCenter(LOAD);
+    assert.deepEqual(await json(p, 'window.calls.map((c) => c.fn)'), ['onFilter']);
+  });
+});
+
+test('autoLoad: a real wheel scroll loads the next page without moving focus, and one failure stops it', { skip }, async () => {
+  await withPage(fixture('vanilla-timeline.html?auto'), async (p) => {
+    await open(p);
+    await tick(p);
+    assert.equal(await json(p, 'window.calls.length'), 0, 'nothing loads while the end of the feed is out of view');
+    const wheel = (deltaY) => p.cmd('Input.dispatchMouseEvent', { type: 'mouseWheel', x: 500, y: 450, deltaX: 0, deltaY });
+    await wheel(4000);
+    await p.waitFor('window.calls.length === 1');
+    assert.equal(await p.evalJS('document.activeElement === document.body'), true);
+    await p.evalJS('window.deferred[0].resolve({ events: PAGE2, hasMore: true })');
+    await p.waitFor(`document.querySelector('#feed [data-key="s0"]') !== null`);
+    assert.equal(await p.evalJS('document.activeElement === document.body'), true, 'an automatic load never moves focus');
+    assert.equal(await said(p), '2 more events loaded.');
+    /* The page grew; scroll to its end again. If the area stayed in view, the next load already started. */
+    await wheel(4000);
+    await p.waitFor('window.calls.length === 2');
+    await p.evalJS(`window.deferred[1].reject(new Error('HTTP 500'))`);
+    await p.waitFor(`!document.querySelector('#feed .fdy-timeline-feed__error').hidden`);
+    assert.equal(await text(p, LOAD), 'Try again');
+    await wheel(-4000);
+    await wheel(4000);
+    await tick(p);
+    assert.equal(await json(p, 'window.calls.length'), 2, 'after a failure only the button loads');
+    await tick(p); /* the wheel scroll is still easing; a click now would land where the button was */
+    await p.clickCenter(LOAD);
+    assert.equal(await json(p, 'window.calls.length'), 3);
+  });
+});
