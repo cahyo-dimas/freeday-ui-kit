@@ -195,7 +195,7 @@ which is why React's list is longer while offering the same thing.
 
 Blazor takes the regions as `RenderFragment`s (`BrandContent`, `NavContent`, `TopbarContent`,
 `SkipContent`, `TitleContent`, `BannerContent`, `ChildContent`), takes `ShowTopbar`, `MainFlush`,
-`Resizable`, `SidebarMin`, `SidebarMax` and `ResizeLabel` as parameters, and binds with
+`Resizable`, `SidebarMin`, `SidebarMax`, `ResizeLabel`, `LiftedText`, `PlacedText` and `CancelledText` as parameters, and binds with
 `@bind-NavOpen` and `@bind-SidebarWidth`. Omit `BannerContent` (leave it null) when there is no
 banner: a fragment that renders nothing still gets an empty banner box.
 
@@ -321,7 +321,7 @@ tall containing block. The brand goes in the **sidebar** (sized to match the top
   `.fdy-app__resizer`, a `role="separator"` handle on the sidebar's edge. A drag, ArrowLeft and ArrowRight
   (16px), Home and End (the bounds) and a double-click (back to the stylesheet's default) resize the
   sidebar. A click or tap on the handle lifts it and the next press places the edge, with the pane resizer's
-  rules (see Pane resizer, Input and Text); the three lift sentences are read from the root. The shell's `data-fdy-text-resize-*` go on the root: as attributes on Vue's `FdyAppShell` and as props on React's. The handle's input
+  rules (see Pane resizer, Input and Text); the three lift sentences are read from the root. The shell's `data-fdy-text-resize-*` go on the root: as attributes on Vue's `FdyAppShell`, as props on React's, and as `LiftedText`, `PlacedText` and `CancelledText` in Blazor. The handle's input
   comes from `freeday-resizer.js`. `freeday.js` includes it; a page that loads the enhancers one by one must
   load it too, or the first press or key on the handle throws a `TypeError` that names the file.
   The bounds are `data-fdy-app-sidebar-min` and `data-fdy-app-sidebar-max` in px, default 192 and
@@ -359,13 +359,16 @@ handle takes their clicks there.
 - **Edge.** `data-fdy-resizer-edge` names the pane edge the handle sits on. `left` and `right` make a
   vertical splitter (`col-resize`), `top` and `bottom` a horizontal one (`row-resize`). The stylesheet reads
   it, so the axis is right before any script runs.
-- **Look.** Three knobs, read by `.fdy-resizer` and the shell's `.fdy-app__resizer` alike, so one setting
+- **Look.** Four knobs, read by `.fdy-resizer` and the shell's `.fdy-app__resizer` alike, so one setting
   restyles both: `--fdy-resizer-color` (the line, default `--color-control-border`), `--fdy-resizer-w` (its
-  thickness, default `--bw`) and `--fdy-resizer-band` (a band behind the line, default
-  `transparent`). Both are painted on hover, on focus and while a drag runs (`.fdy-resizer--resizing`).
-- **Accent.** `.fdy-resizer--accent` paints the line in `--color-primary-strong` over a
-  `--color-primary-soft` band. It only sets the knobs, which inherit, so put it on a handle, on `.fdy-app` for
-  the shell handle, or on the root element for every handle on the page.
+  thickness, default `--bw`), `--fdy-resizer-band` (a band behind the line, default `transparent`) and
+  `--fdy-resizer-ring` (the focus ring, default `--focus-ring`). Line and band are painted on hover, on focus
+  and while a drag runs (`.fdy-resizer--resizing`). An app that sets its own band owns the contrast of the
+  line and the ring against it.
+- **Accent.** `.fdy-resizer--accent` paints the line and the focus ring in `--color-primary-strong` over a
+  `--color-primary-soft` band; the plain focus ring would fall to 2.98:1 over the lime band. It only sets the
+  knobs, which inherit, so put it on a handle, on `.fdy-app` for the shell handle, or on the root element for
+  every handle on the page.
 - **Size.** `freeday-resizer.js` writes the custom property named in `data-fdy-resizer-var` (it must start
   with `--`) on the handle's parent, in px. The parent is the element both the container and the pane can
   read; give the default size as the property's fallback in the pane's CSS. The current size is the border
@@ -379,7 +382,7 @@ handle takes their clicks there.
   fire. A press back where the handle was at the lift, Escape, or focus leaving the handle cancels the lift and
   restores the size. A press within the handle's own 24px counts as that press back, so growing toward the
   handle's side by less than that takes a key or a second step. A press with a button other than the primary
-  one is not placed, and one that moves focus away cancels like any blur. A finger has no hover, so a tap lifts and the next tap places. This is the single-pointer
+  one is not placed, and one that moves focus away cancels like any blur. A finger has no hover, so a tap lifts and the next tap places. A lifted handle paints the band, the line and the focus ring on every input, whether or not the browser shows `:focus-visible` after the tap or click that lifted it. This is the single-pointer
   way to resize that WCAG 2.5.7 asks for. The arrow keys of the splitter's axis move the handle 16px, and the
   pane grows when the handle moves away from it: on a `left` handle ArrowLeft grows the pane, on a `bottom`
   handle ArrowDown does. Home goes to the minimum, End to the maximum, and an arrow, Home or End during a lift
@@ -431,7 +434,7 @@ drive it through `adapters/core/resizer.js` with the enhancer's rules, so they n
 
 The size is reported when it settles: a key, the end of a drag, a placed lift, and `undefined` (Blazor `null`) after a
 double-click reset. A size outside the bounds is clamped when it is applied, and the clamped value is reported
-back. A changed `min` or `max` updates the ARIA values and leaves a stored size as it is. The `data-fdy-text-resize-*` attributes reach the handle: as attributes in Vue and as props in React. The Blazor `FdyResizer` and `FdyAppShell` cannot set them yet, so a Blazor app hears the English defaults. An empty `controls`, an
+back. A changed `min` or `max` updates the ARIA values and leaves a stored size as it is. The `data-fdy-text-resize-*` attributes reach the handle: as attributes in Vue, as props in React, and as `LiftedText`, `PlacedText` and `CancelledText` in Blazor. An empty `controls`, an
 unknown or unset `edge`, or a `property` without `--` throws an `Error` in Vue and React and an
 `ArgumentException` in Blazor, naming it.
 
@@ -465,6 +468,9 @@ Vue (`v-model:size`) · React (`size` + `onSizeChange`).
 | `SizeChanged` | `EventCallback<int?>` | The size settled. |
 | `Label` | `string` | The handle's accessible name. Default `Resize panel`. |
 | `Accent` | `bool` | Adds `fdy-resizer--accent`. |
+| `LiftedText` | `string?` | The sentence a lift says (`data-fdy-text-resize-lifted`). `null` keeps the English default. |
+| `PlacedText` | `string?` | The sentence a placed edge says (`data-fdy-text-resize-placed`); `{px}` is the size. `null` keeps the English default. |
+| `CancelledText` | `string?` | The sentence a cancelled lift says (`data-fdy-text-resize-cancelled`). `null` keeps the English default. |
 
 ## Standalone frame — `.fdy-standalone`
 The frame for a screen that lives outside the app shell: sign in, sign up, a password reset or its

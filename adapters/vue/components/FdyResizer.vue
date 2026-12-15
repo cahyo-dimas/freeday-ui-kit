@@ -32,7 +32,7 @@ const props = withDefaults(defineProps<{
   size?: number;
   /** The handle's accessible name. */
   label?: string;
-  /** Adds fdy-resizer--accent: a primary line over a primary-soft band. */
+  /** Adds fdy-resizer--accent: a primary-strong line and focus ring over a primary-soft band. */
   accent?: boolean;
 }>(), { min: RESIZER_MIN, max: RESIZER_MAX, size: undefined, label: 'Resize panel', accent: false });
 

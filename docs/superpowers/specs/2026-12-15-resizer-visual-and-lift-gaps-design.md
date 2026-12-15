@@ -12,7 +12,7 @@ The look of `.fdy-resizer` is tested only through the `--resizing` class a scrip
 itself or on `<html>`, and the shell handle under `.fdy-app--static`. A selector typo in any of those ships green.
 
 Two gaps came out of 4.4.0. A handle lifted by a tap shows only what a hover shows (a transparent band and a 1px
-line), because a tap does not light `:focus-visible`, so nothing says the handle is waiting for a second tap. And
+line), unless the browser shows `:focus-visible` for the lift's `focus()` call. Chrome does, and other engines decide by their own heuristic, so nothing in the CSS itself says the handle is waiting for a second tap. And
 `FdyResizer` and `FdyAppShell` in Blazor cannot set the three lift sentences, so a Blazor app hears the English
 defaults.
 
@@ -31,7 +31,7 @@ screenshot goldens: the harness has no infrastructure for them, and font renderi
 | `--accent` on the handle itself | class on `#h-right`, then `hoverCenter` | that handle paints `--color-primary-strong` over `--color-primary-soft`; a sibling handle without the class keeps the default |
 | `--accent` on `<html>` | class on `document.documentElement` | the shell handle and every pane handle paint the accent pair |
 | `.fdy-app--static` | class on the shell root, `hoverCenter` and `Tab` | the shell handle is `position: relative`, its height follows the row rather than `100vh`, and hover and focus paint as in the sticky shell |
-| A lifted handle on touch (§3) | tap with `Input.dispatchTouchEvent` | band, line and ring painted while `data-lifted` is set; all transparent and no ring once a second tap places the edge |
+| A lifted handle on touch (§3) | `data-lifted` set on an unfocused handle (both handles), plus a real tap with `Input.dispatchTouchEvent` | band, line and ring painted while `data-lifted` is set; all transparent and no ring once a second tap places the edge |
 
 The pixel tests sample at a device scale of 1 with the band set to a colour the ring cannot share in either theme
 (`--color-primary-soft` under `--accent`). Every test is proven red by the smallest CSS mutation that should break
@@ -64,8 +64,7 @@ rule that already holds for its line. `COMPONENTS.md` lists the fourth knob next
 
 `[data-lifted]` joins the `:focus-visible` selectors in `src/components/resizer.css` and
 `src/components/app-shell.css`, so a lifted handle paints the band, the line and the focus ring whatever input lifted
-it. A lift is a mode that waits for a second press, so it has to be visible on touch, where `:focus-visible` stays
-off after a tap. A mouse lift gains the ring as well, the same signal for the same mode. It adds no token and no
+it. A lift is a mode that waits for a second press, so it has to be visible whatever an engine decides about `:focus-visible` after a tap. A mouse lift gains the ring as well, the same signal for the same mode. It adds no token and no
 knob beyond §2a.
 
 ```css

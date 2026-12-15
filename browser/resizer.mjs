@@ -1,5 +1,5 @@
 /* Browser regression spec: the resizer look knobs and the pane resizer (#150). The shell handle and
- * .fdy-resizer read the same three knobs; with none set, the shell handle renders exactly as in
+ * .fdy-resizer read the same four knobs; with none set, the shell handle renders exactly as in
  * 4.1.0. Run via `npm run test:browser`.
  * Auto-skips without Chrome. */
 import test from 'node:test';
@@ -563,5 +563,203 @@ test('a lifted handle that is removed leaves no listener behind: the next click 
     assert.equal(await p.evalJS(`window.sizeOf('p-right')`), 300);
     assert.deepEqual(await json(p, 'window.resizes'), []);
     assert.equal(await p.evalJS(LIVE), LIFTED_TEXT, 'a removed handle announced a cancel');
+  });
+});
+
+/* ---- The look under real input (4.6.0): hover, Tab, a tap, and the knobs where an app sets them. ---- */
+
+/* A Tab from the first element lands on the second. #detail-btn sits between #h-right and #h-top. */
+const TAB_INTO = [[SHELL, '#h-left'], ['#h-left', '#h-right'], ['#detail-btn', '#h-top'], ['#h-top', '#h-bottom']];
+const tabFrom = async (p, from, to) => {
+  await p.evalJS(`document.querySelector('${from}').focus()`);
+  await p.pressKey('Tab');
+  assert.equal(await p.evalJS(`document.activeElement === document.querySelector('${to}')`), true, `Tab from ${from} did not reach ${to}`);
+};
+/* The focus ring a handle draws on ::before. */
+const ring = (p, sel) => json(p, `(() => { const b = getComputedStyle(document.querySelector('${sel}'), '::before');
+  return { style: b.outlineStyle, color: b.outlineColor, width: b.outlineWidth }; })()`);
+/* The pointer parks over the brand link, away from every handle. */
+const away = (p) => move(p, 2, 2);
+
+test('a real hover paints each pane handle with the default line on a transparent band, gone once the pointer leaves', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await begin(p);
+    for (const theme of THEMES) {
+      await setTheme(p, theme);
+      const border = await p.evalJS(`window.resolved('--color-control-border')`);
+      for (const sel of PANES) {
+        await p.hoverCenter(sel);
+        await p.waitFor(`getComputedStyle(document.querySelector('${sel}'), '::after').backgroundColor === window.resolved('--color-control-border')`);
+        const on = await look(p, sel);
+        assert.deepEqual({ line: on.line, band: on.band }, { line: border, band: TRANSPARENT }, `${sel} ${theme} hovered`);
+        await away(p);
+        const off = await look(p, sel);
+        assert.deepEqual({ line: off.line, band: off.band }, { line: TRANSPARENT, band: TRANSPARENT }, `${sel} ${theme} after the pointer left`);
+      }
+    }
+  });
+});
+
+test('Tab onto each pane handle draws the focus ring on ::before and paints the line', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await begin(p);
+    const width = await p.evalJS(`window.resolvedWidth('var(--focus-ring-width)')`);
+    for (const theme of THEMES) {
+      await setTheme(p, theme);
+      const want = { style: 'solid', color: await p.evalJS(`window.resolved('--focus-ring')`), width };
+      const border = await p.evalJS(`window.resolved('--color-control-border')`);
+      for (const [from, sel] of TAB_INTO) {
+        await tabFrom(p, from, sel);
+        assert.deepEqual(await ring(p, sel), want, `${sel} ${theme} ring`);
+        assert.equal((await look(p, sel)).line, border, `${sel} ${theme} line`);
+      }
+    }
+  });
+});
+
+test('fdy-resizer--accent on the handle itself paints that handle and leaves its sibling on the default', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await begin(p);
+    await p.evalJS(`document.querySelector('#h-right').classList.add('fdy-resizer--accent')`);
+    for (const theme of THEMES) {
+      await setTheme(p, theme);
+      const accent = { line: await p.evalJS(`window.resolved('--color-primary-strong')`), band: await p.evalJS(`window.resolved('--color-primary-soft')`) };
+      await p.hoverCenter('#h-right');
+      await p.waitFor(`getComputedStyle(document.querySelector('#h-right'), '::after').backgroundColor === window.resolved('--color-primary-strong')`);
+      const on = await look(p, '#h-right');
+      assert.deepEqual({ line: on.line, band: on.band }, accent, `${theme} accent handle`);
+      await p.hoverCenter('#h-left');
+      await p.waitFor(`getComputedStyle(document.querySelector('#h-left'), '::after').backgroundColor === window.resolved('--color-control-border')`);
+      const plain = await look(p, '#h-left');
+      assert.deepEqual({ line: plain.line, band: plain.band }, { line: await p.evalJS(`window.resolved('--color-control-border')`), band: TRANSPARENT }, `${theme} sibling`);
+    }
+  });
+});
+
+test('fdy-resizer--accent on <html> paints the shell handle and every pane handle', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await start(p);
+    await p.evalJS(`document.documentElement.classList.add('fdy-resizer--accent')`);
+    await paint(p, true);
+    for (const theme of THEMES) {
+      await setTheme(p, theme);
+      const want = { line: await p.evalJS(`window.resolved('--color-primary-strong')`), band: await p.evalJS(`window.resolved('--color-primary-soft')`) };
+      for (const sel of [SHELL, ...PANES]) {
+        const on = await look(p, sel);
+        assert.deepEqual({ line: on.line, band: on.band }, want, `${sel} ${theme}`);
+      }
+    }
+  });
+});
+
+test('under .fdy-app--static the shell handle follows the row instead of the viewport, and still paints on hover and focus', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await p.setViewport(1200, 600);
+    await p.waitFor(READY);
+    const height = (sel) => p.evalJS(`document.querySelector('${sel}').getBoundingClientRect().height`);
+    assert.equal(await height(SHELL), 600, 'sticky: the handle is one viewport tall');
+    await p.evalJS(`document.getElementById('app').classList.add('fdy-app--static')`);
+    assert.equal(await p.evalJS(`getComputedStyle(document.querySelector('${SHELL}')).position`), 'relative');
+    const row = await height('#app > .fdy-app__sidebar');
+    assert.ok(row > 600, `the row should be taller than the viewport, got ${row}`);
+    assert.equal(await height(SHELL), row, 'static: the handle is as tall as the row');
+    await p.hoverCenter(SHELL);
+    await p.waitFor(`getComputedStyle(document.querySelector('${SHELL}'), '::after').backgroundColor === window.resolved('--color-control-border')`);
+    await tabFrom(p, '#app .fdy-nav__item', SHELL);
+    assert.deepEqual(await ring(p, SHELL), {
+      style: 'solid',
+      color: await p.evalJS(`window.resolved('--focus-ring')`),
+      width: await p.evalJS(`window.resolvedWidth('var(--focus-ring-width)')`),
+    });
+  });
+});
+
+test('under --accent the focus ring is primary-strong and is drawn over the band, lime light included', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await begin(p);
+    await p.evalJS(`document.getElementById('app').classList.add('fdy-resizer--accent')`);
+    const space1 = parseFloat(await p.evalJS(`window.resolvedWidth('var(--space-1)')`));
+    const rgb = (s) => s.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number);
+    const near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) <= 2);
+    for (const [palette, theme] of [['azure', 'light'], ['azure', 'dark'], ['lime', 'light']]) {
+      await p.evalJS(`document.documentElement.setAttribute('data-primary', '${palette}')`);
+      await setTheme(p, theme);
+      await tabFrom(p, '#h-left', '#h-right');
+      const strong = await p.evalJS(`window.resolved('--color-primary-strong')`);
+      assert.equal((await ring(p, '#h-right')).color, strong, `${palette} ${theme}: ring colour`);
+      await p.evalJS('new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true))))');
+      const at = await json(p, `(() => { const r = document.querySelector('#h-right').getBoundingClientRect();
+        return { left: r.left, y: Math.round(r.top + r.height / 2) }; })()`);
+      /* ::before spans the edge ± --space-1 and the ring is drawn inside it, so the column one px inside its left
+         side is ring; the column one px right of the edge is band (the line sits just left of the edge). */
+      assert.ok(await p.evalJS('window.scrollY === 0 && window.scrollX === 0'), 'pixel sampling assumes an unscrolled page');
+      const ringPx = await p.pixelAt(Math.round(at.left - space1 + 1), at.y);
+      const bandPx = await p.pixelAt(Math.round(at.left + 1), at.y);
+      assert.ok(near([ringPx.r, ringPx.g, ringPx.b], rgb(strong)), `${palette} ${theme}: ring column is ${JSON.stringify(ringPx)}, want ${strong}`);
+      assert.ok(!near([bandPx.r, bandPx.g, bandPx.b], rgb(strong)), `${palette} ${theme}: band column ${JSON.stringify(bandPx)} is ring-coloured`);
+    }
+  });
+});
+
+// The lift calls focus(), which Chrome shows as :focus-visible, so a real gesture cannot isolate [data-lifted].
+// Setting the attribute on an unfocused handle tests the CSS contract alone. The tap and click lift tests above
+// already guard the gesture that sets it.
+test('[data-lifted] alone paints the band, line and ring on a pane handle and on the shell handle', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await begin(p);
+    const width = await p.evalJS(`window.resolvedWidth('var(--focus-ring-width)')`);
+    for (const sel of ['#h-right', SHELL]) {
+      for (const theme of THEMES) {
+        await setTheme(p, theme);
+        await p.evalJS(`document.activeElement.blur()`);
+        await away(p);
+        assert.equal(await p.evalJS(`document.querySelector('${sel}').matches(':focus-visible, :hover')`), false, `${sel} ${theme}: handle is focused or hovered`);
+        await p.evalJS(`document.querySelector('${sel}').setAttribute('data-lifted', '')`);
+        assert.deepEqual(await ring(p, sel), { style: 'solid', color: await p.evalJS(`window.resolved('--focus-ring')`), width }, `${sel} ${theme}: ring while lifted`);
+        assert.equal((await look(p, sel)).line, await p.evalJS(`window.resolved('--color-control-border')`), `${sel} ${theme}: line while lifted`);
+        await p.evalJS(`document.querySelector('${sel}').removeAttribute('data-lifted')`);
+        assert.equal((await ring(p, sel)).style, 'none', `${sel} ${theme}: ring after removal`);
+        assert.equal((await look(p, sel)).line, TRANSPARENT, `${sel} ${theme}: line after removal`);
+        // Accent sets the band knob, so a lift that drops the band rule shows here and nowhere above.
+        await p.evalJS(`document.getElementById('app').classList.add('fdy-resizer--accent')`);
+        await p.evalJS(`document.querySelector('${sel}').setAttribute('data-lifted', '')`);
+        const strong = await p.evalJS(`window.resolved('--color-primary-strong')`);
+        const accent = { band: await p.evalJS(`window.resolved('--color-primary-soft')`), line: strong, ring: strong };
+        const seen = await look(p, sel);
+        assert.deepEqual({ band: seen.band, line: seen.line, ring: (await ring(p, sel)).color }, accent, `${sel} ${theme}: accent look while lifted`);
+        await p.evalJS(`document.querySelector('${sel}').removeAttribute('data-lifted')`);
+        await p.evalJS(`document.getElementById('app').classList.remove('fdy-resizer--accent')`);
+      }
+    }
+  });
+});
+
+// A gesture regression test: the tap lifts and the placing tap clears the look. The CSS guard is the test above,
+// because in Chrome :focus-visible and --resizing already paint during a lift.
+test('a tap lifts a pane handle and the placing tap ends the lift with the look cleared', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await begin(p);
+    const width = await p.evalJS(`window.resolvedWidth('var(--focus-ring-width)')`);
+    await p.cmd('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
+    try {
+      for (const theme of THEMES) {
+        await setTheme(p, theme);
+        const { x, y } = await p.centerXY('#h-right');
+        const left = await leftOf(p, '#h-right');
+        await tap(p, x, y);
+        assert.equal(await lifted(p, '#h-right'), true, `${theme}: the tap did not lift`);
+        assert.deepEqual(await ring(p, '#h-right'), { style: 'solid', color: await p.evalJS(`window.resolved('--focus-ring')`), width }, `${theme}: ring while lifted`);
+        assert.equal((await look(p, '#h-right')).line, await p.evalJS(`window.resolved('--color-control-border')`), `${theme}: line while lifted`);
+        await tap(p, Math.round(left) + 40, y);
+        assert.equal(await lifted(p, '#h-right'), false, `${theme}: the second tap did not place`);
+        // The handle keeps its script focus after the place, so blur it and park the pointer to read the look without :focus-visible or :hover.
+        await p.evalJS(`document.activeElement.blur()`);
+        await away(p);
+        assert.equal((await ring(p, '#h-right')).style, 'none', `${theme}: ring after the place`);
+        assert.equal((await look(p, '#h-right')).line, TRANSPARENT, `${theme}: line after the place`);
+      }
+    } finally {
+      await p.cmd('Emulation.setTouchEmulationEnabled', { enabled: false });
+    }
   });
 });

@@ -6,7 +6,9 @@
    `data-fdy-app` and binds to it: the enhancer announces changes as a bubbling `fdy-app-nav` event
    and accepts them through FreedayAppShell.setVisible. That is the bridge's own doctrine: the
    enhancers stay the source of truth, and it keeps the focus trap from existing a third time. *@
-<div @ref="Root" class="@ShellClass" data-fdy-app data-fdy-app-sidebar-min="@SidebarMin" data-fdy-app-sidebar-max="@SidebarMax">
+<div @ref="Root" class="@ShellClass" data-fdy-app data-fdy-app-sidebar-min="@SidebarMin" data-fdy-app-sidebar-max="@SidebarMax"
+     data-fdy-text-resize-lifted="@LiftedText" data-fdy-text-resize-placed="@PlacedText"
+     data-fdy-text-resize-cancelled="@CancelledText">
     @SkipContent
 
     <aside class="fdy-app__sidebar" id="@_sidebarId">

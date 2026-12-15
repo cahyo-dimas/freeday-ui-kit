@@ -2392,22 +2392,22 @@ a { color: var(--color-primary-strong); }
  * like the sidebar. The element is the hit area, --target-min wide (WCAG 2.5.8), pulled back by a
  * negative margin so it lies over the content's padding only: never over the sidebar, whose scrollbar
  * and edge links it would swallow. ::before carries the focus ring, --space-1 each side of the edge;
- * ::after is a hairline over the sidebar's own border, shown on hover, on focus and while dragging,
+ * ::after is a hairline over the sidebar's own border, shown on hover, on focus, while lifted and while dragging,
  * in --color-control-border (a control's edge, asserted at 3:1 on the sidebar). While a drag runs
  * the root carries --resizing: the width follows the pointer with no transition and no text gets
  * selected. The enhancer hides the handle while the nav is collapsed or floating. The line, its
- * thickness and a band behind it read the look knobs shared with .fdy-resizer (resizer.css, #150);
- * with none set, the handle renders as it did in 4.1.0. */
+ * thickness, a band behind it and the focus ring (--fdy-resizer-ring, default --focus-ring) read the
+ * look knobs shared with .fdy-resizer (resizer.css, #150); with none set, the handle renders as it did in 4.1.0. */
 .fdy-app__resizer{position:sticky;top:0;align-self:flex-start;flex:none;width:var(--target-min);margin-right:calc(var(--target-min) * -1);height:100vh;height:100dvh;z-index:21;cursor:col-resize;touch-action:none;}
 .fdy-app__resizer::before{content:"";position:absolute;top:0;bottom:0;left:calc(var(--space-1) * -1);width:calc(var(--space-1) * 2);background:transparent;transition:background var(--dur-fast) var(--ease-standard);}
 .fdy-app__resizer::after{content:"";position:absolute;top:0;bottom:0;left:calc(var(--fdy-resizer-w,var(--bw)) * -1);width:var(--fdy-resizer-w,var(--bw));background:transparent;transition:background var(--dur-fast) var(--ease-standard);}
 /* Constant, kept out of the rules above: their transition only moves a colour, and the reduced-motion
    guard (css.test.mjs) is for a pointer-events value a transition gates. */
 .fdy-app__resizer::before,.fdy-app__resizer::after{pointer-events:none;}
-.fdy-app__resizer:hover::after,.fdy-app__resizer:focus-visible::after,.fdy-app--resizing .fdy-app__resizer::after{background:var(--fdy-resizer-color,var(--color-control-border));}
-.fdy-app__resizer:hover::before,.fdy-app__resizer:focus-visible::before,.fdy-app--resizing .fdy-app__resizer::before{background:var(--fdy-resizer-band,transparent);}
+.fdy-app__resizer:hover::after,.fdy-app__resizer:focus-visible::after,.fdy-app__resizer[data-lifted]::after,.fdy-app--resizing .fdy-app__resizer::after{background:var(--fdy-resizer-color,var(--color-control-border));}
+.fdy-app__resizer:hover::before,.fdy-app__resizer:focus-visible::before,.fdy-app__resizer[data-lifted]::before,.fdy-app--resizing .fdy-app__resizer::before{background:var(--fdy-resizer-band,transparent);}
 .fdy-app__resizer:focus-visible{outline:none;}
-.fdy-app__resizer:focus-visible::before{outline:var(--focus-ring-width) solid var(--focus-ring);outline-offset:calc(var(--focus-ring-width) * -1);}
+.fdy-app__resizer:focus-visible::before,.fdy-app__resizer[data-lifted]::before{outline:var(--focus-ring-width) solid var(--fdy-resizer-ring,var(--focus-ring));outline-offset:calc(var(--focus-ring-width) * -1);}
 .fdy-app--resizing{cursor:col-resize;-webkit-user-select:none;user-select:none;}
 .fdy-app--resizing .fdy-app__sidebar{transition:none;}
 .fdy-app--static .fdy-app__resizer{position:relative;top:auto;height:auto;align-self:stretch;}
@@ -4347,9 +4347,11 @@ button.fdy-link:disabled{opacity:.5;cursor:not-allowed;}
  * and right split vertically, top and bottom horizontally), so the cursor is right before the
  * enhancer runs. The look knobs are shared with .fdy-app__resizer, so one setting restyles both:
  * --fdy-resizer-color (the line, default the control border), --fdy-resizer-w (its thickness,
- * default --bw) and --fdy-resizer-band (the band, default transparent). Both are painted on hover,
- * on focus and while a drag runs (--resizing). --accent sets the line to the primary ink over a
- * primary-soft band; it only sets inherited knobs, so it works on a handle or on any ancestor. */
+ * default --bw), --fdy-resizer-band (the band, default transparent) and --fdy-resizer-ring (the
+ * focus ring, default --focus-ring). Line and band are painted on hover, on focus and while a drag
+ * runs (--resizing). --accent sets the line and the ring to the primary ink over a primary-soft
+ * band, because the plain focus ring is 2.98:1 over the lime band in the light theme. It only sets
+ * inherited knobs, so it works on a handle or on any ancestor. */
 .fdy-resizer{position:relative;flex:none;align-self:stretch;width:var(--target-min);margin-right:calc(var(--target-min) * -1);z-index:1;cursor:col-resize;touch-action:none;}
 .fdy-resizer::before{content:"";position:absolute;top:0;bottom:0;left:calc(var(--space-1) * -1);width:calc(var(--space-1) * 2);background:transparent;transition:background var(--dur-fast) var(--ease-standard);}
 .fdy-resizer::after{content:"";position:absolute;top:0;bottom:0;left:calc(var(--fdy-resizer-w,var(--bw)) * -1);width:var(--fdy-resizer-w,var(--bw));background:transparent;transition:background var(--dur-fast) var(--ease-standard);}
@@ -4359,12 +4361,13 @@ button.fdy-link:disabled{opacity:.5;cursor:not-allowed;}
 .fdy-resizer[data-fdy-resizer-edge="top"],.fdy-resizer[data-fdy-resizer-edge="bottom"]{width:auto;margin-right:0;height:var(--target-min);margin-bottom:calc(var(--target-min) * -1);cursor:row-resize;}
 .fdy-resizer[data-fdy-resizer-edge="top"]::before,.fdy-resizer[data-fdy-resizer-edge="bottom"]::before{left:0;right:0;width:auto;top:calc(var(--space-1) * -1);height:calc(var(--space-1) * 2);}
 .fdy-resizer[data-fdy-resizer-edge="top"]::after,.fdy-resizer[data-fdy-resizer-edge="bottom"]::after{left:0;right:0;bottom:auto;width:auto;top:calc(var(--fdy-resizer-w,var(--bw)) * -1);height:var(--fdy-resizer-w,var(--bw));}
-.fdy-resizer:hover::after,.fdy-resizer:focus-visible::after,.fdy-resizer--resizing::after{background:var(--fdy-resizer-color,var(--color-control-border));}
-.fdy-resizer:hover::before,.fdy-resizer:focus-visible::before,.fdy-resizer--resizing::before{background:var(--fdy-resizer-band,transparent);}
+.fdy-resizer:hover::after,.fdy-resizer:focus-visible::after,.fdy-resizer[data-lifted]::after,.fdy-resizer--resizing::after{background:var(--fdy-resizer-color,var(--color-control-border));}
+.fdy-resizer:hover::before,.fdy-resizer:focus-visible::before,.fdy-resizer[data-lifted]::before,.fdy-resizer--resizing::before{background:var(--fdy-resizer-band,transparent);}
 .fdy-resizer:focus-visible{outline:none;}
-.fdy-resizer:focus-visible::before{outline:var(--focus-ring-width) solid var(--focus-ring);outline-offset:calc(var(--focus-ring-width) * -1);}
+/* A lift waits for a second press, so it paints like focus whether or not the browser shows :focus-visible after the lift's focus() call. */
+.fdy-resizer:focus-visible::before,.fdy-resizer[data-lifted]::before{outline:var(--focus-ring-width) solid var(--fdy-resizer-ring,var(--focus-ring));outline-offset:calc(var(--focus-ring-width) * -1);}
 .fdy-resizer--resizing{-webkit-user-select:none;user-select:none;}
-.fdy-resizer--accent{--fdy-resizer-color:var(--color-primary-strong);--fdy-resizer-band:var(--color-primary-soft);}
+.fdy-resizer--accent{--fdy-resizer-color:var(--color-primary-strong);--fdy-resizer-band:var(--color-primary-soft);--fdy-resizer-ring:var(--color-primary-strong);}
 
 /* Freeday. Selection controls */
 /* `flex:none` on every box, track and standalone checkbox is load-bearing, not tidiness.

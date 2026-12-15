@@ -33,7 +33,7 @@ export interface FdyResizerProps {
   onSizeChange?: (size: number | undefined) => void;
   /** The handle's accessible name. Default `Resize panel`. */
   label?: string;
-  /** Adds fdy-resizer--accent: a primary line over a primary-soft band. */
+  /** Adds fdy-resizer--accent: a primary-strong line and focus ring over a primary-soft band. */
   accent?: boolean;
   id?: string;
   /** Text overrides for the lift (e.g. `data-fdy-text-resize-placed`); they land on the handle. */
