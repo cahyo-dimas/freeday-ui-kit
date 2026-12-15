@@ -11,6 +11,12 @@ ada di [`docs/superpowers/specs/2026-07-21-freeday-ui-kit-design.md`](docs/super
 
 ## Di mana kita sekarang
 
+**`4.5.0`, timeline aktivitas** (2026-12-15). Tanpa catatan app yang wajib. `.fdy-timeline-feed` dengan
+`freeday-timeline.js` menggambar riwayat record atau feed aktivitas: satu daftar per hari, saringan jenis event lokal
+atau remote, dan "Load more" yang mengurus status sibuk, fokus dan live region untuk app.
+`@cahyo-dimas/freeday/timeline-layout` (`groupByDay`) mengelompokkan per hari di stack mana pun. Wrapper Vue, React dan
+Blazor menyusul di 4.6.0; tiga keputusan yang harus diambil sebelum itu ada di `NEXT-UP.md` §5.
+
 **`4.4.0`, ubah ukuran tanpa seret** (2026-12-14). Catatan app terpenting: halaman yang memuat enhancer satu per satu
 dengan `data-fdy-app-resizable` kini juga butuh `freeday-resizer.js`. Kedua pegangan resize lolos WCAG 2.5.7: klik
 pegangan untuk mengangkatnya, lalu klik tempat tepinya harus berada. Escape atau fokus yang pindah membatalkan, dan

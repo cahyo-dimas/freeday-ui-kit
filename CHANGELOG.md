@@ -9,6 +9,51 @@ benar. Perubahan seperti itu ditulis di bawah `### Changed: BREAKING (types)` �
 lama → tipe baru, dan cara menyempitkannya — bukan di bawah `### Added`, betapapun aditifnya dari
 sisi kit.
 
+## [4.5.0] - 2026-12-15
+
+**Timeline aktivitas, jalur vanilla.** Rilis minor tanpa catatan app yang wajib. `.fdy-timeline` kini bisa jadi
+riwayat sebuah record atau feed aktivitas: satu daftar per hari, saringan jenis event, dan "Load more". Wrapper Vue,
+React dan Blazor menyusul di 4.6.0. Pemicunya fitur 4 di `NEXT-UP.md` §5.
+
+### Added
+- **`.fdy-timeline-feed` dan `freeday-timeline.js`.** `FreedayTimeline.render(el, events, opts)` menggambar feed
+  dengan hari dan event terbaru di atas. Judul hari berbunyi `Today`, `Yesterday`, atau tanggal dari `Intl` sesuai
+  `lang` halaman. Butir bisa punya `<details>` yang dapat dibuka, dan baris chip menyaring jenis event.
+  `FreedayTimeline.init(el, { loadMore, onFilter })` memasang perilakunya di markup yang digambar stack lain, dan
+  `initAll()` mengambil setiap feed yang tidak butuh callback. Keduanya mengembalikan `{ destroy }`.
+- **Muat lebih banyak.** `loadMore()` mengembalikan promise `{ events, hasMore }`. Selama promise berjalan, feed
+  membawa `aria-busy`, tombol berbunyi `Loading…` dengan `aria-disabled`, dan tekan berikutnya tidak mengirim apa pun.
+  Setelah tombol ditekan, fokus pindah ke event baru pertama yang lolos saringan, atau ke tombol, atau ke event
+  terakhir. `autoLoad` memuat halaman berikutnya saat ujung feed tergulir ke layar, dan memindahkan fokus hanya untuk
+  menyelamatkannya. Satu kegagalan otomatis menghentikannya; sesudah itu hanya tombol yang memuat.
+- **Saringan `local` atau `remote`.** `local` menyembunyikan jenis yang tidak dipilih dan hari yang jadi kosong.
+  `remote` memanggil `onFilter(types)`, dan perubahan terakhir yang menang. Keduanya mengirim `fdy-timeline-filter`.
+- **Live region** mengumumkan jumlah event yang dimuat atau tampil, lalu `All activity loaded.`. Kalimat yang sama dua
+  kali berturut-turut tetap dibacakan ulang. Keenam belas kalimat diganti lewat `data-fdy-text-timeline-*` di root.
+- **`@cahyo-dimas/freeday/timeline-layout`** (`groupByDay`, bertipe) mengelompokkan event per hari di stack mana pun.
+  Salinan klasiknya `freeday-timeline-layout.js` (`window.FreedayTimelineLayout`).
+- Kegagalan menampilkan `Could not load more activity.` atau `Could not apply the filter.`, mengubah tombol jadi
+  `Try again`, dan melempar ulang galat app. Input yang salah (key ganda, `at` yang bukan waktu dinding, jenis tanpa
+  chip, `remote` tanpa `onFilter`, `hasMore` tanpa `loadMore`) melempar `TypeError` atau `RangeError` sebelum halaman
+  berubah.
+
+### Changed
+- `.fdy-timeline`: item terakhir yang masih terlihat kini juga kehilangan garis penghubung dan padding bawahnya, jadi
+  saringan yang menyembunyikan item paling bawah tidak meninggalkan garis menggantung.
+
+### Added: guards
+- 21 uji peramban dengan input CDP sungguhan: menggambar, mengadopsi markup stack lain, muat lebih banyak lewat mouse
+  dan papan ketik, tekan ganda, gagal lalu coba lagi, saringan lokal dan remote dengan jawaban yang datang tidak
+  berurutan, autoLoad lewat gulir roda sungguhan, fokus, dan live region. `groupByDay` punya fixture emas. Setiap uji
+  sudah terbukti merah, lewat kode yang belum ada atau lewat mutasi.
+
+### Untuk app
+- Tidak ada yang wajib diubah. Halaman yang memuat enhancer satu per satu dan ingin memakai feed memuat
+  `freeday-timeline.js`, `freeday-timeline-layout.js` (untuk `render`) dan `freeday-chip.js`. `freeday.js` sudah
+  memuat ketiganya.
+- Di markup yang digambar app sendiri, saringan remote bisa mulai saat muat masih berjalan. App harus membuang jawaban
+  muat yang datang setelah saringan berubah. Keputusan yang ditunda ke 4.6.0 dicatat di `NEXT-UP.md` §5.
+
 ## [4.4.0] - 2026-12-14
 
 **Ubah ukuran tanpa seret.** Rilis minor dengan catatan app. Kedua pegangan resize kini bisa dipakai dengan satu
