@@ -229,7 +229,7 @@
       host.appendChild(live);
     }
     /* The same text twice in a row is no change, and a live region announces changes. */
-    live.textContent = live.textContent === message ? message + ' ' : message;
+    live.textContent = live.textContent === message ? message + '\u00a0' : message;
   }
 
   /* ---------- the app's promises ---------- */
@@ -274,6 +274,7 @@
     var gen = s.gen;
     var current = function () { return state.get(root) === s && s.gen === gen; };
     var before = keysOf(root);
+    var hadFocus = root.contains(document.activeElement);
     s.loading = true;
     s.error = null;
     paint(root);
@@ -288,7 +289,7 @@
         s.loading = false;
         paint(root);
       }
-      settle(root, s, drawn !== undefined, function () { afterMore(root, s, before, byButton); });
+      settle(root, s, drawn !== undefined, function () { afterMore(root, s, before, byButton, hadFocus); });
     }).then(null, function (err) {
       if (current()) {
         s.loading = false;
@@ -303,8 +304,9 @@
   }
 
   /* Says what came, and after a press moves focus to the first new event the filter shows, else the button, else the
-     last event, so focus never drops to the page when the button leaves. An automatic load never moves focus. */
-  function afterMore(root, s, before, byButton) {
+     last event, so focus never drops to the page when the button leaves. An automatic load moves focus only to rescue it:
+     when it sat in the feed and the load left it on the page. */
+  function afterMore(root, s, before, byButton, hadFocus) {
     var items = q(root, '.fdy-timeline__item').filter(function (i) { return !i.hidden; });
     var fresh = items.filter(function (i) { return before.indexOf(i.getAttribute('data-key')) === -1; });
     var hasMore = flag(root, 'data-has-more');
@@ -315,10 +317,10 @@
     if (!byButton) {
       s.watched = null;
       watch(root);
-      return;
     }
     var active = document.activeElement;
-    if (active !== null && active !== document.body && !root.contains(active)) return; // the reader moved on
+    var lost = active === null || active === document.body;
+    if (byButton ? !lost && !root.contains(active) : !(hadFocus && lost)) return; // the reader moved on, or never was here
     var button = root.querySelector('.fdy-timeline-feed__load');
     var target = fresh.length > 0 ? fresh[0]
       : button !== null && !button.hidden ? button
@@ -576,7 +578,7 @@
 
   function init(root, cb) {
     var calls = readCallbacks(cb);
-    if (root.dataset.fdyTimelineReady === '1') return update(root, calls);
+    if (state.has(root)) return update(root, calls);
     if (root.closest('[data-fdy-ignore]')) return null;
     check(root, calls);
     root.dataset.fdyTimelineReady = '1';
@@ -625,7 +627,7 @@
     if (scope.matches && scope.matches(ROOT)) roots.unshift(scope);
     roots.forEach(function (root) {
       /* A feed that pages or filters on the server waits for its callbacks: the app calls init or render itself. */
-      if (root.dataset.fdyTimelineReady === '1' || flag(root, 'data-has-more') || root.getAttribute('data-filter') === 'remote') return;
+      if (state.has(root) || flag(root, 'data-has-more') || root.getAttribute('data-filter') === 'remote') return;
       init(root, { loadMore: null, onFilter: null });
     });
   }

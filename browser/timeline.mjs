@@ -187,3 +187,28 @@ test('init refuses markup it cannot serve, and destroy lets go', { skip }, async
     assert.deepEqual(await shown(p, '#static'), ['a', 'b'], 'after destroy the kit no longer filters');
   });
 });
+
+test('a repeated sentence is said again', { skip }, async () => {
+  await withPage(fixture('vanilla-timeline.html'), async (p) => {
+    await open(p);
+    for (const n of [0, 1]) {
+      await p.clickCenter(LOAD);
+      await p.waitFor(`window.deferred.length === ${n + 1}`);
+      await p.evalJS(`window.deferred[${n}].reject(new Error('HTTP 500'))`);
+      await p.waitFor(`window.errors.length === ${n + 1}`);
+      await p.waitFor(`document.querySelector('#feed .fdy-timeline-feed__error').hidden === false`);
+    }
+    const raw = await p.evalJS(`document.querySelector('[data-fdy-live="timeline"]').textContent`);
+    assert.equal(raw, 'Could not load more activity. ', 'the repeat carries a no-break space, which nowrap cannot collapse');
+  });
+});
+
+test('autoLoad keeps keyboard focus when the last page hides the button', { skip }, async () => {
+  await withPage(fixture('vanilla-timeline.html?auto'), async (p) => {
+    await open(p);
+    await p.evalJS(`document.querySelector('#feed .fdy-timeline-feed__load').focus()`);
+    await p.waitFor('window.calls.length === 1');
+    await p.evalJS(`window.deferred[0].resolve({ events: PAGE2, hasMore: false })`);
+    await p.waitFor(`document.activeElement.dataset.key === 's0'`);
+  });
+});
