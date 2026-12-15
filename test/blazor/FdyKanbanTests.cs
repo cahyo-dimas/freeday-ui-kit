@@ -431,6 +431,6 @@ public class FdyKanbanDisposeTests : BunitContext
         // The dispatcher runs one item at a time, so an empty item queued now finishes only after the
         // continuation that called off has caught (or failed to catch) its exception.
         await cut.InvokeAsync(() => { });
-        Assert.False(Renderer.UnhandledException.IsCompleted, Renderer.UnhandledException.IsCompleted ? Renderer.UnhandledException.Result.ToString() : "");
+        if (Renderer.UnhandledException.IsCompleted) Assert.Fail((await Renderer.UnhandledException).ToString());
     }
 }
