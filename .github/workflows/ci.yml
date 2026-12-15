@@ -25,8 +25,8 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22 # same line publish.yml runs on
       - run: npm ci
@@ -42,7 +42,7 @@ jobs:
 
       # The Blazor stack's only gate used to be compilation, which cannot see a two-way binding
       # reconciling against a JS enhancer. bUnit renders the components for real.
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '8.0.x'
       - run: npm run test:blazor
@@ -171,8 +171,8 @@ jobs:
   webkit:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22 # same line publish.yml runs on
       - run: npm ci
@@ -269,11 +269,11 @@ jobs:
       # means pushing commits and guessing from test names.
       - name: Keep the evidence from a red run
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: webkit-report
           path: webkit/.report/
-          # `.report` diawali titik, dan upload-artifact v4 melewati berkas tersembunyi secara
+          # `.report` diawali titik, dan upload-artifact melewati berkas tersembunyi secara
           # bawaan. Jalanan merah pertama suite ini mengunggah NOL berkas karena itu, yaitu
           # kehilangan jejak justru pada satu-satunya saat jejaknya dibutuhkan.
           include-hidden-files: true
