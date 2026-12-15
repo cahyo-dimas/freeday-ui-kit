@@ -28,6 +28,15 @@ public partial class FdyResizer
     [Parameter] public string Label { get; set; } = "Resize panel";
     /// <summary>Adds <c>fdy-resizer--accent</c>: a primary line over a primary-soft band.</summary>
     [Parameter] public bool Accent { get; set; }
+    /// <summary>The sentence a lift says, for <c>data-fdy-text-resize-lifted</c>. <c>null</c> keeps the kit's
+    /// English default.</summary>
+    [Parameter] public string? LiftedText { get; set; }
+    /// <summary>The sentence a placed edge says, for <c>data-fdy-text-resize-placed</c>; <c>{px}</c> is the new
+    /// size. <c>null</c> keeps the kit's English default.</summary>
+    [Parameter] public string? PlacedText { get; set; }
+    /// <summary>The sentence a cancelled lift says, for <c>data-fdy-text-resize-cancelled</c>. <c>null</c> keeps
+    /// the kit's English default.</summary>
+    [Parameter] public string? CancelledText { get; set; }
 
     /* The Size value this component last pushed down or heard back, so an echo is not pushed again. */
     private int? _seen;

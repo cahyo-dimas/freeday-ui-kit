@@ -285,4 +285,24 @@ public class FdyAppShellTests : BunitContext
         Assert.Equal(320, pushes[1].Arguments[1]);
         Assert.Null(pushes[2].Arguments[1]);
     }
+
+    [Fact]
+    public void The_lift_sentences_land_on_the_root_and_are_absent_when_unset()
+    {
+        JSInterop.Setup<bool>(IsVisible, _ => true).SetResult(true);
+
+        var set = Render<FdyAppShell>(p => p
+            .Add(c => c.Resizable, true)
+            .Add(c => c.LiftedText, "Klik tempat tepinya, atau tekan Escape untuk batal.")
+            .Add(c => c.PlacedText, "Ukuran {px} piksel.")
+            .Add(c => c.CancelledText, "Ubah ukuran dibatalkan.")).Find(".fdy-app");
+        Assert.Equal("Klik tempat tepinya, atau tekan Escape untuk batal.", set.GetAttribute("data-fdy-text-resize-lifted"));
+        Assert.Equal("Ukuran {px} piksel.", set.GetAttribute("data-fdy-text-resize-placed"));
+        Assert.Equal("Ubah ukuran dibatalkan.", set.GetAttribute("data-fdy-text-resize-cancelled"));
+
+        var unset = Render<FdyAppShell>(p => p.Add(c => c.Resizable, true)).Find(".fdy-app");
+        Assert.False(unset.HasAttribute("data-fdy-text-resize-lifted"));
+        Assert.False(unset.HasAttribute("data-fdy-text-resize-placed"));
+        Assert.False(unset.HasAttribute("data-fdy-text-resize-cancelled"));
+    }
 }

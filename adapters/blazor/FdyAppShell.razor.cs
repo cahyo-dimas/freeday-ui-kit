@@ -57,6 +57,16 @@ public partial class FdyAppShell
     /// <summary>The handle's accessible name.</summary>
     [Parameter] public string ResizeLabel { get; set; } = "Resize navigation";
 
+    /// <summary>The sentence a lift of the sidebar handle says, for <c>data-fdy-text-resize-lifted</c> on the
+    /// root. <c>null</c> keeps the kit's English default.</summary>
+    [Parameter] public string? LiftedText { get; set; }
+    /// <summary>The sentence a placed edge says, for <c>data-fdy-text-resize-placed</c> on the root; <c>{px}</c>
+    /// is the new width. <c>null</c> keeps the kit's English default.</summary>
+    [Parameter] public string? PlacedText { get; set; }
+    /// <summary>The sentence a cancelled lift says, for <c>data-fdy-text-resize-cancelled</c> on the root.
+    /// <c>null</c> keeps the kit's English default.</summary>
+    [Parameter] public string? CancelledText { get; set; }
+
     /// <summary>The brand block at the top of the sidebar.</summary>
     [Parameter] public RenderFragment? BrandContent { get; set; }
 

@@ -141,4 +141,24 @@ public class FdyResizerTests : BunitContext
             Assert.Contains($"FdyResizer: {name} ", ex.ToString());
         }
     }
+
+    [Fact]
+    public void The_lift_sentences_land_on_the_handle_and_are_absent_when_unset()
+    {
+        var set = Render<FdyResizer>(p => p
+            .Add(x => x.Controls, "art")
+            .Add(x => x.Edge, FdyResizerEdge.Left)
+            .Add(x => x.Property, "--art-w")
+            .Add(x => x.LiftedText, "Klik tempat tepinya, atau tekan Escape untuk batal.")
+            .Add(x => x.PlacedText, "Ukuran {px} piksel.")
+            .Add(x => x.CancelledText, "Ubah ukuran dibatalkan.")).Find("div");
+        Assert.Equal("Klik tempat tepinya, atau tekan Escape untuk batal.", set.GetAttribute("data-fdy-text-resize-lifted"));
+        Assert.Equal("Ukuran {px} piksel.", set.GetAttribute("data-fdy-text-resize-placed"));
+        Assert.Equal("Ubah ukuran dibatalkan.", set.GetAttribute("data-fdy-text-resize-cancelled"));
+
+        var unset = RenderHandle(null, _ => { }).Find("div");
+        Assert.False(unset.HasAttribute("data-fdy-text-resize-lifted"));
+        Assert.False(unset.HasAttribute("data-fdy-text-resize-placed"));
+        Assert.False(unset.HasAttribute("data-fdy-text-resize-cancelled"));
+    }
 }
