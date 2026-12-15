@@ -565,3 +565,111 @@ test('a lifted handle that is removed leaves no listener behind: the next click 
     assert.equal(await p.evalJS(LIVE), LIFTED_TEXT, 'a removed handle announced a cancel');
   });
 });
+
+/* ---- The look under real input (4.6.0): hover, Tab, a tap, and the knobs where an app sets them. ---- */
+
+/* A Tab from the first element lands on the second. #detail-btn sits between #h-right and #h-top. */
+const TAB_INTO = [[SHELL, '#h-left'], ['#h-left', '#h-right'], ['#detail-btn', '#h-top'], ['#h-top', '#h-bottom']];
+const tabFrom = async (p, from, to) => {
+  await p.evalJS(`document.querySelector('${from}').focus()`);
+  await p.pressKey('Tab');
+  assert.equal(await p.evalJS(`document.activeElement === document.querySelector('${to}')`), true, `Tab from ${from} did not reach ${to}`);
+};
+/* The focus ring a handle draws on ::before. */
+const ring = (p, sel) => json(p, `(() => { const b = getComputedStyle(document.querySelector('${sel}'), '::before');
+  return { style: b.outlineStyle, color: b.outlineColor, width: b.outlineWidth }; })()`);
+/* The pointer parks over the brand link, away from every handle. */
+const away = (p) => move(p, 2, 2);
+
+test('a real hover paints each pane handle with the default line on a transparent band, gone once the pointer leaves', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await begin(p);
+    for (const theme of THEMES) {
+      await setTheme(p, theme);
+      const border = await p.evalJS(`window.resolved('--color-control-border')`);
+      for (const sel of PANES) {
+        await p.hoverCenter(sel);
+        await p.waitFor(`getComputedStyle(document.querySelector('${sel}'), '::after').backgroundColor === window.resolved('--color-control-border')`);
+        const on = await look(p, sel);
+        assert.deepEqual({ line: on.line, band: on.band }, { line: border, band: TRANSPARENT }, `${sel} ${theme} hovered`);
+        await away(p);
+        const off = await look(p, sel);
+        assert.deepEqual({ line: off.line, band: off.band }, { line: TRANSPARENT, band: TRANSPARENT }, `${sel} ${theme} after the pointer left`);
+      }
+    }
+  });
+});
+
+test('Tab onto each pane handle draws the focus ring on ::before and paints the line', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await begin(p);
+    const width = await p.evalJS(`window.resolvedWidth('var(--focus-ring-width)')`);
+    for (const theme of THEMES) {
+      await setTheme(p, theme);
+      const want = { style: 'solid', color: await p.evalJS(`window.resolved('--focus-ring')`), width };
+      const border = await p.evalJS(`window.resolved('--color-control-border')`);
+      for (const [from, sel] of TAB_INTO) {
+        await tabFrom(p, from, sel);
+        assert.deepEqual(await ring(p, sel), want, `${sel} ${theme} ring`);
+        assert.equal((await look(p, sel)).line, border, `${sel} ${theme} line`);
+      }
+    }
+  });
+});
+
+test('fdy-resizer--accent on the handle itself paints that handle and leaves its sibling on the default', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await begin(p);
+    await p.evalJS(`document.querySelector('#h-right').classList.add('fdy-resizer--accent')`);
+    for (const theme of THEMES) {
+      await setTheme(p, theme);
+      const accent = { line: await p.evalJS(`window.resolved('--color-primary-strong')`), band: await p.evalJS(`window.resolved('--color-primary-soft')`) };
+      await p.hoverCenter('#h-right');
+      await p.waitFor(`getComputedStyle(document.querySelector('#h-right'), '::after').backgroundColor === window.resolved('--color-primary-strong')`);
+      const on = await look(p, '#h-right');
+      assert.deepEqual({ line: on.line, band: on.band }, accent, `${theme} accent handle`);
+      await p.hoverCenter('#h-left');
+      await p.waitFor(`getComputedStyle(document.querySelector('#h-left'), '::after').backgroundColor === window.resolved('--color-control-border')`);
+      const plain = await look(p, '#h-left');
+      assert.deepEqual({ line: plain.line, band: plain.band }, { line: await p.evalJS(`window.resolved('--color-control-border')`), band: TRANSPARENT }, `${theme} sibling`);
+    }
+  });
+});
+
+test('fdy-resizer--accent on <html> paints the shell handle and every pane handle', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await start(p);
+    await p.evalJS(`document.documentElement.classList.add('fdy-resizer--accent')`);
+    await paint(p, true);
+    for (const theme of THEMES) {
+      await setTheme(p, theme);
+      const want = { line: await p.evalJS(`window.resolved('--color-primary-strong')`), band: await p.evalJS(`window.resolved('--color-primary-soft')`) };
+      for (const sel of [SHELL, ...PANES]) {
+        const on = await look(p, sel);
+        assert.deepEqual({ line: on.line, band: on.band }, want, `${sel} ${theme}`);
+      }
+    }
+  });
+});
+
+test('under .fdy-app--static the shell handle follows the row instead of the viewport, and still paints on hover and focus', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await p.setViewport(1200, 600);
+    await p.waitFor(READY);
+    const height = (sel) => p.evalJS(`document.querySelector('${sel}').getBoundingClientRect().height`);
+    assert.equal(await height(SHELL), 600, 'sticky: the handle is one viewport tall');
+    await p.evalJS(`document.getElementById('app').classList.add('fdy-app--static')`);
+    assert.equal(await p.evalJS(`getComputedStyle(document.querySelector('${SHELL}')).position`), 'relative');
+    const row = await height('#app > .fdy-app__sidebar');
+    assert.ok(row > 600, `the row should be taller than the viewport, got ${row}`);
+    assert.equal(await height(SHELL), row, 'static: the handle is as tall as the row');
+    await p.hoverCenter(SHELL);
+    await p.waitFor(`getComputedStyle(document.querySelector('${SHELL}'), '::after').backgroundColor === window.resolved('--color-control-border')`);
+    await tabFrom(p, '#app .fdy-nav__item', SHELL);
+    assert.deepEqual(await ring(p, SHELL), {
+      style: 'solid',
+      color: await p.evalJS(`window.resolved('--focus-ring')`),
+      width: await p.evalJS(`window.resolvedWidth('var(--focus-ring-width)')`),
+    });
+  });
+});
