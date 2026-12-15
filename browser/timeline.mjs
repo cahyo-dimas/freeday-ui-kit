@@ -212,3 +212,99 @@ test('autoLoad keeps keyboard focus when the last page hides the button', { skip
     await p.waitFor(`document.activeElement.dataset.key === 's0'`);
   });
 });
+
+test('load more by mouse: busy while pending, then the next page, the count, and focus on the first new event', { skip }, async () => {
+  await withPage(fixture('vanilla-timeline.html'), async (p) => {
+    await open(p);
+    await p.clickCenter(LOAD);
+    assert.deepEqual(await json(p, 'window.calls'), [{ fn: 'loadMore', args: [] }]);
+    assert.equal(await text(p, LOAD), 'Loading…');
+    assert.equal(await attr(p, LOAD, 'aria-disabled'), 'true');
+    assert.equal(await attr(p, '#feed', 'aria-busy'), 'true');
+    await p.evalJS('window.deferred[0].resolve({ events: PAGE2, hasMore: true })');
+    await p.waitFor(`document.activeElement && document.activeElement.dataset.key === 's0'`);
+    assert.equal(await attr(p, '#feed [data-key="s0"]', 'tabindex'), '-1');
+    assert.equal(await said(p), '2 more events loaded.');
+    assert.equal(await text(p, LOAD), 'Load more');
+    assert.equal(await attr(p, LOAD, 'aria-disabled'), null);
+    assert.equal(await p.evalJS(`document.getElementById('feed').hasAttribute('aria-busy')`), false);
+    assert.deepEqual(await json(p, `[...document.querySelectorAll('#feed .fdy-timeline-feed__day')].map((d) => d.dataset.date)`),
+      ['2026-12-15', '2026-12-14', '2026-12-10', '2026-12-08', '2026-12-01']);
+  });
+});
+
+test('load more by keyboard: the last page says all activity loaded, and focus survives the button leaving', { skip }, async () => {
+  await withPage(fixture('vanilla-timeline.html'), async (p) => {
+    await open(p);
+    await p.evalJS(`document.querySelector('${LOAD}').focus()`);
+    await p.pressEnter();
+    assert.equal(await json(p, 'window.calls.length'), 1);
+    await p.evalJS('window.deferred[0].resolve({ events: PAGE2, hasMore: false })');
+    await p.waitFor(`document.activeElement && document.activeElement.dataset.key === 's0'`);
+    assert.equal(await said(p), '2 more events loaded. All activity loaded.');
+    assert.equal(await hidden(p, '#feed .fdy-timeline-feed__more'), true);
+  });
+});
+
+test('a double press sends one request', { skip }, async () => {
+  await withPage(fixture('vanilla-timeline.html'), async (p) => {
+    await open(p);
+    await p.clickCenter(LOAD);
+    await p.clickCenter(LOAD);
+    await p.evalJS(`document.querySelector('${LOAD}').focus()`);
+    await p.pressEnter();
+    assert.equal(await json(p, 'window.calls.length'), 1, 'one request, however often the button is pressed');
+  });
+});
+
+test('a failed load shows the error, offers Try again, throws the error again, and a retry recovers', { skip }, async () => {
+  await withPage(fixture('vanilla-timeline.html'), async (p) => {
+    await open(p);
+    await p.clickCenter(LOAD);
+    await p.evalJS(`window.deferred[0].reject(new Error('HTTP 500 from /activity?page=2'))`);
+    await p.waitFor(`!document.querySelector('#feed .fdy-timeline-feed__error').hidden`);
+    assert.equal(await text(p, '#feed .fdy-timeline-feed__error'), 'Could not load more activity.');
+    assert.equal(await said(p), 'Could not load more activity.');
+    assert.equal(await text(p, LOAD), 'Try again');
+    assert.equal(await p.evalJS(`document.getElementById('feed').hasAttribute('aria-busy')`), false);
+    await p.waitFor('window.errors.length === 1');
+    assert.deepEqual(await json(p, 'window.errors'), ['HTTP 500 from /activity?page=2'], 'the error is thrown again, not swallowed');
+    await p.clickCenter(LOAD);
+    assert.equal(await json(p, 'window.calls.length'), 2);
+    assert.equal(await hidden(p, '#feed .fdy-timeline-feed__error'), true);
+    await p.evalJS('window.deferred[1].resolve({ events: PAGE2, hasMore: true })');
+    await p.waitFor(`document.querySelector('#feed [data-key="s0"]') !== null`);
+    assert.equal(await text(p, LOAD), 'Load more');
+  });
+});
+
+test('filter, then load: the count and the focus skip what the filter hides, and the selection survives', { skip }, async () => {
+  await withPage(fixture('vanilla-timeline.html'), async (p) => {
+    await open(p);
+    await p.clickCenter(chip('#feed', 'note'));
+    await p.clickCenter(LOAD);
+    await p.evalJS('window.deferred[0].resolve({ events: PAGE2, hasMore: true })');
+    await p.waitFor(`document.activeElement && document.activeElement.dataset.key === 's0'`);
+    assert.equal(await said(p), '1 more event loaded.', 'n0 came, and the filter hides it');
+    assert.deepEqual(await shown(p, '#feed'), ['p1', 's1', 's2', 'p0', 's0']);
+    assert.equal(await attr(p, chip('#feed', 'note'), 'aria-pressed'), 'false', 'the render after a load keeps the selection');
+    await p.clickCenter(LOAD);
+    await p.evalJS(`window.deferred[1].resolve({ events: [{ key: 'n9', at: '2026-11-30T09:00', type: 'note', title: 'Old note' }], hasMore: true })`);
+    await p.waitFor(`document.querySelector('#feed [data-key="n9"]') !== null`);
+    assert.equal(await said(p), '0 more events loaded.');
+    assert.equal(await p.evalJS(`document.activeElement.matches('${LOAD}')`), true, 'nothing new shows, so focus stays on the button');
+  });
+});
+
+test('markup another stack draws: the kit waits for the drawn page, then says it and moves focus', { skip }, async () => {
+  await withPage(fixture('vanilla-timeline-markup.html'), async (p) => {
+    await open(p);
+    assert.equal(await text(p, '#paged .fdy-timeline-feed__load'), 'Load more');
+    await p.clickCenter('#paged .fdy-timeline-feed__load');
+    await p.waitFor(`document.activeElement && document.activeElement.dataset.key === 'd'`);
+    assert.equal(await said(p), '1 more event loaded. All activity loaded.');
+    assert.equal(await text(p, '#paged .fdy-timeline-feed__day[data-date="2026-12-13"] .fdy-timeline-feed__date'), 'Sun, Dec 13, 2026');
+    assert.equal(await text(p, '#paged [data-key="d"] time'), '08:00 AM');
+    assert.equal(await hidden(p, '#paged .fdy-timeline-feed__more'), true);
+  });
+});
