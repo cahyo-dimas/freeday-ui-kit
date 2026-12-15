@@ -152,10 +152,10 @@
 /* Constant, kept out of the rules above: their transition only moves a colour, and the reduced-motion
    guard (css.test.mjs) is for a pointer-events value a transition gates. */
 .fdy-app__resizer::before,.fdy-app__resizer::after{pointer-events:none;}
-.fdy-app__resizer:hover::after,.fdy-app__resizer:focus-visible::after,.fdy-app--resizing .fdy-app__resizer::after{background:var(--fdy-resizer-color,var(--color-control-border));}
-.fdy-app__resizer:hover::before,.fdy-app__resizer:focus-visible::before,.fdy-app--resizing .fdy-app__resizer::before{background:var(--fdy-resizer-band,transparent);}
+.fdy-app__resizer:hover::after,.fdy-app__resizer:focus-visible::after,.fdy-app__resizer[data-lifted]::after,.fdy-app--resizing .fdy-app__resizer::after{background:var(--fdy-resizer-color,var(--color-control-border));}
+.fdy-app__resizer:hover::before,.fdy-app__resizer:focus-visible::before,.fdy-app__resizer[data-lifted]::before,.fdy-app--resizing .fdy-app__resizer::before{background:var(--fdy-resizer-band,transparent);}
 .fdy-app__resizer:focus-visible{outline:none;}
-.fdy-app__resizer:focus-visible::before{outline:var(--focus-ring-width) solid var(--fdy-resizer-ring,var(--focus-ring));outline-offset:calc(var(--focus-ring-width) * -1);}
+.fdy-app__resizer:focus-visible::before,.fdy-app__resizer[data-lifted]::before{outline:var(--focus-ring-width) solid var(--fdy-resizer-ring,var(--focus-ring));outline-offset:calc(var(--focus-ring-width) * -1);}
 .fdy-app--resizing{cursor:col-resize;-webkit-user-select:none;user-select:none;}
 .fdy-app--resizing .fdy-app__sidebar{transition:none;}
 .fdy-app--static .fdy-app__resizer{position:relative;top:auto;height:auto;align-self:stretch;}

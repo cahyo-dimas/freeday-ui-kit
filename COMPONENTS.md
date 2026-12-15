@@ -382,7 +382,7 @@ handle takes their clicks there.
   fire. A press back where the handle was at the lift, Escape, or focus leaving the handle cancels the lift and
   restores the size. A press within the handle's own 24px counts as that press back, so growing toward the
   handle's side by less than that takes a key or a second step. A press with a button other than the primary
-  one is not placed, and one that moves focus away cancels like any blur. A finger has no hover, so a tap lifts and the next tap places. This is the single-pointer
+  one is not placed, and one that moves focus away cancels like any blur. A finger has no hover, so a tap lifts and the next tap places. A lifted handle paints the band, the line and the focus ring on every input, whether or not the browser shows `:focus-visible` after the tap or click that lifted it. This is the single-pointer
   way to resize that WCAG 2.5.7 asks for. The arrow keys of the splitter's axis move the handle 16px, and the
   pane grows when the handle moves away from it: on a `left` handle ArrowLeft grows the pane, on a `bottom`
   handle ArrowDown does. Home goes to the minimum, End to the maximum, and an arrow, Home or End during a lift

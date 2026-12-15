@@ -1,5 +1,5 @@
 /* Browser regression spec: the resizer look knobs and the pane resizer (#150). The shell handle and
- * .fdy-resizer read the same three knobs; with none set, the shell handle renders exactly as in
+ * .fdy-resizer read the same four knobs; with none set, the shell handle renders exactly as in
  * 4.1.0. Run via `npm run test:browser`.
  * Auto-skips without Chrome. */
 import test from 'node:test';
@@ -696,6 +696,58 @@ test('under --accent the focus ring is primary-strong and is drawn over the band
       const bandPx = await p.pixelAt(Math.round(at.left + 1), at.y);
       assert.ok(near([ringPx.r, ringPx.g, ringPx.b], rgb(strong)), `${palette} ${theme}: ring column is ${JSON.stringify(ringPx)}, want ${strong}`);
       assert.ok(!near([bandPx.r, bandPx.g, bandPx.b], rgb(strong)), `${palette} ${theme}: band column ${JSON.stringify(bandPx)} is ring-coloured`);
+    }
+  });
+});
+
+// The lift calls focus(), which Chrome shows as :focus-visible, so a real gesture cannot isolate [data-lifted].
+// Setting the attribute on an unfocused handle tests the CSS contract alone. The tap and click lift tests above
+// already guard the gesture that sets it.
+test('[data-lifted] alone paints the band, line and ring on a pane handle and on the shell handle', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await begin(p);
+    const width = await p.evalJS(`window.resolvedWidth('var(--focus-ring-width)')`);
+    for (const sel of ['#h-right', SHELL]) {
+      for (const theme of THEMES) {
+        await setTheme(p, theme);
+        await p.evalJS(`document.activeElement.blur()`);
+        await away(p);
+        assert.equal(await p.evalJS(`document.querySelector('${sel}').matches(':focus-visible, :hover')`), false, `${sel} ${theme}: handle is focused or hovered`);
+        await p.evalJS(`document.querySelector('${sel}').setAttribute('data-lifted', '')`);
+        assert.deepEqual(await ring(p, sel), { style: 'solid', color: await p.evalJS(`window.resolved('--focus-ring')`), width }, `${sel} ${theme}: ring while lifted`);
+        assert.equal((await look(p, sel)).line, await p.evalJS(`window.resolved('--color-control-border')`), `${sel} ${theme}: line while lifted`);
+        await p.evalJS(`document.querySelector('${sel}').removeAttribute('data-lifted')`);
+        assert.equal((await ring(p, sel)).style, 'none', `${sel} ${theme}: ring after removal`);
+        assert.equal((await look(p, sel)).line, TRANSPARENT, `${sel} ${theme}: line after removal`);
+      }
+    }
+  });
+});
+
+test('a tap-lifted pane handle shows the ring and the line until the placing tap', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await begin(p);
+    const width = await p.evalJS(`window.resolvedWidth('var(--focus-ring-width)')`);
+    await p.cmd('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
+    try {
+      for (const theme of THEMES) {
+        await setTheme(p, theme);
+        const { x, y } = await p.centerXY('#h-right');
+        const left = await leftOf(p, '#h-right');
+        await tap(p, x, y);
+        assert.equal(await lifted(p, '#h-right'), true, `${theme}: the tap did not lift`);
+        assert.deepEqual(await ring(p, '#h-right'), { style: 'solid', color: await p.evalJS(`window.resolved('--focus-ring')`), width }, `${theme}: ring while lifted`);
+        assert.equal((await look(p, '#h-right')).line, await p.evalJS(`window.resolved('--color-control-border')`), `${theme}: line while lifted`);
+        await tap(p, Math.round(left) + 40, y);
+        assert.equal(await lifted(p, '#h-right'), false, `${theme}: the second tap did not place`);
+        // The handle keeps its script focus after the place, so blur it and park the pointer to read the look without :focus-visible or :hover.
+        await p.evalJS(`document.activeElement.blur()`);
+        await away(p);
+        assert.equal((await ring(p, '#h-right')).style, 'none', `${theme}: ring after the place`);
+        assert.equal((await look(p, '#h-right')).line, TRANSPARENT, `${theme}: line after the place`);
+      }
+    } finally {
+      await p.cmd('Emulation.setTouchEmulationEnabled', { enabled: false });
     }
   });
 });
