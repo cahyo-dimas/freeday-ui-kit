@@ -25,11 +25,14 @@ jobs:
       contents: read
       id-token: write # npm provenance
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22 # npm@11 needs Node ^20.17 || >=22.9; latest npm dropped Node 20
           registry-url: 'https://registry.npmjs.org'
+          # Never restore a cache in the job that holds the OIDC token: a poisoned cache would run
+          # with it. setup-node only caches by itself when package.json names a packageManager.
+          package-manager-cache: false
       - run: npm install -g npm@^11.5.1 # trusted publishing needs npm >= 11.5.1; pin the 11.x line so a future npm major can't break CI
       - run: npm ci
       - run: node tokens/build.mjs
