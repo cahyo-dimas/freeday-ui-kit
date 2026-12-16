@@ -10292,8 +10292,11 @@ window.FreedayTimelineLayout = { groupByDay: groupByDay };
  * (window.FreedayTimelineLayout, generated from adapters/core/timeline-layout.js). init(el, { loadMore, onFilter })
  * adds the behaviour to markup any stack drew: it writes every kit string (day labels, times, summaries, the empty
  * text, the error and the load button), filters by event type, and owns the busy state while a promise the app
- * returned from loadMore() or onFilter() is pending. On markup another stack drew the kit keeps no events of its own:
- * that stack draws the answer, and the kit finishes (announcement, focus) once it has.
+ * returned from loadMore() or onFilter(types, signal) is pending. Chips are aria-disabled while a load is pending, and
+ * a remote change aborts the signal of the call it overtakes. A day is a plain section, not a landmark. On markup
+ * another stack drew the kit keeps no events of its own: that stack draws the answer, and the kit finishes
+ * (announcement, focus) once it has. The typed wrappers (FdyTimeline) resolve their promise only after their
+ * framework has drawn.
  *
  * Times are wall-clock strings, formatted from dates built in UTC with timeZone 'utc', so the browser's zone never
  * moves anything. The one exception is the default "today", which is the viewer's own date on purpose.
