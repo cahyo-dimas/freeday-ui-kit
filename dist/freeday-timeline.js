@@ -344,11 +344,16 @@
     s.gen += 1;
     var gen = s.gen;
     var current = function () { return state.get(root) === s && s.gen === gen; };
+    /* The change overtakes any pending call: abort it, the latest change still wins (spec §2.3). */
+    if (s.abort !== null) s.abort.abort();
+    var ctrl = new AbortController();
+    s.abort = ctrl;
     s.filtering = true;
     s.loading = false;
     s.error = null;
     paint(root);
-    return call(s.onFilter, [types.slice()], 'onFilter').then(function (page) {
+    return call(s.onFilter, [types.slice(), ctrl.signal], 'onFilter').then(function (page) {
+      if (s.abort === ctrl) s.abort = null;
       if (!current()) return;
       var drawn = store.get(root);
       if (drawn !== undefined) {
@@ -363,6 +368,9 @@
       }
       settle(root, s, drawn !== undefined, function () { afterFilter(root, types); });
     }).then(null, function (err) {
+      if (s.abort === ctrl) s.abort = null;
+      /* The kit asked for this abort, so an AbortError is its own answer: dropped. Anything else goes on. */
+      if (ctrl.signal.aborted && err !== null && typeof err === 'object' && err.name === 'AbortError') return;
       if (current()) {
         s.filtering = false;
         s.error = 'filter';
@@ -588,7 +596,7 @@
     var s = {
       loadMore: calls.loadMore, onFilter: calls.onFilter,
       /* gen: bumped by a remote filter, so an answer to anything older is dropped. */
-      gen: 0, loading: false, filtering: false, error: null, applied: pressedOf(root),
+      gen: 0, loading: false, filtering: false, error: null, applied: pressedOf(root), abort: null,
       autoFailed: false, io: null, watched: null, mo: null, onChip: null, onClick: null, handle: null
     };
     s.onChip = function (e) {
@@ -617,6 +625,7 @@
     if (s === undefined) return;
     s.mo.disconnect();
     if (s.io !== null) s.io.disconnect();
+    if (s.abort !== null) s.abort.abort();
     root.removeEventListener('fdy-chip-change', s.onChip);
     root.removeEventListener('click', s.onClick);
     state.delete(root);

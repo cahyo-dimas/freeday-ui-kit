@@ -19,6 +19,7 @@
   window.deferred = [];
   window.log = [];
   window.errors = [];
+  window.signals = [];
   /* The kit throws a failure again; the page records it instead of letting it reach the console. */
   window.addEventListener('unhandledrejection', function (e) { window.errors.push(e.reason.message); e.preventDefault(); });
   function pending(fn, args) {
@@ -47,7 +48,7 @@
     today: '2026-12-15',
     hasMore: !query.has('empty'),
     loadMore: function () { return pending('loadMore', []); },
-    onFilter: query.has('remote') ? function (types) { return pending('onFilter', [types]); } : null,
+    onFilter: query.has('remote') ? function (types, signal) { window.signals.push(signal); return pending('onFilter', [types]); } : null,
     autoLoad: query.has('auto'),
     hasDetails: function (ev) { return ev.type === 'payment'; },
     renderDetails: function (ev, el) {

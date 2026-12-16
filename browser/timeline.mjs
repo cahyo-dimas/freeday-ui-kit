@@ -530,3 +530,44 @@ test('init on a feed that has it hydrates a chip row the app redrew', { skip }, 
     assert.deepEqual(await json(p, 'window.log'), [['payment', 'status']]);
   });
 });
+
+test('a second remote change aborts the first signal, and its AbortError shows nothing', { skip }, async () => {
+  await withPage(fixture('vanilla-timeline.html') + '?remote', async (p) => {
+    await open(p);
+    await p.clickCenter(chip('#feed', 'status'));
+    await p.waitFor('window.calls.length === 1');
+    await p.clickCenter(chip('#feed', 'note'));
+    await p.waitFor('window.calls.length === 2');
+    assert.deepEqual(await json(p, 'window.signals.map((s) => s instanceof AbortSignal && s.aborted)'), [true, false]);
+    await p.evalJS(`window.deferred[0].reject(new DOMException('stopped', 'AbortError'))`);
+    await tick(p);
+    assert.equal(await hidden(p, '#feed .fdy-timeline-feed__error'), true);
+    assert.deepEqual(await json(p, 'window.errors'), [], 'the abort was the kit\'s own request: not thrown again');
+    await p.evalJS(`window.deferred[1].resolve({ events: PAGE1.filter((e) => e.type === 'payment'), hasMore: false })`);
+    await p.waitFor('window.log.length === 1');
+    assert.deepEqual(await json(p, 'window.log'), [['payment']]);
+  });
+});
+
+test('an overtaken remote call that fails for another reason is still thrown', { skip }, async () => {
+  await withPage(fixture('vanilla-timeline.html') + '?remote', async (p) => {
+    await open(p);
+    await p.clickCenter(chip('#feed', 'status'));
+    await p.waitFor('window.calls.length === 1');
+    await p.clickCenter(chip('#feed', 'note'));
+    await p.waitFor('window.calls.length === 2');
+    await p.evalJS(`window.deferred[0].reject(new Error('HTTP 500'))`);
+    await p.waitFor(`window.errors.includes('HTTP 500')`);
+    assert.equal(await hidden(p, '#feed .fdy-timeline-feed__error'), true, 'not current, so not shown');
+  });
+});
+
+test('destroy() aborts a pending remote filter', { skip }, async () => {
+  await withPage(fixture('vanilla-timeline.html') + '?remote', async (p) => {
+    await open(p);
+    await p.clickCenter(chip('#feed', 'status'));
+    await p.waitFor('window.calls.length === 1');
+    await p.evalJS(`FreedayTimeline.init(document.getElementById('feed'), { loadMore: OPTS.loadMore, onFilter: OPTS.onFilter }).destroy()`);
+    assert.equal(await p.evalJS('window.signals[0].aborted'), true);
+  });
+});
