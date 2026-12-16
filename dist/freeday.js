@@ -10556,10 +10556,21 @@ window.FreedayTimelineLayout = { groupByDay: groupByDay };
     });
   }
 
+  /* paint after the app's failure: a markup error goes to the console, so the error thrown again stays the app's. */
+  function paintAfterFailure(root) {
+    try {
+      paint(root);
+    } catch (markup) {
+      console.error(markup);
+    }
+  }
+
   /* Load more (spec §3.1). Returns the promise, which rejects with the app's error; null when the press is ignored. */
   function loadMore(root, byButton) {
     var s = state.get(root);
     if (s.loading || s.filtering || s.loadMore === null) return null;
+    /* Before any flag: broken markup throws here without leaving the feed busy. */
+    check(root, s);
     var gen = s.gen;
     var current = function () { return state.get(root) === s && s.gen === gen; };
     var before = keysOf(root);
@@ -10584,9 +10595,9 @@ window.FreedayTimelineLayout = { groupByDay: groupByDay };
         s.loading = false;
         s.error = 'more';
         if (!byButton) s.autoFailed = true;
-        paint(root);
-        watch(root);
         announce(root, textOf(root, 'timelineMoreFailed', {}));
+        paintAfterFailure(root);
+        watch(root);
       }
       throw err;
     });
@@ -10629,6 +10640,7 @@ window.FreedayTimelineLayout = { groupByDay: groupByDay };
       afterFilter(root, types);
       return null;
     }
+    check(root, s);
     s.gen += 1;
     var gen = s.gen;
     var current = function () { return state.get(root) === s && s.gen === gen; };
@@ -10663,8 +10675,8 @@ window.FreedayTimelineLayout = { groupByDay: groupByDay };
         s.filtering = false;
         s.error = 'filter';
         chipsOf(root).forEach(function (c) { setAttr(c, 'aria-pressed', s.applied.indexOf(valueOf(c)) === -1 ? 'false' : 'true'); });
-        paint(root);
         announce(root, textOf(root, 'timelineFilterFailed', {}));
+        paintAfterFailure(root);
       }
       throw err;
     });

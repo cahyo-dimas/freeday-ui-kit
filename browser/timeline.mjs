@@ -571,3 +571,45 @@ test('destroy() aborts a pending remote filter', { skip }, async () => {
     assert.equal(await p.evalJS('window.signals[0].aborted'), true);
   });
 });
+
+test('broken markup throws before the feed turns busy, so the next press still loads', { skip }, async () => {
+  await withPage(fixture('vanilla-timeline.html'), async (p) => {
+    await open(p);
+    await p.evalJS(`document.querySelector('${chip('#feed', 'status')}').removeAttribute('data-value')`);
+    await p.clickCenter(LOAD);
+    await tick(p);
+    assert.deepEqual(await json(p, 'window.calls'), []);
+    assert.match(await p.evalJS('window.pageErrors.join("|")'), /every filter chip needs a data-value/);
+    assert.equal(await p.evalJS(`document.getElementById('feed').hasAttribute('aria-busy')`), false);
+    await p.evalJS(`document.querySelector('#feed .fdy-chip--filter:not([data-value])').setAttribute('data-value', 'status')`);
+    await p.clickCenter(LOAD);
+    await p.waitFor('window.calls.length === 1');
+  });
+});
+
+test('a failed load with broken markup throws the app\'s error, announces it, and logs the markup error', { skip }, async () => {
+  await withPage(fixture('vanilla-timeline.html'), async (p) => {
+    await open(p);
+    await p.clickCenter(LOAD);
+    await p.waitFor('window.calls.length === 1');
+    await p.evalJS(`document.querySelector('${chip('#feed', 'status')}').removeAttribute('data-value')`);
+    await p.evalJS(`window.deferred[0].reject(new Error('HTTP 503'))`);
+    await p.waitFor('window.errors.length === 1');
+    assert.deepEqual(await json(p, 'window.errors'), ['HTTP 503'], 'the app\'s error, never a markup TypeError');
+    assert.equal(await said(p), 'Could not load more activity.');
+    assert.match(await p.evalJS('window.consoleErrors.join("|")'), /every filter chip needs a data-value/);
+  });
+});
+
+test('a failed remote filter with broken markup throws the app\'s error and announces it', { skip }, async () => {
+  await withPage(fixture('vanilla-timeline.html') + '?remote', async (p) => {
+    await open(p);
+    await p.clickCenter(chip('#feed', 'status'));
+    await p.waitFor('window.calls.length === 1');
+    await p.evalJS(`document.querySelector('${chip('#feed', 'note')}').removeAttribute('data-value')`);
+    await p.evalJS(`window.deferred[0].reject(new Error('HTTP 502'))`);
+    await p.waitFor('window.errors.length === 1');
+    assert.deepEqual(await json(p, 'window.errors'), ['HTTP 502']);
+    assert.equal(await said(p), 'Could not apply the filter.');
+  });
+});
