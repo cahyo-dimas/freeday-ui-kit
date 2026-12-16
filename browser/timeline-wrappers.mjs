@@ -138,3 +138,4 @@ export function timelineSuite(stack, file) {
 }
 
 timelineSuite('Vue', 'vue-timeline.html');
+timelineSuite('React', 'react-timeline.html');

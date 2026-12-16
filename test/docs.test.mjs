@@ -1006,7 +1006,7 @@ test('a Vue/React wrapper that renders an enhancer hook ignores it or claims it'
     /* FdyMenu binds its root itself through FreedayMenu.init, which stamps the ready flag, as FdyPopover does. */
     'FdyMenu.vue': ['[data-fdy-menu]'], 'FdyMenu.tsx': ['[data-fdy-menu]'],
     /* FdyTimeline draws the feed and its chip row for freeday-timeline.js to init; init hydrates the chips. */
-    'FdyTimeline.vue': ['[data-fdy-timeline]', '[data-fdy-chips]'] };
+    'FdyTimeline.vue': ['[data-fdy-timeline]', '[data-fdy-chips]'], 'FdyTimeline.tsx': ['[data-fdy-timeline]', '[data-fdy-chips]'] };
   const table = [...read('src/freeday-unhydrated.js').matchAll(/\['([^']+)', '(fdy\w+)', 'Freeday\w+'\]/g)]
     .map(m => ({ selector: m[1], flag: m[2] }));
   const offenders = [];

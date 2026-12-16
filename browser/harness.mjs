@@ -672,6 +672,7 @@ export async function buildEntries() {
       join(HERE, 'entries', 'vue-number.js'),
       join(HERE, 'entries', 'react-number.tsx'),
       join(HERE, 'entries', 'vue-timeline.js'),
+      join(HERE, 'entries', 'react-timeline.tsx'),
     ],
     outdir: join(HERE, '.build'),
     write: false,
