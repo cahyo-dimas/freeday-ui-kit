@@ -197,6 +197,9 @@
       setHidden(empty, shown > 0);
     }
     var busy = s.loading || s.filtering;
+    /* Off while a load is pending, so nothing can overtake it (spec 2026-12-15-timeline-wrappers-design.md §2.2). The
+       kit owns each chip's aria-disabled in a feed. */
+    chips.forEach(function (c) { if (s.loading) setAttr(c, 'aria-disabled', 'true'); else dropAttr(c, 'aria-disabled'); });
     var button = root.querySelector('.fdy-timeline-feed__load');
     if (button !== null) {
       setText(button, textOf(root, s.loading ? 'timelineLoading' : s.error === 'more' ? 'timelineRetry' : 'timelineMore', {}));
@@ -569,6 +572,8 @@
     s.loadMore = calls.loadMore;
     s.onFilter = calls.onFilter;
     s.applied = pressedOf(root);
+    /* A chip row the app redrew (a wrapper keyed it on new labels) has no listeners yet. */
+    if (window.FreedayChip) window.FreedayChip.initAll(root);
     paint(root);
     watch(root);
     return s.handle;

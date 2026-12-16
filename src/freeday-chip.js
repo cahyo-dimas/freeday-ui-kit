@@ -64,6 +64,8 @@
         chip.insertBefore(check, chip.firstChild);
       }
       chip.addEventListener('click', function () {
+        /* aria-disabled keeps the chip focusable, so the press has to be refused here (Enter and Space arrive as click). */
+        if (chip.getAttribute('aria-disabled') === 'true') return;
         var wasPressed = chip.getAttribute('aria-pressed') === 'true';
         if (single) chips.forEach(function (c) { c.setAttribute('aria-pressed', 'false'); });
         chip.setAttribute('aria-pressed', wasPressed ? 'false' : 'true');

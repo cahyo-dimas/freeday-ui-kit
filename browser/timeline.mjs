@@ -442,3 +442,91 @@ test('autoLoad: a real wheel scroll loads the next page without moving focus, an
     assert.equal(await json(p, 'window.calls.length'), 3);
   });
 });
+
+/* Space on the focused element as a keyboard sends it: keyDown with the text, then keyUp. */
+const pressSpace = async (p) => {
+  const params = { key: ' ', code: 'Space', windowsVirtualKeyCode: 32, nativeVirtualKeyCode: 32 };
+  await p.cmd('Input.dispatchKeyEvent', { type: 'keyDown', text: ' ', unmodifiedText: ' ', ...params });
+  await p.cmd('Input.dispatchKeyEvent', { type: 'keyUp', ...params });
+};
+
+test('chips are off while load more is pending, and come back after a failure', { skip }, async () => {
+  await withPage(fixture('vanilla-timeline.html'), async (p) => {
+    await open(p);
+    const disabled = () => json(p, `[...document.querySelectorAll('#feed .fdy-chip--filter')].map((c) => c.getAttribute('aria-disabled'))`);
+    assert.deepEqual(await disabled(), [null, null, null]);
+    await p.clickCenter(LOAD);
+    await p.waitFor('window.calls.length === 1');
+    assert.deepEqual(await disabled(), ['true', 'true', 'true']);
+    await p.clickCenter(chip('#feed', 'status'));
+    await tick(p);
+    assert.equal(await attr(p, chip('#feed', 'status'), 'aria-pressed'), 'true', 'a press on an off chip changes nothing');
+    assert.deepEqual(await json(p, 'window.log'), []);
+    assert.deepEqual(await json(p, 'window.calls.map((c) => c.fn)'), ['loadMore']);
+    await p.evalJS(`window.deferred[0].reject(new Error('HTTP 503'))`);
+    await p.waitFor(`document.querySelector('${LOAD}').textContent === 'Try again'`);
+    assert.deepEqual(await disabled(), [null, null, null], 'the chips come back when the load fails');
+  });
+});
+
+test('chips come back after a load that succeeds', { skip }, async () => {
+  await withPage(fixture('vanilla-timeline.html'), async (p) => {
+    await open(p);
+    await p.clickCenter(LOAD);
+    await p.waitFor('window.calls.length === 1');
+    await p.evalJS(`window.deferred[0].resolve({ events: PAGE2, hasMore: true })`);
+    await p.waitFor(`document.querySelector('${LOAD}').textContent === 'Load more'`);
+    assert.deepEqual(await json(p, `[...document.querySelectorAll('#feed .fdy-chip--filter')].map((c) => c.getAttribute('aria-disabled'))`), [null, null, null]);
+    await p.clickCenter(chip('#feed', 'note'));
+    await p.waitFor('window.log.length === 1');
+  });
+});
+
+test('freeday-chip: an aria-disabled chip ignores a click, Enter and Space', { skip }, async () => {
+  await withPage(fixture('vanilla-timeline.html'), async (p) => {
+    await open(p);
+    await p.evalJS(`(() => {
+      const g = document.createElement('div');
+      g.id = 'plain';
+      g.className = 'fdy-chips';
+      g.setAttribute('data-fdy-chips', '');
+      g.innerHTML = '<button class="fdy-chip fdy-chip--choice" type="button" data-value="a" aria-pressed="false" aria-disabled="true">A</button>'
+        + '<button class="fdy-chip fdy-chip--filter" type="button" data-value="b" aria-pressed="false" aria-disabled="true">B</button>'
+        + '<button class="fdy-chip fdy-chip--filter" type="button" data-value="c" aria-pressed="false">C</button>';
+      document.body.prepend(g);
+      FreedayChip.initAll(g);
+      window.chipEvents = [];
+      g.addEventListener('fdy-chip-change', (e) => window.chipEvents.push(e.detail.value));
+    })()`);
+    await p.clickCenter('#plain [data-value="a"]');
+    await p.evalJS(`document.querySelector('#plain [data-value="b"]').focus()`);
+    await p.pressEnter();
+    await pressSpace(p);
+    await tick(p);
+    assert.deepEqual(await json(p, `[...document.querySelectorAll('#plain .fdy-chip')].map((c) => c.getAttribute('aria-pressed'))`), ['false', 'false', 'false']);
+    assert.deepEqual(await json(p, 'window.chipEvents'), []);
+    /* The control: the same keys on an enabled chip do press it, so the silence above is the rule, not the keys. */
+    await p.evalJS(`document.querySelector('#plain [data-value="c"]').focus()`);
+    await pressSpace(p);
+    await p.waitFor('window.chipEvents.length === 1');
+    assert.equal(await attr(p, '#plain [data-value="c"]', 'aria-pressed'), 'true');
+  });
+});
+
+test('init on a feed that has it hydrates a chip row the app redrew', { skip }, async () => {
+  await withPage(fixture('vanilla-timeline.html'), async (p) => {
+    await open(p);
+    await p.evalJS(`(() => {
+      const feed = document.getElementById('feed');
+      const fresh = document.createElement('div');
+      fresh.className = 'fdy-chips fdy-timeline-feed__filters';
+      fresh.setAttribute('data-fdy-chips', '');
+      fresh.innerHTML = TYPES.map((t) => '<button class="fdy-chip fdy-chip--filter" type="button" data-value="' + t.value + '" aria-pressed="true">' + t.label + ' (new)</button>').join('');
+      feed.querySelector('.fdy-timeline-feed__filters').replaceWith(fresh);
+      FreedayTimeline.init(feed, { loadMore: OPTS.loadMore, onFilter: null });
+    })()`);
+    await p.clickCenter(chip('#feed', 'note'));
+    await p.waitFor('window.log.length === 1');
+    assert.deepEqual(await json(p, 'window.log'), [['payment', 'status']]);
+  });
+});
