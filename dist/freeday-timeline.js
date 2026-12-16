@@ -4,8 +4,11 @@
  * (window.FreedayTimelineLayout, generated from adapters/core/timeline-layout.js). init(el, { loadMore, onFilter })
  * adds the behaviour to markup any stack drew: it writes every kit string (day labels, times, summaries, the empty
  * text, the error and the load button), filters by event type, and owns the busy state while a promise the app
- * returned from loadMore() or onFilter() is pending. On markup another stack drew the kit keeps no events of its own:
- * that stack draws the answer, and the kit finishes (announcement, focus) once it has.
+ * returned from loadMore() or onFilter(types, signal) is pending. Chips are aria-disabled while a load is pending, and
+ * a remote change aborts the signal of the call it overtakes. A day is a plain section, not a landmark. On markup
+ * another stack drew the kit keeps no events of its own: that stack draws the answer, and the kit finishes
+ * (announcement, focus) once it has. The typed wrappers (FdyTimeline) resolve their promise only after their
+ * framework has drawn.
  *
  * Times are wall-clock strings, formatted from dates built in UTC with timeZone 'utc', so the browser's zone never
  * moves anything. The one exception is the default "today", which is the viewer's own date on purpose.
@@ -64,7 +67,6 @@
 
   var state = new WeakMap();
   var store = new WeakMap();
-  var seq = 0;
 
   function need(name) {
     var api = window[name];
@@ -175,11 +177,9 @@
     q(root, '.fdy-timeline-feed__day').forEach(function (day) {
       var date = day.getAttribute('data-date');
       var heading = day.querySelector('.fdy-timeline-feed__date');
-      if (heading !== null) {
-        if (!heading.id) heading.id = s.prefix + '-' + date;
-        setAttr(day, 'aria-labelledby', heading.id);
-        setText(heading, labelOf(root, date, today));
-      }
+      /* A plain section: a named one is a region landmark, and sixty days would flood the landmark list (spec
+         2026-12-15-timeline-wrappers-design.md §2.1). Heading navigation still reaches every day. */
+      if (heading !== null) setText(heading, labelOf(root, date, today));
       var visible = 0;
       q(day, '.fdy-timeline__item').forEach(function (item) {
         var time = item.querySelector('.fdy-timeline__time');
@@ -200,6 +200,9 @@
       setHidden(empty, shown > 0);
     }
     var busy = s.loading || s.filtering;
+    /* Off while a load is pending, so nothing can overtake it (spec 2026-12-15-timeline-wrappers-design.md §2.2). The
+       kit owns each chip's aria-disabled in a feed. */
+    chips.forEach(function (c) { if (s.loading) setAttr(c, 'aria-disabled', 'true'); else dropAttr(c, 'aria-disabled'); });
     var button = root.querySelector('.fdy-timeline-feed__load');
     if (button !== null) {
       setText(button, textOf(root, s.loading ? 'timelineLoading' : s.error === 'more' ? 'timelineRetry' : 'timelineMore', {}));
@@ -268,10 +271,21 @@
     });
   }
 
+  /* paint after the app's failure: a markup error goes to the console, so the error thrown again stays the app's. */
+  function paintAfterFailure(root) {
+    try {
+      paint(root);
+    } catch (markup) {
+      console.error(markup);
+    }
+  }
+
   /* Load more (spec §3.1). Returns the promise, which rejects with the app's error; null when the press is ignored. */
   function loadMore(root, byButton) {
     var s = state.get(root);
     if (s.loading || s.filtering || s.loadMore === null) return null;
+    /* Before any flag: broken markup throws here without leaving the feed busy. */
+    check(root, s);
     var gen = s.gen;
     var current = function () { return state.get(root) === s && s.gen === gen; };
     var before = keysOf(root);
@@ -296,9 +310,9 @@
         s.loading = false;
         s.error = 'more';
         if (!byButton) s.autoFailed = true;
-        paint(root);
-        watch(root);
         announce(root, textOf(root, 'timelineMoreFailed', {}));
+        paintAfterFailure(root);
+        watch(root);
       }
       throw err;
     });
@@ -341,14 +355,20 @@
       afterFilter(root, types);
       return null;
     }
+    check(root, s);
     s.gen += 1;
     var gen = s.gen;
     var current = function () { return state.get(root) === s && s.gen === gen; };
+    /* The change overtakes any pending call: abort it, the latest change still wins (spec §2.3). */
+    if (s.abort !== null) s.abort.abort();
+    var ctrl = new AbortController();
+    s.abort = ctrl;
     s.filtering = true;
     s.loading = false;
     s.error = null;
     paint(root);
-    return call(s.onFilter, [types.slice()], 'onFilter').then(function (page) {
+    return call(s.onFilter, [types.slice(), ctrl.signal], 'onFilter').then(function (page) {
+      if (s.abort === ctrl) s.abort = null;
       if (!current()) return;
       var drawn = store.get(root);
       if (drawn !== undefined) {
@@ -363,12 +383,15 @@
       }
       settle(root, s, drawn !== undefined, function () { afterFilter(root, types); });
     }).then(null, function (err) {
+      if (s.abort === ctrl) s.abort = null;
+      /* The kit asked for this abort, so an AbortError is its own answer: dropped. Anything else goes on. */
+      if (ctrl.signal.aborted && err !== null && typeof err === 'object' && err.name === 'AbortError') return;
       if (current()) {
         s.filtering = false;
         s.error = 'filter';
         chipsOf(root).forEach(function (c) { setAttr(c, 'aria-pressed', s.applied.indexOf(valueOf(c)) === -1 ? 'false' : 'true'); });
-        paint(root);
         announce(root, textOf(root, 'timelineFilterFailed', {}));
+        paintAfterFailure(root);
       }
       throw err;
     });
@@ -572,6 +595,8 @@
     s.loadMore = calls.loadMore;
     s.onFilter = calls.onFilter;
     s.applied = pressedOf(root);
+    /* A chip row the app redrew (a wrapper keyed it on new labels) has no listeners yet. */
+    if (window.FreedayChip) window.FreedayChip.initAll(root);
     paint(root);
     watch(root);
     return s.handle;
@@ -584,9 +609,9 @@
     check(root, calls);
     root.dataset.fdyTimelineReady = '1';
     var s = {
-      prefix: 'fdy-timeline-' + (seq += 1), loadMore: calls.loadMore, onFilter: calls.onFilter,
+      loadMore: calls.loadMore, onFilter: calls.onFilter,
       /* gen: bumped by a remote filter, so an answer to anything older is dropped. */
-      gen: 0, loading: false, filtering: false, error: null, applied: pressedOf(root),
+      gen: 0, loading: false, filtering: false, error: null, applied: pressedOf(root), abort: null,
       autoFailed: false, io: null, watched: null, mo: null, onChip: null, onClick: null, handle: null
     };
     s.onChip = function (e) {
@@ -615,6 +640,7 @@
     if (s === undefined) return;
     s.mo.disconnect();
     if (s.io !== null) s.io.disconnect();
+    if (s.abort !== null) s.abort.abort();
     root.removeEventListener('fdy-chip-change', s.onChip);
     root.removeEventListener('click', s.onClick);
     state.delete(root);

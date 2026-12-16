@@ -1,0 +1,65 @@
+@namespace Freeday.Blazor
+@typeparam TEvent where TEvent : FdyTimelineEvent
+@inherits FreedayComponentBase<FdyTimeline<TEvent>>
+
+@* The kit's activity timeline (freeday-timeline.js) fills every kit string and runs the filter, load more, the busy
+   state and focus. This draws the feed markup of spec 2026-12-15-activity-timeline-design.md §2 from
+   FdyTimelineLayout, with every kit-owned element empty. It is NOT render-once: the markup is Blazor's, keyed, and the
+   enhancer only observes it. FreedayBlazor.timelineOn hands the kit callbacks that run LoadMore and Filter; an
+   EventCallback re-renders the app's component before its task completes, so the kit sees the drawn answer. *@
+@* @attributes comes FIRST so the attributes the component sets itself win; class is merged by hand. *@
+<div @attributes="AdditionalAttributes" @ref="Root" class="@RootClass" data-fdy-timeline="" data-filter="@FilterName"
+     data-heading-level="@HeadingLevel" data-today="@Today" data-has-more="@(HasMore ? "true" : null)"
+     data-auto-load="@(AutoLoad ? "true" : null)">
+    @if (Types is not null)
+    {
+        @* Keyed on the values and labels: freeday-chip.js puts a check mark first in each chip, so a changed label
+           gets a new row rather than an index-based patch next to that node. *@
+        <div @key="TypeKey" class="fdy-chips fdy-timeline-feed__filters" data-fdy-chips="">
+            @foreach (FdyTimelineType type in Types)
+            {
+                <button @key="type.Value" class="fdy-chip fdy-chip--filter" type="button" data-value="@type.Value"
+                        aria-pressed="@PressedOf(type.Value)">@type.Label</button>
+            }
+        </div>
+    }
+    @foreach (FdyTimelineDay<TEvent> day in _days)
+    {
+        <section @key="day.Date" class="fdy-timeline-feed__day" data-date="@day.Date">
+            @Heading()
+            <ol class="fdy-timeline">
+                @foreach (TEvent ev in day.Events)
+                {
+                    <li @key="ev.Key" class="@ItemClass(ev)" data-key="@ev.Key" data-type="@ev.Type">
+                        <span class="fdy-timeline__marker"></span>
+                        <time class="fdy-timeline__time" datetime="@ev.At"></time>
+                        @if (ItemTemplate is not null)
+                        {
+                            @ItemTemplate(ev)
+                        }
+                        else
+                        {
+                            <p class="fdy-timeline__title">@ev.Title</p>
+                            @if (!string.IsNullOrEmpty(ev.Text))
+                            {
+                                <p class="fdy-timeline__text">@ev.Text</p>
+                            }
+                        }
+                        @if (DetailsTemplate is not null && (HasDetails is null || HasDetails(ev)))
+                        {
+                            <details class="fdy-timeline__details">
+                                <summary class="fdy-timeline__summary"></summary>
+                                @DetailsTemplate(ev)
+                            </details>
+                        }
+                    </li>
+                }
+            </ol>
+        </section>
+    }
+    <p class="fdy-timeline-feed__empty" hidden></p>
+    <div class="fdy-timeline-feed__more">
+        <p class="fdy-timeline-feed__error" hidden></p>
+        <button class="fdy-btn fdy-btn--ghost fdy-timeline-feed__load" type="button" hidden></button>
+    </div>
+</div>

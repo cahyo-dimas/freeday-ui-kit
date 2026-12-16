@@ -42,7 +42,7 @@ live docs.
 7. **On Vue, React or Blazor, these components have a typed wrapper. Use it.** `FdyCombo` ·
    `FdyDatepicker` · `FdyMonthpicker` · `FdyDateRange` · `FdyTimepicker` · `FdyAutocomplete` ·
    `FdyCascade` · `FdyCfl` ·
-   `FdyChart` · `FdyKanban` · `FdyCalendar` · `FdyTable` · `FdyModal` · `FdyDrawer` · `FdyPopover` · `FdyMenu` · `FdyResizer` · `FdyAppShell`, from `@cahyo-dimas/freeday/vue`, `/react`, or the
+   `FdyChart` · `FdyKanban` · `FdyCalendar` · `FdyTimeline` · `FdyTable` · `FdyModal` · `FdyDrawer` · `FdyPopover` · `FdyMenu` · `FdyResizer` · `FdyAppShell`, from `@cahyo-dimas/freeday/vue`, `/react`, or the
    `Freeday.Blazor` RCL. Each is flagged at its own section below. Hand-writing their raw markup in
    those stacks *looks* right at first, because the enhancer initialises once and the first render is
     correct. Then
@@ -3804,6 +3804,7 @@ Three roles inside a `.fdy-chips` row:
 
 Interactive chips are managed by `freeday-chip.js`: wrap the row in `data-fdy-chips` (+
 `data-single` for pick-one, `data-label` for the group name), give each `data-value`.
+A chip with `aria-disabled="true"` stays focusable and ignores a press: no `aria-pressed` change, no `fdy-chip-change`.
 
 **Removal is cancelable.** Pressing `.fdy-chip__remove` fires `fdy-chip-remove` (`detail.value`) on
 the chip, then removes the chip only if no listener called `preventDefault()`. Cancel it whenever
@@ -4527,7 +4528,9 @@ importable as `@cahyo-dimas/freeday/timeline-layout` (`groupByDay`).
 - **Render these empty:** the day heading, each `<time>`, each `<summary>`, `__empty`, `__error` and the load
   button. The kit fills them, and fills them again after a framework re-render.
 - **Day heading:** `Today`, `Yesterday`, or the date from `Intl` in the page's `lang`. The app sets its level
-  (`data-heading-level` / `headingLevel`, 2 to 6, default 3), and each day is a region named by it.
+  (`data-heading-level` / `headingLevel`, 2 to 6, default 3). A day is a plain `<section>`, not a landmark, so a
+  long feed does not flood the landmark list, and heading navigation still reaches every day. To make the whole feed
+  one landmark, wrap it in your own named region.
 - **Root attributes:** `data-filter` is `local` (default) or `remote`; `data-today` is YYYY-MM-DD (default the
   viewer's date); `data-has-more`; `data-auto-load`. `data-type` on each item is required when the feed has chips.
 - **Times** are wall-clock `YYYY-MM-DDTHH:mm` with no zone, as in the calendar (USAGE.md, Dates and time).
@@ -4536,15 +4539,14 @@ importable as `@cahyo-dimas/freeday/timeline-layout` (`groupByDay`).
 **JavaScript.**
 - `FreedayTimeline.render(el, events, opts)` draws the feed and returns `{ destroy }`. An event is
   `{ key, at, type, title, text?, level? }`; `title` and `text` are written as text. Options: `types`
-  (`[{ value, label }]`, the filter row), `filter`, `selected`, `hasMore`, `loadMore()`, `onFilter(types)`,
+  (`[{ value, label }]`, the filter row), `filter`, `selected`, `hasMore`, `loadMore()`, `onFilter(types, signal)`,
   `autoLoad`, `headingLevel`, `today`, `renderItem(event, li)`, `renderDetails(event, details)`, `hasDetails(event)`.
   `hasDetails` needs `renderDetails`.
-- `loadMore()` and `onFilter(types)` return a promise of `{ events, hasMore }`. The kit appends the events
+- `loadMore()` and `onFilter(types, signal)` return a promise of `{ events, hasMore }`. The kit appends the events
   `loadMore` brings and replaces the feed with the ones `onFilter` brings.
 - `FreedayTimeline.init(el, { loadMore, onFilter })` adds the behaviour to markup another stack drew and returns
   `{ destroy }`, or `null` under `data-fdy-ignore`. There the app draws the answer itself, so the promise only has to
-  settle once the app's state holds it. On that markup a remote filter can start while a load is still pending, so the
-  app must drop a load answer that arrives after a filter change, for example with its own request token.
+  settle once the app's state holds it.
   `FreedayTimeline.initAll()` takes every feed that needs no callback (no `data-has-more`, not `remote`).
 
 **Behaviour.**
@@ -4552,6 +4554,12 @@ importable as `@cahyo-dimas/freeday/timeline-layout` (`groupByDay`).
   `aria-disabled="true"`, and another press sends nothing. After a press on the button, focus moves to the first new
   event the filter shows (`tabindex="-1"`), else the button, else the last event. An automatic load moves focus only
   to rescue it: when it was inside the feed and the load left it on the page body.
+- While `loadMore()` is pending every chip in the filter row carries `aria-disabled="true"`, so a press changes
+  nothing; the kit removes it when the promise settles. The chips keep their focus. In a feed the kit owns each chip's
+  `aria-disabled`.
+- A remote change aborts the `signal` of the call it overtakes, and `destroy()` aborts the pending one. When a call the
+  kit aborted rejects with an `AbortError`, the kit drops it without error text, announcement or rethrow. Any
+  other rejection is shown when current and always thrown again.
 - A failure shows `Could not load more activity.` or `Could not apply the filter.`, says it in the live region,
   turns the button into `Try again`, and throws the error again. A failed remote filter puts the chips back. After
   one failed automatic load, only the button loads.
@@ -4568,6 +4576,82 @@ importable as `@cahyo-dimas/freeday/timeline-layout` (`groupByDay`).
 **Errors**, thrown before the page changes: `TypeError` for a duplicate `key`, an `at` that is not wall-clock time,
 an item type no chip shows, `remote` without `onFilter`, and `hasMore` without `loadMore`; `RangeError` for a
 `headingLevel` outside 2 to 6, a `filter` other than `local` or `remote`, and a `level` outside the four modifiers.
+
+## Activity timeline (typed): `FdyTimeline`
+
+The activity timeline above, drawn from props. Hand it `events`, and optionally `types` for the filter row; the
+enhancer fills every kit string and runs the filter, load more, the busy state and focus. Your events are never
+changed by the component: `loadMore` and `filter` change them in your own state, and the promise you return resolves
+once they are in it. The wrapper resolves the kit's promise only after the framework has drawn your answer, so the kit
+counts the new events, announces them and moves focus on the final page.
+
+> **Typed wrapper: `<FdyTimeline>`**. Like `FdyCalendar`, it runs on the enhancers: on Vue and React it needs
+> `import '@cahyo-dimas/freeday'` once at app entry, and on Blazor the enhancer scripts (`FreedayBlazor`). Without them
+> the markup renders with every kit string empty and nothing responds. In those stacks, use it instead of writing the
+> raw feed markup yourself.
+
+```vue
+<FdyTimeline :events="events" :types="types" v-model:selected="selected" :has-more="hasMore" :load-more="loadMore">
+  <template #details="{ event }">{{ event.text }}</template>
+</FdyTimeline>
+```
+
+```tsx
+<FdyTimeline events={events} types={types} selected={selected} onSelectedChange={setSelected}
+  hasMore={hasMore} loadMore={loadMore} renderDetails={(e) => e.text} />
+```
+
+### Props — `<FdyTimeline>`
+
+| Prop | Type | What it does |
+|---|---|---|
+| `events` | `ReadonlyArray<T>` | Every event to show, `T extends FdyTimelineEvent` (`{ key, at, type, title, text?, level? }`), so extra fields reach your templates. A bad event throws what `groupByDay` throws. Blazor: `Events`. |
+| `types?` | `ReadonlyArray<{ value: string; label: string }>` | The filter row, one chip per type. Every event's `type` must be one of them. Left out, there is no row. |
+| `selected?` | `ReadonlyArray<string>` | The chips pressed; default every type. It changes only when a selection is applied, so after a failed remote filter it still holds the old one. React: with `onSelectedChange`, the parent owns it; left out, the wrapper keeps it. Vue: `v-model:selected`. Blazor: `@bind-Selected`. |
+| `onSelectedChange?` | `(types: string[]) => void` | React only: a selection was applied. Vue emits `update:selected`, Blazor raises `SelectedChanged`. |
+| `filterMode?` | `'local' \| 'remote'` | `'local'` (default) hides the types not pressed. `'remote'` calls `filter`, and the latest change wins. |
+| `hasMore?` | `boolean` | Shows the load button. Needs `loadMore`. |
+| `loadMore?` | `() => Promise<void>` | Add the next events to your own array, then resolve. While it is pending the chips are off. A rejection shows the error, turns the button into `Try again`, and is thrown again. |
+| `filter?` | `(types: string[], signal: AbortSignal) => Promise<void>` | Remote mode: replace your events with what the server returns for `types`, then resolve. A later change aborts `signal`; reject with an `AbortError` then and nothing is shown. |
+| `autoLoad?` | `boolean` | Loads when the load area comes into view. |
+| `headingLevel?` | `2 \| 3 \| 4 \| 5 \| 6` | The day heading level. Default 3. |
+| `today?` | `string` | `'YYYY-MM-DD'`, for the `Today` and `Yesterday` labels. Default: the browser's local date. |
+| `renderItem?` | `(event: T) => ReactNode` | React only: replaces the title and text. Vue uses the `item` slot, Blazor `ItemTemplate`. |
+| `renderDetails?` | `(event: T) => ReactNode` | React only: fills the event's `<details>`. Vue uses the `details` slot, Blazor `DetailsTemplate`. |
+| `hasDetails?` | `(event: T) => boolean` | Which events get `<details>`; default every event, when details content is given. Needs a `details` slot (Vue) or `renderDetails` (React). |
+| `id?` | `string` | React only: the feed root's `id`. |
+
+- **Text overrides** (`data-fdy-text-timeline-*`) pass through to the feed root in every stack.
+- **The layout core** is exported too: `groupByDay` from `@cahyo-dimas/freeday/vue` and `/react`, for a server page or a
+  test that wants the same grouping.
+
+```razor
+<FdyTimeline TEvent="FdyTimelineEvent" Events="_events" Types="_types" @bind-Selected="_selected"
+             HasMore="_hasMore" LoadMore="LoadMore">
+    <DetailsTemplate Context="ev">@ev.Text</DetailsTemplate>
+</FdyTimeline>
+```
+
+### Parameters — `<FdyTimeline>` (Blazor)
+
+| Parameter | Type | What it does |
+|---|---|---|
+| `Events` | `IReadOnlyList<TEvent>` (`[EditorRequired]`), `TEvent : FdyTimelineEvent` | `FdyTimelineEvent(Key, At, Type, Title)` with init-only `Text` and `Level` (`FdyTimelineLevel?`). It is not sealed, so your own record can inherit it. |
+| `Types` | `IReadOnlyList<FdyTimelineType>?` | `FdyTimelineType(Value, Label)`, the filter row. |
+| `Selected`, `SelectedChanged` | `IReadOnlyList<string>?`, `EventCallback<IReadOnlyList<string>>` | `@bind-Selected`; `null` is every type. Unbound, the component keeps the selection. |
+| `FilterMode` | `FdyTimelineFilterMode` | `Local` (default) or `Remote`. |
+| `HasMore` | `bool` | Shows the load button. Needs `LoadMore`. |
+| `LoadMore` | `EventCallback` | Add the next events to your list. It re-renders your component before it completes, so the kit sees them. Rethrow a cancellation of your own (a timeout) as a different exception type, because a `TaskCanceledException` from an HttpClient timeout is an `OperationCanceledException` and the feed takes that as an answer. |
+| `Filter` | `EventCallback<FdyTimelineFilterRequest>` | Remote mode. `FdyTimelineFilterRequest(Types, Cancellation)`: the token is cancelled when a later change overtakes the call or the component goes away. Rethrow a cancellation that does not come from that token (a timeout) as a different exception type, because a `TaskCanceledException` from an HttpClient timeout is an `OperationCanceledException` and the feed takes that as an answer. |
+| `AutoLoad` | `bool` | Loads when the load area comes into view. |
+| `HeadingLevel` | `int` | 2 to 6, default 3. |
+| `Today` | `string?` | `YYYY-MM-DD`; null reads the browser's date. |
+| `ItemTemplate`, `DetailsTemplate` | `RenderFragment<TEvent>?` | The item content, and the `<details>` content. |
+| `HasDetails` | `Func<TEvent, bool>?` | Which events get `<details>`. Needs `DetailsTemplate`. |
+| `AdditionalAttributes` | captured | Lands on the root (`data-fdy-text-*`, `id`); `class` is merged. |
+
+`FdyTimelineLayout.GroupByDay` is the C# mirror of `groupByDay`, held to the same fixtures. Bad parameters throw
+`ArgumentException` or `ArgumentOutOfRangeException` when the component renders.
 
 ---
 

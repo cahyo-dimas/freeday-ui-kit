@@ -183,6 +183,47 @@
     return token;
   }
 
+  // The activity timeline's callbacks into .NET (FdyTimeline). loadMore calls HandleLoadMore; onFilter gives each call
+  // an id, calls HandleFilter(id, types), and HandleCancelFilter(id) when the kit aborts it. .NET answers after the
+  // app's EventCallback has re-rendered, so the kit counts what the reader sees. A rejection after an abort becomes an
+  // AbortError, which the kit drops. fdy-timeline-filter is forwarded to HandleApplied. A second call on the same root
+  // (a callback came or went, or the chip row was redrawn) inits the feed again and returns the same token for off().
+  var timelines = new WeakMap();
+  var filterSeq = 0;
+  function timelineOn(root, dotNetRef, hasLoadMore, hasFilter) {
+    if (typeof hasLoadMore !== 'boolean' || typeof hasFilter !== 'boolean') {
+      throw new TypeError('FreedayBlazor.timelineOn: hasLoadMore and hasFilter must be booleans');
+    }
+    var known = timelines.get(root);
+    var entry = known === undefined ? null : subs[known];
+    /* Off once off() runs: a cancel must not reach a .NET object that is being disposed. */
+    var live = entry === null ? { on: true } : entry.live;
+    var loadMore = hasLoadMore ? function () { return dotNetRef.invokeMethodAsync('HandleLoadMore'); } : null;
+    var onFilter = hasFilter ? function (types, signal) {
+      var id = ++filterSeq;
+      var cancel = function () { if (live.on) dotNetRef.invokeMethodAsync('HandleCancelFilter', id); };
+      signal.addEventListener('abort', cancel);
+      return dotNetRef.invokeMethodAsync('HandleFilter', id, types).then(function () {
+        signal.removeEventListener('abort', cancel);
+      }, function (err) {
+        signal.removeEventListener('abort', cancel);
+        if (signal.aborted) throw new DOMException('FreedayBlazor: the filter was cancelled.', 'AbortError');
+        throw err;
+      });
+    } : null;
+    var handle = window.FreedayTimeline.init(root, { loadMore: loadMore, onFilter: onFilter });
+    if (entry !== null) {
+      entry.timeline = handle;
+      return known;
+    }
+    var onApplied = function (e) { dotNetRef.invokeMethodAsync('HandleApplied', safeDetail(e.detail)); };
+    root.addEventListener('fdy-timeline-filter', onApplied);
+    var token = ++seq;
+    subs[token] = { el: root, type: 'fdy-timeline-filter', fn: onApplied, timeline: handle, live: live };
+    timelines.set(root, token);
+    return token;
+  }
+
   // The browser's own local date as YYYY-MM-DD. The calendar's "today" comes from here: on Blazor Server,
   // DateTime.Today is the server's date, which is a different day for a user far enough away.
   function today() {
@@ -270,6 +311,11 @@
       s.el.removeEventListener(s.type, s.fn, s.capture === true);
       if (s.key) s.el.removeEventListener('keydown', s.key, true);
       if (s.extra) s.extra.forEach(function (pair) { s.el.removeEventListener(pair[0], pair[1]); });
+      if (s.live) s.live.on = false;
+      if (s.timeline !== undefined) {
+        if (s.timeline !== null) s.timeline.destroy();
+        timelines.delete(s.el);
+      }
       delete subs[token];
     }
   }
@@ -392,7 +438,7 @@
   window.FreedayBlazor = {
     initAll: initAll, on: on, off: off, onOutside: onOutside, toast: toast, toggleTheme: toggleTheme,
     setTheme: setTheme, getTheme: getTheme, getResolvedTheme: getResolvedTheme,
-    comboSetValue: comboSetValue, dateRangeOn: dateRangeOn, sortOn: sortOn, boardOn: boardOn, calendarOn: calendarOn, today: today, popoverOn: popoverOn, popoverOff: popoverOff, menuOn: menuOn, menuOff: menuOff, chartUpdate: chartUpdate,
+    comboSetValue: comboSetValue, dateRangeOn: dateRangeOn, sortOn: sortOn, boardOn: boardOn, calendarOn: calendarOn, timelineOn: timelineOn, today: today, popoverOn: popoverOn, popoverOff: popoverOff, menuOn: menuOn, menuOff: menuOff, chartUpdate: chartUpdate,
     setIndeterminate: setIndeterminate,
     dialogInit: dialogInit, dialogShow: dialogShow, dialogClose: dialogClose, dialogDispose: dialogDispose,
   };

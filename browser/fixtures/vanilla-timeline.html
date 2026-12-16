@@ -19,8 +19,28 @@
   window.deferred = [];
   window.log = [];
   window.errors = [];
+  window.signals = [];
   /* The kit throws a failure again; the page records it instead of letting it reach the console. */
   window.addEventListener('unhandledrejection', function (e) { window.errors.push(e.reason.message); e.preventDefault(); });
+  /* A throw inside a listener (broken markup) is recorded too, and so is what the kit sends to console.error.
+     A file:// script's error reaches window.onerror as "Script error.", so each listener is wrapped to record the
+     real message, then rethrow it unchanged. */
+  window.pageErrors = [];
+  var addListener = EventTarget.prototype.addEventListener;
+  EventTarget.prototype.addEventListener = function (type, fn, opts) {
+    if (typeof fn !== 'function') return addListener.call(this, type, fn, opts);
+    return addListener.call(this, type, function () {
+      try { return fn.apply(this, arguments); }
+      catch (err) { window.pageErrors.push(err.message); throw err; }
+    }, opts);
+  };
+  window.addEventListener('error', function (e) { e.preventDefault(); });
+  window.consoleErrors = [];
+  var consoleError = console.error;
+  console.error = function (err) {
+    window.consoleErrors.push(err && err.message ? err.message : String(err));
+    consoleError.apply(console, arguments);
+  };
   function pending(fn, args) {
     window.calls.push({ fn: fn, args: args });
     return new Promise(function (resolve, reject) { window.deferred.push({ resolve: resolve, reject: reject }); });
@@ -47,7 +67,7 @@
     today: '2026-12-15',
     hasMore: !query.has('empty'),
     loadMore: function () { return pending('loadMore', []); },
-    onFilter: query.has('remote') ? function (types) { return pending('onFilter', [types]); } : null,
+    onFilter: query.has('remote') ? function (types, signal) { window.signals.push(signal); return pending('onFilter', [types]); } : null,
     autoLoad: query.has('auto'),
     hasDetails: function (ev) { return ev.type === 'payment'; },
     renderDetails: function (ev, el) {

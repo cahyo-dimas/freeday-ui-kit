@@ -417,8 +417,10 @@ test('a resizable FdyAppShell lifts and places its edge with two clicks, on a ha
     await p.waitFor(`!!document.querySelector('${HANDLE}') && !document.querySelector('${HANDLE}').hidden`);
     assert.equal(await p.evalJS(`document.querySelector('${HANDLE}') !== window.__first`), true, 'premise: Blazor rendered a new handle');
     const from = Number(await p.evalJS(`document.querySelector('${HANDLE}').getAttribute('aria-valuenow')`));
-    /* The sidebar's width transition runs after the re-render: measure once it has settled on the width. */
-    await p.waitFor(`Math.abs(document.querySelector('${HANDLE}').getBoundingClientRect().left - ${from}) < 1`);
+    /* The sidebar's width transition runs after the re-render: measure once it has settled on the width. Within 1px
+       is not settled: the transition's tail can sit at 263.5 for 264, and the expected width below rounds it the
+       other way from where the kit places the edge. */
+    await p.waitFor(`Math.abs(document.querySelector('${HANDLE}').getBoundingClientRect().left - ${from}) < 0.01`);
     const { x, y } = await p.centerXY(HANDLE);
     const left = await p.evalJS(`document.querySelector('${HANDLE}').getBoundingClientRect().left`);
     await p.clickAt(x, y);
@@ -559,5 +561,30 @@ test('a raw number group follows a bound value that a button sets from .NET (#15
     await p.clickCenter('#bq-zero');
     await p.waitFor(`document.getElementById('bq-input').value === '0'`);
     assert.equal((await state()).down, true, 'and setting 0 from .NET disables it again');
+  });
+});
+
+test('FdyTimeline under Server: load more by a real click lands focus on the first new event and counts it (#timeline)', { skip }, async () => {
+  await withPage(URL, async (p) => {
+    await p.waitFor('window.__interactive === true');
+    await p.waitFor(`!!document.getElementById('tl') && document.getElementById('tl').dataset.fdyTimelineReady === '1'`);
+    await p.waitFor(`!document.querySelector('#tl .fdy-timeline-feed__load').hidden`);
+    await p.evalJS(`document.getElementById('tl').scrollIntoView({ block: 'center' })`);
+    await p.clickCenter('#tl .fdy-timeline-feed__load');
+    await p.waitFor(`document.activeElement && document.activeElement.dataset.key === 't3'`, { timeout: 10000 });
+    assert.equal(await p.evalJS(`document.querySelector('[data-fdy-live="timeline"]').textContent.replace(/\\u00a0$/, '')`),
+      '2 more events loaded. All activity loaded.');
+    assert.equal(await p.evalJS(`document.querySelector('#tl .fdy-timeline-feed__load').hidden`), true);
+  });
+});
+
+test('FdyTimeline under Server: a remote filter overtaken by another cancels its CancellationToken (#timeline)', { skip }, async () => {
+  await withPage(URL, async (p) => {
+    await p.waitFor('window.__interactive === true');
+    await p.waitFor(`!!document.getElementById('tl') && document.getElementById('tl').dataset.fdyTimelineReady === '1'`);
+    await p.evalJS(`document.getElementById('tl').scrollIntoView({ block: 'center' })`);
+    await p.clickCenter('#tl .fdy-chip--filter[data-value="status"]');
+    await p.clickCenter('#tl .fdy-chip--filter[data-value="note"]');
+    await p.waitFor(`document.getElementById('tl-cancelled').textContent === '1'`, { timeout: 10000 });
   });
 });

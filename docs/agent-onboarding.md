@@ -36,7 +36,7 @@ and the code looks correct and fails later.**
 | Static HTML, Svelte, server-rendered templates… | no wrapper: raw markup + the enhancer script | `fdy-*` DOM events |
 
 The typed wrappers: **FdyCombo · FdyDatepicker · FdyMonthpicker · FdyDateRange · FdyTimepicker ·
-FdyAutocomplete · FdyCascade · FdyCfl · FdyChart · FdyKanban · FdyCalendar · FdyTable · FdyModal · FdyDrawer · FdyPopover · FdyMenu · FdyResizer · FdyAppShell**. In
+FdyAutocomplete · FdyCascade · FdyCfl · FdyChart · FdyKanban · FdyCalendar · FdyTimeline · FdyTable · FdyModal · FdyDrawer · FdyPopover · FdyMenu · FdyResizer · FdyAppShell**. In
 Vue/React/Blazor, **never hand-write the raw markup + enhancer for any of these.** The raw path *appears* to work: the enhancer auto-initialises
 once on `DOMContentLoaded` and the first render is correct. Then it fails quietly: DOM your framework
 renders later is never hydrated, and the widget's state lives in the DOM instead of in your
@@ -49,9 +49,9 @@ wrapper, use the raw markup and hydrate it:
 
 - **Vue / React:** `useFreeday(rootRef)` from the same import path, plus `import '@cahyo-dimas/freeday'`
   once at app entry to register the enhancers. (The typed wrappers do **not** need this: they
-  are native Vue/React implementations of the same markup, not wrappers over the enhancer. The one
-  exceptions are `FdyChart`, `FdyKanban` and `FdyCalendar`, which run on the enhancers and draw or move nothing
-  without that import.)
+  are native Vue/React implementations of the same markup, not wrappers over the enhancer. The
+  exceptions are `FdyChart`, `FdyKanban`, `FdyCalendar`, `FdyTimeline`, `FdyPopover` and `FdyMenu`, which run on the
+  enhancers and draw or move nothing without that import.)
 - **Blazor:** `FreedayBlazor.initAll` interop. (Here the typed components *are* thin wrappers over
   the enhancers, so the enhancer script is always required.)
 

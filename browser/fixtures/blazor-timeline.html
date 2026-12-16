@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>fixture: the timeline Blazor bridge on markup another stack drew</title>
+<link rel="stylesheet" href="../../dist/freeday.bundle.css">
+<script src="../../dist/freeday.js" defer></script>
+<script src="../../adapters/blazor/freeday-blazor.js" defer></script>
+</head>
+<body>
+<div id="tl" class="fdy-timeline-feed" data-fdy-timeline data-filter="remote" data-today="2026-12-15" data-has-more="true">
+  <div class="fdy-chips fdy-timeline-feed__filters" data-fdy-chips>
+    <button class="fdy-chip fdy-chip--filter" type="button" data-value="status" aria-pressed="true">Status</button>
+    <button class="fdy-chip fdy-chip--filter" type="button" data-value="note" aria-pressed="true">Note</button>
+  </div>
+  <section class="fdy-timeline-feed__day" data-date="2026-12-15">
+    <h3 class="fdy-timeline-feed__date"></h3>
+    <ol class="fdy-timeline">
+      <li class="fdy-timeline__item" data-key="t1" data-type="status"><span class="fdy-timeline__marker"></span><time class="fdy-timeline__time" datetime="2026-12-15T09:00"></time><p class="fdy-timeline__title">Order shipped</p></li>
+    </ol>
+  </section>
+  <p class="fdy-timeline-feed__empty" hidden></p>
+  <div class="fdy-timeline-feed__more"><p class="fdy-timeline-feed__error" hidden></p><button class="fdy-btn fdy-btn--ghost fdy-timeline-feed__load" type="button" hidden></button></div>
+</div>
+<script>
+  window.calls = [];
+  window.pending = [];
+  window.errors = [];
+  window.addEventListener('unhandledrejection', function (e) { window.errors.push(e.reason && e.reason.message); e.preventDefault(); });
+  /* A fake DotNetObjectReference: every call is recorded; HandleLoadMore and HandleFilter wait for the test. */
+  window.ref = {
+    invokeMethodAsync: function (method) {
+      window.calls.push({ method: method, args: Array.prototype.slice.call(arguments, 1) });
+      if (method === 'HandleLoadMore' || method === 'HandleFilter') {
+        return new Promise(function (resolve, reject) { window.pending.push({ resolve: resolve, reject: reject }); });
+      }
+      return Promise.resolve();
+    }
+  };
+  document.addEventListener('DOMContentLoaded', function () { window.ready = true; });
+</script>
+</body>
+</html>

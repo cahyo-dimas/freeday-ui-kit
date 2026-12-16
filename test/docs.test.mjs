@@ -389,7 +389,10 @@ test('every list of the typed wrappers names all of them', () => {
     let run = [];
     const check = () => {
       const names = [...new Set(run.map(h => h[0]))].filter(n => typed.includes(n));
-      if (names.length >= 6) {
+      /* A run introduced by "exceptions are" is a subset on purpose (the wrappers that need the root
+         import), not an enumeration of all of them. */
+      const isExceptionList = run.length > 0 && /exceptions? (are|is)\s*`?$/.test(read(file).slice(Math.max(0, run[0].index - 40), run[0].index));
+      if (names.length >= 6 && !isExceptionList) {
         const missing = typed.filter(n => !names.includes(n));
         if (missing.length > 0) {
           offenders.push(`${file}: an enumeration of ${names.length} wrappers omits ${missing.join(', ')}`);
@@ -1004,7 +1007,9 @@ test('a Vue/React wrapper that renders an enhancer hook ignores it or claims it'
     /* FdyPopover binds its root itself through FreedayPopover.init, which stamps the ready flag. */
     'FdyPopover.vue': ['[data-fdy-popover]'], 'FdyPopover.tsx': ['[data-fdy-popover]'],
     /* FdyMenu binds its root itself through FreedayMenu.init, which stamps the ready flag, as FdyPopover does. */
-    'FdyMenu.vue': ['[data-fdy-menu]'], 'FdyMenu.tsx': ['[data-fdy-menu]'] };
+    'FdyMenu.vue': ['[data-fdy-menu]'], 'FdyMenu.tsx': ['[data-fdy-menu]'],
+    /* FdyTimeline draws the feed and its chip row for freeday-timeline.js to init; init hydrates the chips. */
+    'FdyTimeline.vue': ['[data-fdy-timeline]', '[data-fdy-chips]'], 'FdyTimeline.tsx': ['[data-fdy-timeline]', '[data-fdy-chips]'] };
   const table = [...read('src/freeday-unhydrated.js').matchAll(/\['([^']+)', '(fdy\w+)', 'Freeday\w+'\]/g)]
     .map(m => ({ selector: m[1], flag: m[2] }));
   const offenders = [];

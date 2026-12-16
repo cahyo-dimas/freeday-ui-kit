@@ -42,12 +42,26 @@ const settle = (p) => p.evalJS(`new Promise((resolve, reject) => {
 })`);
 const tick = (p) => p.evalJS('new Promise((r) => setTimeout(r, 80))');
 
+/* The engine's computed role for one element, read the way the harness reads axName. */
+const axRole = async (p, selector) => {
+  await p.cmd('DOM.enable');
+  await p.cmd('Accessibility.enable');
+  const doc = await p.cmd('DOM.getDocument', { depth: -1 });
+  const found = await p.cmd('DOM.querySelector', { nodeId: doc.result.root.nodeId, selector });
+  if (!found.result || !found.result.nodeId) throw new Error('axRole: no element for ' + selector);
+  const ax = await p.cmd('Accessibility.getPartialAXTree', { nodeId: found.result.nodeId, fetchRelatives: false });
+  const nodes = (ax.result && ax.result.nodes) || [];
+  return nodes[nodes.length - 1].role.value;
+};
+
 test('render: day headings, times, summaries and the filter row come from the kit', { skip }, async () => {
   await withPage(fixture('vanilla-timeline.html'), async (p) => {
     await open(p);
     assert.deepEqual(await json(p, `[...document.querySelectorAll('#feed .fdy-timeline-feed__date')].map((h) => h.tagName + ':' + h.textContent)`),
       ['H3:Today', 'H3:Yesterday', 'H3:Thu, Dec 10, 2026']);
-    assert.equal(await p.axName('#feed .fdy-timeline-feed__day[data-date="2026-12-14"]'), 'Yesterday', 'each day is a region named by its heading');
+    assert.deepEqual(await json(p, `[...document.querySelectorAll('#feed .fdy-timeline-feed__day')].map((d) => [d.hasAttribute('aria-labelledby'), d.querySelector('.fdy-timeline-feed__date').id])`),
+      [[false, ''], [false, ''], [false, '']], 'a day is no landmark: no aria-labelledby, and no heading id written for one');
+    assert.notEqual(await axRole(p, '#feed .fdy-timeline-feed__day[data-date="2026-12-14"]'), 'region', 'a day is not a region landmark');
     assert.deepEqual(await json(p, `[...document.querySelectorAll('#feed .fdy-timeline__item')].map((i) => i.dataset.key + '@' + i.querySelector('time').textContent)`),
       ['p1@09:12 AM', 's1@08:30 AM', 'n1@04:05 PM', 's2@10:00 AM', 'p0@01:45 PM']);
     assert.deepEqual(await json(p, `[...document.querySelectorAll('#feed .fdy-timeline__summary')].map((s) => s.closest('li').dataset.key + ':' + s.textContent)`),
@@ -426,5 +440,176 @@ test('autoLoad: a real wheel scroll loads the next page without moving focus, an
     assert.equal(await json(p, 'window.calls.length'), 2, 'after a failure only the button loads');
     await p.clickCenter(LOAD);
     assert.equal(await json(p, 'window.calls.length'), 3);
+  });
+});
+
+/* Space on the focused element as a keyboard sends it: keyDown with the text, then keyUp. */
+const pressSpace = async (p) => {
+  const params = { key: ' ', code: 'Space', windowsVirtualKeyCode: 32, nativeVirtualKeyCode: 32 };
+  await p.cmd('Input.dispatchKeyEvent', { type: 'keyDown', text: ' ', unmodifiedText: ' ', ...params });
+  await p.cmd('Input.dispatchKeyEvent', { type: 'keyUp', ...params });
+};
+
+test('chips are off while load more is pending, and come back after a failure', { skip }, async () => {
+  await withPage(fixture('vanilla-timeline.html'), async (p) => {
+    await open(p);
+    const disabled = () => json(p, `[...document.querySelectorAll('#feed .fdy-chip--filter')].map((c) => c.getAttribute('aria-disabled'))`);
+    assert.deepEqual(await disabled(), [null, null, null]);
+    await p.clickCenter(LOAD);
+    await p.waitFor('window.calls.length === 1');
+    assert.deepEqual(await disabled(), ['true', 'true', 'true']);
+    await p.clickCenter(chip('#feed', 'status'));
+    await tick(p);
+    assert.equal(await attr(p, chip('#feed', 'status'), 'aria-pressed'), 'true', 'a press on an off chip changes nothing');
+    assert.deepEqual(await json(p, 'window.log'), []);
+    assert.deepEqual(await json(p, 'window.calls.map((c) => c.fn)'), ['loadMore']);
+    await p.evalJS(`window.deferred[0].reject(new Error('HTTP 503'))`);
+    await p.waitFor(`document.querySelector('${LOAD}').textContent === 'Try again'`);
+    assert.deepEqual(await disabled(), [null, null, null], 'the chips come back when the load fails');
+  });
+});
+
+test('chips come back after a load that succeeds', { skip }, async () => {
+  await withPage(fixture('vanilla-timeline.html'), async (p) => {
+    await open(p);
+    await p.clickCenter(LOAD);
+    await p.waitFor('window.calls.length === 1');
+    await p.evalJS(`window.deferred[0].resolve({ events: PAGE2, hasMore: true })`);
+    await p.waitFor(`document.querySelector('${LOAD}').textContent === 'Load more'`);
+    assert.deepEqual(await json(p, `[...document.querySelectorAll('#feed .fdy-chip--filter')].map((c) => c.getAttribute('aria-disabled'))`), [null, null, null]);
+    await p.clickCenter(chip('#feed', 'note'));
+    await p.waitFor('window.log.length === 1');
+  });
+});
+
+test('freeday-chip: an aria-disabled chip ignores a click, Enter and Space', { skip }, async () => {
+  await withPage(fixture('vanilla-timeline.html'), async (p) => {
+    await open(p);
+    await p.evalJS(`(() => {
+      const g = document.createElement('div');
+      g.id = 'plain';
+      g.className = 'fdy-chips';
+      g.setAttribute('data-fdy-chips', '');
+      g.innerHTML = '<button class="fdy-chip fdy-chip--choice" type="button" data-value="a" aria-pressed="false" aria-disabled="true">A</button>'
+        + '<button class="fdy-chip fdy-chip--filter" type="button" data-value="b" aria-pressed="false" aria-disabled="true">B</button>'
+        + '<button class="fdy-chip fdy-chip--filter" type="button" data-value="c" aria-pressed="false">C</button>';
+      document.body.prepend(g);
+      FreedayChip.initAll(g);
+      window.chipEvents = [];
+      g.addEventListener('fdy-chip-change', (e) => window.chipEvents.push(e.detail.value));
+    })()`);
+    await p.clickCenter('#plain [data-value="a"]');
+    await p.evalJS(`document.querySelector('#plain [data-value="b"]').focus()`);
+    await p.pressEnter();
+    await pressSpace(p);
+    await tick(p);
+    assert.deepEqual(await json(p, `[...document.querySelectorAll('#plain .fdy-chip')].map((c) => c.getAttribute('aria-pressed'))`), ['false', 'false', 'false']);
+    assert.deepEqual(await json(p, 'window.chipEvents'), []);
+    /* The control: the same keys on an enabled chip do press it, so the silence above is the rule, not the keys. */
+    await p.evalJS(`document.querySelector('#plain [data-value="c"]').focus()`);
+    await pressSpace(p);
+    await p.waitFor('window.chipEvents.length === 1');
+    assert.equal(await attr(p, '#plain [data-value="c"]', 'aria-pressed'), 'true');
+  });
+});
+
+test('init on a feed that has it hydrates a chip row the app redrew', { skip }, async () => {
+  await withPage(fixture('vanilla-timeline.html'), async (p) => {
+    await open(p);
+    await p.evalJS(`(() => {
+      const feed = document.getElementById('feed');
+      const fresh = document.createElement('div');
+      fresh.className = 'fdy-chips fdy-timeline-feed__filters';
+      fresh.setAttribute('data-fdy-chips', '');
+      fresh.innerHTML = TYPES.map((t) => '<button class="fdy-chip fdy-chip--filter" type="button" data-value="' + t.value + '" aria-pressed="true">' + t.label + ' (new)</button>').join('');
+      feed.querySelector('.fdy-timeline-feed__filters').replaceWith(fresh);
+      FreedayTimeline.init(feed, { loadMore: OPTS.loadMore, onFilter: null });
+    })()`);
+    await p.clickCenter(chip('#feed', 'note'));
+    await p.waitFor('window.log.length === 1');
+    assert.deepEqual(await json(p, 'window.log'), [['payment', 'status']]);
+  });
+});
+
+test('a second remote change aborts the first signal, and its AbortError shows nothing', { skip }, async () => {
+  await withPage(fixture('vanilla-timeline.html') + '?remote', async (p) => {
+    await open(p);
+    await p.clickCenter(chip('#feed', 'status'));
+    await p.waitFor('window.calls.length === 1');
+    await p.clickCenter(chip('#feed', 'note'));
+    await p.waitFor('window.calls.length === 2');
+    assert.deepEqual(await json(p, 'window.signals.map((s) => s instanceof AbortSignal && s.aborted)'), [true, false]);
+    await p.evalJS(`window.deferred[0].reject(new DOMException('stopped', 'AbortError'))`);
+    await tick(p);
+    assert.equal(await hidden(p, '#feed .fdy-timeline-feed__error'), true);
+    assert.deepEqual(await json(p, 'window.errors'), [], 'the abort was the kit\'s own request: not thrown again');
+    await p.evalJS(`window.deferred[1].resolve({ events: PAGE1.filter((e) => e.type === 'payment'), hasMore: false })`);
+    await p.waitFor('window.log.length === 1');
+    assert.deepEqual(await json(p, 'window.log'), [['payment']]);
+  });
+});
+
+test('an overtaken remote call that fails for another reason is still thrown', { skip }, async () => {
+  await withPage(fixture('vanilla-timeline.html') + '?remote', async (p) => {
+    await open(p);
+    await p.clickCenter(chip('#feed', 'status'));
+    await p.waitFor('window.calls.length === 1');
+    await p.clickCenter(chip('#feed', 'note'));
+    await p.waitFor('window.calls.length === 2');
+    await p.evalJS(`window.deferred[0].reject(new Error('HTTP 500'))`);
+    await p.waitFor(`window.errors.includes('HTTP 500')`);
+    assert.equal(await hidden(p, '#feed .fdy-timeline-feed__error'), true, 'not current, so not shown');
+  });
+});
+
+test('destroy() aborts a pending remote filter', { skip }, async () => {
+  await withPage(fixture('vanilla-timeline.html') + '?remote', async (p) => {
+    await open(p);
+    await p.clickCenter(chip('#feed', 'status'));
+    await p.waitFor('window.calls.length === 1');
+    await p.evalJS(`FreedayTimeline.init(document.getElementById('feed'), { loadMore: OPTS.loadMore, onFilter: OPTS.onFilter }).destroy()`);
+    assert.equal(await p.evalJS('window.signals[0].aborted'), true);
+  });
+});
+
+test('broken markup throws before the feed turns busy, so the next press still loads', { skip }, async () => {
+  await withPage(fixture('vanilla-timeline.html'), async (p) => {
+    await open(p);
+    await p.evalJS(`document.querySelector('${chip('#feed', 'status')}').removeAttribute('data-value')`);
+    await p.clickCenter(LOAD);
+    await tick(p);
+    assert.deepEqual(await json(p, 'window.calls'), []);
+    assert.match(await p.evalJS('window.pageErrors.join("|")'), /every filter chip needs a data-value/);
+    assert.equal(await p.evalJS(`document.getElementById('feed').hasAttribute('aria-busy')`), false);
+    await p.evalJS(`document.querySelector('#feed .fdy-chip--filter:not([data-value])').setAttribute('data-value', 'status')`);
+    await p.clickCenter(LOAD);
+    await p.waitFor('window.calls.length === 1');
+  });
+});
+
+test('a failed load with broken markup throws the app\'s error, announces it, and logs the markup error', { skip }, async () => {
+  await withPage(fixture('vanilla-timeline.html'), async (p) => {
+    await open(p);
+    await p.clickCenter(LOAD);
+    await p.waitFor('window.calls.length === 1');
+    await p.evalJS(`document.querySelector('${chip('#feed', 'status')}').removeAttribute('data-value')`);
+    await p.evalJS(`window.deferred[0].reject(new Error('HTTP 503'))`);
+    await p.waitFor('window.errors.length === 1');
+    assert.deepEqual(await json(p, 'window.errors'), ['HTTP 503'], 'the app\'s error, never a markup TypeError');
+    assert.equal(await said(p), 'Could not load more activity.');
+    assert.match(await p.evalJS('window.consoleErrors.join("|")'), /every filter chip needs a data-value/);
+  });
+});
+
+test('a failed remote filter with broken markup throws the app\'s error and announces it', { skip }, async () => {
+  await withPage(fixture('vanilla-timeline.html') + '?remote', async (p) => {
+    await open(p);
+    await p.clickCenter(chip('#feed', 'status'));
+    await p.waitFor('window.calls.length === 1');
+    await p.evalJS(`document.querySelector('${chip('#feed', 'note')}').removeAttribute('data-value')`);
+    await p.evalJS(`window.deferred[0].reject(new Error('HTTP 502'))`);
+    await p.waitFor('window.errors.length === 1');
+    assert.deepEqual(await json(p, 'window.errors'), ['HTTP 502']);
+    assert.equal(await said(p), 'Could not apply the filter.');
   });
 });
