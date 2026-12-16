@@ -153,7 +153,8 @@ public partial class FdyTimeline<TEvent> where TEvent : FdyTimelineEvent
     protected override async ValueTask CleanupAsync()
     {
         _disposed = true;
-        foreach (CancellationTokenSource cts in _filters.Values) cts.Cancel();
+        // A snapshot: a cancel whose continuation runs inline reaches HandleFilter's finally, which removes from _filters.
+        foreach (CancellationTokenSource cts in _filters.Values.ToList()) cts.Cancel();
         if (_token != 0) await JS.InvokeVoidAsync("FreedayBlazor.off", _token);
     }
 
