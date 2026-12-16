@@ -389,7 +389,10 @@ test('every list of the typed wrappers names all of them', () => {
     let run = [];
     const check = () => {
       const names = [...new Set(run.map(h => h[0]))].filter(n => typed.includes(n));
-      if (names.length >= 6) {
+      /* A run introduced by "exceptions are" is a subset on purpose (the wrappers that need the root
+         import), not an enumeration of all of them. */
+      const isExceptionList = run.length > 0 && /exceptions? (are|is)\s*`?$/.test(read(file).slice(Math.max(0, run[0].index - 40), run[0].index));
+      if (names.length >= 6 && !isExceptionList) {
         const missing = typed.filter(n => !names.includes(n));
         if (missing.length > 0) {
           offenders.push(`${file}: an enumeration of ${names.length} wrappers omits ${missing.join(', ')}`);
