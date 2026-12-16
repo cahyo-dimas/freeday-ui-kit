@@ -95,6 +95,10 @@ export { default as FdyKanban } from './components/FdyKanban.vue';
 export type { FdyKanbanColumn, FdyKanbanLane } from './components/FdyKanban.vue';
 export { default as FdyCalendar } from './components/FdyCalendar.vue';
 export type { FdyCalendarView, FdyCalendarDayRequest } from './components/FdyCalendar.vue';
+export { groupByDay } from '../core/timeline-layout';
+export type { FdyTimelineEvent, FdyTimelineLevel, FdyTimelineDay } from '../core/timeline-layout';
+export { default as FdyTimeline } from './components/FdyTimeline.vue';
+export type { FdyTimelineType, FdyTimelineFilterMode } from './components/FdyTimeline.vue';
 export { default as FdyTable } from './components/FdyTable.vue';
 /** The table's own footer, standalone, for a responsive list whose table is hidden at some
  *  breakpoints and so cannot host it. */

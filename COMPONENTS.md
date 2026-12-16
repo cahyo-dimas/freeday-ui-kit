@@ -42,7 +42,7 @@ live docs.
 7. **On Vue, React or Blazor, these components have a typed wrapper. Use it.** `FdyCombo` ·
    `FdyDatepicker` · `FdyMonthpicker` · `FdyDateRange` · `FdyTimepicker` · `FdyAutocomplete` ·
    `FdyCascade` · `FdyCfl` ·
-   `FdyChart` · `FdyKanban` · `FdyCalendar` · `FdyTable` · `FdyModal` · `FdyDrawer` · `FdyPopover` · `FdyMenu` · `FdyResizer` · `FdyAppShell`, from `@cahyo-dimas/freeday/vue`, `/react`, or the
+   `FdyChart` · `FdyKanban` · `FdyCalendar` · `FdyTimeline` · `FdyTable` · `FdyModal` · `FdyDrawer` · `FdyPopover` · `FdyMenu` · `FdyResizer` · `FdyAppShell`, from `@cahyo-dimas/freeday/vue`, `/react`, or the
    `Freeday.Blazor` RCL. Each is flagged at its own section below. Hand-writing their raw markup in
    those stacks *looks* right at first, because the enhancer initialises once and the first render is
     correct. Then
@@ -4568,6 +4568,54 @@ importable as `@cahyo-dimas/freeday/timeline-layout` (`groupByDay`).
 **Errors**, thrown before the page changes: `TypeError` for a duplicate `key`, an `at` that is not wall-clock time,
 an item type no chip shows, `remote` without `onFilter`, and `hasMore` without `loadMore`; `RangeError` for a
 `headingLevel` outside 2 to 6, a `filter` other than `local` or `remote`, and a `level` outside the four modifiers.
+
+## Activity timeline (typed): `FdyTimeline`
+
+The activity timeline above, drawn from props. Hand it `events`, and optionally `types` for the filter row; the
+enhancer fills every kit string and runs the filter, load more, the busy state and focus. Your events are never
+changed by the component: `loadMore` and `filter` change them in your own state, and the promise you return resolves
+once they are in it. The wrapper resolves the kit's promise only after the framework has drawn your answer, so the kit
+counts the new events, announces them and moves focus on the final page.
+
+> **Typed wrapper: `<FdyTimeline>`**. Like `FdyCalendar`, it runs on the enhancers: on Vue and React it needs
+> `import '@cahyo-dimas/freeday'` once at app entry, and on Blazor the enhancer scripts (`FreedayBlazor`). Without them
+> the markup renders with every kit string empty and nothing responds. In those stacks, use it instead of writing the
+> raw feed markup yourself.
+
+```vue
+<FdyTimeline :events="events" :types="types" v-model:selected="selected" :has-more="hasMore" :load-more="loadMore">
+  <template #details="{ event }">{{ event.text }}</template>
+</FdyTimeline>
+```
+
+```tsx
+<FdyTimeline events={events} types={types} selected={selected} onSelectedChange={setSelected}
+  hasMore={hasMore} loadMore={loadMore} renderDetails={(e) => e.text} />
+```
+
+### Props — `<FdyTimeline>`
+
+| Prop | Type | What it does |
+|---|---|---|
+| `events` | `ReadonlyArray<T>` | Every event to show, `T extends FdyTimelineEvent` (`{ key, at, type, title, text?, level? }`), so extra fields reach your templates. A bad event throws what `groupByDay` throws. Blazor: `Events`. |
+| `types?` | `ReadonlyArray<{ value: string; label: string }>` | The filter row, one chip per type. Every event's `type` must be one of them. Left out, there is no row. |
+| `selected?` | `ReadonlyArray<string>` | The chips pressed; default every type. It changes only when a selection is applied, so after a failed remote filter it still holds the old one. React: with `onSelectedChange`, the parent owns it; left out, the wrapper keeps it. Vue: `v-model:selected`. Blazor: `@bind-Selected`. |
+| `onSelectedChange?` | `(types: string[]) => void` | React only: a selection was applied. Vue emits `update:selected`, Blazor raises `SelectedChanged`. |
+| `filterMode?` | `'local' \| 'remote'` | `'local'` (default) hides the types not pressed. `'remote'` calls `filter`, and the latest change wins. |
+| `hasMore?` | `boolean` | Shows the load button. Needs `loadMore`. |
+| `loadMore?` | `() => Promise<void>` | Add the next events to your own array, then resolve. While it is pending the chips are off. A rejection shows the error, turns the button into `Try again`, and is thrown again. |
+| `filter?` | `(types: string[], signal: AbortSignal) => Promise<void>` | Remote mode: replace your events with what the server returns for `types`, then resolve. A later change aborts `signal`; reject with an `AbortError` then and nothing is shown. |
+| `autoLoad?` | `boolean` | Loads when the load area comes into view. |
+| `headingLevel?` | `2 \| 3 \| 4 \| 5 \| 6` | The day heading level. Default 3. |
+| `today?` | `string` | `'YYYY-MM-DD'`, for the `Today` and `Yesterday` labels. Default: the browser's local date. |
+| `renderItem?` | `(event: T) => ReactNode` | React only: replaces the title and text. Vue uses the `item` slot, Blazor `ItemTemplate`. |
+| `renderDetails?` | `(event: T) => ReactNode` | React only: fills the event's `<details>`. Vue uses the `details` slot, Blazor `DetailsTemplate`. |
+| `hasDetails?` | `(event: T) => boolean` | Which events get `<details>`; default every event, when details content is given. Needs it. |
+| `id?` | `string` | React only: the feed root's `id`. |
+
+- **Text overrides** (`data-fdy-text-timeline-*`) pass through to the feed root in every stack.
+- **The layout core** is exported too: `groupByDay` from `@cahyo-dimas/freeday/vue` and `/react`, for a server page or a
+  test that wants the same grouping.
 
 ---
 

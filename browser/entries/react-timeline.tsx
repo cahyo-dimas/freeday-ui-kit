@@ -2,8 +2,8 @@
 // browser/timeline-wrappers.mjs runs one suite on both stacks.
 import { useState, type JSX } from 'react';
 import { createRoot } from 'react-dom/client';
-import { FdyTimeline } from '../../adapters/react/components/FdyTimeline.tsx';
-import type { FdyTimelineType } from '../../adapters/react/components/FdyTimeline';
+import { FdyTimeline } from '../../adapters/react/index.js';
+import type { FdyTimelineType } from '../../adapters/react/index';
 import type { FdyTimelineEvent } from '../../adapters/core/timeline-layout';
 import { PAGE1, TYPES, makeProbe, pending, recordResolves, renderRaw } from './timeline-events.js';
 

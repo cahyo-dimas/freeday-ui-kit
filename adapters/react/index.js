@@ -15,6 +15,8 @@ export { applyBoardMove } from '../core/board-move.js';
 export { layoutMonth, agendaDays, shiftCalendarDates, applyCalendarMove } from '../core/calendar-layout.js';
 export { FdyKanban } from './components/FdyKanban.tsx';
 export { FdyCalendar } from './components/FdyCalendar.tsx';
+export { groupByDay } from '../core/timeline-layout.js';
+export { FdyTimeline } from './components/FdyTimeline.tsx';
 export { FdyChart } from './components/FdyChart.tsx';
 export { FdyTable } from './components/FdyTable.tsx';
 export { FdyTableFooter } from './components/FdyTableFooter.tsx';

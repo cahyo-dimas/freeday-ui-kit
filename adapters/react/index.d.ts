@@ -113,6 +113,9 @@ export { layoutMonth, agendaDays, shiftCalendarDates, applyCalendarMove } from '
 export type { FdyCalendarEntry, FdyCalendarWeekStart, FdyCalendarLevel, FdyCalendarMonthOptions, FdyCalendarRow, FdyCalendarDay, FdyCalendarWeek, FdyCalendarMonth, FdyAgendaDay, FdyCalendarDates, FdyCalendarMove } from '../core/calendar-layout';
 export { FdyKanban, type FdyKanbanProps, type FdyKanbanColumn, type FdyKanbanLane } from './components/FdyKanban';
 export { FdyCalendar, type FdyCalendarProps, type FdyCalendarView, type FdyCalendarDayRequest } from './components/FdyCalendar';
+export { groupByDay } from '../core/timeline-layout';
+export type { FdyTimelineEvent, FdyTimelineLevel, FdyTimelineDay } from '../core/timeline-layout';
+export { FdyTimeline, type FdyTimelineProps, type FdyTimelineType, type FdyTimelineFilterMode } from './components/FdyTimeline';
 export { FdyChart, type FdyChartProps, type FdyChartSeries } from './components/FdyChart';
 export { FdyTable, type FdyTableProps, type FdyTableEmptyContext } from './components/FdyTable';
 /** The table's own footer, standalone, for a responsive list whose table is hidden at some

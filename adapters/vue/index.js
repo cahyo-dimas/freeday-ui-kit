@@ -16,6 +16,8 @@ export { layoutMonth, agendaDays, shiftCalendarDates, applyCalendarMove } from '
 export { default as FdyChart } from './components/FdyChart.vue';
 export { default as FdyKanban } from './components/FdyKanban.vue';
 export { default as FdyCalendar } from './components/FdyCalendar.vue';
+export { groupByDay } from '../core/timeline-layout.js';
+export { default as FdyTimeline } from './components/FdyTimeline.vue';
 export { default as FdyTable } from './components/FdyTable.vue';
 export { default as FdyTableFooter } from './components/FdyTableFooter.vue';
 export { default as FdyModal } from './components/FdyModal.vue';

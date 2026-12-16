@@ -1,7 +1,7 @@
 // A Vue app on FdyTimeline for browser/timeline-wrappers.mjs. #wl filters in the browser, pages with loadMore and shows
 // details for payments, so its DOM can be compared with #raw. #wr filters through `filter` and overrides one text.
 import { createApp, h, ref } from 'vue';
-import FdyTimeline from '../../adapters/vue/components/FdyTimeline.vue';
+import { FdyTimeline } from '../../adapters/vue/index.js';
 import { PAGE1, TYPES, makeProbe, pending, recordResolves, renderRaw } from './timeline-events.js';
 
 const events = ref(PAGE1);
