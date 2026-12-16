@@ -127,6 +127,8 @@ that brought no events still resolves.
     (`string?`) and `Level` (`FdyTimelineLevel?`). It is not sealed, so an app's record can inherit it.
   - `enum FdyTimelineLevel { Success, Warning, Danger, Muted }`.
   - `sealed record FdyTimelineType(string Value, string Label)`.
+  - `sealed record FdyTimelineFilterRequest(IReadOnlyList<string> Types, CancellationToken Cancellation)`, the
+    argument of `Filter`.
 - Parameters:
 
 | Parameter | Type |
@@ -136,8 +138,8 @@ that brought no events still resolves.
 | `Selected`, `SelectedChanged` (`@bind-Selected`) | `IReadOnlyList<string>?`; `null` means every type |
 | `FilterMode` | `FdyTimelineFilterMode` (`Local`, `Remote`) |
 | `HasMore` | `bool` |
-| `LoadMore` | `Func<Task>?` |
-| `Filter` | `Func<IReadOnlyList<string>, CancellationToken, Task>?` |
+| `LoadMore` | `EventCallback` |
+| `Filter` | `EventCallback<FdyTimelineFilterRequest>` |
 | `AutoLoad` | `bool` |
 | `HeadingLevel` | `int`, default 3 |
 | `Today` | `string?` |
@@ -147,12 +149,14 @@ that brought no events still resolves.
 
 - `adapters/blazor/FdyTimelineLayout.cs` mirrors `groupByDay`, with the exception types `FdyCalendarLayout` uses for
   the core's `TypeError` and `RangeError`.
-- `FreedayBlazor.timelineOn(root, dotNetRef)` in `freeday-blazor.js` calls `init` with functions that invoke
-  `[JSInvokable]` methods. The C# side awaits the app's delegate, calls `StateHasChanged()`, then awaits a
-  `TaskCompletionSource` that `OnAfterRenderAsync` completes, and only then returns to JS. Under Server the render
-  batch goes out on the circuit before the method's result, so the DOM is in place when the kit counts new events.
-- Each remote filter call gets an id. When the kit aborts its signal, `timelineOn` calls `CancelFilter(id)`, which
-  cancels that call's `CancellationTokenSource`.
+- `FreedayBlazor.timelineOn(root, dotNetRef, hasLoadMore, hasFilter)` in `freeday-blazor.js` calls `init` with
+  functions that invoke `[JSInvokable]` methods. The callbacks are `EventCallback`s because a plain `Func<Task>` does
+  not re-render the page that owns the events: an `EventCallback` re-renders its receiver when its task completes,
+  and the `[JSInvokable]` method returns after that. The render batch goes out before the method's result, under
+  Server on the circuit too, so the DOM is in place when the kit counts new events. No `TaskCompletionSource` is
+  needed.
+- Each remote filter call gets an id. When the kit aborts its signal, `timelineOn` calls `HandleCancelFilter(id)`,
+  which cancels that call's `CancellationTokenSource`.
 
 ### 3.4 Errors
 
