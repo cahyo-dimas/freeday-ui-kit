@@ -129,6 +129,21 @@ public class FdyTimelineTests : BunitContext
     }
 
     [Fact]
+    public async Task Dispose_cancels_the_token_of_a_pending_filter()
+    {
+        FdyTimelineFilterRequest? seen = null;
+        TaskCompletionSource gate = new();
+        var cut = Feed(p => p.Add(c => c.Types, AllTypes).Add(c => c.FilterMode, FdyTimelineFilterMode.Remote)
+            .Add(c => c.Filter, async (FdyTimelineFilterRequest r) => { seen = r; await gate.Task; }));
+        Task running = cut.InvokeAsync(() => cut.Instance.HandleFilter(5, new[] { "status" }));
+        Assert.NotNull(seen);
+        await cut.Instance.DisposeAsync();
+        Assert.True(seen.Cancellation.IsCancellationRequested);
+        gate.SetResult();
+        await running;
+    }
+
+    [Fact]
     public void New_type_labels_bind_the_feed_again()
     {
         var cut = Feed(p => p.Add(c => c.Types, AllTypes));

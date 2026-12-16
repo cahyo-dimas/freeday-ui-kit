@@ -4633,8 +4633,8 @@ counts the new events, announces them and moves focus on the final page.
 | `Selected`, `SelectedChanged` | `IReadOnlyList<string>?`, `EventCallback<IReadOnlyList<string>>` | `@bind-Selected`; `null` is every type. Unbound, the component keeps the selection. |
 | `FilterMode` | `FdyTimelineFilterMode` | `Local` (default) or `Remote`. |
 | `HasMore` | `bool` | Shows the load button. Needs `LoadMore`. |
-| `LoadMore` | `EventCallback` | Add the next events to your list. It re-renders your component before it completes, so the kit sees them. |
-| `Filter` | `EventCallback<FdyTimelineFilterRequest>` | Remote mode. `FdyTimelineFilterRequest(Types, Cancellation)`: the token is cancelled when a later change overtakes the call or the component goes away. |
+| `LoadMore` | `EventCallback` | Add the next events to your list. It re-renders your component before it completes, so the kit sees them. Rethrow a cancellation of your own (a timeout) as an exception other than `OperationCanceledException`, or the feed takes it as an answer. |
+| `Filter` | `EventCallback<FdyTimelineFilterRequest>` | Remote mode. `FdyTimelineFilterRequest(Types, Cancellation)`: the token is cancelled when a later change overtakes the call or the component goes away. Rethrow a cancellation that does not come from that token (a timeout) as an exception other than `OperationCanceledException`, or the feed takes it as an answer. |
 | `AutoLoad` | `bool` | Loads when the load area comes into view. |
 | `HeadingLevel` | `int` | 2 to 6, default 3. |
 | `Today` | `string?` | `YYYY-MM-DD`; null reads the browser's date. |

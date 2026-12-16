@@ -27,11 +27,14 @@ public partial class FdyTimeline<TEvent> where TEvent : FdyTimelineEvent
     /// <summary>Shows the load button. Needs <see cref="LoadMore"/>.</summary>
     [Parameter] public bool HasMore { get; set; }
 
-    /// <summary>Add the next events to your list. The kit waits for it, then counts, announces and moves focus.</summary>
+    /// <summary>Add the next events to your list. The kit waits for it, then counts, announces and moves focus. Rethrow
+    /// a cancellation of your own (a timeout) as an exception other than OperationCanceledException, or the feed takes
+    /// it as an answer.</summary>
     [Parameter] public EventCallback LoadMore { get; set; }
 
     /// <summary>Remote mode: replace your events with the server's answer for the request's types. A later change, or
-    /// the component going away, cancels the request's token.</summary>
+    /// the component going away, cancels the request's token. Rethrow a cancellation that does not come from that
+    /// token (a timeout) as an exception other than OperationCanceledException, or the feed takes it as an answer.</summary>
     [Parameter] public EventCallback<FdyTimelineFilterRequest> Filter { get; set; }
 
     /// <summary>Loads when the load area comes into view.</summary>
@@ -153,7 +156,7 @@ public partial class FdyTimeline<TEvent> where TEvent : FdyTimelineEvent
     protected override async ValueTask CleanupAsync()
     {
         _disposed = true;
-        // A snapshot: a cancel whose continuation runs inline reaches HandleFilter's finally, which removes from _filters.
+        // A snapshot: a cancel can run HandleFilter's finally, which removes entries, so the loop does not read _filters while that happens.
         foreach (CancellationTokenSource cts in _filters.Values.ToList()) cts.Cancel();
         if (_token != 0) await JS.InvokeVoidAsync("FreedayBlazor.off", _token);
     }
