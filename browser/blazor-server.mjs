@@ -561,3 +561,28 @@ test('a raw number group follows a bound value that a button sets from .NET (#15
     assert.equal((await state()).down, true, 'and setting 0 from .NET disables it again');
   });
 });
+
+test('FdyTimeline under Server: load more by a real click lands focus on the first new event and counts it (#timeline)', { skip }, async () => {
+  await withPage(URL, async (p) => {
+    await p.waitFor('window.__interactive === true');
+    await p.waitFor(`!!document.getElementById('tl') && document.getElementById('tl').dataset.fdyTimelineReady === '1'`);
+    await p.waitFor(`!document.querySelector('#tl .fdy-timeline-feed__load').hidden`);
+    await p.evalJS(`document.getElementById('tl').scrollIntoView({ block: 'center' })`);
+    await p.clickCenter('#tl .fdy-timeline-feed__load');
+    await p.waitFor(`document.activeElement && document.activeElement.dataset.key === 't3'`, { timeout: 10000 });
+    assert.equal(await p.evalJS(`document.querySelector('[data-fdy-live="timeline"]').textContent.replace(/\\u00a0$/, '')`),
+      '2 more events loaded. All activity loaded.');
+    assert.equal(await p.evalJS(`document.querySelector('#tl .fdy-timeline-feed__load').hidden`), true);
+  });
+});
+
+test('FdyTimeline under Server: a remote filter overtaken by another cancels its CancellationToken (#timeline)', { skip }, async () => {
+  await withPage(URL, async (p) => {
+    await p.waitFor('window.__interactive === true');
+    await p.waitFor(`!!document.getElementById('tl') && document.getElementById('tl').dataset.fdyTimelineReady === '1'`);
+    await p.evalJS(`document.getElementById('tl').scrollIntoView({ block: 'center' })`);
+    await p.clickCenter('#tl .fdy-chip--filter[data-value="status"]');
+    await p.clickCenter('#tl .fdy-chip--filter[data-value="note"]');
+    await p.waitFor(`document.getElementById('tl-cancelled').textContent === '1'`, { timeout: 10000 });
+  });
+});

@@ -52,6 +52,10 @@
                 <EventContent Context="ev">@ev.Title</EventContent>
             </FdyCalendar>
             <span id="mcal-moved">@_moved</span>
+            @* FdyTimeline: LoadMore waits 150 ms (a server round trip) then appends two events; a remote Filter waits on its token. *@
+            <FdyTimeline TEvent="FdyTimelineEvent" Events="_tlEvents" Types="TimelineTypes" FilterMode="FdyTimelineFilterMode.Remote"
+                         HasMore="_tlHasMore" LoadMore="LoadTimeline" Filter="FilterTimeline" Today="2026-12-15" id="tl" />
+            <span id="tl-cancelled">@_tlCancelled</span>
 
             <button class="fdy-btn fdy-btn--ghost" type="button" id="bp-toggle" @onclick="() => _popShown = !_popShown">Toggle popover</button>
             <button class="fdy-btn fdy-btn--ghost" type="button" id="bp-count" @onclick="() => _clicks++">Clicks</button>
@@ -181,6 +185,39 @@
     {
         _moveEvents = FdyCalendarLayout.ApplyMove<CalEvent>(_moveEvents, move, e => e.Id, (e, start, end) => e with { Start = start, End = end }).ToList();
         _moved = move.Key + ":" + move.To.Start;
+    }
+
+    private static readonly IReadOnlyList<FdyTimelineType> TimelineTypes = new FdyTimelineType[] { new("status", "Status"), new("note", "Note") };
+    private List<FdyTimelineEvent> _tlEvents = new()
+    {
+        new("t1", "2026-12-15T09:00", "status", "Order shipped"),
+        new("t2", "2026-12-14T16:00", "note", "Note added"),
+    };
+    private bool _tlHasMore = true;
+    private int _tlCancelled;
+
+    private async Task LoadTimeline()
+    {
+        await Task.Delay(150);
+        _tlEvents = _tlEvents.Concat(new FdyTimelineEvent[]
+        {
+            new("t3", "2026-12-10T11:00", "status", "Order packed"),
+            new("t4", "2026-12-08T09:00", "note", "Order created"),
+        }).ToList();
+        _tlHasMore = false;
+    }
+
+    /* Counts a cancelled call and returns, so the count renders; an app would let the cancellation propagate. */
+    private async Task FilterTimeline(FdyTimelineFilterRequest request)
+    {
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(5), request.Cancellation);
+        }
+        catch (OperationCanceledException)
+        {
+            _tlCancelled++;
+        }
     }
 
     private bool? _navOpen;
