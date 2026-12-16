@@ -6,7 +6,7 @@ public enum FdyTimelineLevel { Success, Warning, Danger, Muted }
 /// <summary>Where a type filter runs: in the browser (<c>Local</c>), or in the app through <c>Filter</c> (<c>Remote</c>).</summary>
 public enum FdyTimelineFilterMode { Local, Remote }
 
-/// <summary>One event of an <c>FdyTimeline</c>. <see cref="At"/> is wall-clock
+/// <summary>One event of an <see cref="FdyTimeline{TEvent}"/>. <see cref="At"/> is wall-clock
 /// <c>YYYY-MM-DDTHH:mm</c>, optional seconds and fraction, with no zone: a Z or an offset throws. <see cref="Type"/> is
 /// the event type a filter chip shows. Title and text are written as text, never as markup. Not sealed: an app's
 /// record can inherit it and add its own fields, which the templates then see.</summary>

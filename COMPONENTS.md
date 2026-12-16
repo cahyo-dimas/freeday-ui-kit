@@ -4617,6 +4617,34 @@ counts the new events, announces them and moves focus on the final page.
 - **The layout core** is exported too: `groupByDay` from `@cahyo-dimas/freeday/vue` and `/react`, for a server page or a
   test that wants the same grouping.
 
+```razor
+<FdyTimeline TEvent="FdyTimelineEvent" Events="_events" Types="_types" @bind-Selected="_selected"
+             HasMore="_hasMore" LoadMore="LoadMore">
+    <DetailsTemplate Context="ev">@ev.Text</DetailsTemplate>
+</FdyTimeline>
+```
+
+### Parameters — `<FdyTimeline>` (Blazor)
+
+| Parameter | Type | What it does |
+|---|---|---|
+| `Events` | `IReadOnlyList<TEvent>` (`[EditorRequired]`), `TEvent : FdyTimelineEvent` | `FdyTimelineEvent(Key, At, Type, Title)` with init-only `Text` and `Level` (`FdyTimelineLevel?`). It is not sealed, so your own record can inherit it. |
+| `Types` | `IReadOnlyList<FdyTimelineType>?` | `FdyTimelineType(Value, Label)`, the filter row. |
+| `Selected`, `SelectedChanged` | `IReadOnlyList<string>?`, `EventCallback<IReadOnlyList<string>>` | `@bind-Selected`; `null` is every type. Unbound, the component keeps the selection. |
+| `FilterMode` | `FdyTimelineFilterMode` | `Local` (default) or `Remote`. |
+| `HasMore` | `bool` | Shows the load button. Needs `LoadMore`. |
+| `LoadMore` | `EventCallback` | Add the next events to your list. It re-renders your component before it completes, so the kit sees them. |
+| `Filter` | `EventCallback<FdyTimelineFilterRequest>` | Remote mode. `FdyTimelineFilterRequest(Types, Cancellation)`: the token is cancelled when a later change overtakes the call or the component goes away. |
+| `AutoLoad` | `bool` | Loads when the load area comes into view. |
+| `HeadingLevel` | `int` | 2 to 6, default 3. |
+| `Today` | `string?` | `YYYY-MM-DD`; null reads the browser's date. |
+| `ItemTemplate`, `DetailsTemplate` | `RenderFragment<TEvent>?` | The item content, and the `<details>` content. |
+| `HasDetails` | `Func<TEvent, bool>?` | Which events get `<details>`. Needs `DetailsTemplate`. |
+| `AdditionalAttributes` | captured | Lands on the root (`data-fdy-text-*`, `id`); `class` is merged. |
+
+`FdyTimelineLayout.GroupByDay` is the C# mirror of `groupByDay`, held to the same fixtures. Bad parameters throw
+`ArgumentException` or `ArgumentOutOfRangeException` when the component renders.
+
 ---
 
 *Anything not listed here is not part of the public surface. If a screen needs a primitive that
