@@ -417,8 +417,10 @@ test('a resizable FdyAppShell lifts and places its edge with two clicks, on a ha
     await p.waitFor(`!!document.querySelector('${HANDLE}') && !document.querySelector('${HANDLE}').hidden`);
     assert.equal(await p.evalJS(`document.querySelector('${HANDLE}') !== window.__first`), true, 'premise: Blazor rendered a new handle');
     const from = Number(await p.evalJS(`document.querySelector('${HANDLE}').getAttribute('aria-valuenow')`));
-    /* The sidebar's width transition runs after the re-render: measure once it has settled on the width. */
-    await p.waitFor(`Math.abs(document.querySelector('${HANDLE}').getBoundingClientRect().left - ${from}) < 1`);
+    /* The sidebar's width transition runs after the re-render: measure once it has settled on the width. Within 1px
+       is not settled: the transition's tail can sit at 263.5 for 264, and the expected width below rounds it the
+       other way from where the kit places the edge. */
+    await p.waitFor(`Math.abs(document.querySelector('${HANDLE}').getBoundingClientRect().left - ${from}) < 0.01`);
     const { x, y } = await p.centerXY(HANDLE);
     const left = await p.evalJS(`document.querySelector('${HANDLE}').getBoundingClientRect().left`);
     await p.clickAt(x, y);
