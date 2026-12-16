@@ -10350,7 +10350,6 @@ window.FreedayTimelineLayout = { groupByDay: groupByDay };
 
   var state = new WeakMap();
   var store = new WeakMap();
-  var seq = 0;
 
   function need(name) {
     var api = window[name];
@@ -10461,11 +10460,9 @@ window.FreedayTimelineLayout = { groupByDay: groupByDay };
     q(root, '.fdy-timeline-feed__day').forEach(function (day) {
       var date = day.getAttribute('data-date');
       var heading = day.querySelector('.fdy-timeline-feed__date');
-      if (heading !== null) {
-        if (!heading.id) heading.id = s.prefix + '-' + date;
-        setAttr(day, 'aria-labelledby', heading.id);
-        setText(heading, labelOf(root, date, today));
-      }
+      /* A plain section: a named one is a region landmark, and sixty days would flood the landmark list (spec
+         2026-12-15-timeline-wrappers-design.md §2.1). Heading navigation still reaches every day. */
+      if (heading !== null) setText(heading, labelOf(root, date, today));
       var visible = 0;
       q(day, '.fdy-timeline__item').forEach(function (item) {
         var time = item.querySelector('.fdy-timeline__time');
@@ -10870,7 +10867,7 @@ window.FreedayTimelineLayout = { groupByDay: groupByDay };
     check(root, calls);
     root.dataset.fdyTimelineReady = '1';
     var s = {
-      prefix: 'fdy-timeline-' + (seq += 1), loadMore: calls.loadMore, onFilter: calls.onFilter,
+      loadMore: calls.loadMore, onFilter: calls.onFilter,
       /* gen: bumped by a remote filter, so an answer to anything older is dropped. */
       gen: 0, loading: false, filtering: false, error: null, applied: pressedOf(root),
       autoFailed: false, io: null, watched: null, mo: null, onChip: null, onClick: null, handle: null

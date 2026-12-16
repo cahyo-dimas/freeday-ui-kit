@@ -42,12 +42,26 @@ const settle = (p) => p.evalJS(`new Promise((resolve, reject) => {
 })`);
 const tick = (p) => p.evalJS('new Promise((r) => setTimeout(r, 80))');
 
+/* The engine's computed role for one element, read the way the harness reads axName. */
+const axRole = async (p, selector) => {
+  await p.cmd('DOM.enable');
+  await p.cmd('Accessibility.enable');
+  const doc = await p.cmd('DOM.getDocument', { depth: -1 });
+  const found = await p.cmd('DOM.querySelector', { nodeId: doc.result.root.nodeId, selector });
+  if (!found.result || !found.result.nodeId) throw new Error('axRole: no element for ' + selector);
+  const ax = await p.cmd('Accessibility.getPartialAXTree', { nodeId: found.result.nodeId, fetchRelatives: false });
+  const nodes = (ax.result && ax.result.nodes) || [];
+  return nodes[nodes.length - 1].role.value;
+};
+
 test('render: day headings, times, summaries and the filter row come from the kit', { skip }, async () => {
   await withPage(fixture('vanilla-timeline.html'), async (p) => {
     await open(p);
     assert.deepEqual(await json(p, `[...document.querySelectorAll('#feed .fdy-timeline-feed__date')].map((h) => h.tagName + ':' + h.textContent)`),
       ['H3:Today', 'H3:Yesterday', 'H3:Thu, Dec 10, 2026']);
-    assert.equal(await p.axName('#feed .fdy-timeline-feed__day[data-date="2026-12-14"]'), 'Yesterday', 'each day is a region named by its heading');
+    assert.deepEqual(await json(p, `[...document.querySelectorAll('#feed .fdy-timeline-feed__day')].map((d) => [d.hasAttribute('aria-labelledby'), d.querySelector('.fdy-timeline-feed__date').id])`),
+      [[false, ''], [false, ''], [false, '']], 'a day is no landmark: no aria-labelledby, and no heading id written for one');
+    assert.notEqual(await axRole(p, '#feed .fdy-timeline-feed__day[data-date="2026-12-14"]'), 'region', 'a day is not a region landmark');
     assert.deepEqual(await json(p, `[...document.querySelectorAll('#feed .fdy-timeline__item')].map((i) => i.dataset.key + '@' + i.querySelector('time').textContent)`),
       ['p1@09:12 AM', 's1@08:30 AM', 'n1@04:05 PM', 's2@10:00 AM', 'p0@01:45 PM']);
     assert.deepEqual(await json(p, `[...document.querySelectorAll('#feed .fdy-timeline__summary')].map((s) => s.closest('li').dataset.key + ':' + s.textContent)`),
