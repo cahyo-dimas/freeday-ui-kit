@@ -140,6 +140,26 @@ public class FdyTimelineTests : BunitContext
     }
 
     [Fact]
+    public async Task A_filter_cancelled_through_its_own_token_completes()
+    {
+        var cut = Feed(p => p.Add(c => c.Types, AllTypes).Add(c => c.FilterMode, FdyTimelineFilterMode.Remote)
+            .Add(c => c.Filter, (FdyTimelineFilterRequest r) => Task.Delay(Timeout.Infinite, r.Cancellation)));
+        Task running = cut.InvokeAsync(() => cut.Instance.HandleFilter(6, new[] { "note" }));
+        await cut.InvokeAsync(() => cut.Instance.HandleCancelFilter(6));
+        await running;
+    }
+
+    [Fact]
+    public async Task A_filter_cancelled_by_something_else_still_throws()
+    {
+        using CancellationTokenSource timeout = new();
+        timeout.Cancel();
+        var cut = Feed(p => p.Add(c => c.Types, AllTypes).Add(c => c.FilterMode, FdyTimelineFilterMode.Remote)
+            .Add(c => c.Filter, (FdyTimelineFilterRequest r) => Task.Delay(Timeout.Infinite, timeout.Token)));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => cut.InvokeAsync(() => cut.Instance.HandleFilter(7, new[] { "note" })));
+    }
+
+    [Fact]
     public async Task Dispose_cancels_the_token_of_a_pending_filter()
     {
         FdyTimelineFilterRequest? seen = null;
