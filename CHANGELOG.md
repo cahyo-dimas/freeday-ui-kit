@@ -9,6 +9,63 @@ benar. Perubahan seperti itu ditulis di bawah `### Changed: BREAKING (types)` �
 lama → tipe baru, dan cara menyempitkannya — bukan di bawah `### Added`, betapapun aditifnya dari
 sisi kit.
 
+## [4.6.0] - 2026-12-17
+
+**Wrapper timeline aktivitas, dan tampilan lift resizer.** Rilis minor dengan catatan app. `FdyTimeline` kini ada untuk
+Vue, React dan Blazor di atas feed vanilla 4.5.0. Pegangan resize yang terangkat tampil seperti pegangan yang difokus
+di setiap input, dan Blazor bisa mengganti ketiga kalimat lift. Pemicunya fitur 4 di `NEXT-UP.md` §5 dan tiga baris
+di §2.
+
+### Added
+- **`FdyTimeline` untuk Vue, React dan Blazor.** Menggambar feed dari `events` lewat `groupByDay`, dengan `types`,
+  `selected` (`v-model:selected`, `onSelectedChange`, `@bind-Selected`), `filterMode` `local` atau `remote`, `hasMore`,
+  `loadMore`, `filter`, `autoLoad`, `headingLevel` dan `today`. Isi butir datang dari slot `item` dan `details` (Vue),
+  `renderItem` dan `renderDetails` (React), atau `ItemTemplate` dan `DetailsTemplate` (Blazor). Promise yang diberikan
+  ke kit baru selesai setelah framework menggambar jawabannya, jadi kit menghitung dan memfokus event yang sudah ada di
+  layar. Di Blazor Server ini diuji lewat sirkuit sungguhan. `groupByDay` dan tipenya juga diekspor dari entri Vue dan React.
+- **Tipe Blazor:** `FdyTimelineEvent`, `FdyTimelineType`, `FdyTimelineLevel`, `FdyTimelineFilterMode` dan
+  `FdyTimelineFilterRequest`, plus `FdyTimelineLayout.GroupByDay` yang diuji pada fixture yang sama dengan inti JS.
+  `LoadMore` bertipe `EventCallback` dan `Filter` bertipe `EventCallback<FdyTimelineFilterRequest>`. Token
+  `Cancellation` dibatalkan saat filter disusul perubahan lain atau saat komponen dibuang.
+- **`onFilter(types, signal)`.** Saringan remote kini menerima `AbortSignal`. Perubahan berikutnya dan `destroy()`
+  membatalkannya, dan `AbortError` dari panggilan yang dibatalkan kit dibuang tanpa pesan galat. Penolakan lain tetap
+  ditampilkan dan dilempar ulang.
+- **`--fdy-resizer-ring`** mengatur cincin fokus pegangan resize (bawaan `--focus-ring`). Varian aksen kini memakai
+  `primary-strong`, karena cincin biasa hanya 2,98:1 di atas pita lime.
+- **Blazor `FdyResizer` dan `FdyAppShell`:** parameter `LiftedText`, `PlacedText` dan `CancelledText`.
+
+### Changed
+- **Hari di feed timeline bukan lagi landmark.** `.fdy-timeline-feed__day` tetap `<section>`, tetapi tanpa
+  `aria-labelledby`, jadi feed enam puluh hari tidak memenuhi daftar landmark. Navigasi heading tetap mencapai setiap
+  hari.
+- **Chip mati selama load more.** Chip saringan membawa `aria-disabled="true"` selama muat berjalan. Chip dengan
+  `aria-disabled="true"`, di feed atau di mana pun, mengabaikan klik, Enter dan Space, dan tetap bisa difokus.
+- Markup feed dicek sebelum feed masuk status sibuk, jadi markup rusak tidak meninggalkan feed sibuk. Kalau app gagal
+  dan markup juga rusak, galat app yang dilempar ulang dan galat markup masuk ke konsol.
+- **Pegangan resize yang terangkat (`[data-lifted]`) memakai tampilan fokus** di setiap input: pita, garis dan cincin.
+  Sebelumnya, di layar sentuh, pegangan yang terangkat tampak seperti hover.
+
+### Added: guards
+- Timeline: 10 uji peramban vanilla baru (31 total), 7 uji untuk tiap wrapper Vue dan React, 3 uji bridge Blazor, 2 uji
+  Blazor Server, 10 uji bUnit `FdyTimeline` dan 17 kasus `FdyTimelineLayout`. Resizer: 8 uji tampilan di
+  `browser/resizer.mjs` dengan hover, Tab, tap dan knob sungguhan, plus uji bUnit untuk kalimat lift. Setiap uji sudah
+  terlihat merah lewat kode yang belum ada atau lewat mutasi.
+- Uji Blazor kini bebas peringatan xUnit1031.
+
+### Untuk app
+- Pembaca layar tidak lagi mengumumkan setiap hari sebagai region. Kit berhenti menulis `aria-labelledby` di hari dan
+  id di judul hari, jadi tautan ke id `fdy-timeline-N-<tanggal>` tidak lagi menemukan apa pun.
+- Chip saringan menolak tekan selama load more berjalan. Di dalam feed, kit yang memegang `aria-disabled` chip, jadi
+  nilai yang disetel app akan ditimpa.
+- `onFilter` remote menerima argumen kedua, `signal`. Fungsi satu argumen tetap jalan. Teruskan `signal` ke `fetch`
+  supaya permintaan yang disusul ikut batal.
+- Blazor: task `Filter` atau `LoadMore` yang berakhir cancelled dianggap jawaban oleh `ComponentBase`. Pembatalan yang
+  bukan dari token `Cancellation`, misalnya timeout `HttpClient` (`TaskCanceledException`), harus dilempar ulang
+  sebagai exception lain supaya feed menampilkan galat.
+- Pegangan resize yang terangkat kini tampak seperti pegangan yang difokus. Di Chrome, `focus()` dari lift juga
+  menyalakan `:focus-visible` setelah tap.
+- `FdyTimeline` Vue dan React berjalan di atas enhancer, jadi tetap butuh `import '@cahyo-dimas/freeday'`.
+
 ## [4.5.0] - 2026-12-15
 
 **Timeline aktivitas, jalur vanilla.** Rilis minor tanpa catatan app yang wajib. `.fdy-timeline` kini bisa jadi

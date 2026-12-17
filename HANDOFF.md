@@ -11,6 +11,13 @@ ada di [`docs/superpowers/specs/2026-07-21-freeday-ui-kit-design.md`](docs/super
 
 ## Di mana kita sekarang
 
+**`4.6.0`, wrapper timeline aktivitas** (2026-12-17). Catatan app: hari di feed bukan lagi landmark, chip saringan
+mati selama load more, `onFilter` remote menerima `AbortSignal`, dan di Blazor pembatalan yang bukan dari token
+`Cancellation` harus dilempar ulang sebagai exception lain. `FdyTimeline` kini ada untuk Vue, React dan Blazor, dan
+promise-nya baru selesai setelah framework menggambar jawaban. Pegangan resize yang terangkat memakai tampilan fokus di
+setiap input, `--fdy-resizer-ring` mengatur cincinnya, dan `FdyResizer` serta `FdyAppShell` Blazor kini bisa mengganti
+kalimat lift. Baris `LOCALE` di `NEXT-UP.md` §5 masih terbuka.
+
 **`4.5.0`, timeline aktivitas** (2026-12-15). Tanpa catatan app yang wajib. `.fdy-timeline-feed` dengan
 `freeday-timeline.js` menggambar riwayat record atau feed aktivitas: satu daftar per hari, saringan jenis event lokal
 atau remote, dan "Load more" yang mengurus status sibuk, fokus dan live region untuk app.
