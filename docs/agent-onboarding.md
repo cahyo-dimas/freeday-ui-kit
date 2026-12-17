@@ -94,7 +94,7 @@ wrapper, use the raw markup and hydrate it:
    horizontal `.fdy-nav` in the app bar instead of a sidebar.
 9. The enhancers render their own English UI strings (pager, filter dialog, validation). Never
    hand-translate one by rewriting the enhancer's nodes — set `data-fdy-text-<key>` on the
-   component root, and `<html lang>` for date names. Keys are in COMPONENTS.md.
+   component root, and `<html lang>` (or a region's own `lang`) for date names. Keys are in COMPONENTS.md.
 ```
 
 Adjust the paths if the package lives somewhere else (a workspace, a vendored copy, `wwwroot/` for

@@ -53,12 +53,23 @@
   }
 
   var ROOT = '[data-fdy-timeline]';
-  var LOCALE = document.documentElement.getAttribute('lang') || 'en';
   var DAY_MS = 86400000;
   var DATE_RE = /^([0-9]{4})-([0-9]{2})-([0-9]{2})$/;
   var AT_RE = /^([0-9]{4})-([0-9]{2})-([0-9]{2})T([0-9]{2}):([0-9]{2})(?::[0-9]{2}(?:\.[0-9]{1,9})?)?$/;
-  var fmtDay = new Intl.DateTimeFormat(LOCALE, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'utc' });
-  var fmtTime = new Intl.DateTimeFormat(LOCALE, { hour: '2-digit', minute: '2-digit', timeZone: 'utc' });
+  /* Dates are written in the nearest `lang`, read at every paint; a page or region that switches `lang` has every feed
+     painted again (the observer at the end), so an app that changes language without reloading does nothing else. */
+  var FORMATS = {
+    day: { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'utc' },
+    time: { hour: '2-digit', minute: '2-digit', timeZone: 'utc' }
+  };
+  var formatters = {};
+  function fmt(root, name) {
+    var host = root.closest('[lang]');
+    var locale = host !== null && host.getAttribute('lang') !== '' ? host.getAttribute('lang') : 'en';
+    var key = locale + ' ' + name;
+    if (!Object.prototype.hasOwnProperty.call(formatters, key)) formatters[key] = new Intl.DateTimeFormat(locale, FORMATS[name]);
+    return formatters[key];
+  }
   /* What the observer repaints on: the markup the kit reads, and every text override in both spellings. */
   var WATCHED = ['data-filter', 'data-today', 'data-has-more', 'data-auto-load', 'data-date', 'data-type', 'datetime',
     'aria-pressed', 'data-label'].concat(Object.keys(TEXT).reduce(function (all, key) {
@@ -132,7 +143,7 @@
     var n = dayNum(iso);
     if (n === today) return textOf(root, 'timelineToday', {});
     if (n === today - 1) return textOf(root, 'timelineYesterday', {});
-    return fmtDay.format(new Date(n * DAY_MS));
+    return fmt(root, 'day').format(new Date(n * DAY_MS));
   }
 
   /* Everything markup or callbacks can get wrong, checked before anything is written, so paint never stops halfway. */
@@ -183,7 +194,7 @@
       var visible = 0;
       q(day, '.fdy-timeline__item').forEach(function (item) {
         var time = item.querySelector('.fdy-timeline__time');
-        if (time !== null) setText(time, fmtTime.format(wallOf(item, time.getAttribute('datetime'))));
+        if (time !== null) setText(time, fmt(root, 'time').format(wallOf(item, time.getAttribute('datetime'))));
         var summary = item.querySelector('.fdy-timeline__summary');
         if (summary !== null) setText(summary, textOf(root, 'timelineDetails', {}));
         var show = remote || chips.length === 0 || on.indexOf(item.getAttribute('data-type')) !== -1;
@@ -664,6 +675,10 @@
   } else {
     initAll();
   }
+
+  new MutationObserver(function () {
+    q(document, ROOT).forEach(function (root) { if (state.has(root)) paint(root); });
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'], subtree: true });
 
   window.FreedayTimeline = {
     render: render,

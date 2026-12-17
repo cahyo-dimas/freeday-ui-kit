@@ -26,11 +26,29 @@
 (function () {
   'use strict';
 
-  /* The page's own `lang` wins, which is the better escape hatch than any attribute the kit
-     could invent: an Indonesian app writes <html lang="id"> and gets Indonesian month and
-     weekday names back automatically. The FALLBACK follows the kit's default language, or a
-     page without `lang` would read English labels around Indonesian month names. */
-  var LOCALE = document.documentElement.getAttribute('lang') || 'en';
+  /* The nearest `lang` wins, which is the better escape hatch than any attribute the kit could
+     invent: an Indonesian app writes <html lang="id"> and gets Indonesian month and weekday names
+     back automatically, and a region with its own `lang` gets its own. It is read at every draw,
+     and a `lang` that changes draws every picker again (the observer at the end). The FALLBACK
+     follows the kit's default language, or a page without `lang` would read English labels
+     around Indonesian month names. */
+  var FORMATS = {
+    month: { month: 'long', year: 'numeric' },
+    value: { day: '2-digit', month: 'short', year: 'numeric' },
+    dayLabel: { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' },
+    monthCell: { month: 'short' },
+    weekday: { weekday: 'short' }
+  };
+  var formatters = {};
+  function fmt(root, name) {
+    var host = root.closest('[lang]');
+    var locale = host !== null && host.getAttribute('lang') !== '' ? host.getAttribute('lang') : 'en';
+    var key = locale + ' ' + name;
+    if (!Object.prototype.hasOwnProperty.call(formatters, key)) formatters[key] = new Intl.DateTimeFormat(locale, FORMATS[name]);
+    return formatters[key];
+  }
+  /* Each picker's redraw for a new `lang`: the trigger's value and, when open, the panel. */
+  var relang = new WeakMap();
 
   /* User-facing strings. English by default, and every one overridable per element with
    * `data-fdy-text-<key>`, so a host that speaks another language (an Indonesian app on the raw
@@ -122,17 +140,10 @@
   function addDays(d, n) { var x = new Date(d); x.setDate(x.getDate() + n); return x; }
   function addMonths(d, n) { var x = new Date(d); x.setMonth(x.getMonth() + n); return x; }
 
-  var monthFmt = new Intl.DateTimeFormat(LOCALE, { month: 'long', year: 'numeric' });
-  var valueFmt = new Intl.DateTimeFormat(LOCALE, { day: '2-digit', month: 'short', year: 'numeric' });
-  var dayLabelFmt = new Intl.DateTimeFormat(LOCALE, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  var monthCellFmt = new Intl.DateTimeFormat(LOCALE, { month: 'short' });
-  var monthNameFmt = new Intl.DateTimeFormat(LOCALE, { month: 'long', year: 'numeric' });
-
-  function weekdayHeaders() {
+  function weekdayHeaders(root) {
     var monday = new Date(2024, 0, 1); // a known Monday
-    var fmt = new Intl.DateTimeFormat(LOCALE, { weekday: 'short' });
     var out = [];
-    for (var i = 0; i < 7; i++) out.push(fmt.format(addDays(monday, i)));
+    for (var i = 0; i < 7; i++) out.push(fmt(root, 'weekday').format(addDays(monday, i)));
     return out;
   }
 
@@ -221,7 +232,7 @@
       if (rangeMode) {
         wrap.setAttribute('data-value', rangeValue());
         if (selected && selectedEnd) {
-          valueSpan.textContent = valueFmt.format(selected) + ' – ' + valueFmt.format(selectedEnd);
+          valueSpan.textContent = fmt(wrap, 'value').format(selected) + ' – ' + fmt(wrap, 'value').format(selectedEnd);
           valueSpan.classList.remove('fdy-datepicker__value--placeholder');
         } else {
           valueSpan.textContent = placeholder;
@@ -238,7 +249,7 @@
         /* Through the same `Intl` formatter the month CELLS and the day grid's title already use,
            which is the whole reason this mode exists: <input type="month"> names the month in the
            browser's language, this names it in the page's. */
-        valueSpan.textContent = (monthOnly ? monthNameFmt : valueFmt).format(selected);
+        valueSpan.textContent = fmt(wrap, monthOnly ? 'month' : 'value').format(selected);
         valueSpan.classList.remove('fdy-datepicker__value--placeholder');
       } else {
         valueSpan.textContent = placeholder;
@@ -302,7 +313,7 @@
       panel.innerHTML = '';
       var head = document.createElement('div');
       head.className = 'fdy-cal__head';
-      var title = titleButton(monthFmt.format(view), textOf(wrap, 'chooseMonth', { label: monthFmt.format(view) }), function () {
+      var title = titleButton(fmt(wrap, 'month').format(view), textOf(wrap, 'chooseMonth', { label: fmt(wrap, 'month').format(view) }), function () {
         mode = 'months';
         focusMonth = view.getMonth();
         render();
@@ -318,7 +329,7 @@
       grid.className = 'fdy-cal__grid';
       grid.setAttribute('role', 'grid');
       grid.setAttribute('aria-labelledby', title.id);
-      weekdayHeaders().forEach(function (w) {
+      weekdayHeaders(wrap).forEach(function (w) {
         var c = document.createElement('div');
         c.className = 'fdy-cal__dow';
         c.setAttribute('role', 'columnheader');
@@ -344,7 +355,7 @@
         btn.type = 'button';
         btn.className = 'fdy-cal__day';
         btn.setAttribute('role', 'gridcell');
-        btn.setAttribute('aria-label', dayLabelFmt.format(d));
+        btn.setAttribute('aria-label', fmt(wrap, 'dayLabel').format(d));
         btn.textContent = d.getDate();
         if (d.getMonth() !== view.getMonth()) btn.classList.add('is-outside');
         if (sameDay(d, today)) btn.classList.add('is-today');
@@ -393,7 +404,7 @@
       btn.classList.toggle('is-range-start', isFrom && span);
       btn.classList.toggle('is-range-end', isTo && span);
       btn.classList.toggle('in-range', span && ((t > ends.from.getTime() && t < ends.to.getTime()) || (isTo && ends.pending)));
-      var name = dayLabelFmt.format(d);
+      var name = fmt(wrap, 'dayLabel').format(d);
       if (isFrom) name += ', ' + textOf(wrap, 'rangeStart');
       else if (isTo && !ends.pending) name += ', ' + textOf(wrap, 'rangeEnd');
       btn.setAttribute('aria-label', name);
@@ -468,8 +479,8 @@
         btn.type = 'button';
         btn.className = 'fdy-cal__month';
         btn.setAttribute('role', 'gridcell');
-        btn.setAttribute('aria-label', monthNameFmt.format(cellDate));
-        btn.textContent = monthCellFmt.format(cellDate);
+        btn.setAttribute('aria-label', fmt(wrap, 'month').format(cellDate));
+        btn.textContent = fmt(wrap, 'monthCell').format(cellDate);
         if (today.getFullYear() === year && today.getMonth() === m) btn.classList.add('is-today');
         if (selected && selected.getFullYear() === year && selected.getMonth() === m) {
           btn.classList.add('is-selected');
@@ -834,6 +845,17 @@
       }
     };
     wrap._fdyDp = api;
+    relang.set(wrap, function () {
+      updateDisplay();
+      if (panel.hidden) return;
+      /* The panel is rebuilt, so focus inside it goes back to the same cell. */
+      var focused = panel.contains(document.activeElement);
+      render();
+      if (!focused) return;
+      if (mode === 'years') focusYearCell();
+      else if (mode === 'months') focusMonthCell();
+      else focusFocusDate();
+    });
     return api;
   }
 
@@ -909,6 +931,13 @@
   } else {
     initAll();
   }
+
+  new MutationObserver(function () {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-fdy-datepicker]'), function (wrap) {
+      var redraw = relang.get(wrap);
+      if (redraw) redraw();
+    });
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'], subtree: true });
 
   window.FreedayDatepicker = {
     init: initPicker,

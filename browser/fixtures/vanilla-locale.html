@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Freeday, dates follow the nearest lang</title>
+<link rel="stylesheet" href="../../dist/freeday.bundle.css">
+<style>body { padding: 24px; }</style>
+<script src="../../dist/freeday.js" defer></script>
+</head>
+<body>
+<div id="feed"></div>
+<div id="region" lang="en"><div id="feed-en"></div></div>
+<div id="cal"></div>
+<div data-fdy-datepicker id="dp" data-value="2026-12-21" data-label="Tanggal faktur"></div>
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    var events = [{ key: 'p1', at: '2026-12-10T09:12', type: 'payment', title: 'Payment received' }];
+    FreedayTimeline.render(document.getElementById('feed'), events, { today: '2026-12-15' });
+    FreedayTimeline.render(document.getElementById('feed-en'), events, { today: '2026-12-15' });
+    FreedayCalendar.render(document.getElementById('cal'), [], { month: '2026-12', today: '2026-12-05' });
+    window.ready = true;
+  });
+</script>
+</body>
+</html>
