@@ -71,8 +71,9 @@ Freeday = **CSS** (semantic tokens + `fdy-*` classes) + **zero-dependency JS enh
    filter dialogs, upload and validation messages come from the enhancer, not from your markup.
    Override any of them with **`data-fdy-text-<key>`** on the component's root — key list and the
    `{n}`/`{from}`/`{total}` placeholders are in [`COMPONENTS.md`](../COMPONENTS.md) §Data table.
-   Dates need no attribute: the pickers format through `Intl` from the page's `<html lang>`, so
-   `lang="id"` gives Indonesian month and weekday names. **Coming from 1.x**, where those defaults
+   Dates need no attribute: the pickers, the calendar and the timeline format through `Intl` from
+   the nearest `lang` (usually `<html lang>`), so `lang="id"` gives Indonesian month and weekday
+   names. Change `lang` later and the dates are drawn again in the new language. **Coming from 1.x**, where those defaults
    were Indonesian: 2.0.0 flipped them to English, and this attribute is the whole migration.
 
 ---

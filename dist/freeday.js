@@ -2039,13 +2039,25 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
   var ROOT = '[data-fdy-calendar]';
   var PHONE = '(max-width: 599.98px)';
   var LEVELS = ['success', 'warning', 'danger', 'info'];
-  var LOCALE = document.documentElement.getAttribute('lang') || 'en';
   var DAY_MS = 86400000;
-  var fmtTitle = new Intl.DateTimeFormat(LOCALE, { month: 'long', year: 'numeric', timeZone: 'utc' });
-  var fmtFull = new Intl.DateTimeFormat(LOCALE, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'utc' });
-  var fmtWeekdayShort = new Intl.DateTimeFormat(LOCALE, { weekday: 'short', timeZone: 'utc' });
-  var fmtWeekdayLong = new Intl.DateTimeFormat(LOCALE, { weekday: 'long', timeZone: 'utc' });
-  var fmtTime = new Intl.DateTimeFormat(LOCALE, { hour: '2-digit', minute: '2-digit', timeZone: 'utc' });
+  /* Dates are written in the nearest `lang`, read at every paint; a page or region that switches `lang` has every
+     calendar painted again (the observer at the end), so an app that changes language without reloading does nothing
+     else. */
+  var FORMATS = {
+    title: { month: 'long', year: 'numeric', timeZone: 'utc' },
+    full: { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'utc' },
+    weekdayShort: { weekday: 'short', timeZone: 'utc' },
+    weekdayLong: { weekday: 'long', timeZone: 'utc' },
+    time: { hour: '2-digit', minute: '2-digit', timeZone: 'utc' }
+  };
+  var formatters = {};
+  function fmt(root, name) {
+    var host = root.closest('[lang]');
+    var locale = host !== null && host.getAttribute('lang') !== '' ? host.getAttribute('lang') : 'en';
+    var key = locale + ' ' + name;
+    if (!Object.prototype.hasOwnProperty.call(formatters, key)) formatters[key] = new Intl.DateTimeFormat(locale, FORMATS[name]);
+    return formatters[key];
+  }
   var MONDAY = Date.UTC(2024, 0, 1) / DAY_MS; // a known Monday
   /* Rescheduling (spec §8). WAIT_MS bounds two waits: a Move from Agenda for the render that draws Month, and a drop
      for the app's render (freeday-sortable.js waits FOCUS_WAIT_MS, the same 2s, for its moved item). */
@@ -2264,7 +2276,7 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
   /* ---------- paint: every kit string, idempotent (writes only what differs) ---------- */
 
   function dateLabel(root, iso, count) {
-    var date = fmtFull.format(utc(iso));
+    var date = fmt(root, 'full').format(utc(iso));
     if (count === 0) return date;
     return count === 1 ? textOf(root, 'dateOne', { date: date }) : textOf(root, 'dateMany', { date: date, count: String(count) });
   }
@@ -2272,7 +2284,7 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
   function paint(root) {
     var month = root.getAttribute('data-month');
     var title = root.querySelector('.fdy-calendar__title');
-    if (title && month) { ensureId(title); setText(title, fmtTitle.format(utc(month + '-01'))); }
+    if (title && month) { ensureId(title); setText(title, fmt(root, 'title').format(utc(month + '-01'))); }
     q(root, '.fdy-calendar__prev').forEach(function (b) { setAttr(b, 'aria-label', textOf(root, 'previous')); if (!b.firstChild) b.appendChild(chevron('15 18 9 12 15 6')); });
     q(root, '.fdy-calendar__next').forEach(function (b) { setAttr(b, 'aria-label', textOf(root, 'next')); if (!b.firstChild) b.appendChild(chevron('9 18 15 12 9 6')); });
     q(root, '.fdy-calendar__today').forEach(function (b) { setText(b, textOf(root, 'today')); });
@@ -2287,8 +2299,8 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
       var d = new Date((MONDAY + (+h.getAttribute('data-weekday')) - 1) * DAY_MS);
       var abbr = h.querySelector('abbr');
       if (!abbr) { abbr = document.createElement('abbr'); h.appendChild(abbr); }
-      setAttr(abbr, 'title', fmtWeekdayLong.format(d));
-      setText(abbr, fmtWeekdayShort.format(d));
+      setAttr(abbr, 'title', fmt(root, 'weekdayLong').format(d));
+      setText(abbr, fmt(root, 'weekdayShort').format(d));
     });
     q(root, '.fdy-calendar__rows .fdy-calendar__event[data-span]').forEach(function (li) {
       var span = li.getAttribute('data-span');
@@ -2307,7 +2319,7 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
       var panel = cell.querySelector('.fdy-calendar__panel');
       if (panel) {
         var pt = panel.querySelector('.fdy-calendar__panel-title');
-        if (pt) { setAttr(panel, 'aria-labelledby', ensureId(pt)); setText(pt, fmtFull.format(utc(iso))); }
+        if (pt) { setAttr(panel, 'aria-labelledby', ensureId(pt)); setText(pt, fmt(root, 'full').format(utc(iso))); }
       }
       var dots = cell.querySelector('.fdy-calendar__dots');
       if (dots) {
@@ -2324,11 +2336,11 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
     });
     q(root, '.fdy-calendar__agenda-day[data-date]').forEach(function (sec) {
       var h = sec.querySelector('.fdy-calendar__agenda-date');
-      if (h) setText(h, fmtFull.format(utc(sec.getAttribute('data-date'))));
+      if (h) setText(h, fmt(root, 'full').format(utc(sec.getAttribute('data-date'))));
     });
     q(root, '.fdy-calendar__time[datetime]').forEach(function (t) {
       var v = t.getAttribute('datetime');
-      setText(t, fmtTime.format(new Date(Date.UTC(2000, 0, 1, +v.slice(0, 2), +v.slice(3, 5)))));
+      setText(t, fmt(root, 'time').format(new Date(Date.UTC(2000, 0, 1, +v.slice(0, 2), +v.slice(3, 5)))));
     });
     q(root, '[data-parts] .fdy-calendar__part').forEach(function (p) {
       var li = p.closest('[data-parts]');
@@ -2639,7 +2651,7 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
   /* ---------- rescheduling (3.39.0, spec §8): lift, veto, result ---------- */
 
   function movable(root) { return root.hasAttribute(MOVE); }
-  function fullDate(iso) { return fmtFull.format(utc(iso)); }
+  function fullDate(root, iso) { return fmt(root, 'full').format(utc(iso)); }
   function dateBtn(root, iso) {
     var cell = iso === null ? null : cellOf(root, iso);
     return cell === null ? null : cell.querySelector('.fdy-calendar__date');
@@ -2822,7 +2834,7 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
     g.toldChecking = verdict === 'checking';
     if (verdict === 'none' || verdict === 'home') return;
     if (verdict === 'checking') { announce(root, textOf(root, 'checking')); return; }
-    var date = fullDate(g.target);
+    var date = fullDate(root, g.target);
     var why = verdict === 'refused' ? reasonOf(g) : '';
     announce(root, why !== '' ? textOf(root, 'targetRefused', { date: date, reason: why }) : textOf(root, 'target', { date: date }));
   }
@@ -2969,7 +2981,7 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
     if (verdict === 'checking') { g.dropWaiting = true; return; }
     if (verdict === 'refused') {
       var why = reasonOf(g);
-      announce(root, why !== '' ? textOf(root, 'targetRefused', { date: fullDate(g.target), reason: why }) : textOf(root, 'notMoved', { event: g.label }));
+      announce(root, why !== '' ? textOf(root, 'targetRefused', { date: fullDate(root, g.target), reason: why }) : textOf(root, 'notMoved', { event: g.label }));
       return;
     }
     var days = dayNum(g.target) - dayNum(g.grab);
@@ -3017,7 +3029,7 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
       var row = moved.filter(function (li) { return li.closest('.fdy-calendar__rows') !== null; })[0];
       var target = row !== undefined ? row.querySelector('.fdy-calendar__open') : dateBtn(root, r.date);
       if (free && target !== null) focusDateBtn(root, r.date, target);
-      announce(root, textOf(root, 'moved', { event: r.label, date: fullDate(r.date) }));
+      announce(root, textOf(root, 'moved', { event: r.label, date: fullDate(root, r.date) }));
       return;
     }
     var back = dateBtn(root, r.origin);
@@ -3486,6 +3498,10 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
   } else {
     initAll();
   }
+
+  new MutationObserver(function () {
+    q(document, ROOT).forEach(function (root) { if (state.has(root)) paint(root); });
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'], subtree: true });
 
   window.FreedayCalendar = {
     render: render,
@@ -5144,11 +5160,29 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
 (function () {
   'use strict';
 
-  /* The page's own `lang` wins, which is the better escape hatch than any attribute the kit
-     could invent: an Indonesian app writes <html lang="id"> and gets Indonesian month and
-     weekday names back automatically. The FALLBACK follows the kit's default language, or a
-     page without `lang` would read English labels around Indonesian month names. */
-  var LOCALE = document.documentElement.getAttribute('lang') || 'en';
+  /* The nearest `lang` wins, which is the better escape hatch than any attribute the kit could
+     invent: an Indonesian app writes <html lang="id"> and gets Indonesian month and weekday names
+     back automatically, and a region with its own `lang` gets its own. It is read at every draw,
+     and a `lang` that changes draws every picker again (the observer at the end). The FALLBACK
+     follows the kit's default language, or a page without `lang` would read English labels
+     around Indonesian month names. */
+  var FORMATS = {
+    month: { month: 'long', year: 'numeric' },
+    value: { day: '2-digit', month: 'short', year: 'numeric' },
+    dayLabel: { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' },
+    monthCell: { month: 'short' },
+    weekday: { weekday: 'short' }
+  };
+  var formatters = {};
+  function fmt(root, name) {
+    var host = root.closest('[lang]');
+    var locale = host !== null && host.getAttribute('lang') !== '' ? host.getAttribute('lang') : 'en';
+    var key = locale + ' ' + name;
+    if (!Object.prototype.hasOwnProperty.call(formatters, key)) formatters[key] = new Intl.DateTimeFormat(locale, FORMATS[name]);
+    return formatters[key];
+  }
+  /* Each picker's redraw for a new `lang`: the trigger's value and, when open, the panel. */
+  var relang = new WeakMap();
 
   /* User-facing strings. English by default, and every one overridable per element with
    * `data-fdy-text-<key>`, so a host that speaks another language (an Indonesian app on the raw
@@ -5240,17 +5274,10 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
   function addDays(d, n) { var x = new Date(d); x.setDate(x.getDate() + n); return x; }
   function addMonths(d, n) { var x = new Date(d); x.setMonth(x.getMonth() + n); return x; }
 
-  var monthFmt = new Intl.DateTimeFormat(LOCALE, { month: 'long', year: 'numeric' });
-  var valueFmt = new Intl.DateTimeFormat(LOCALE, { day: '2-digit', month: 'short', year: 'numeric' });
-  var dayLabelFmt = new Intl.DateTimeFormat(LOCALE, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  var monthCellFmt = new Intl.DateTimeFormat(LOCALE, { month: 'short' });
-  var monthNameFmt = new Intl.DateTimeFormat(LOCALE, { month: 'long', year: 'numeric' });
-
-  function weekdayHeaders() {
+  function weekdayHeaders(root) {
     var monday = new Date(2024, 0, 1); // a known Monday
-    var fmt = new Intl.DateTimeFormat(LOCALE, { weekday: 'short' });
     var out = [];
-    for (var i = 0; i < 7; i++) out.push(fmt.format(addDays(monday, i)));
+    for (var i = 0; i < 7; i++) out.push(fmt(root, 'weekday').format(addDays(monday, i)));
     return out;
   }
 
@@ -5339,7 +5366,7 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
       if (rangeMode) {
         wrap.setAttribute('data-value', rangeValue());
         if (selected && selectedEnd) {
-          valueSpan.textContent = valueFmt.format(selected) + ' – ' + valueFmt.format(selectedEnd);
+          valueSpan.textContent = fmt(wrap, 'value').format(selected) + ' – ' + fmt(wrap, 'value').format(selectedEnd);
           valueSpan.classList.remove('fdy-datepicker__value--placeholder');
         } else {
           valueSpan.textContent = placeholder;
@@ -5356,7 +5383,7 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
         /* Through the same `Intl` formatter the month CELLS and the day grid's title already use,
            which is the whole reason this mode exists: <input type="month"> names the month in the
            browser's language, this names it in the page's. */
-        valueSpan.textContent = (monthOnly ? monthNameFmt : valueFmt).format(selected);
+        valueSpan.textContent = fmt(wrap, monthOnly ? 'month' : 'value').format(selected);
         valueSpan.classList.remove('fdy-datepicker__value--placeholder');
       } else {
         valueSpan.textContent = placeholder;
@@ -5420,7 +5447,7 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
       panel.innerHTML = '';
       var head = document.createElement('div');
       head.className = 'fdy-cal__head';
-      var title = titleButton(monthFmt.format(view), textOf(wrap, 'chooseMonth', { label: monthFmt.format(view) }), function () {
+      var title = titleButton(fmt(wrap, 'month').format(view), textOf(wrap, 'chooseMonth', { label: fmt(wrap, 'month').format(view) }), function () {
         mode = 'months';
         focusMonth = view.getMonth();
         render();
@@ -5436,7 +5463,7 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
       grid.className = 'fdy-cal__grid';
       grid.setAttribute('role', 'grid');
       grid.setAttribute('aria-labelledby', title.id);
-      weekdayHeaders().forEach(function (w) {
+      weekdayHeaders(wrap).forEach(function (w) {
         var c = document.createElement('div');
         c.className = 'fdy-cal__dow';
         c.setAttribute('role', 'columnheader');
@@ -5462,7 +5489,7 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
         btn.type = 'button';
         btn.className = 'fdy-cal__day';
         btn.setAttribute('role', 'gridcell');
-        btn.setAttribute('aria-label', dayLabelFmt.format(d));
+        btn.setAttribute('aria-label', fmt(wrap, 'dayLabel').format(d));
         btn.textContent = d.getDate();
         if (d.getMonth() !== view.getMonth()) btn.classList.add('is-outside');
         if (sameDay(d, today)) btn.classList.add('is-today');
@@ -5511,7 +5538,7 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
       btn.classList.toggle('is-range-start', isFrom && span);
       btn.classList.toggle('is-range-end', isTo && span);
       btn.classList.toggle('in-range', span && ((t > ends.from.getTime() && t < ends.to.getTime()) || (isTo && ends.pending)));
-      var name = dayLabelFmt.format(d);
+      var name = fmt(wrap, 'dayLabel').format(d);
       if (isFrom) name += ', ' + textOf(wrap, 'rangeStart');
       else if (isTo && !ends.pending) name += ', ' + textOf(wrap, 'rangeEnd');
       btn.setAttribute('aria-label', name);
@@ -5586,8 +5613,8 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
         btn.type = 'button';
         btn.className = 'fdy-cal__month';
         btn.setAttribute('role', 'gridcell');
-        btn.setAttribute('aria-label', monthNameFmt.format(cellDate));
-        btn.textContent = monthCellFmt.format(cellDate);
+        btn.setAttribute('aria-label', fmt(wrap, 'month').format(cellDate));
+        btn.textContent = fmt(wrap, 'monthCell').format(cellDate);
         if (today.getFullYear() === year && today.getMonth() === m) btn.classList.add('is-today');
         if (selected && selected.getFullYear() === year && selected.getMonth() === m) {
           btn.classList.add('is-selected');
@@ -5952,6 +5979,17 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
       }
     };
     wrap._fdyDp = api;
+    relang.set(wrap, function () {
+      updateDisplay();
+      if (panel.hidden) return;
+      /* The panel is rebuilt, so focus inside it goes back to the same cell. */
+      var focused = panel.contains(document.activeElement);
+      render();
+      if (!focused) return;
+      if (mode === 'years') focusYearCell();
+      else if (mode === 'months') focusMonthCell();
+      else focusFocusDate();
+    });
     return api;
   }
 
@@ -6027,6 +6065,13 @@ window.FreedayCalendarLayout = { layoutMonth: layoutMonth, agendaDays: agendaDay
   } else {
     initAll();
   }
+
+  new MutationObserver(function () {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-fdy-datepicker]'), function (wrap) {
+      var redraw = relang.get(wrap);
+      if (redraw) redraw();
+    });
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'], subtree: true });
 
   window.FreedayDatepicker = {
     init: initPicker,
@@ -10341,12 +10386,23 @@ window.FreedayTimelineLayout = { groupByDay: groupByDay };
   }
 
   var ROOT = '[data-fdy-timeline]';
-  var LOCALE = document.documentElement.getAttribute('lang') || 'en';
   var DAY_MS = 86400000;
   var DATE_RE = /^([0-9]{4})-([0-9]{2})-([0-9]{2})$/;
   var AT_RE = /^([0-9]{4})-([0-9]{2})-([0-9]{2})T([0-9]{2}):([0-9]{2})(?::[0-9]{2}(?:\.[0-9]{1,9})?)?$/;
-  var fmtDay = new Intl.DateTimeFormat(LOCALE, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'utc' });
-  var fmtTime = new Intl.DateTimeFormat(LOCALE, { hour: '2-digit', minute: '2-digit', timeZone: 'utc' });
+  /* Dates are written in the nearest `lang`, read at every paint; a page or region that switches `lang` has every feed
+     painted again (the observer at the end), so an app that changes language without reloading does nothing else. */
+  var FORMATS = {
+    day: { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'utc' },
+    time: { hour: '2-digit', minute: '2-digit', timeZone: 'utc' }
+  };
+  var formatters = {};
+  function fmt(root, name) {
+    var host = root.closest('[lang]');
+    var locale = host !== null && host.getAttribute('lang') !== '' ? host.getAttribute('lang') : 'en';
+    var key = locale + ' ' + name;
+    if (!Object.prototype.hasOwnProperty.call(formatters, key)) formatters[key] = new Intl.DateTimeFormat(locale, FORMATS[name]);
+    return formatters[key];
+  }
   /* What the observer repaints on: the markup the kit reads, and every text override in both spellings. */
   var WATCHED = ['data-filter', 'data-today', 'data-has-more', 'data-auto-load', 'data-date', 'data-type', 'datetime',
     'aria-pressed', 'data-label'].concat(Object.keys(TEXT).reduce(function (all, key) {
@@ -10420,7 +10476,7 @@ window.FreedayTimelineLayout = { groupByDay: groupByDay };
     var n = dayNum(iso);
     if (n === today) return textOf(root, 'timelineToday', {});
     if (n === today - 1) return textOf(root, 'timelineYesterday', {});
-    return fmtDay.format(new Date(n * DAY_MS));
+    return fmt(root, 'day').format(new Date(n * DAY_MS));
   }
 
   /* Everything markup or callbacks can get wrong, checked before anything is written, so paint never stops halfway. */
@@ -10471,7 +10527,7 @@ window.FreedayTimelineLayout = { groupByDay: groupByDay };
       var visible = 0;
       q(day, '.fdy-timeline__item').forEach(function (item) {
         var time = item.querySelector('.fdy-timeline__time');
-        if (time !== null) setText(time, fmtTime.format(wallOf(item, time.getAttribute('datetime'))));
+        if (time !== null) setText(time, fmt(root, 'time').format(wallOf(item, time.getAttribute('datetime'))));
         var summary = item.querySelector('.fdy-timeline__summary');
         if (summary !== null) setText(summary, textOf(root, 'timelineDetails', {}));
         var show = remote || chips.length === 0 || on.indexOf(item.getAttribute('data-type')) !== -1;
@@ -10952,6 +11008,10 @@ window.FreedayTimelineLayout = { groupByDay: groupByDay };
   } else {
     initAll();
   }
+
+  new MutationObserver(function () {
+    q(document, ROOT).forEach(function (root) { if (state.has(root)) paint(root); });
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'], subtree: true });
 
   window.FreedayTimeline = {
     render: render,

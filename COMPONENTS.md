@@ -1558,7 +1558,7 @@ change the states afterwards with `FreedayDatepicker.setState(root, { disabled, 
 invalid, required })`.
 
 Blazor carries the same surface bar four: `locale` (the enhancer formats through `Intl` from the
-page's `<html lang>`), `clearable` and `clearLabel` (this path builds no clear button), and
+nearest `lang`), `clearable` and `clearLabel` (this path builds no clear button), and
 `ariaLabelledby` (the trigger it builds is named by `Label`).
 
 ### Props — `<FdyMonthpicker>`
@@ -1584,8 +1584,8 @@ page's `<html lang>`), `clearable` and `clearLabel` (this path builds no clear b
 
 There is no `prevMonthLabel` or `nextMonthLabel` here. The arrows sit beside a month grid, so they
 step a year, and the day grid they would have belonged to does not exist on this component. Blazor
-carries the same surface bar three: `locale` (the enhancer formats through `Intl` from the page's
-`<html lang>`), `clearable` and `clearLabel` (that path builds no clear button) and
+carries the same surface bar three: `locale` (the enhancer formats through `Intl` from the nearest
+`lang`), `clearable` and `clearLabel` (that path builds no clear button) and
 `ariaLabelledby` (the trigger it builds is named by `Label`). It adds `BackToMonthsLabel`, the year
 grid's own title.
 
@@ -1664,7 +1664,7 @@ answer. On the raw path the same thing is `data-mode="month"` on a `data-fdy-dat
 
 This exists because `<input type="month">` names the month in the **browser's** language, which an
 Indonesian page read on an English phone cannot override. The month cells, the cell's accessible
-name and the value in the trigger all go through `Intl` with the page's `<html lang>`, the same
+name and the value in the trigger all go through `Intl` with the nearest `lang`, the same
 route the day grid's month names have always taken, so `lang="id"` reads `Oktober 2026` with nothing
 configured. Keyboard in the month grid: arrows move one and three months, `Home`/`End` jump to
 January and December, `PageUp`/`PageDown` step a year, and `Enter`/`Space` commits. The cell keeps
@@ -2168,7 +2168,7 @@ pagination. Needs `freeday-table.js`. Wrap the whole thing in `.fdy-datatable` +
   enhancers. The defaults are now English everywhere, and the suite enforces it rather than
   stating it.
   **Dates are the exception, and deliberately so:** the datepicker formats through `Intl` using the
-  page's `<html lang>`, falling back to `en`. An Indonesian app writes `lang="id"` and gets
+  nearest `lang` (usually `<html lang>`), falling back to `en`. An Indonesian app writes `lang="id"` and gets
   Indonesian month and weekday names with no configuration at all, which is a better hatch than anything
   the kit could invent, because it is the platform's.
 - **Overriding an enhancer's strings.** This is also the migration path for an Indonesian app
@@ -3592,7 +3592,8 @@ cal.addEventListener('fdy-calendar-move', (e) => {
 `date-many` (`{date}, {count} events`), `part` (`Day {part} of {parts}`), `empty`, and for rescheduling `move`,
 `move-label` (`Move {event}`), `lifted`, `target` (`To {date}`), `target-refused` (`To {date}: {reason}`),
 `checking`, `moved` (`{event} moved to {date}`), `not-moved`, `cancelled` and `check-failed`. Month and weekday names come
-from `Intl` and `<html lang>`, read once when the script loads.
+from `Intl` in the nearest `lang`. When a `lang` changes, every calendar is painted again, so a language switch needs
+no reload.
 
 **Tokens:** `--fdy-calendar-row-h` (one event row, default `--space-5`), `--fdy-calendar-day-h` (a day cell's minimum
 height) and `--fdy-calendar-panel-w` (the day panel's width, default 18rem).
@@ -4527,7 +4528,8 @@ importable as `@cahyo-dimas/freeday/timeline-layout` (`groupByDay`).
 
 - **Render these empty:** the day heading, each `<time>`, each `<summary>`, `__empty`, `__error` and the load
   button. The kit fills them, and fills them again after a framework re-render.
-- **Day heading:** `Today`, `Yesterday`, or the date from `Intl` in the page's `lang`. The app sets its level
+- **Day heading:** `Today`, `Yesterday`, or the date from `Intl` in the nearest `lang`, painted again when a `lang`
+  changes. The app sets its level
   (`data-heading-level` / `headingLevel`, 2 to 6, default 3). A day is a plain `<section>`, not a landmark, so a
   long feed does not flood the landmark list, and heading navigation still reaches every day. To make the whole feed
   one landmark, wrap it in your own named region.

@@ -95,10 +95,9 @@ memegang data dan aturan bisnis. Pembungkus Vue, React dan Blazor ikut di tiap f
 
 **Timeline aktivitas, keputusan yang ditunda.** Hasil tinjauan akhir cabang 4.5.0. Kebijakan chip, bukti `settle` di
 Blazor Server, landmark per hari, dan jalur galat ditutup di 4.6.0 (spec `2026-12-15-timeline-wrappers-design.md`).
-
-| Butir | Pemicu |
-|---|---|
-| `LOCALE` dibaca sekali saat memuat di `freeday-timeline.js` dan `freeday-calendar.js`, jadi halaman yang mengganti `lang` sesudahnya tetap memakai format tanggal lama (terlihat di tombol EN demo docs). Arah perbaikan: baca `root.closest('[lang]')` tiap gambar ulang, dengan formatter yang di-cache | ada app yang mengganti bahasa tanpa memuat ulang |
+`LOCALE` ditutup sesudahnya, tanpa menunggu pemicunya: timeline, kalender dan datepicker membaca `lang` terdekat
+setiap kali menggambar, dan menggambar ulang sendiri begitu `lang` berubah. Pemilik memutuskan observer `lang`, bukan
+remount dengan key, supaya state tidak hilang saat bahasa diganti.
 
 **Identitas, lanjutan 3.21.0 dan 3.22.0.**
 

@@ -61,13 +61,25 @@
   var ROOT = '[data-fdy-calendar]';
   var PHONE = '(max-width: 599.98px)';
   var LEVELS = ['success', 'warning', 'danger', 'info'];
-  var LOCALE = document.documentElement.getAttribute('lang') || 'en';
   var DAY_MS = 86400000;
-  var fmtTitle = new Intl.DateTimeFormat(LOCALE, { month: 'long', year: 'numeric', timeZone: 'utc' });
-  var fmtFull = new Intl.DateTimeFormat(LOCALE, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'utc' });
-  var fmtWeekdayShort = new Intl.DateTimeFormat(LOCALE, { weekday: 'short', timeZone: 'utc' });
-  var fmtWeekdayLong = new Intl.DateTimeFormat(LOCALE, { weekday: 'long', timeZone: 'utc' });
-  var fmtTime = new Intl.DateTimeFormat(LOCALE, { hour: '2-digit', minute: '2-digit', timeZone: 'utc' });
+  /* Dates are written in the nearest `lang`, read at every paint; a page or region that switches `lang` has every
+     calendar painted again (the observer at the end), so an app that changes language without reloading does nothing
+     else. */
+  var FORMATS = {
+    title: { month: 'long', year: 'numeric', timeZone: 'utc' },
+    full: { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'utc' },
+    weekdayShort: { weekday: 'short', timeZone: 'utc' },
+    weekdayLong: { weekday: 'long', timeZone: 'utc' },
+    time: { hour: '2-digit', minute: '2-digit', timeZone: 'utc' }
+  };
+  var formatters = {};
+  function fmt(root, name) {
+    var host = root.closest('[lang]');
+    var locale = host !== null && host.getAttribute('lang') !== '' ? host.getAttribute('lang') : 'en';
+    var key = locale + ' ' + name;
+    if (!Object.prototype.hasOwnProperty.call(formatters, key)) formatters[key] = new Intl.DateTimeFormat(locale, FORMATS[name]);
+    return formatters[key];
+  }
   var MONDAY = Date.UTC(2024, 0, 1) / DAY_MS; // a known Monday
   /* Rescheduling (spec §8). WAIT_MS bounds two waits: a Move from Agenda for the render that draws Month, and a drop
      for the app's render (freeday-sortable.js waits FOCUS_WAIT_MS, the same 2s, for its moved item). */
@@ -286,7 +298,7 @@
   /* ---------- paint: every kit string, idempotent (writes only what differs) ---------- */
 
   function dateLabel(root, iso, count) {
-    var date = fmtFull.format(utc(iso));
+    var date = fmt(root, 'full').format(utc(iso));
     if (count === 0) return date;
     return count === 1 ? textOf(root, 'dateOne', { date: date }) : textOf(root, 'dateMany', { date: date, count: String(count) });
   }
@@ -294,7 +306,7 @@
   function paint(root) {
     var month = root.getAttribute('data-month');
     var title = root.querySelector('.fdy-calendar__title');
-    if (title && month) { ensureId(title); setText(title, fmtTitle.format(utc(month + '-01'))); }
+    if (title && month) { ensureId(title); setText(title, fmt(root, 'title').format(utc(month + '-01'))); }
     q(root, '.fdy-calendar__prev').forEach(function (b) { setAttr(b, 'aria-label', textOf(root, 'previous')); if (!b.firstChild) b.appendChild(chevron('15 18 9 12 15 6')); });
     q(root, '.fdy-calendar__next').forEach(function (b) { setAttr(b, 'aria-label', textOf(root, 'next')); if (!b.firstChild) b.appendChild(chevron('9 18 15 12 9 6')); });
     q(root, '.fdy-calendar__today').forEach(function (b) { setText(b, textOf(root, 'today')); });
@@ -309,8 +321,8 @@
       var d = new Date((MONDAY + (+h.getAttribute('data-weekday')) - 1) * DAY_MS);
       var abbr = h.querySelector('abbr');
       if (!abbr) { abbr = document.createElement('abbr'); h.appendChild(abbr); }
-      setAttr(abbr, 'title', fmtWeekdayLong.format(d));
-      setText(abbr, fmtWeekdayShort.format(d));
+      setAttr(abbr, 'title', fmt(root, 'weekdayLong').format(d));
+      setText(abbr, fmt(root, 'weekdayShort').format(d));
     });
     q(root, '.fdy-calendar__rows .fdy-calendar__event[data-span]').forEach(function (li) {
       var span = li.getAttribute('data-span');
@@ -329,7 +341,7 @@
       var panel = cell.querySelector('.fdy-calendar__panel');
       if (panel) {
         var pt = panel.querySelector('.fdy-calendar__panel-title');
-        if (pt) { setAttr(panel, 'aria-labelledby', ensureId(pt)); setText(pt, fmtFull.format(utc(iso))); }
+        if (pt) { setAttr(panel, 'aria-labelledby', ensureId(pt)); setText(pt, fmt(root, 'full').format(utc(iso))); }
       }
       var dots = cell.querySelector('.fdy-calendar__dots');
       if (dots) {
@@ -346,11 +358,11 @@
     });
     q(root, '.fdy-calendar__agenda-day[data-date]').forEach(function (sec) {
       var h = sec.querySelector('.fdy-calendar__agenda-date');
-      if (h) setText(h, fmtFull.format(utc(sec.getAttribute('data-date'))));
+      if (h) setText(h, fmt(root, 'full').format(utc(sec.getAttribute('data-date'))));
     });
     q(root, '.fdy-calendar__time[datetime]').forEach(function (t) {
       var v = t.getAttribute('datetime');
-      setText(t, fmtTime.format(new Date(Date.UTC(2000, 0, 1, +v.slice(0, 2), +v.slice(3, 5)))));
+      setText(t, fmt(root, 'time').format(new Date(Date.UTC(2000, 0, 1, +v.slice(0, 2), +v.slice(3, 5)))));
     });
     q(root, '[data-parts] .fdy-calendar__part').forEach(function (p) {
       var li = p.closest('[data-parts]');
@@ -661,7 +673,7 @@
   /* ---------- rescheduling (3.39.0, spec §8): lift, veto, result ---------- */
 
   function movable(root) { return root.hasAttribute(MOVE); }
-  function fullDate(iso) { return fmtFull.format(utc(iso)); }
+  function fullDate(root, iso) { return fmt(root, 'full').format(utc(iso)); }
   function dateBtn(root, iso) {
     var cell = iso === null ? null : cellOf(root, iso);
     return cell === null ? null : cell.querySelector('.fdy-calendar__date');
@@ -844,7 +856,7 @@
     g.toldChecking = verdict === 'checking';
     if (verdict === 'none' || verdict === 'home') return;
     if (verdict === 'checking') { announce(root, textOf(root, 'checking')); return; }
-    var date = fullDate(g.target);
+    var date = fullDate(root, g.target);
     var why = verdict === 'refused' ? reasonOf(g) : '';
     announce(root, why !== '' ? textOf(root, 'targetRefused', { date: date, reason: why }) : textOf(root, 'target', { date: date }));
   }
@@ -991,7 +1003,7 @@
     if (verdict === 'checking') { g.dropWaiting = true; return; }
     if (verdict === 'refused') {
       var why = reasonOf(g);
-      announce(root, why !== '' ? textOf(root, 'targetRefused', { date: fullDate(g.target), reason: why }) : textOf(root, 'notMoved', { event: g.label }));
+      announce(root, why !== '' ? textOf(root, 'targetRefused', { date: fullDate(root, g.target), reason: why }) : textOf(root, 'notMoved', { event: g.label }));
       return;
     }
     var days = dayNum(g.target) - dayNum(g.grab);
@@ -1039,7 +1051,7 @@
       var row = moved.filter(function (li) { return li.closest('.fdy-calendar__rows') !== null; })[0];
       var target = row !== undefined ? row.querySelector('.fdy-calendar__open') : dateBtn(root, r.date);
       if (free && target !== null) focusDateBtn(root, r.date, target);
-      announce(root, textOf(root, 'moved', { event: r.label, date: fullDate(r.date) }));
+      announce(root, textOf(root, 'moved', { event: r.label, date: fullDate(root, r.date) }));
       return;
     }
     var back = dateBtn(root, r.origin);
@@ -1508,6 +1520,10 @@
   } else {
     initAll();
   }
+
+  new MutationObserver(function () {
+    q(document, ROOT).forEach(function (root) { if (state.has(root)) paint(root); });
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'], subtree: true });
 
   window.FreedayCalendar = {
     render: render,
