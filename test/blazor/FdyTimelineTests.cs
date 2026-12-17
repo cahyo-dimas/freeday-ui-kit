@@ -99,6 +99,17 @@ public class FdyTimelineTests : BunitContext
     }
 
     [Fact]
+    public async Task An_unbound_selection_narrows_when_types_shrink()
+    {
+        var cut = Feed(p => p.Add(c => c.Types, AllTypes));
+        await cut.InvokeAsync(() => cut.Instance.HandleApplied(new FdyTimelineFilterApplied(new[] { "payment", "note" })));
+        cut.Render(p => p
+            .Add(c => c.Events, Page1.Where(e => e.Type != "note").ToList())
+            .Add(c => c.Types, AllTypes.Where(t => t.Value != "note").ToList()));
+        Assert.Equal(new[] { "true", "false" }, Pressed(cut));
+    }
+
+    [Fact]
     public async Task HandleLoadMore_runs_LoadMore_and_timelineOn_learns_which_callbacks_exist()
     {
         int loads = 0;

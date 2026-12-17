@@ -8,6 +8,7 @@ const events = ref(PAGE1);
 const remoteEvents = ref(PAGE1);
 const hasMore = ref(true);
 const types = ref(TYPES);
+const remoteTypes = ref(TYPES);
 const selected = ref(TYPES.map((t) => t.value));
 
 window.tl = {
@@ -15,6 +16,10 @@ window.tl = {
   setSelected: (next) => { selected.value = next; },
   rename: (key, title) => { events.value = events.value.map((e) => (e.key === key ? { ...e, title } : e)); },
   relabel: (suffix) => { types.value = TYPES.map((t) => ({ value: t.value, label: t.label + suffix })); },
+  dropRemoteType: (value) => {
+    remoteTypes.value = remoteTypes.value.filter((t) => t.value !== value);
+    remoteEvents.value = remoteEvents.value.filter((e) => e.type !== value);
+  },
 };
 recordResolves();
 
@@ -36,7 +41,7 @@ const app = createApp({
         'onUpdate:selected': (next) => { window.tl.applied.push(next); selected.value = next; },
       }, { details: ({ event }) => h('p', { class: 'detail' }, 'Ref ' + event.key) }),
       h(FdyTimeline, {
-        id: 'wr', events: remoteEvents.value, types: TYPES, today: '2026-12-15', filterMode: 'remote', filter,
+        id: 'wr', events: remoteEvents.value, types: remoteTypes.value, today: '2026-12-15', filterMode: 'remote', filter,
         'data-fdy-text-timeline-no-match': 'No match here',
       }),
     ]);

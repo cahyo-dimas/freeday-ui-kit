@@ -2,7 +2,7 @@
 // one suite on Vue and React. window.tl: calls and deferred (one per loadMore or filter call, settled by the suite with
 // deferred[i].resolve(page) or reject(err)), signals (each filter call's AbortSignal), drawnAtResolve ("<id>:<items in
 // the DOM>" when a wrapper's loadMore promise resolves to the kit), applied (each selection the wrapper reported),
-// page2, and the setters each entry adds (setSelected, rename, relabel).
+// page2, and the setters each entry adds (setSelected, rename, relabel, dropRemoteType).
 export const TYPES = [
   { value: 'payment', label: 'Payment' },
   { value: 'status', label: 'Status' },

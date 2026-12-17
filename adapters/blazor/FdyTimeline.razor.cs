@@ -123,7 +123,9 @@ public partial class FdyTimeline<TEvent> where TEvent : FdyTimelineEvent
             {
                 if (!values.Contains(ev.Type)) throw new ArgumentException($"FdyTimeline: event \"{ev.Key}\" has type \"{ev.Type}\", which no type in Types shows.", nameof(Events));
             }
-            foreach (string v in Pressed)
+            /* Only Selected is checked. A selection the component kept may hold a type the app has since dropped; it
+               presses no chip, since a chip is drawn per type. */
+            foreach (string v in Selected ?? Array.Empty<string>())
             {
                 if (!values.Contains(v)) throw new ArgumentException($"FdyTimeline: Selected holds \"{v}\", which is not a value in Types.", nameof(Selected));
             }

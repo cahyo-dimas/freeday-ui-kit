@@ -79,10 +79,12 @@ export function FdyTimeline<T extends FdyTimelineEvent>(props: FdyTimelineProps<
     }
     return grouped;
   }, [props.events, props.types, values]);
-  const selected: ReadonlyArray<string> = props.selected ?? localSelected ?? values;
-  for (const v of selected) {
+  /* Only a selection the parent passes is checked. One the wrapper kept may hold a type the app has since dropped; it
+     presses no chip, since a chip is drawn per type. */
+  for (const v of props.selected ?? []) {
     if (!values.includes(v)) throw new TypeError(`FdyTimeline: selected holds ${JSON.stringify(v)}, which is not a value in types.`);
   }
+  const selected: ReadonlyArray<string> = props.selected ?? localSelected ?? values;
   if (props.hasMore === true && props.loadMore === undefined) throw new TypeError('FdyTimeline: hasMore needs loadMore.');
   if (props.filterMode === 'remote' && props.filter === undefined) throw new TypeError('FdyTimeline: filterMode "remote" needs filter.');
   if (props.hasDetails !== undefined && props.renderDetails === undefined) throw new TypeError('FdyTimeline: hasDetails needs renderDetails.');
