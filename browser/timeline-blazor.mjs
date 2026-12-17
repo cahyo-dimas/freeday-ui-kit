@@ -34,7 +34,7 @@ test('timelineOn: load more calls HandleLoadMore, and the kit finishes once the 
   });
 });
 
-test('timelineOn: an overtaken filter cancels through HandleCancelFilter, and its rejection becomes a silent AbortError', { skip }, async () => {
+test('timelineOn: an overtaken filter cancels through HandleCancelFilter, and an app error it rejects with still reaches the page', { skip }, async () => {
   await withPage(fixture('blazor-timeline.html'), async (p) => {
     await ready(p);
     await p.evalJS(ON);
@@ -47,9 +47,11 @@ test('timelineOn: an overtaken filter cancels through HandleCancelFilter, and it
       { method: 'HandleCancelFilter', args: [1] },
       { method: 'HandleFilter', args: [2, []] },
     ]);
-    await p.evalJS(`window.pending[0].reject(new Error('Task was cancelled'))`);
-    await new Promise((r) => setTimeout(r, 80));
-    assert.deepEqual(await json(p, 'window.errors'), []);
+    /* .NET answers its own cancellation (HandleFilter), so a rejection here is the app's error: thrown again, not shown,
+       since a later change overtook the call. */
+    await p.evalJS(`window.pending[0].reject(new Error('Server said 500'))`);
+    await p.waitFor('window.errors.length > 0');
+    assert.deepEqual(await json(p, 'window.errors'), ['Server said 500']);
     assert.equal(await p.evalJS(`document.querySelector('#tl .fdy-timeline-feed__error').hidden`), true);
     await p.evalJS(`window.pending[1].resolve(null)`);
     await p.waitFor(`window.calls.some((c) => c.method === 'HandleApplied')`);

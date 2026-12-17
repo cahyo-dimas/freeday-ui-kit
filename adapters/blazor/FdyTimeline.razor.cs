@@ -171,7 +171,8 @@ public partial class FdyTimeline<TEvent> where TEvent : FdyTimelineEvent
     public Task HandleLoadMore() => LoadMore.InvokeAsync();
 
     /// <summary>Called from JS for a remote filter call <paramref name="id"/>; runs <see cref="Filter"/> with a token
-    /// <see cref="HandleCancelFilter"/> cancels.</summary>
+    /// <see cref="HandleCancelFilter"/> cancels. A cancellation of that token was the kit's own request, so it completes
+    /// the call, which the kit no longer waits for; any other exception reaches the kit.</summary>
     [JSInvokable]
     public async Task HandleFilter(int id, IReadOnlyList<string> types)
     {
@@ -180,6 +181,10 @@ public partial class FdyTimeline<TEvent> where TEvent : FdyTimelineEvent
         try
         {
             await Filter.InvokeAsync(new FdyTimelineFilterRequest(types, cts.Token));
+        }
+        catch (OperationCanceledException) when (cts.IsCancellationRequested)
+        {
+            // The kit aborted this call: nothing to report.
         }
         finally
         {

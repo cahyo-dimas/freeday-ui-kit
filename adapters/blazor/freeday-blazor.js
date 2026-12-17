@@ -185,8 +185,9 @@
 
   // The activity timeline's callbacks into .NET (FdyTimeline). loadMore calls HandleLoadMore; onFilter gives each call
   // an id, calls HandleFilter(id, types), and HandleCancelFilter(id) when the kit aborts it. .NET answers after the
-  // app's EventCallback has re-rendered, so the kit counts what the reader sees. A rejection after an abort becomes an
-  // AbortError, which the kit drops. fdy-timeline-filter is forwarded to HandleApplied. A second call on the same root
+  // app's EventCallback has re-rendered, so the kit counts what the reader sees. .NET answers a cancellation of the
+  // call's own token, so a rejection is always the app's error and goes to the kit as it is. fdy-timeline-filter is
+  // forwarded to HandleApplied. A second call on the same root
   // (a callback came or went, or the chip row was redrawn) inits the feed again and returns the same token for off().
   var timelines = new WeakMap();
   var filterSeq = 0;
@@ -203,13 +204,8 @@
       var id = ++filterSeq;
       var cancel = function () { if (live.on) dotNetRef.invokeMethodAsync('HandleCancelFilter', id); };
       signal.addEventListener('abort', cancel);
-      return dotNetRef.invokeMethodAsync('HandleFilter', id, types).then(function () {
-        signal.removeEventListener('abort', cancel);
-      }, function (err) {
-        signal.removeEventListener('abort', cancel);
-        if (signal.aborted) throw new DOMException('FreedayBlazor: the filter was cancelled.', 'AbortError');
-        throw err;
-      });
+      var done = function () { signal.removeEventListener('abort', cancel); };
+      return dotNetRef.invokeMethodAsync('HandleFilter', id, types).then(done, function (err) { done(); throw err; });
     } : null;
     var handle = window.FreedayTimeline.init(root, { loadMore: loadMore, onFilter: onFilter });
     if (entry !== null) {
