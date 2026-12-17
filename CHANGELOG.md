@@ -9,6 +9,17 @@ benar. Perubahan seperti itu ditulis di bawah `### Changed: BREAKING (types)` �
 lama → tipe baru, dan cara menyempitkannya — bukan di bawah `### Added`, betapapun aditifnya dari
 sisi kit.
 
+## [4.6.1] - 2026-12-17
+
+Tanpa catatan app.
+
+### Fixed
+- **`FdyTimeline` tidak lagi crash saat `types` menyusut.** Di Vue, React dan Blazor, seleksi yang disimpan wrapper
+  sendiri (tanpa `v-model:selected`, `selected` atau `@bind-Selected`) melempar `selected holds "<tipe>"` begitu app
+  membuang tipe yang sedang ditekan. Kini yang divalidasi hanya seleksi yang dikirim parent, dan nilai yang tidak
+  punya tipe tetap melempar. Chip tipe yang dibuang ikut hilang. Kalau tipe itu kembali, chip-nya tampil tertekan
+  lagi, karena seleksi yang disimpan wrapper tidak diubah.
+
 ## [4.6.0] - 2026-12-17
 
 **Wrapper timeline aktivitas, dan tampilan lift resizer.** Rilis minor dengan catatan app. `FdyTimeline` kini ada untuk

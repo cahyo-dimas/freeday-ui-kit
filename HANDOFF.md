@@ -11,6 +11,9 @@ ada di [`docs/superpowers/specs/2026-07-21-freeday-ui-kit-design.md`](docs/super
 
 ## Di mana kita sekarang
 
+**`4.6.1`, perbaikan `FdyTimeline`** (2026-12-17). Tanpa catatan app. Seleksi yang disimpan wrapper sendiri tidak
+lagi melempar saat app membuang tipe yang sedang ditekan; seleksi yang dikirim parent tetap divalidasi.
+
 **`4.6.0`, wrapper timeline aktivitas** (2026-12-17). Catatan app: hari di feed bukan lagi landmark, chip saringan
 mati selama load more, `onFilter` remote menerima `AbortSignal`, dan di Blazor pembatalan yang bukan dari token
 `Cancellation` harus dilempar ulang sebagai exception lain. `FdyTimeline` kini ada untuk Vue, React dan Blazor, dan
