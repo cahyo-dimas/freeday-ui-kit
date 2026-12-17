@@ -11,6 +11,10 @@ ada di [`docs/superpowers/specs/2026-07-21-freeday-ui-kit-design.md`](docs/super
 
 ## Di mana kita sekarang
 
+**`4.6.2`, perbaikan bridge `FdyTimeline` Blazor** (2026-12-17). Tanpa catatan app. Error app dari filter remote
+yang datang setelah abort kini sampai ke kit; pembatalan lewat token `Cancellation` milik panggilan itu sendiri
+selesai tanpa error.
+
 **`4.6.1`, perbaikan `FdyTimeline`** (2026-12-17). Tanpa catatan app. Seleksi yang disimpan wrapper sendiri tidak
 lagi melempar saat app membuang tipe yang sedang ditekan; seleksi yang dikirim parent tetap divalidasi.
 

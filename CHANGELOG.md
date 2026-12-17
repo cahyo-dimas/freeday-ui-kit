@@ -9,6 +9,17 @@ benar. Perubahan seperti itu ditulis di bawah `### Changed: BREAKING (types)` �
 lama → tipe baru, dan cara menyempitkannya — bukan di bawah `### Added`, betapapun aditifnya dari
 sisi kit.
 
+## [4.6.2] - 2026-12-17
+
+Tanpa catatan app.
+
+### Fixed
+- **Error filter remote `FdyTimeline` Blazor tidak lagi hilang setelah abort.** Bridge mengubah setiap penolakan
+  panggilan filter yang sudah dibatalkan kit menjadi `AbortError`, dan kit membuangnya. Error app yang sungguhan,
+  misalnya request gagal, yang datang setelah chip diganti lagi jadi lenyap tanpa jejak. Kini bridge meneruskan
+  penolakan apa adanya. `HandleFilter` menyelesaikan panggilan saat token `Cancellation` miliknya sendiri dibatalkan,
+  karena pembatalan itu permintaan kit. Exception lain tetap sampai ke kit, termasuk pembatalan dari token lain.
+
 ## [4.6.1] - 2026-12-17
 
 Tanpa catatan app.
