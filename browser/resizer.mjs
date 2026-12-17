@@ -750,12 +750,17 @@ test('a tap lifts a pane handle and the placing tap ends the lift with the look 
         assert.equal(await lifted(p, '#h-right'), true, `${theme}: the tap did not lift`);
         assert.deepEqual(await ring(p, '#h-right'), { style: 'solid', color: await p.evalJS(`window.resolved('--focus-ring')`), width }, `${theme}: ring while lifted`);
         assert.equal((await look(p, '#h-right')).line, await p.evalJS(`window.resolved('--color-control-border')`), `${theme}: line while lifted`);
-        await tap(p, Math.round(left) + 40, y);
+        /* Past the 400px maximum, so the handle stops short of the finger. A tap's hover lands where the finger was,
+           whenever the browser gets to it, so a handle placed under the finger could keep :hover after the pointer had
+           been moved away. Here the tap point is never on the handle. */
+        const placeX = Math.round(left) + 160;
+        await tap(p, placeX, y);
         assert.equal(await lifted(p, '#h-right'), false, `${theme}: the second tap did not place`);
+        assert.ok(await p.evalJS(`document.querySelector('#h-right').getBoundingClientRect().right`) < placeX, `${theme}: the placing tap landed on the handle`);
         // The handle keeps its script focus after the place, so blur it and park the pointer to read the look without :focus-visible or :hover.
         await p.evalJS(`document.activeElement.blur()`);
         await away(p);
-        // The place moved the handle under the tap point, and :hover can leave it a frame after the pointer did.
+        // The line's background has a transition to finish.
         await p.waitFor(`getComputedStyle(document.querySelector('#h-right'), '::after').backgroundColor === '${TRANSPARENT}'`);
         assert.equal((await ring(p, '#h-right')).style, 'none', `${theme}: ring after the place`);
         assert.equal((await look(p, '#h-right')).line, TRANSPARENT, `${theme}: line after the place`);
