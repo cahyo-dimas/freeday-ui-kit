@@ -63,10 +63,14 @@ const model = computed<TimelineModel<T>>(() => {
       }
     }
   }
-  const pressed = selected.value ?? values;
-  for (const v of pressed) {
+  /* Only a selection the parent passes is checked. One the wrapper kept may hold a type the app has since dropped; it
+     presses no chip, since a chip is drawn per type. defineModel's prop sits on the same props object at runtime and,
+     unlike the model ref, is undefined when the parent passes nothing. */
+  const passed = (props as unknown as { selected?: ReadonlyArray<string> }).selected;
+  for (const v of passed ?? []) {
     if (!values.includes(v)) throw new TypeError(`FdyTimeline: selected holds ${JSON.stringify(v)}, which is not a value in types.`);
   }
+  const pressed = selected.value ?? values;
   if (props.hasMore && props.loadMore === undefined) throw new TypeError('FdyTimeline: hasMore needs loadMore.');
   if (props.filterMode === 'remote' && props.filter === undefined) throw new TypeError('FdyTimeline: filterMode "remote" needs filter.');
   if (props.hasDetails !== undefined && slots.details === undefined) throw new TypeError('FdyTimeline: hasDetails needs a #details slot.');

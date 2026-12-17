@@ -4607,7 +4607,7 @@ counts the new events, announces them and moves focus on the final page.
 |---|---|---|
 | `events` | `ReadonlyArray<T>` | Every event to show, `T extends FdyTimelineEvent` (`{ key, at, type, title, text?, level? }`), so extra fields reach your templates. A bad event throws what `groupByDay` throws. Blazor: `Events`. |
 | `types?` | `ReadonlyArray<{ value: string; label: string }>` | The filter row, one chip per type. Every event's `type` must be one of them. Left out, there is no row. |
-| `selected?` | `ReadonlyArray<string>` | The chips pressed; default every type. It changes only when a selection is applied, so after a failed remote filter it still holds the old one. React: with `onSelectedChange`, the parent owns it; left out, the wrapper keeps it. Vue: `v-model:selected`. Blazor: `@bind-Selected`. |
+| `selected?` | `ReadonlyArray<string>` | The chips pressed; default every type. It changes only when a selection is applied, so after a failed remote filter it still holds the old one. A value you pass that no type has throws; when the wrapper keeps the selection and you drop a type, its chip simply goes away. React: with `onSelectedChange`, the parent owns it; left out, the wrapper keeps it. Vue: `v-model:selected`. Blazor: `@bind-Selected`. |
 | `onSelectedChange?` | `(types: string[]) => void` | React only: a selection was applied. Vue emits `update:selected`, Blazor raises `SelectedChanged`. |
 | `filterMode?` | `'local' \| 'remote'` | `'local'` (default) hides the types not pressed. `'remote'` calls `filter`, and the latest change wins. |
 | `hasMore?` | `boolean` | Shows the load button. Needs `loadMore`. |

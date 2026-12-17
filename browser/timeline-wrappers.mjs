@@ -135,6 +135,32 @@ export function timelineSuite(stack, file) {
       assert.deepEqual(await shown(p, '#wl'), ['p1', 's1', 's2', 'p0']);
     });
   });
+
+  test(`${stack}: a selection the wrapper keeps narrows when types shrink, and nothing throws`, { skip }, async () => {
+    await withPage(fixture(file), async (p) => {
+      await ready(p);
+      await p.clickCenter(chip('#wr', 'status'));
+      await p.waitFor('window.tl.calls.length === 1');
+      await p.evalJS(`window.tl.deferred[0].resolve({ events: [] })`);
+      /* The kit announces, then reports the applied selection in the same task: once said, the wrapper holds payment
+         and note itself. The empty text is no proof, the framework's own redraw paints it earlier. */
+      await p.waitFor(`document.querySelector('[data-fdy-live="timeline"]') !== null && document.querySelector('[data-fdy-live="timeline"]').textContent.startsWith('0 events shown.')`);
+      /* The app drops the note type. */
+      await p.evalJS(`window.tl.dropRemoteType('note')`);
+      await p.waitFor(`document.querySelectorAll('#wr .fdy-chip--filter').length === 2 || window.reports.length > 0`);
+      assert.deepEqual(await json(p, 'window.reports'), []);
+      assert.deepEqual(await pressed(p, '#wr'), ['true', 'false'], 'payment stays pressed, note went with its type');
+    });
+  });
+
+  test(`${stack}: a selection the parent passes with a value no type has still throws`, { skip }, async () => {
+    await withPage(fixture(file), async (p) => {
+      await ready(p);
+      await p.evalJS(`window.tl.setSelected(['payment', 'gone'])`);
+      await p.waitFor('window.reports.length > 0');
+      assert.match((await json(p, 'window.reports'))[0], /selected holds "gone"/);
+    });
+  });
 }
 
 timelineSuite('Vue', 'vue-timeline.html');
