@@ -55,21 +55,18 @@
   document.addEventListener('DOMContentLoaded', function () {
     var paged = document.getElementById('paged');
     FreedayTimeline.init(paged, {
-      /* What a framework does: the promise settles once its state holds the next page, and it draws a moment later. */
+      /* What the typed wrappers do: the stack draws the next page first, and the promise settles after. A stack that
+         draws later than the kit's two-frame settle is not waited for, and a timer here raced it on a busy runner. */
       loadMore: function () {
-        return new Promise(function (resolve) {
-          resolve();
-          setTimeout(function () {
-            var day = document.createElement('section');
-            day.className = 'fdy-timeline-feed__day';
-            day.setAttribute('data-date', '2026-12-13');
-            day.innerHTML = '<h3 class="fdy-timeline-feed__date"></h3><ol class="fdy-timeline"><li class="fdy-timeline__item" data-key="d" data-type="note">'
-              + '<span class="fdy-timeline__marker"></span><time class="fdy-timeline__time" datetime="2026-12-13T08:00"></time>'
-              + '<p class="fdy-timeline__title">Order created</p></li></ol>';
-            paged.insertBefore(day, paged.querySelector('.fdy-timeline-feed__more'));
-            paged.removeAttribute('data-has-more');
-          }, 0);
-        });
+        var day = document.createElement('section');
+        day.className = 'fdy-timeline-feed__day';
+        day.setAttribute('data-date', '2026-12-13');
+        day.innerHTML = '<h3 class="fdy-timeline-feed__date"></h3><ol class="fdy-timeline"><li class="fdy-timeline__item" data-key="d" data-type="note">'
+          + '<span class="fdy-timeline__marker"></span><time class="fdy-timeline__time" datetime="2026-12-13T08:00"></time>'
+          + '<p class="fdy-timeline__title">Order created</p></li></ol>';
+        paged.insertBefore(day, paged.querySelector('.fdy-timeline-feed__more'));
+        paged.removeAttribute('data-has-more');
+        return Promise.resolve();
       },
       onFilter: null
     });

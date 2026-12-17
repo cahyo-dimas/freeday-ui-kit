@@ -755,6 +755,8 @@ test('a tap lifts a pane handle and the placing tap ends the lift with the look 
         // The handle keeps its script focus after the place, so blur it and park the pointer to read the look without :focus-visible or :hover.
         await p.evalJS(`document.activeElement.blur()`);
         await away(p);
+        // The place moved the handle under the tap point, and :hover can leave it a frame after the pointer did.
+        await p.waitFor(`getComputedStyle(document.querySelector('#h-right'), '::after').backgroundColor === '${TRANSPARENT}'`);
         assert.equal((await ring(p, '#h-right')).style, 'none', `${theme}: ring after the place`);
         assert.equal((await look(p, '#h-right')).line, TRANSPARENT, `${theme}: line after the place`);
       }
