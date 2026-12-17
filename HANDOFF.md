@@ -11,6 +11,11 @@ ada di [`docs/superpowers/specs/2026-07-21-freeday-ui-kit-design.md`](docs/super
 
 ## Di mana kita sekarang
 
+**`4.7.0`, tanggal mengikuti `lang` terdekat** (2026-12-17). Catatan app: region dengan `lang` sendiri kini mendapat
+tanggal dalam bahasanya. Timeline, kalender dan datepicker membaca `lang` setiap kali menggambar dan menggambar ulang
+sendiri saat `lang` berubah, jadi app bisa mengganti bahasa tanpa memuat ulang. Baris `LOCALE` di `NEXT-UP.md` §5
+sudah ditutup.
+
 **`4.6.2`, perbaikan bridge `FdyTimeline` Blazor** (2026-12-17). Tanpa catatan app. Error app dari filter remote
 yang datang setelah abort kini sampai ke kit; pembatalan lewat token `Cancellation` milik panggilan itu sendiri
 selesai tanpa error.

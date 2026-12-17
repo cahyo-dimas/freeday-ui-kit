@@ -9,6 +9,28 @@ benar. Perubahan seperti itu ditulis di bawah `### Changed: BREAKING (types)` �
 lama → tipe baru, dan cara menyempitkannya — bukan di bawah `### Added`, betapapun aditifnya dari
 sisi kit.
 
+## [4.7.0] - 2026-12-17
+
+**Tanggal mengikuti `lang` terdekat.** Rilis minor dengan satu catatan app. Timeline, kalender dan datepicker membaca
+`<html lang>` sekali saat script dimuat, jadi halaman yang mengganti bahasa tanpa memuat ulang tetap memakai format
+tanggal lama. Pemicunya baris `LOCALE` di `NEXT-UP.md` §5, yang diputuskan dikerjakan tanpa menunggu app.
+
+### Changed
+- **`freeday-timeline.js`, `freeday-calendar.js` dan `freeday-datepicker.js`** memformat tanggal lewat `Intl` dalam
+  `lang` terdekat dari root komponen, dibaca setiap kali menggambar. Begitu `lang` berubah di mana pun, setiap feed,
+  kalender dan datepicker yang hidup digambar ulang, jadi app cukup mengganti atributnya. Panel datepicker yang sedang
+  terbuka dibangun ulang dan fokus kembali ke sel yang sama. Berlaku di keempat stack, karena wrapper timeline dan
+  kalender serta datepicker Blazor memakai enhancer ini.
+
+### Added: guards
+- `browser/locale.mjs`: region `lang="en"` di halaman `id`, pergantian `lang` halaman dan region, dan panel datepicker
+  yang terbuka saat bahasa diganti.
+
+### Untuk app
+- Region dengan `lang` yang berbeda dari halamannya kini mendapat tanggal dalam bahasa region itu, bukan bahasa
+  halaman. Atribut `lang` yang kosong dibaca sebagai `en`.
+- `FdyDatepicker` Vue dan React tidak memakai enhancer dan tetap mengikuti prop `locale` atau `<html lang>`.
+
 ## [4.6.2] - 2026-12-17
 
 Tanpa catatan app.
