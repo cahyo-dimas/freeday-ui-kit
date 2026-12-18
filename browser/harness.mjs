@@ -187,11 +187,24 @@ export async function withPage(fileUrl, fn) {
 
     let nextId = 0;
     const pending = new Map();
+    /* Every error the page reports, from the navigation on: an uncaught exception, a console.error or failed
+       console.assert, and the browser's own error entries (a 404 for a script, a blocked request). A spec that
+       requires a clean page asserts this is empty. */
+    const errors = [];
     ws.addEventListener('message', (e) => {
       const msg = JSON.parse(e.data);
       if (msg.id && pending.has(msg.id)) {
         pending.get(msg.id)(msg);
         pending.delete(msg.id);
+        return;
+      }
+      if (msg.method === 'Runtime.exceptionThrown') {
+        const d = msg.params.exceptionDetails;
+        errors.push(`exception: ${d.exception && d.exception.description ? d.exception.description : d.text} (${d.url || ''}:${d.lineNumber + 1})`);
+      } else if (msg.method === 'Runtime.consoleAPICalled' && (msg.params.type === 'error' || msg.params.type === 'assert')) {
+        errors.push(`console.${msg.params.type}: ` + msg.params.args.map((a) => a.value !== undefined ? String(a.value) : a.description || a.type).join(' '));
+      } else if (msg.method === 'Log.entryAdded' && msg.params.entry.level === 'error') {
+        errors.push(`log: ${msg.params.entry.text} ${msg.params.entry.url || ''}`.trim());
       }
     });
     const cmd = (method, params = {}) =>
@@ -534,9 +547,11 @@ export async function withPage(fileUrl, fn) {
        to read `document.documentElement` while the fixture's document was replacing it, and got
        null: palette-os-dark failed so in the 3.25.0 run, and six more specs wait the same way. The
        page is handed over once the fixture itself has loaded. */
+    await cmd('Runtime.enable');
+    await cmd('Log.enable');
     await cmd('Page.navigate', { url: fileUrl });
     await waitFor(`location.href !== 'about:blank' && document.readyState === 'complete'`, { timeout: 10000 });
-    return await fn({ evalJS, waitFor, clickCenter, hoverCenter, clickAt, dragFromTo, touchDrag, cmd, pressKey, pressEnter, insertText, axName, axDescription, axSubtree, pixelAt, centerXY, setViewport, setColorScheme, setReducedMotion });
+    return await fn({ evalJS, waitFor, clickCenter, hoverCenter, clickAt, dragFromTo, touchDrag, cmd, pressKey, pressEnter, insertText, axName, axDescription, axSubtree, pixelAt, centerXY, setViewport, setColorScheme, setReducedMotion, errors });
   } finally {
     if (ws !== null) {
       try {
