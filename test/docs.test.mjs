@@ -1,8 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { Script } from 'node:vm';
 
 /* Drift guard for the agent-facing docs.
  *
@@ -1092,4 +1093,47 @@ test('no example hides its <h1> at any width', () => {
     }
   }
   assert.deepEqual(offenders, [], 'an <h1> that is display:none at some width is a page with no <h1> there');
+});
+
+/* An inline script that does not parse stops every demo on the page, and the page still loads, so nothing else
+   notices: an apostrophe in a single-quoted string blanked the live docs from 4.6.0 to 4.7.0. */
+test('every inline script in the docs pages parses', () => {
+  for (const name of ['index.html', 'reference-screen.html']) {
+    const html = read(join('docs', name));
+    for (const m of html.matchAll(/<script(\s[^>]*)?>([\s\S]*?)<\/script>/g)) {
+      if (/\bsrc=/.test(m[1] ?? '')) continue;
+      const line = html.slice(0, m.index).split('\n').length;
+      assert.doesNotThrow(() => new Script(m[2], { filename: `docs/${name}:${line}` }), `docs/${name}: the script at line ${line} does not parse`);
+    }
+  }
+});
+
+/* A relative link in the docs that names no file, or an in-page anchor with no element, is a dead end for the reader
+   and nothing else reports it. Links inside code are left alone: they are examples, not navigation. */
+test('every relative link and in-page anchor in the docs leads somewhere', () => {
+  const md = ['README.md', 'README.id.md', 'COMPONENTS.md', 'USAGE.md', 'HANDOFF.md', 'NEXT-UP.md', 'CHANGELOG.md',
+    'docs/getting-started.md', 'docs/integrations.md', 'docs/agent-onboarding.md', 'docs/screen-states.md'];
+  const local = (t) => t !== '' && !/^(https?:|mailto:|data:|javascript:|#|\/\/)/.test(t);
+  const dead = [];
+  for (const f of md) {
+    const text = read(f).replace(/```[\s\S]*?```/g, '').replace(/`[^`\n]*`/g, '');
+    for (const m of text.matchAll(/\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g)) {
+      const target = m[1].split('#')[0];
+      if (local(target) && !existsSync(join(root, dirname(f), decodeURIComponent(target)))) dead.push(`${f}: ${m[1]}`);
+    }
+  }
+  for (const f of ['docs/index.html', 'docs/reference-screen.html']) {
+    const html = read(f);
+    const ids = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
+    for (const m of html.replace(/<script[\s\S]*?<\/script>/g, '').matchAll(/\s(?:href|src)="([^"]+)"/g)) {
+      const target = m[1];
+      if (target.startsWith('#')) {
+        if (target.length > 1 && !ids.has(decodeURIComponent(target.slice(1)))) dead.push(`${f}: anchor ${target}`);
+      } else {
+        const path = target.split('#')[0].split('?')[0];
+        if (local(path) && !existsSync(join(root, dirname(f), decodeURIComponent(path)))) dead.push(`${f}: ${target}`);
+      }
+    }
+  }
+  assert.deepEqual(dead, []);
 });

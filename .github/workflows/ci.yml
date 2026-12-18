@@ -44,8 +44,18 @@ jobs:
       # reconciling against a JS enhancer. bUnit renders the components for real.
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: '8.0.x'
+          # 8 for the component library and its tests, 10 for the Blazor example app.
+          dotnet-version: |
+            8.0.x
+            10.0.x
       - run: npm run test:blazor
+
+      # The example apps build against this checkout (file:../..) and nothing else runs them, so a wrapper type that
+      # widened or a lockfile left behind a rename broke them without a sound: npm ci failed on both and the React
+      # example no longer typechecked. Each must install from its lockfile, typecheck, and build.
+      - run: npm ci --prefix examples/vue-faktur && npm run --prefix examples/vue-faktur typecheck && npm run --prefix examples/vue-faktur build
+      - run: npm ci --prefix examples/react-faktur && npm run --prefix examples/react-faktur typecheck && npm run --prefix examples/react-faktur build
+      - run: dotnet build examples/blazor-faktur -warnaserror
 
       # Every browser spec SKIPS itself when no Chrome is found, and a skipped suite still exits 0 —
       # so without this step a green check could mean "ran nothing at all" and look identical to a
