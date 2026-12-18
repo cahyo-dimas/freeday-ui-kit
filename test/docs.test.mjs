@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { Script } from 'node:vm';
 
 /* Drift guard for the agent-facing docs.
  *
@@ -1092,4 +1093,17 @@ test('no example hides its <h1> at any width', () => {
     }
   }
   assert.deepEqual(offenders, [], 'an <h1> that is display:none at some width is a page with no <h1> there');
+});
+
+/* An inline script that does not parse stops every demo on the page, and the page still loads, so nothing else
+   notices: an apostrophe in a single-quoted string blanked the live docs from 4.6.0 to 4.7.0. */
+test('every inline script in the docs pages parses', () => {
+  for (const name of ['index.html', 'reference-screen.html']) {
+    const html = read(join('docs', name));
+    for (const m of html.matchAll(/<script(\s[^>]*)?>([\s\S]*?)<\/script>/g)) {
+      if (/\bsrc=/.test(m[1] ?? '')) continue;
+      const line = html.slice(0, m.index).split('\n').length;
+      assert.doesNotThrow(() => new Script(m[2], { filename: `docs/${name}:${line}` }), `docs/${name}: the script at line ${line} does not parse`);
+    }
+  }
 });
