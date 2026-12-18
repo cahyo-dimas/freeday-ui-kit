@@ -9,6 +9,29 @@ benar. Perubahan seperti itu ditulis di bawah `### Changed: BREAKING (types)` �
 lama → tipe baru, dan cara menyempitkannya — bukan di bawah `### Added`, betapapun aditifnya dari
 sisi kit.
 
+## [4.7.1] - 2026-12-18
+
+Tanpa catatan app. Dari 4.6.0 sampai 4.7.0 halaman docs di GitHub Pages tampil kosong, dan contoh app di repo tidak
+bisa dipasang. Semua tes tetap lulus karena tak satu pun membuka halaman itu atau membangun contohnya.
+
+### Fixed
+- **Docs live tidak lagi kosong.** Tanda kutip di `app's`, di dalam string JS bertanda kutip tunggal di
+  `docs/index.html`, membuat seluruh script halaman gagal di-parse.
+- **`docs/reference-screen.html` dan `docs/index.html` mendeklarasikan ikon sendiri.** Tanpa ikon, browser meminta
+  `/favicon.ico` dari akar situs dan mendapat 404.
+- **Contoh `vue-faktur` dan `react-faktur` bisa dipasang lagi.** Lockfile keduanya masih mencatat kit dengan nama
+  sebelum rebrand, jadi `npm ci` gagal.
+- **Contoh `react-faktur` lolos typecheck dan tidak crash saat picker pelanggan dikosongkan.** `onChange` dari
+  `FdyCfl` kini menangani `null`. Array hanya datang dengan `multiple`, jadi kalau muncul, contoh itu melempar `TypeError`.
+
+### Added: guards
+- `browser/pages.mjs`: kedua halaman docs disajikan lewat HTTP seperti di GitHub Pages dan harus tergambar tanpa
+  satu error pun, termasuk setelah bahasa, tema dan kerapatan diganti. Harness browser kini mencatat exception,
+  `console.error` dan resource yang gagal dimuat sejak navigasi.
+- `test/docs.test.mjs`: setiap script inline di docs harus bisa di-parse, dan setiap tautan relatif dan anchor `#`
+  di dokumen Markdown dan HTML harus menunjuk ke tempat yang ada.
+- CI memasang, men-typecheck dan membangun ketiga contoh. Contoh Blazor dibangun dengan `-warnaserror`.
+
 ## [4.7.0] - 2026-12-17
 
 **Tanggal mengikuti `lang` terdekat.** Rilis minor dengan satu catatan app. Timeline, kalender dan datepicker membaca

@@ -11,6 +11,11 @@ ada di [`docs/superpowers/specs/2026-07-21-freeday-ui-kit-design.md`](docs/super
 
 ## Di mana kita sekarang
 
+**`4.7.1`, docs dan contoh tanpa error** (2026-12-18). Tanpa catatan app. Docs live kosong sejak 4.6.0 karena satu
+script gagal di-parse, dan contoh Vue dan React tak bisa dipasang. Setelah perbaikannya, setiap halaman docs
+harus tergambar tanpa error di Chrome sungguhan, setiap tautan docs harus menunjuk ke tempat yang ada, dan CI membangun
+ketiga contoh.
+
 **`4.7.0`, tanggal mengikuti `lang` terdekat** (2026-12-17). Catatan app: region dengan `lang` sendiri kini mendapat
 tanggal dalam bahasanya. Timeline, kalender dan datepicker membaca `lang` setiap kali menggambar dan menggambar ulang
 sendiri saat `lang` berubah, jadi app bisa mengganti bahasa tanpa memuat ulang. Baris `LOCALE` di `NEXT-UP.md` §5
