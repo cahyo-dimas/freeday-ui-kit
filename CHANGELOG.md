@@ -9,6 +9,16 @@ benar. Perubahan seperti itu ditulis di bawah `### Changed: BREAKING (types)` �
 lama → tipe baru, dan cara menyempitkannya — bukan di bawah `### Added`, betapapun aditifnya dari
 sisi kit.
 
+## [4.7.2] - 2026-12-18
+
+Tanpa catatan app. Hanya dokumentasi; kode dan tampilan tidak berubah.
+
+### Fixed
+- **Lebar rentang tanggal satu field di `COMPONENTS.md` kini hasil ukur.** Dokumen menyebut 28 September sampai
+  30 Desember sebagai pasangan terlebar, dengan lebar sekitar 0,4rem di atas yang diukur Chrome. Pasangan terlebar
+  adalah tanggal 1 sebuah bulan sampai hari yang sama setahun kemudian, dan butuh 14,28rem (`id`) sampai 14,91rem
+  (`en-US`). Saran memakai `--w-xl` di filterbar tetap, dengan sisa sekitar 3rem.
+
 ## [4.7.1] - 2026-12-18
 
 Tanpa catatan app. Dari 4.6.0 sampai 4.7.0 halaman docs di GitHub Pages tampil kosong, dan contoh app di repo tidak
