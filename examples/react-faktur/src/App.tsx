@@ -207,7 +207,11 @@ export function App(): ReactElement {
                   <FdyCfl<Customer>
                     value={customer}
                     onChange={(row) => {
+                      // Single-select: one row, or null once the picker is cleared. An array only
+                      // comes with `multiple`, which this picker does not set.
+                      if (Array.isArray(row)) throw new TypeError('FdyCfl: a single-select picker returned an array.');
                       setCustomer(row);
+                      if (row === null) return;
                       // Autofill the plain-text fields below, the search picker complements
                       // manual entry rather than replacing the required native inputs.
                       const form = formRef.current;
