@@ -59,7 +59,6 @@ Jangan dikerjakan sebelum pemicunya datang. Nomor `#` merujuk ke §10.
 | Batal atau abandon lift mengembalikan nilai sebelum lift, juga bila host menulis ukuran selama lift berjalan; abandon juga membiarkan `aria-valuenow` basi sampai `sync` berikutnya | app pertama yang menulis ukuran saat lift berjalan |
 | `form.reset()` pada `[data-fdy-number]`: nilai berubah tanpa panggilan setter dan tanpa perubahan atribut, jadi tombol langkah tidak ikut (`#153`) | app yang mengosongkan form dengan `reset()` dan melaporkan tombol yang salah |
 | `--danger` dan `--success` versi quiet (`--ghost`, `--text`) yang `aria-pressed` tampil primary, karena `.fdy-btn--ghost[aria-pressed]` datang terakhir di `button.css`. Dokumen menyebutnya sejak 4.3.0 | app yang butuh toggle quiet yang tetap hijau atau merah |
-| Rentang tanggal satu field di `--w-xl` (`COMPONENTS.md`, Date picker): hitungan dari CSS memberi trigger sekitar 18,4rem di en-US, di atas 18rem, padahal dokumen menyebut `--w-xl` muat. Belum diukur di peramban | menyentuh datepicker lagi, atau laporan label terpotong |
 
 ## 3. Menunggu ukuran di perangkat
 
