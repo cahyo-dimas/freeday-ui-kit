@@ -1614,9 +1614,11 @@ it takes `Placeholder`, `RangeStartLabel` and `RangeEndLabel`.
 
 **When to pick `single`.** It takes one field's width instead of two, and the whole range is visible
 in the calendar while it is being picked. In a `.fdy-filterbar`, give its field `.fdy-field--w-xl`.
-The widest pair measured, 28 September to 30 December, needs 14.63rem in `id`, 14.94rem in `en-GB`
-and 15.13rem in `en-US`, so the bar's default 12rem cuts the second date short and `--w-lg` (15rem)
-still clips it in `en-US`. Keep
+The widest pair runs from the 1st of one month to the same day a year later: November in `id`,
+September in `en-GB`, May in `en-US`. Measured in Chrome on macOS with IBM Plex Sans, it needs
+14.28rem in `id`, 14.78rem in `en-GB` and 14.91rem in `en-US`. The bar's default 12rem cuts the
+second date short, and `--w-lg` (15rem) leaves under 0.1rem in `en-US`, too thin a margin to count
+on across platforms. Keep
 `split` where each end is its own decision, such as a start date filled in long before the end is
 known.
 
