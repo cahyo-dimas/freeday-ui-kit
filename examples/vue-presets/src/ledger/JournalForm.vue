@@ -150,8 +150,6 @@ async function saveAndPost(): Promise<void> {
   saving.value = 'post';
   try {
     const saved: Journal = await saveJournal(input);
-    /* Saved: a retry after a failed post must not save a second copy. */
-    number.value = saved.number;
     const posted: Journal = await postJournal(saved.number).catch((err: unknown): never => keepSavedDraft(saved, err));
     succeed(`${posted.number} diposting`);
     emit('saved', posted, true);
@@ -162,8 +160,11 @@ async function saveAndPost(): Promise<void> {
   }
 }
 /** The post failed after the save worked: the form becomes the saved draft's Edit, with that as its
- *  baseline, so closing does not ask about a journal that is already stored; the register shows it. */
+ *  baseline, so closing does not ask about a journal that is already stored; the register shows it. The
+ *  saved number goes into the form here, so a retry updates that draft and never saves a second copy,
+ *  and the title reads Edit {no} only after such a failure. */
 function keepSavedDraft(saved: Journal, err: unknown): never {
+  number.value = saved.number;
   snapshot = readForm();
   emit('kept', saved);
   throw err;

@@ -236,11 +236,25 @@ function openForm(mode: JournalFormMode, source: Journal | null): void {
 async function afterChange(number: string | null): Promise<void> {
   current.value = number;
   await load();
+  const r: Register | null = register.value;
+  if (number !== null && r !== null && !r.journals.some((j: Journal): boolean => j.number === number)) {
+    leaveForMain();
+    return;
+  }
   await nextTick();
   const row: HTMLElement | null = number === null ? null : rowFor(number);
   if (row !== null) row.scrollIntoView({ block: 'nearest' });
   const focused: Element | null = document.activeElement;
   if (focused === null || focused === document.body) refocus(row);
+}
+/** The changed journal is not in the register shown (another period, or no line on this account): nothing
+ *  is selected, the drawer closes, and focus goes to #main. The toast has already named the journal. */
+function leaveForMain(): void {
+  current.value = null;
+  opener = null;
+  /* closeDrawer finds no row and no opener, so it focuses #main. */
+  if (drawerOpen.value) closeDrawer();
+  else void nextTick((): void => byId('main').focus());
 }
 function refocus(row: HTMLElement | null): void {
   if (current.value === null) {
@@ -248,7 +262,8 @@ function refocus(row: HTMLElement | null): void {
     else byId('main').focus();
     return;
   }
-  if (drawerOpen.value || wide.value) byId('detail-title').focus();
+  const title: HTMLElement | null = document.getElementById('detail-title');
+  if ((drawerOpen.value || wide.value) && title !== null) title.focus();
   else if (row !== null) row.focus();
   else byId('main').focus();
 }
@@ -403,7 +418,7 @@ async function onReversed(r: ReversalResult): Promise<void> {
                 <!-- .stop: a click on the menu is not a click on the row. -->
                 <FdyMenu :open="menuFor === row.journal.number" :items="menuItems(row.journal)" align="end"
                          trigger-class="fdy-btn fdy-btn--ghost fdy-btn--sm fdy-btn--icon" :trigger-label="`Aksi untuk ${row.journal.number}`"
-                         :trigger-disabled="pending !== null" @click.stop
+                         :trigger-disabled="pending !== null || register === null" @click.stop
                          @update:open="(o: boolean) => (menuFor = o ? row.journal.number : null)"
                          @select="(key: string) => onMenuSelect(row.journal.number, key)">
                   <template #trigger>&#8943;</template>
@@ -432,7 +447,7 @@ async function onReversed(r: ReversalResult): Promise<void> {
 
         <!-- From 1280 the detail sits beside the register; below that it opens in the drawer. -->
         <aside v-if="wide" class="fdy-page__aside fdy-hide-below-lg" id="detail-pane" aria-label="Detail jurnal">
-          <LedgerDetail :journal="detailJournal" :accounts="ACCOUNTS" :pending="pending" @action="runAction" />
+          <LedgerDetail :journal="detailJournal" :accounts="ACCOUNTS" :pending="pending" :waiting="register === null" @action="runAction" />
         </aside>
       </div>
 
@@ -442,7 +457,7 @@ async function onReversed(r: ReversalResult): Promise<void> {
     </div>
 
     <FdyDrawer v-if="!wide" id="detail-drawer" side="right" title="Detail jurnal" close-label="Tutup" :open="drawerOpen" @close="closeDrawer">
-      <LedgerDetail :journal="detailJournal" :accounts="ACCOUNTS" :pending="pending" @action="runAction" />
+      <LedgerDetail :journal="detailJournal" :accounts="ACCOUNTS" :pending="pending" :waiting="register === null" @action="runAction" />
     </FdyDrawer>
     <JournalForm :open="formOpen" :mode="formMode" :source="formSource" @saved="onSaved" @kept="() => load()" @close="formOpen = false" />
     <ReverseForm :open="reverseOpen" :source="reverseSource" @reversed="onReversed" @close="reverseOpen = false" />

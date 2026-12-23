@@ -455,9 +455,13 @@ for (const stack of FULL) {
       assert.equal((await table(p)).rows.length, 12, 'and saves nothing');
       await p.clickCenter('#jf-save-post');
       await p.waitFor(OPEN_DIALOG_TEXT('Posting jurnal baru?'));
+      /* Every title the form shows from here on: it reads Edit {no} only after a post that failed. */
+      assert.equal(await p.evalJS(`(() => { const t = document.querySelector('#journal-modal .fdy-modal__title'); window.__titles = [t.textContent.trim()];
+        new MutationObserver(() => window.__titles.push(t.textContent.trim())).observe(t, { childList: true, characterData: true, subtree: true }); return true; })()`), true);
       await clickText(p, CONFIRM_BUTTONS, 'Posting jurnal baru');
       await p.waitFor(TOAST('JV-2026-0016 diposting'), { timeout: 8000 });
       await p.waitFor(READY);
+      assert.deepEqual([...new Set(await json(p, 'window.__titles'))], ['Jurnal baru'], 'the title stays Jurnal baru through a save and post that work');
       assert.deepEqual((await rowOf(p, 'JV-2026-0016')).slice(0, 7), ['23/12/2026', 'JV-2026-0016', 'Air minum kantor', '', '300.000', '10.550.000', 'Diposting']);
       assert.equal(await closing(p), '10.550.000');
       assert.deepEqual(p.errors, []);
@@ -547,6 +551,68 @@ for (const stack of FULL) {
       await p.clickCenter('#detail [data-action="open-reversal"]');
       await p.waitFor(`document.querySelector('#detail-title')?.textContent.trim() === 'JV-2026-0015-R'`);
       assert.equal(await rowCurrent(p, 'JV-2026-0015-R'), 'true');
+      assert.deepEqual(p.errors, []);
+    });
+  });
+
+  /* A change can leave its journal outside the register on screen: here a reversal dated in January while
+     December is shown. Nothing is selected then, the drawer closes, and focus goes to #main; the toast has
+     named the journal. The date is picked in the reversal form's own calendar. */
+  test(`${stack}: a reversal dated outside the shown period clears the selection and focuses #main (1280, 1000)`, { skip }, async () => {
+    await withPage(targets.url(stack, ''), async (p) => {
+      for (const w of [1280, 1000]) {
+        await at(p, w, 900, READY);
+        await clickRow(p, 'JV-2026-0015');
+        await p.waitFor(`document.querySelector('#detail-title')?.textContent.trim() === 'JV-2026-0015'`);
+        if (w === 1000) assert.equal(await p.evalJS(DRAWER_OPEN), true, 'below 1280 the journal opens in the drawer');
+        await p.clickCenter('#detail [data-action="reverse"]');
+        await p.waitFor(VISIBLE('#reverse-form'));
+        await p.clickCenter('#reverse-form .fdy-datepicker__trigger');
+        await p.waitFor(VISIBLE('#reverse-form .fdy-cal__day'));
+        await p.clickCenter('#reverse-form .fdy-cal__head > .fdy-cal__nav:last-child');
+        await p.waitFor(`document.querySelector('#reverse-form .fdy-cal__title')?.textContent.includes('2027')`);
+        await p.clickCenter(await aim(p, `[...document.querySelectorAll('#reverse-form .fdy-cal__day:not(.is-outside)')].find((b) => b.textContent.trim() === '5')`, 'day 5'));
+        await p.waitFor(`document.querySelector('#reverse-form .fdy-datepicker__trigger').closest('[data-value]').getAttribute('data-value') === '2027-01-05'`);
+        await typeOver(p, `document.querySelector('#rv-reason')`, 'Salah akun beban', 'reason');
+        await p.clickCenter('#rv-save');
+        await p.waitFor(TOAST('JV-2026-0015 dibalik dengan JV-2026-0015-R'), { timeout: 8000 });
+        await p.waitFor(`${READY} && !document.querySelector('dialog[open]')`, { timeout: 8000 });
+        assert.equal((await rowOf(p, 'JV-2026-0015'))[6], 'Dibalik', `at ${w}px`);
+        assert.equal(await rowOf(p, 'JV-2026-0015-R'), null, 'the January reversal is not in the December register');
+        assert.equal(await closing(p), '10.850.000', 'a reversal dated in January leaves December where it was');
+        assert.equal(await p.evalJS(`[...document.querySelectorAll('#register tbody tr')].some((r) => r.getAttribute('aria-current') === 'true')`), false, 'no row is current');
+        if (w === 1280) assert.equal(await p.evalJS(`document.querySelector('#detail').textContent.includes('Pilih transaksi untuk melihat jurnalnya')`), true);
+        assert.equal(await p.evalJS(`document.activeElement?.id ?? null`), 'main', `focus goes to #main at ${w}px`);
+        assert.deepEqual(p.errors, [], `errors at ${w}px`);
+      }
+      await pickPeriodNextJanuary(p);
+      await p.waitFor(`${READY} && document.querySelector('#register-period').textContent.trim() === 'Januari 2027'`, { timeout: 8000 });
+      assert.deepEqual((await rowOf(p, 'JV-2026-0015-R')).slice(0, 7), ['05/01/2027', 'JV-2026-0015-R', 'Pembalikan JV-2026-0015', '300.000', '', '11.150.000', 'Diposting']);
+      assert.deepEqual(await summary(p), { opening: '10.850.000', debit: '300.000', credit: '0', closing: '11.150.000' });
+      assert.deepEqual(p.errors, []);
+    });
+  });
+
+  /* After a change the register reloads while the detail still shows the journal as it was. Its actions
+     would act on a journal the page no longer holds, so they wait for the new answer. */
+  test(`${stack}: while the register reloads after a change, the journal still shown offers no action`, { skip }, async () => {
+    await withPage(targets.url(stack, '?demo=slow'), async (p) => {
+      await at(p, 1280, 900, READY);
+      await clickRow(p, 'JV-2026-0013');
+      await p.waitFor(`document.querySelector('#detail-title')?.textContent.trim() === 'JV-2026-0013'`);
+      await p.clickCenter('#detail [data-action="post"]');
+      await p.waitFor(OPEN_DIALOG_TEXT('Posting JV-2026-0013?'));
+      await clickText(p, CONFIRM_BUTTONS, 'Posting JV-2026-0013');
+      await p.waitFor(`${TOAST('JV-2026-0013 diposting')} && document.body.innerText.includes('Memuat transaksi…')`, { timeout: 8000 });
+      const ACTIONS = `[...document.querySelectorAll('#detail [data-action], #register [aria-label^="Aksi untuk"]')].map((b) => [b.dataset.action ?? b.getAttribute('aria-label'), b.disabled])`;
+      const during = await json(p, ACTIONS);
+      assert.equal(await p.evalJS(`document.body.innerText.includes('Memuat transaksi…')`), true, 'still reloading when read');
+      assert.equal(await detailTitle(p), 'JV-2026-0013', 'the detail keeps the journal while the register reloads');
+      assert.ok(during.length > 0, 'the detail shows its actions');
+      assert.deepEqual(during.filter(([, disabled]) => !disabled), [], 'no action is enabled while the register reloads');
+      await p.waitFor(READY, { timeout: 8000 });
+      assert.deepEqual((await json(p, `[...document.querySelectorAll('#detail [data-action]')].map((b) => [b.dataset.action, b.disabled])`)),
+        [['reverse', false], ['copy', false]], 'the posted journal offers its actions once the register is back');
       assert.deepEqual(p.errors, []);
     });
   });

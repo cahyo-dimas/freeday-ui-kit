@@ -16,6 +16,9 @@ const props = defineProps<{
   accounts: readonly Account[];
   /** The action whose change is running: its button shows the spinner, and every action waits. */
   pending: DetailAction | null;
+  /** The register is reloading (or its load failed): the journal shown is the previous answer's, so no
+   *  action can run on it until the new one arrives. */
+  waiting: boolean;
 }>();
 const emit = defineEmits<{ action: [name: DetailAction] }>();
 
@@ -84,7 +87,7 @@ const actions: ComputedRef<DetailAction[]> = computed((): DetailAction[] => (pro
       <p v-if="journal.reason !== null" id="detail-reason">Alasan: {{ journal.reason }}</p>
       <div class="fdy-page__actions" id="detail-actions">
         <button v-for="key in actions" :key="key" :class="ACTION_CLASS[key] ?? 'fdy-btn fdy-btn--ghost fdy-btn--sm'" type="button"
-                :data-action="key" :disabled="pending !== null" @click="emit('action', key)">
+                :data-action="key" :disabled="pending !== null || waiting" @click="emit('action', key)">
           {{ ACTION_LABEL[key] }}<span v-if="pending === key" class="fdy-spinner fdy-spinner--sm" role="status" aria-label="Memproses"></span>
         </button>
       </div>

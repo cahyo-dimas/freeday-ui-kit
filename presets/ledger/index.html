@@ -866,8 +866,12 @@
       }
 
       function renderDetail() {
-        /* While a load runs the open journal keeps its detail; the answer decides what follows. */
-        if (state.current !== null && state.load !== 'ready') return;
+        /* While a load runs the open journal keeps its detail; the answer decides what follows. Its actions
+           wait for that answer: they would act on a journal the page no longer holds. */
+        if (state.current !== null && state.load !== 'ready') {
+          document.querySelectorAll('#detail [data-action]').forEach(function (b) { b.disabled = true; });
+          return;
+        }
         var j = state.current === null ? undefined : state.register.journals.find(function (x) { return x.number === state.current; });
         byId('detail-empty').hidden = j !== undefined;
         byId('detail-body').hidden = j === undefined;
@@ -1038,15 +1042,31 @@
       }
 
       /** After a change: select `number` (null: nothing), reload, show its row, and put focus back if the change
-       *  took the focused element away (the rows and the detail's buttons are rebuilt). */
+       *  took the focused element away (the rows and the detail's buttons are rebuilt). The menu triggers need
+       *  no lock during the reload: the loading row replaces every register row. */
       function afterChange(number) {
         setState({ current: number });
         return load().then(function () {
+          if (number !== null && state.load === 'ready' && !state.register.journals.some(function (j) { return j.number === number; })) {
+            leaveForMain();
+            return;
+          }
           var row = number === null ? null : rowFor(number);
           if (row !== null) row.scrollIntoView({ block: 'nearest' });
           var active = document.activeElement;
           if (active === null || active === document.body) refocus(row);
         });
+      }
+      /** The changed journal is not in the register shown (another period, or no line on this account): nothing
+       *  is selected, the drawer closes, and focus goes to #main. The toast has already named the journal. */
+      function leaveForMain() {
+        setState({ current: null });
+        markCurrent();
+        renderDetail();
+        opener = null;
+        var drawer = byId('detail-drawer');
+        if (drawer.open) drawer.close(); /* its close handler finds no row and no opener, so it focuses #main */
+        else byId('main').focus();
       }
       function refocus(row) {
         var drawer = byId('detail-drawer');
@@ -1055,7 +1075,8 @@
           else byId('main').focus();
           return;
         }
-        if (drawer.open || wide.matches) byId('detail-title').focus();
+        var titleShown = !byId('detail-body').hidden;
+        if ((drawer.open || wide.matches) && titleShown) byId('detail-title').focus();
         else if (row !== null) row.focus();
         else byId('main').focus();
       }
