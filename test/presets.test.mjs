@@ -1,0 +1,143 @@
+/* The identity presets (docs/superpowers/specs/2026-12-23-preset-ledger-design.md §10.1). Every check
+ * loops over the folders of presets/, so a new preset is covered the moment its folder exists. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { dirname, join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const read = (p) => readFileSync(join(root, p), 'utf8');
+
+/** Every file under a repo directory, as sorted repo-relative paths with forward slashes. */
+const filesUnder = (dir) => readdirSync(join(root, dir), { recursive: true, withFileTypes: true })
+  .filter((d) => d.isFile())
+  .map((d) => relative(root, join(d.parentPath, d.name)).split('\\').join('/'))
+  .sort();
+
+const PRESETS = readdirSync(join(root, 'presets'), { withFileTypes: true })
+  .filter((d) => d.isDirectory()).map((d) => d.name).sort();
+
+test('presets/ holds at least one preset', () => {
+  assert.ok(PRESETS.length > 0, 'no preset folder found, the loop below would check nothing');
+});
+
+/* ---- 1. The identity contract (USAGE.md §0) ---------------------------------------------------- */
+
+const OWNED = [/^--font-[a-z]+$/, /^--weight-[a-z]+$/, /^--tracking-[a-z]+$/, /^--radius-(xs|sm|md|lg|xl)$/,
+  /^--shadow-[1-4]$/, /^--shadow-lift(-hover)?$/, /^--dur-[a-z]+$/, /^--ease-[a-z-]+$/];
+const LOCKED = [/^--radius-full$/, /^--bw$/, /^--focus-/];
+const SCOPES = [':root', '@media (prefers-color-scheme: dark) :root:not([data-theme="light"])',
+  '[data-theme="dark"]', '[data-theme="light"]'];
+const isShadow = (prop) => prop.startsWith('--shadow-');
+
+/** Why an identity file breaks the USAGE.md §0 contract, one sentence per problem; empty when it keeps
+ *  it. Pure, so sub-project C's check_identity can lift it as it is. */
+function identityViolations(css) {
+  const src = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const problems = [];
+  const blocks = [];
+  const re = /(@media[^{]+)\{\s*([^{}]+)\{([^}]*)\}\s*\}|([^{}@]+)\{([^}]*)\}/g;
+  let last = 0;
+  for (let m = re.exec(src); m !== null; m = re.exec(src)) {
+    const gap = src.slice(last, m.index).trim();
+    if (gap !== '') problems.push(`text outside a token block: ${gap}`);
+    last = re.lastIndex;
+    const scope = (m[1] !== undefined ? `${m[1]} ${m[2]}` : m[4]).replace(/\s+/g, ' ').replace(/\( /g, '(').replace(/ \)/g, ')').trim();
+    const body = m[1] !== undefined ? m[3] : m[5];
+    const decls = body.split(';').map((d) => d.trim()).filter((d) => d !== '').map((d) => {
+      const i = d.indexOf(':');
+      return { prop: d.slice(0, i).trim(), value: d.slice(i + 1).trim() };
+    });
+    blocks.push({ scope, decls });
+  }
+  const tail = src.slice(last).trim();
+  if (tail !== '') problems.push(`text outside a token block: ${tail}`);
+
+  const order = blocks.map((b) => SCOPES.indexOf(b.scope));
+  blocks.forEach((b, i) => { if (order[i] === -1) problems.push(`selector "${b.scope}" is not one of the four scopes of USAGE.md §0`); });
+  if (order.some((o, i) => i > 0 && o !== -1 && o <= order[i - 1])) problems.push(`blocks out of order: ${blocks.map((b) => b.scope).join(' | ')}`);
+  for (const b of blocks) {
+    for (const { prop, value } of b.decls) {
+      if (LOCKED.some((r) => r.test(prop))) problems.push(`${prop} is an accessibility contract and is never overridden`);
+      else if (!OWNED.some((r) => r.test(prop))) problems.push(`${prop} is not a token the app owns`);
+      if (value === '') problems.push(`${prop} has no value`);
+      if (b.scope !== ':root' && !isShadow(prop)) problems.push(`${prop} has no dark value and belongs in :root only (in "${b.scope}")`);
+    }
+  }
+  const shadowsIn = (scope) => (blocks.find((b) => b.scope === scope)?.decls ?? []).filter((d) => isShadow(d.prop)).map((d) => d.prop).sort().join(',');
+  if (shadowsIn(':root') !== '' || blocks.length > 1) {
+    const want = shadowsIn(':root');
+    for (const scope of SCOPES.slice(1)) {
+      if (shadowsIn(scope) !== want) problems.push(`"${scope}" sets [${shadowsIn(scope)}], the light :root sets [${want}]: shadows need all four blocks with the same tokens`);
+    }
+  }
+  return problems;
+}
+
+test('identityViolations rejects what the contract forbids (the checker checks)', () => {
+  const ok = ':root{--radius-md:3px;--shadow-1:a}@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--shadow-1:b}}[data-theme="dark"]{--shadow-1:b}[data-theme="light"]{--shadow-1:a}';
+  assert.deepEqual(identityViolations(ok), []);
+  assert.notDeepEqual(identityViolations(':root{--bw:2px}'), [], 'a locked token');
+  assert.notDeepEqual(identityViolations(':root{--color-primary:red}'), [], 'a token the app does not own');
+  assert.notDeepEqual(identityViolations('.card{--radius-md:3px}'), [], 'a selector outside the four scopes');
+  assert.notDeepEqual(identityViolations(':root{--shadow-1:a}'), [], 'a shadow with no dark blocks');
+  assert.notDeepEqual(identityViolations('[data-theme="light"]{--shadow-1:a}:root{--shadow-1:a}'), [], 'blocks out of order');
+  assert.notDeepEqual(identityViolations('@font-face{font-family:x}:root{--radius-md:3px}'), [], 'a font load');
+});
+
+for (const name of PRESETS) {
+  test(`presets/${name}/identity.css keeps the identity contract`, () => {
+    assert.deepEqual(identityViolations(read(`presets/${name}/identity.css`)), []);
+  });
+}
+
+/* ---- 5. The brief is filled -------------------------------------------------------------------- */
+
+/** The labels of USAGE.md §0's brief template: each template line up to and including its first colon. */
+const BRIEF_LABELS = (() => {
+  const usage = read('USAGE.md');
+  const start = usage.indexOf('## Design brief\n');
+  const body = usage.slice(start, usage.indexOf('```', start)).split('\n').slice(1);
+  return body.filter((l) => l.startsWith('- ')).map((l) => l.slice(2, l.indexOf(':') + 1));
+})();
+
+test('the brief template still has its eight lines (the extraction works)', () => {
+  assert.equal(BRIEF_LABELS.length, 8, `found ${JSON.stringify(BRIEF_LABELS)}`);
+});
+
+for (const name of PRESETS) {
+  test(`presets/${name}/DESIGN.md fills every line of the brief`, () => {
+    const lines = read(`presets/${name}/DESIGN.md`).split('\n');
+    assert.ok(lines.includes('## Design brief'), 'no "## Design brief" heading');
+    for (const label of BRIEF_LABELS) {
+      const line = lines.find((l) => l.startsWith(`- ${label}`));
+      assert.ok(line !== undefined, `no line for "${label}"`);
+      assert.ok(line.slice(label.length + 2).trim().split(/\s+/).length >= 3, `"${label}" is not filled in`);
+    }
+  });
+}
+
+/* ---- 6. Shipped: every file under presets/ is listed in files, one by one ----------------------- */
+
+test('every file under presets/ ships, and every presets/ entry in files exists', () => {
+  const listed = JSON.parse(read('package.json')).files.filter((f) => f === 'presets' || f.startsWith('presets/'));
+  const onDisk = filesUnder('presets');
+  assert.deepEqual(onDisk.filter((f) => !listed.includes(f)), [], 'on disk but not in package.json files');
+  assert.deepEqual(listed.filter((f) => !onDisk.includes(f)), [], 'in package.json files but not a file on disk (a directory entry ships whatever lands in it)');
+});
+
+/* ---- 8. No external request -------------------------------------------------------------------- */
+
+/** Every page a preset is opened through: the vanilla page and each example app's host page. */
+const PAGES = () => [
+  ...PRESETS.map((n) => `presets/${n}/index.html`),
+  ...['examples/vue-presets', 'examples/react-presets', 'examples/blazor-presets/wwwroot']
+    .filter((d) => existsSync(join(root, d)))
+    .flatMap((d) => readdirSync(join(root, d)).filter((f) => f.endsWith('.html')).map((f) => `${d}/${f}`)),
+].filter((p) => existsSync(join(root, p)));
+
+test('no preset page or host page requests anything from another origin', () => {
+  const offenders = PAGES().flatMap((p) => [...read(p).matchAll(/\b(?:href|src)\s*=\s*["']?((?:https?:)?\/\/[^"'\s>]*)/gi)].map((m) => `${p}: ${m[1]}`));
+  assert.deepEqual(offenders, []);
+});
