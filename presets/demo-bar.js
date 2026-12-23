@@ -1,4 +1,5 @@
 /* Freeday presets: the demo bar (docs/superpowers/specs/2026-12-23-preset-ledger-design.md §8).
+ * While it runs, it moves the page's skip link out of .fdy-app to be body's first child; a copied page without this script keeps the skip link in the shell.
  * Shared by every preset page and never copied into an app: when copying a preset, drop this script's tag and
  * the page's one line marked "demo: delete when copying". Loaded in <head> right after the identity link, so
  * identity=off is in place before the page's own code runs.
@@ -37,7 +38,9 @@
     applyTheme(value);
     history.replaceState(null, '', urlWith('theme', value));
   }
-  applyTheme(params.get('theme'));
+  var theme = params.get('theme');
+  if (theme !== null && theme !== 'light' && theme !== 'dark') throw new Error('demo-bar.js: theme must be light or dark, got "' + theme + '"');
+  applyTheme(theme);
 
   var GROUPS = [
     { label: 'Identitas', pick: function (v) { reloadWith('identity', v); }, now: function () { return params.get('identity'); },
@@ -86,10 +89,11 @@
       body.appendChild(row);
     });
     bar.appendChild(body);
-    // Right after the page's skip link, so the skip link stays the first tab stop.
-    var skip = document.querySelector('body > .fdy-skip');
-    if (skip === null) document.body.insertBefore(bar, document.body.firstChild);
-    else skip.after(bar);
+    // Demo only: lift the skip link out of the shell so the bar, placed right after it, keeps it the first tab stop.
+    var skip = document.querySelector('.fdy-app > .fdy-skip');
+    if (skip === null) throw new Error('demo-bar.js: the page has no .fdy-app > .fdy-skip');
+    document.body.insertBefore(skip, document.body.firstChild);
+    skip.after(bar);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build);

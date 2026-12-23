@@ -644,6 +644,7 @@ test('vanilla: the page as an app holds it after copying loads clean and still w
       await at(p, w, h, READY);
       assert.equal(await p.evalJS(`document.querySelector('[data-demo]') === null`), true, 'no demo bar');
       assert.equal(await p.evalJS(`[...document.scripts].some((s) => s.src.includes('demo-bar'))`), false, 'no demo script');
+      assert.equal(await p.evalJS(`document.querySelector('.fdy-app > .fdy-skip:first-child') !== null`), true, 'the skip link stays the first child of .fdy-app');
       await clickRow(p, 'JV-2026-0013');
       await p.waitFor(`document.querySelector('#detail-title')?.textContent.trim() === 'JV-2026-0013'`);
       assert.deepEqual(p.errors, [], `errors at ${w}px`);
