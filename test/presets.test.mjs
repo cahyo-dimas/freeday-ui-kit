@@ -62,6 +62,7 @@ function identityViolations(css) {
       if (LOCKED.some((r) => r.test(prop))) problems.push(`${prop} is an accessibility contract and is never overridden`);
       else if (!OWNED.some((r) => r.test(prop))) problems.push(`${prop} is not a token the app owns`);
       if (value === '') problems.push(`${prop} has no value`);
+      if (/!\s*important/i.test(value)) problems.push(`${prop} uses !important, which would defeat the [data-theme] overrides`);
       if (b.scope !== ':root' && !isShadow(prop)) problems.push(`${prop} has no dark value and belongs in :root only (in "${b.scope}")`);
     }
   }
@@ -84,6 +85,7 @@ test('identityViolations rejects what the contract forbids (the checker checks)'
   assert.notDeepEqual(identityViolations(':root{--shadow-1:a}'), [], 'a shadow with no dark blocks');
   assert.notDeepEqual(identityViolations('[data-theme="light"]{--shadow-1:a}:root{--shadow-1:a}'), [], 'blocks out of order');
   assert.notDeepEqual(identityViolations('@font-face{font-family:x}:root{--radius-md:3px}'), [], 'a font load');
+  assert.notDeepEqual(identityViolations(':root{--radius-md:3px !important}'), [], '!important, which would defeat the theme overrides');
 });
 
 for (const name of PRESETS) {
@@ -94,26 +96,33 @@ for (const name of PRESETS) {
 
 /* ---- 5. The brief is filled -------------------------------------------------------------------- */
 
-/** The labels of USAGE.md §0's brief template: each template line up to and including its first colon. */
-const BRIEF_LABELS = (() => {
+/** The text after a brief line's label: everything after its first colon, trimmed. */
+const briefValue = (line) => line.slice(line.indexOf(':') + 1).trim();
+
+/** The lines of USAGE.md §0's brief template: each label up to and including its first colon, and the
+ *  placeholder value after it. Read from the template, so the checks follow it when it is reworded. */
+const BRIEF_TEMPLATE = (() => {
   const usage = read('USAGE.md');
   const start = usage.indexOf('## Design brief\n');
   const body = usage.slice(start, usage.indexOf('```', start)).split('\n').slice(1);
-  return body.filter((l) => l.startsWith('- ')).map((l) => l.slice(2, l.indexOf(':') + 1));
+  return body.filter((l) => l.startsWith('- ')).map((l) => ({ label: l.slice(2, l.indexOf(':') + 1), placeholder: briefValue(l) }));
 })();
 
 test('the brief template still has its eight lines (the extraction works)', () => {
-  assert.equal(BRIEF_LABELS.length, 8, `found ${JSON.stringify(BRIEF_LABELS)}`);
+  assert.equal(BRIEF_TEMPLATE.length, 8, `found ${JSON.stringify(BRIEF_TEMPLATE)}`);
 });
 
 for (const name of PRESETS) {
   test(`presets/${name}/DESIGN.md fills every line of the brief`, () => {
     const lines = read(`presets/${name}/DESIGN.md`).split('\n');
     assert.ok(lines.includes('## Design brief'), 'no "## Design brief" heading');
-    for (const label of BRIEF_LABELS) {
+    for (const { label, placeholder } of BRIEF_TEMPLATE) {
       const line = lines.find((l) => l.startsWith(`- ${label}`));
       assert.ok(line !== undefined, `no line for "${label}"`);
-      assert.ok(line.slice(label.length + 2).trim().split(/\s+/).length >= 3, `"${label}" is not filled in`);
+      const value = briefValue(line);
+      assert.ok(value.split(/\s+/).length >= 3, `"${label}" is not filled in`);
+      assert.notEqual(value, placeholder, `"${label}" still holds the template's own text`);
+      assert.ok(!value.includes('…') && !value.includes(' | '), `"${label}" still has template choices or ellipsis ("…" or " | ")`);
     }
   });
 }
