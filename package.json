@@ -39,7 +39,8 @@
     "docs/screen-states.md",
     "presets/ledger/identity.css",
     "presets/ledger/DESIGN.md",
-    "presets/ledger/index.html"
+    "presets/ledger/index.html",
+    "presets/ledger/data.js"
   ],
   "exports": {
     ".": {

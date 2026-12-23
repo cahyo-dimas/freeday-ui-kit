@@ -20,35 +20,865 @@
   </script>
 </head>
 <body>
-  <div class="fdy-app" data-fdy-app>
+  <div class="fdy-app fdy-app--has-bottomnav" data-fdy-app>
+    <a class="fdy-skip" href="#main">Langsung ke isi</a>
+
     <aside class="fdy-app__sidebar">
       <span class="fdy-app__brand"><span class="fdy-app__brand-text"><span class="fdy-app__brand-title">Pembukuan</span></span></span>
+      <nav class="fdy-nav" aria-label="Menu">
+        <a class="fdy-nav__item" href="#buku-besar" aria-current="page"><span class="fdy-nav__label">Buku besar</span></a>
+        <a class="fdy-nav__item" href="#akun"><span class="fdy-nav__label">Akun</span></a>
+        <a class="fdy-nav__item" href="#laporan"><span class="fdy-nav__label">Laporan</span></a>
+        <a class="fdy-nav__item" href="#periode"><span class="fdy-nav__label">Periode</span></a>
+      </nav>
     </aside>
+
     <div class="fdy-app__content">
       <header class="fdy-app__topbar">
         <button class="fdy-app__navtoggle" type="button" aria-label="Navigasi">&#9776;</button>
         <h1 class="fdy-app__title">Buku besar</h1>
       </header>
+
       <main class="fdy-app__main" id="main" tabindex="-1">
-        <button id="new-journal" class="fdy-btn" type="button">Jurnal baru</button>
-        <div class="fdy-actionbar" id="actionbar" hidden>
-          <button id="new-journal-mobile" class="fdy-btn" type="button">Jurnal baru</button>
+        <!-- Akun, Laporan and Periode are outside this example: they land here, so no link is dead. -->
+        <div class="fdy-state" id="elsewhere" hidden>
+          <h2 class="fdy-state__title">Halaman ini bukan bagian dari contoh</h2>
+          <p class="fdy-state__text">Contoh ini hanya memuat Buku besar.</p>
+          <div class="fdy-state__actions"><button class="fdy-btn" type="button" id="back-to-ledger">Kembali ke Buku besar</button></div>
+        </div>
+
+        <div class="fdy-page" id="ledger-page">
+          <header class="fdy-page__header">
+            <div class="fdy-page__heading">
+              <h2 class="fdy-title-page" id="register-title">1-1100 Kas</h2>
+              <p class="fdy-page__desc" id="register-period">Desember 2026</p>
+              <div><span class="fdy-chip">PT Contoh Sejahtera</span></div>
+            </div>
+            <div class="fdy-page__actions"><button class="fdy-btn" type="button" id="new-journal">Jurnal baru</button></div>
+          </header>
+
+          <div class="fdy-filterbar">
+            <div class="fdy-field">
+              <span class="fdy-label">Periode</span>
+              <div id="period" data-fdy-datepicker data-mode="month" data-min="2026-11" data-max="2027-01" data-value="2026-12" data-label="Periode"></div>
+            </div>
+            <div class="fdy-field">
+              <span class="fdy-label" id="account-label">Akun</span>
+              <div class="fdy-input-group" id="account" data-fdy-cfl="account-cfl" data-fdy-cfl-display="code" data-value="1-1100">
+                <input class="fdy-input" id="account-input" aria-labelledby="account-label" value="1-1100 Kas" readonly>
+                <button class="fdy-input-group__btn" type="button" aria-haspopup="dialog" aria-label="Pilih akun">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/></svg>
+                </button>
+              </div>
+            </div>
+            <div class="fdy-field fdy-field--w-grow">
+              <label class="fdy-label" for="search">Cari</label>
+              <input class="fdy-input" id="search" type="search" placeholder="Cari nomor atau keterangan">
+            </div>
+            <div class="fdy-field fdy-field--w-xl">
+              <span class="fdy-label">Status</span>
+              <div class="fdy-chips" id="status-chips" data-fdy-chips data-label="Status">
+                <button class="fdy-chip fdy-chip--filter" type="button" aria-pressed="false" data-value="draft">Draf</button>
+                <button class="fdy-chip fdy-chip--filter" type="button" aria-pressed="false" data-value="posted">Diposting</button>
+                <button class="fdy-chip fdy-chip--filter" type="button" aria-pressed="false" data-value="reversed">Dibalik</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Opening and closing cover the whole period; the middle two cover the visible posted rows. -->
+          <dl class="fdy-dl fdy-dl--grid" id="summary">
+            <div><dt>Saldo awal</dt><dd class="fdy-mono" data-total="opening">8.500.000</dd></div>
+            <div><dt id="summary-debit-label">Total debit</dt><dd class="fdy-mono" data-total="debit">21.300.000</dd></div>
+            <div><dt id="summary-credit-label">Total kredit</dt><dd class="fdy-mono" data-total="credit">18.950.000</dd></div>
+            <div><dt>Saldo akhir</dt><dd class="fdy-mono" data-total="closing">10.850.000</dd></div>
+          </dl>
+          <p class="fdy-text-muted" id="filter-note" hidden>Saldo berjalan disembunyikan selama filter aktif</p>
+
+          <div class="fdy-page__columns" id="ledger-columns">
+            <div class="fdy-page__main">
+              <div id="register-state" hidden></div>
+
+              <!-- From md: the table. No data-fdy-table: the enhancer reads rows once, and this page re-renders them. -->
+              <div class="fdy-datatable fdy-hide-below-md" id="register">
+                <div class="fdy-table-scroll">
+                  <table class="fdy-table" aria-labelledby="register-title">
+                    <thead>
+                      <tr>
+                        <th scope="col">Tanggal</th>
+                        <th scope="col">No.</th>
+                        <th scope="col">Keterangan</th>
+                        <th scope="col" class="fdy-table__num" style="text-align:right">Debit (Rp)</th>
+                        <th scope="col" class="fdy-table__num" style="text-align:right">Kredit (Rp)</th>
+                        <th scope="col" class="fdy-table__num" style="text-align:right" data-col="balance">Saldo (Rp)</th>
+                        <th scope="col">Status</th>
+                        <th scope="col"><span class="fdy-visually-hidden">Aksi</span></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr class="fdy-table__row--activatable" tabindex="0" data-number="JV-2026-0004">
+                        <td data-cell="date">01/12/2026</td><td class="fdy-mono" data-cell="number">JV-2026-0004</td><td data-cell="description">Penjualan tunai minggu pertama</td>
+                        <td class="fdy-table__num" data-cell="debit">7.250.000</td><td class="fdy-table__num" data-cell="credit"></td><td class="fdy-table__num" data-col="balance">15.750.000</td>
+                        <td><span class="fdy-badge fdy-badge--success" data-cell="status">Diposting</span></td>
+                        <td><div class="fdy-menu-wrap" data-fdy-menu><button class="fdy-btn fdy-btn--ghost fdy-btn--sm fdy-btn--icon" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Aksi untuk JV-2026-0004" data-cell="menu-trigger">&#8943;</button>
+                          <ul class="fdy-menu fdy-menu--end" role="menu" hidden data-cell="menu"><li role="none"><button class="fdy-menu__item" type="button" role="menuitem" data-key="reverse">Balik jurnal</button></li><li role="none"><button class="fdy-menu__item" type="button" role="menuitem" data-key="copy">Salin sebagai baru</button></li></ul></div></td>
+                      </tr>
+                      <tr class="fdy-table__row--activatable" tabindex="0" data-number="JV-2026-0005">
+                        <td data-cell="date">02/12/2026</td><td class="fdy-mono" data-cell="number">JV-2026-0005</td><td data-cell="description">Tarik tunai untuk kas kecil</td>
+                        <td class="fdy-table__num" data-cell="debit">5.000.000</td><td class="fdy-table__num" data-cell="credit"></td><td class="fdy-table__num" data-col="balance">20.750.000</td>
+                        <td><span class="fdy-badge fdy-badge--success" data-cell="status">Diposting</span></td>
+                        <td><div class="fdy-menu-wrap" data-fdy-menu><button class="fdy-btn fdy-btn--ghost fdy-btn--sm fdy-btn--icon" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Aksi untuk JV-2026-0005" data-cell="menu-trigger">&#8943;</button>
+                          <ul class="fdy-menu fdy-menu--end" role="menu" hidden data-cell="menu"><li role="none"><button class="fdy-menu__item" type="button" role="menuitem" data-key="reverse">Balik jurnal</button></li><li role="none"><button class="fdy-menu__item" type="button" role="menuitem" data-key="copy">Salin sebagai baru</button></li></ul></div></td>
+                      </tr>
+                      <tr class="fdy-table__row--activatable" tabindex="0" data-number="JV-2026-0006">
+                        <td data-cell="date">03/12/2026</td><td class="fdy-mono" data-cell="number">JV-2026-0006</td><td data-cell="description">Sewa kantor Desember</td>
+                        <td class="fdy-table__num" data-cell="debit"></td><td class="fdy-table__num" data-cell="credit">6.000.000</td><td class="fdy-table__num" data-col="balance">14.750.000</td>
+                        <td><span class="fdy-badge fdy-badge--success" data-cell="status">Diposting</span></td>
+                        <td><div class="fdy-menu-wrap" data-fdy-menu><button class="fdy-btn fdy-btn--ghost fdy-btn--sm fdy-btn--icon" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Aksi untuk JV-2026-0006" data-cell="menu-trigger">&#8943;</button>
+                          <ul class="fdy-menu fdy-menu--end" role="menu" hidden data-cell="menu"><li role="none"><button class="fdy-menu__item" type="button" role="menuitem" data-key="reverse">Balik jurnal</button></li><li role="none"><button class="fdy-menu__item" type="button" role="menuitem" data-key="copy">Salin sebagai baru</button></li></ul></div></td>
+                      </tr>
+                      <tr class="fdy-table__row--activatable" tabindex="0" data-number="JV-2026-0007">
+                        <td data-cell="date">05/12/2026</td><td class="fdy-mono" data-cell="number">JV-2026-0007</td><td data-cell="description">Pelunasan piutang Toko Maju</td>
+                        <td class="fdy-table__num" data-cell="debit">3.200.000</td><td class="fdy-table__num" data-cell="credit"></td><td class="fdy-table__num" data-col="balance">17.950.000</td>
+                        <td><span class="fdy-badge fdy-badge--success" data-cell="status">Diposting</span></td>
+                        <td><div class="fdy-menu-wrap" data-fdy-menu><button class="fdy-btn fdy-btn--ghost fdy-btn--sm fdy-btn--icon" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Aksi untuk JV-2026-0007" data-cell="menu-trigger">&#8943;</button>
+                          <ul class="fdy-menu fdy-menu--end" role="menu" hidden data-cell="menu"><li role="none"><button class="fdy-menu__item" type="button" role="menuitem" data-key="reverse">Balik jurnal</button></li><li role="none"><button class="fdy-menu__item" type="button" role="menuitem" data-key="copy">Salin sebagai baru</button></li></ul></div></td>
+                      </tr>
+                      <tr class="fdy-table__row--activatable" tabindex="0" data-number="JV-2026-0008">
+                        <td data-cell="date">08/12/2026</td><td class="fdy-mono" data-cell="number">JV-2026-0008</td><td data-cell="description">Pembayaran utang pemasok</td>
+                        <td class="fdy-table__num" data-cell="debit"></td><td class="fdy-table__num" data-cell="credit">4.750.000</td><td class="fdy-table__num" data-col="balance">13.200.000</td>
+                        <td><span class="fdy-badge fdy-badge--success" data-cell="status">Diposting</span></td>
+                        <td><div class="fdy-menu-wrap" data-fdy-menu><button class="fdy-btn fdy-btn--ghost fdy-btn--sm fdy-btn--icon" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Aksi untuk JV-2026-0008" data-cell="menu-trigger">&#8943;</button>
+                          <ul class="fdy-menu fdy-menu--end" role="menu" hidden data-cell="menu"><li role="none"><button class="fdy-menu__item" type="button" role="menuitem" data-key="reverse">Balik jurnal</button></li><li role="none"><button class="fdy-menu__item" type="button" role="menuitem" data-key="copy">Salin sebagai baru</button></li></ul></div></td>
+                      </tr>
+                      <tr class="fdy-table__row--activatable" tabindex="0" data-number="JV-2026-0009">
+                        <td data-cell="date">10/12/2026</td><td class="fdy-mono" data-cell="number">JV-2026-0009</td><td data-cell="description">Penjualan tunai minggu kedua</td>
+                        <td class="fdy-table__num" data-cell="debit">2.900.000</td><td class="fdy-table__num" data-cell="credit"></td><td class="fdy-table__num" data-col="balance">16.100.000</td>
+                        <td><span class="fdy-badge fdy-badge--warning" data-cell="status">Dibalik</span></td>
+                        <td><div class="fdy-menu-wrap" data-fdy-menu><button class="fdy-btn fdy-btn--ghost fdy-btn--sm fdy-btn--icon" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Aksi untuk JV-2026-0009" data-cell="menu-trigger">&#8943;</button>
+                          <ul class="fdy-menu fdy-menu--end" role="menu" hidden data-cell="menu"><li role="none"><button class="fdy-menu__item" type="button" role="menuitem" data-key="open-reversal">Buka jurnal pembalik</button></li></ul></div></td>
+                      </tr>
+                      <tr class="fdy-table__row--activatable" tabindex="0" data-number="JV-2026-0009-R">
+                        <td data-cell="date">11/12/2026</td><td class="fdy-mono" data-cell="number">JV-2026-0009-R</td><td data-cell="description">Pembalikan JV-2026-0009</td>
+                        <td class="fdy-table__num" data-cell="debit"></td><td class="fdy-table__num" data-cell="credit">2.900.000</td><td class="fdy-table__num" data-col="balance">13.200.000</td>
+                        <td><span class="fdy-badge fdy-badge--success" data-cell="status">Diposting</span></td>
+                        <td><div class="fdy-menu-wrap" data-fdy-menu><button class="fdy-btn fdy-btn--ghost fdy-btn--sm fdy-btn--icon" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Aksi untuk JV-2026-0009-R" data-cell="menu-trigger">&#8943;</button>
+                          <ul class="fdy-menu fdy-menu--end" role="menu" hidden data-cell="menu"><li role="none"><button class="fdy-menu__item" type="button" role="menuitem" data-key="copy">Salin sebagai baru</button></li><li role="none"><button class="fdy-menu__item" type="button" role="menuitem" data-key="open-original">Buka jurnal asal</button></li></ul></div></td>
+                      </tr>
+                      <tr class="fdy-table__row--activatable" tabindex="0" data-number="JV-2026-0010">
+                        <td data-cell="date">11/12/2026</td><td class="fdy-mono" data-cell="number">JV-2026-0010</td><td data-cell="description">Penjualan tunai minggu kedua, koreksi</td>
+                        <td class="fdy-table__num" data-cell="debit">2.950.000</td><td class="fdy-table__num" data-cell="credit"></td><td class="fdy-table__num" data-col="balance">16.150.000</td>
+                        <td><span class="fdy-badge fdy-badge--success" data-cell="status">Diposting</span></td>
+                        <td><div class="fdy-menu-wrap" data-fdy-menu><button class="fdy-btn fdy-btn--ghost fdy-btn--sm fdy-btn--icon" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Aksi untuk JV-2026-0010" data-cell="menu-trigger">&#8943;</button>
+                          <ul class="fdy-menu fdy-menu--end" role="menu" hidden data-cell="menu"><li role="none"><button class="fdy-menu__item" type="button" role="menuitem" data-key="reverse">Balik jurnal</button></li><li role="none"><button class="fdy-menu__item" type="button" role="menuitem" data-key="copy">Salin sebagai baru</button></li></ul></div></td>
+                      </tr>
+                      <tr class="fdy-table__row--activatable" tabindex="0" data-number="JV-2026-0012">
+                        <td data-cell="date">18/12/2026</td><td class="fdy-mono" data-cell="number">JV-2026-0012</td><td data-cell="description">Setor kas ke bank</td>
+                        <td class="fdy-table__num" data-cell="debit"></td><td class="fdy-table__num" data-cell="credit">5.000.000</td><td class="fdy-table__num" data-col="balance">11.150.000</td>
+                        <td><span class="fdy-badge fdy-badge--success" data-cell="status">Diposting</span></td>
+                        <td><div class="fdy-menu-wrap" data-fdy-menu><button class="fdy-btn fdy-btn--ghost fdy-btn--sm fdy-btn--icon" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Aksi untuk JV-2026-0012" data-cell="menu-trigger">&#8943;</button>
+                          <ul class="fdy-menu fdy-menu--end" role="menu" hidden data-cell="menu"><li role="none"><button class="fdy-menu__item" type="button" role="menuitem" data-key="reverse">Balik jurnal</button></li><li role="none"><button class="fdy-menu__item" type="button" role="menuitem" data-key="copy">Salin sebagai baru</button></li></ul></div></td>
+                      </tr>
+                      <tr class="fdy-table__row--activatable" tabindex="0" data-number="JV-2026-0013">
+                        <td data-cell="date">20/12/2026</td><td class="fdy-mono" data-cell="number">JV-2026-0013</td><td data-cell="description">Penjualan tunai minggu ketiga</td>
+                        <td class="fdy-table__num" data-cell="debit">1.800.000</td><td class="fdy-table__num" data-cell="credit"></td><td class="fdy-table__num" data-col="balance">—</td>
+                        <td><span class="fdy-badge" data-cell="status">Draf</span></td>
+                        <td><div class="fdy-menu-wrap" data-fdy-menu><button class="fdy-btn fdy-btn--ghost fdy-btn--sm fdy-btn--icon" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Aksi untuk JV-2026-0013" data-cell="menu-trigger">&#8943;</button>
+                          <ul class="fdy-menu fdy-menu--end" role="menu" hidden data-cell="menu"><li role="none"><button class="fdy-menu__item" type="button" role="menuitem" data-key="edit">Edit</button></li><li role="none"><button class="fdy-menu__item" type="button" role="menuitem" data-key="post">Posting</button></li><li role="none"><button class="fdy-menu__item fdy-menu__item--danger" type="button" role="menuitem" data-key="delete">Hapus</button></li></ul></div></td>
+                      </tr>
+                      <tr class="fdy-table__row--activatable" tabindex="0" data-number="JV-2026-0014">
+                        <td data-cell="date">22/12/2026</td><td class="fdy-mono" data-cell="number">JV-2026-0014</td><td data-cell="description">Tagihan listrik dan air</td>
+                        <td class="fdy-table__num" data-cell="debit"></td><td class="fdy-table__num" data-cell="credit">850.000</td><td class="fdy-table__num" data-col="balance">—</td>
+                        <td><span class="fdy-badge" data-cell="status">Draf</span></td>
+                        <td><div class="fdy-menu-wrap" data-fdy-menu><button class="fdy-btn fdy-btn--ghost fdy-btn--sm fdy-btn--icon" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Aksi untuk JV-2026-0014" data-cell="menu-trigger">&#8943;</button>
+                          <ul class="fdy-menu fdy-menu--end" role="menu" hidden data-cell="menu"><li role="none"><button class="fdy-menu__item" type="button" role="menuitem" data-key="edit">Edit</button></li><li role="none"><button class="fdy-menu__item" type="button" role="menuitem" data-key="post">Posting</button></li><li role="none"><button class="fdy-menu__item fdy-menu__item--danger" type="button" role="menuitem" data-key="delete">Hapus</button></li></ul></div></td>
+                      </tr>
+                      <tr class="fdy-table__row--activatable" tabindex="0" data-number="JV-2026-0015">
+                        <td data-cell="date">23/12/2026</td><td class="fdy-mono" data-cell="number">JV-2026-0015</td><td data-cell="description">Air minum kantor</td>
+                        <td class="fdy-table__num" data-cell="debit"></td><td class="fdy-table__num" data-cell="credit">300.000</td><td class="fdy-table__num" data-col="balance">10.850.000</td>
+                        <td><span class="fdy-badge fdy-badge--success" data-cell="status">Diposting</span></td>
+                        <td><div class="fdy-menu-wrap" data-fdy-menu><button class="fdy-btn fdy-btn--ghost fdy-btn--sm fdy-btn--icon" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Aksi untuk JV-2026-0015" data-cell="menu-trigger">&#8943;</button>
+                          <ul class="fdy-menu fdy-menu--end" role="menu" hidden data-cell="menu"><li role="none"><button class="fdy-menu__item" type="button" role="menuitem" data-key="reverse">Balik jurnal</button></li><li role="none"><button class="fdy-menu__item" type="button" role="menuitem" data-key="copy">Salin sebagai baru</button></li></ul></div></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- Below md: the same rows as a flat list. -->
+              <ul class="fdy-list fdy-hide-above-md" id="register-list">
+                <li><button class="fdy-list__row fdy-list__row--button" type="button" data-number="JV-2026-0004">
+                  <span class="fdy-list__main"><span class="fdy-list__title" data-cell="description">Penjualan tunai minggu pertama</span>
+                  <span class="fdy-list__meta"><span data-cell="title">JV-2026-0004 · 01/12/2026</span><span data-cell="side">Debit</span><span class="fdy-mono" data-col="balance">Saldo 15.750.000</span><span class="fdy-badge fdy-badge--success" data-cell="status">Diposting</span></span></span>
+                  <span class="fdy-list__aside fdy-mono" data-cell="amount">7.250.000</span>
+                </button></li>
+                <li><button class="fdy-list__row fdy-list__row--button" type="button" data-number="JV-2026-0005">
+                  <span class="fdy-list__main"><span class="fdy-list__title" data-cell="description">Tarik tunai untuk kas kecil</span>
+                  <span class="fdy-list__meta"><span data-cell="title">JV-2026-0005 · 02/12/2026</span><span data-cell="side">Debit</span><span class="fdy-mono" data-col="balance">Saldo 20.750.000</span><span class="fdy-badge fdy-badge--success" data-cell="status">Diposting</span></span></span>
+                  <span class="fdy-list__aside fdy-mono" data-cell="amount">5.000.000</span>
+                </button></li>
+                <li><button class="fdy-list__row fdy-list__row--button" type="button" data-number="JV-2026-0006">
+                  <span class="fdy-list__main"><span class="fdy-list__title" data-cell="description">Sewa kantor Desember</span>
+                  <span class="fdy-list__meta"><span data-cell="title">JV-2026-0006 · 03/12/2026</span><span data-cell="side">Kredit</span><span class="fdy-mono" data-col="balance">Saldo 14.750.000</span><span class="fdy-badge fdy-badge--success" data-cell="status">Diposting</span></span></span>
+                  <span class="fdy-list__aside fdy-mono" data-cell="amount">6.000.000</span>
+                </button></li>
+                <li><button class="fdy-list__row fdy-list__row--button" type="button" data-number="JV-2026-0007">
+                  <span class="fdy-list__main"><span class="fdy-list__title" data-cell="description">Pelunasan piutang Toko Maju</span>
+                  <span class="fdy-list__meta"><span data-cell="title">JV-2026-0007 · 05/12/2026</span><span data-cell="side">Debit</span><span class="fdy-mono" data-col="balance">Saldo 17.950.000</span><span class="fdy-badge fdy-badge--success" data-cell="status">Diposting</span></span></span>
+                  <span class="fdy-list__aside fdy-mono" data-cell="amount">3.200.000</span>
+                </button></li>
+                <li><button class="fdy-list__row fdy-list__row--button" type="button" data-number="JV-2026-0008">
+                  <span class="fdy-list__main"><span class="fdy-list__title" data-cell="description">Pembayaran utang pemasok</span>
+                  <span class="fdy-list__meta"><span data-cell="title">JV-2026-0008 · 08/12/2026</span><span data-cell="side">Kredit</span><span class="fdy-mono" data-col="balance">Saldo 13.200.000</span><span class="fdy-badge fdy-badge--success" data-cell="status">Diposting</span></span></span>
+                  <span class="fdy-list__aside fdy-mono" data-cell="amount">4.750.000</span>
+                </button></li>
+                <li><button class="fdy-list__row fdy-list__row--button" type="button" data-number="JV-2026-0009">
+                  <span class="fdy-list__main"><span class="fdy-list__title" data-cell="description">Penjualan tunai minggu kedua</span>
+                  <span class="fdy-list__meta"><span data-cell="title">JV-2026-0009 · 10/12/2026</span><span data-cell="side">Debit</span><span class="fdy-mono" data-col="balance">Saldo 16.100.000</span><span class="fdy-badge fdy-badge--warning" data-cell="status">Dibalik</span></span></span>
+                  <span class="fdy-list__aside fdy-mono" data-cell="amount">2.900.000</span>
+                </button></li>
+                <li><button class="fdy-list__row fdy-list__row--button" type="button" data-number="JV-2026-0009-R">
+                  <span class="fdy-list__main"><span class="fdy-list__title" data-cell="description">Pembalikan JV-2026-0009</span>
+                  <span class="fdy-list__meta"><span data-cell="title">JV-2026-0009-R · 11/12/2026</span><span data-cell="side">Kredit</span><span class="fdy-mono" data-col="balance">Saldo 13.200.000</span><span class="fdy-badge fdy-badge--success" data-cell="status">Diposting</span></span></span>
+                  <span class="fdy-list__aside fdy-mono" data-cell="amount">2.900.000</span>
+                </button></li>
+                <li><button class="fdy-list__row fdy-list__row--button" type="button" data-number="JV-2026-0010">
+                  <span class="fdy-list__main"><span class="fdy-list__title" data-cell="description">Penjualan tunai minggu kedua, koreksi</span>
+                  <span class="fdy-list__meta"><span data-cell="title">JV-2026-0010 · 11/12/2026</span><span data-cell="side">Debit</span><span class="fdy-mono" data-col="balance">Saldo 16.150.000</span><span class="fdy-badge fdy-badge--success" data-cell="status">Diposting</span></span></span>
+                  <span class="fdy-list__aside fdy-mono" data-cell="amount">2.950.000</span>
+                </button></li>
+                <li><button class="fdy-list__row fdy-list__row--button" type="button" data-number="JV-2026-0012">
+                  <span class="fdy-list__main"><span class="fdy-list__title" data-cell="description">Setor kas ke bank</span>
+                  <span class="fdy-list__meta"><span data-cell="title">JV-2026-0012 · 18/12/2026</span><span data-cell="side">Kredit</span><span class="fdy-mono" data-col="balance">Saldo 11.150.000</span><span class="fdy-badge fdy-badge--success" data-cell="status">Diposting</span></span></span>
+                  <span class="fdy-list__aside fdy-mono" data-cell="amount">5.000.000</span>
+                </button></li>
+                <li><button class="fdy-list__row fdy-list__row--button" type="button" data-number="JV-2026-0013">
+                  <span class="fdy-list__main"><span class="fdy-list__title" data-cell="description">Penjualan tunai minggu ketiga</span>
+                  <span class="fdy-list__meta"><span data-cell="title">JV-2026-0013 · 20/12/2026</span><span data-cell="side">Debit</span><span class="fdy-mono" data-col="balance">Saldo —</span><span class="fdy-badge" data-cell="status">Draf</span></span></span>
+                  <span class="fdy-list__aside fdy-mono" data-cell="amount">1.800.000</span>
+                </button></li>
+                <li><button class="fdy-list__row fdy-list__row--button" type="button" data-number="JV-2026-0014">
+                  <span class="fdy-list__main"><span class="fdy-list__title" data-cell="description">Tagihan listrik dan air</span>
+                  <span class="fdy-list__meta"><span data-cell="title">JV-2026-0014 · 22/12/2026</span><span data-cell="side">Kredit</span><span class="fdy-mono" data-col="balance">Saldo —</span><span class="fdy-badge" data-cell="status">Draf</span></span></span>
+                  <span class="fdy-list__aside fdy-mono" data-cell="amount">850.000</span>
+                </button></li>
+                <li><button class="fdy-list__row fdy-list__row--button" type="button" data-number="JV-2026-0015">
+                  <span class="fdy-list__main"><span class="fdy-list__title" data-cell="description">Air minum kantor</span>
+                  <span class="fdy-list__meta"><span data-cell="title">JV-2026-0015 · 23/12/2026</span><span data-cell="side">Kredit</span><span class="fdy-mono" data-col="balance">Saldo 10.850.000</span><span class="fdy-badge fdy-badge--success" data-cell="status">Diposting</span></span></span>
+                  <span class="fdy-list__aside fdy-mono" data-cell="amount">300.000</span>
+                </button></li>
+              </ul>
+            </div>
+
+            <!-- From lg the detail sits beside the register; below it #detail moves into #detail-drawer. -->
+            <aside class="fdy-page__aside fdy-hide-below-lg" id="detail-pane" aria-labelledby="detail-title">
+              <section id="detail">
+                <div class="fdy-state fdy-state--compact" id="detail-empty"><span class="fdy-state__text">Pilih transaksi untuk melihat jurnalnya</span></div>
+                <div class="fdy-page-section" id="detail-body" hidden>
+                  <div>
+                    <h3 class="fdy-title-card" id="detail-title" tabindex="-1"></h3>
+                    <span id="detail-status"></span>
+                  </div>
+                  <p id="detail-desc"></p>
+                  <dl class="fdy-dl fdy-dl--rows" id="detail-audit"></dl>
+                  <ul class="fdy-list" id="detail-lines"></ul>
+                  <dl class="fdy-dl fdy-dl--rows">
+                    <dt>Total debit</dt><dd class="fdy-mono" id="detail-debit"></dd>
+                    <dt>Total kredit</dt><dd class="fdy-mono" id="detail-credit"></dd>
+                  </dl>
+                  <p id="detail-link" hidden></p>
+                  <p id="detail-reason" hidden></p>
+                  <div class="fdy-page__actions" id="detail-actions"></div>
+                </div>
+              </section>
+            </aside>
+          </div>
+
+          <div class="fdy-actionbar" id="actionbar" hidden>
+            <button class="fdy-btn" type="button" id="new-journal-mobile">Jurnal baru</button>
+          </div>
         </div>
       </main>
     </div>
+
     <div class="fdy-app__backdrop"></div>
+
+    <nav class="fdy-bottomnav" aria-label="Menu">
+      <a class="fdy-bottomnav__item" href="#buku-besar" aria-current="page"><span class="fdy-bottomnav__label">Buku besar</span></a>
+      <a class="fdy-bottomnav__item" href="#akun"><span class="fdy-bottomnav__label">Akun</span></a>
+      <a class="fdy-bottomnav__item" href="#laporan"><span class="fdy-bottomnav__label">Laporan</span></a>
+      <a class="fdy-bottomnav__item" href="#periode"><span class="fdy-bottomnav__label">Periode</span></a>
+    </nav>
   </div>
+
+  <dialog class="fdy-drawer fdy-drawer--right" id="detail-drawer" aria-labelledby="detail-drawer-title">
+    <div class="fdy-drawer__header">
+      <h2 class="fdy-drawer__title" id="detail-drawer-title">Detail jurnal</h2>
+      <button class="fdy-drawer__close" type="button" aria-label="Tutup" data-close>&times;</button>
+    </div>
+    <div class="fdy-drawer__body" id="detail-drawer-body"></div>
+  </dialog>
+
+  <dialog class="fdy-modal fdy-modal--cfl" id="account-cfl" aria-labelledby="account-cfl-title">
+    <div class="fdy-modal__header">
+      <h2 class="fdy-modal__title" id="account-cfl-title">Pilih akun</h2>
+      <button class="fdy-modal__close" type="button" aria-label="Tutup" data-close>&times;</button>
+    </div>
+    <div class="fdy-modal__body">
+      <div class="fdy-cfl__search">
+        <input class="fdy-input" type="search" aria-label="Cari akun" data-fdy-cfl-search>
+      </div>
+      <div class="fdy-cfl__results">
+        <table class="fdy-table">
+          <thead><tr><th scope="col">Kode</th><th scope="col">Nama</th></tr></thead>
+          <tbody>
+            <tr class="fdy-cfl__row" data-code="1-1100" data-name="Kas"><td class="fdy-mono">1-1100</td><td>Kas</td></tr>
+            <tr class="fdy-cfl__row" data-code="1-1200" data-name="Bank"><td class="fdy-mono">1-1200</td><td>Bank</td></tr>
+            <tr class="fdy-cfl__row" data-code="1-1300" data-name="Piutang usaha"><td class="fdy-mono">1-1300</td><td>Piutang usaha</td></tr>
+            <tr class="fdy-cfl__row" data-code="2-1100" data-name="Utang usaha"><td class="fdy-mono">2-1100</td><td>Utang usaha</td></tr>
+            <tr class="fdy-cfl__row" data-code="4-1000" data-name="Pendapatan"><td class="fdy-mono">4-1000</td><td>Pendapatan</td></tr>
+            <tr class="fdy-cfl__row" data-code="6-1000" data-name="Beban gaji"><td class="fdy-mono">6-1000</td><td>Beban gaji</td></tr>
+            <tr class="fdy-cfl__row" data-code="6-2000" data-name="Beban sewa"><td class="fdy-mono">6-2000</td><td>Beban sewa</td></tr>
+            <tr class="fdy-cfl__row" data-code="6-3000" data-name="Beban listrik dan air"><td class="fdy-mono">6-3000</td><td>Beban listrik dan air</td></tr>
+          </tbody>
+        </table>
+        <p class="fdy-cfl__empty" data-fdy-cfl-empty hidden>Tidak ada akun yang cocok.</p>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- One register row each, cloned and filled by the page script. -->
+  <template id="row-template">
+    <tr class="fdy-table__row--activatable" tabindex="0" data-number="">
+      <td data-cell="date"></td>
+      <td class="fdy-mono" data-cell="number"></td>
+      <td data-cell="description"></td>
+      <td class="fdy-table__num" data-cell="debit"></td>
+      <td class="fdy-table__num" data-cell="credit"></td>
+      <td class="fdy-table__num" data-col="balance"></td>
+      <td><span data-cell="status"></span></td>
+      <td>
+        <div class="fdy-menu-wrap" data-fdy-menu>
+          <button class="fdy-btn fdy-btn--ghost fdy-btn--sm fdy-btn--icon" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="" data-cell="menu-trigger">&#8943;</button>
+          <ul class="fdy-menu fdy-menu--end" role="menu" hidden data-cell="menu"></ul>
+        </div>
+      </td>
+    </tr>
+  </template>
+  <template id="list-row-template">
+    <li>
+      <button class="fdy-list__row fdy-list__row--button" type="button" data-number="">
+        <span class="fdy-list__main">
+          <span class="fdy-list__title" data-cell="description"></span>
+          <span class="fdy-list__meta"><span data-cell="title"></span><span data-cell="side"></span><span class="fdy-mono" data-col="balance"></span><span data-cell="status"></span></span>
+        </span>
+        <span class="fdy-list__aside fdy-mono" data-cell="amount"></span>
+      </button>
+    </li>
+  </template>
+
+  <script src="data.js"></script>
+  <script>
+    /* ledger rules (spec §5): balances, totals, formats and journal checks. Pure: nothing here reads the page. */
+    var LedgerRules = (function () {
+      'use strict';
+      var STATUS_LABEL = { draft: 'Draf', posted: 'Diposting', reversed: 'Dibalik' };
+      var BADGE = { draft: 'fdy-badge', posted: 'fdy-badge fdy-badge--success', reversed: 'fdy-badge fdy-badge--warning' };
+      var GROUPS = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 });
+
+      /** -1250000 → "(1.250.000)", 1250000 → "1.250.000", 0 → "0". No symbol: the headers carry "(Rp)". */
+      function formatAmount(n) { var s = GROUPS.format(Math.abs(n)); return n < 0 ? '(' + s + ')' : s; }
+      /** A cell for one side of a line: empty when that side is zero. */
+      function formatSide(n) { return n === 0 ? '' : formatAmount(n); }
+      /** "2026-12-03" → "03/12/2026", cut from the ISO text so every stack prints the same thing. */
+      function formatDate(iso) { return iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4); }
+      /** "2026-12-03T09:00" → "03/12/2026 09:00". */
+      function formatDateTime(iso) { return formatDate(iso.slice(0, 10)) + ' ' + iso.slice(11, 16); }
+      function moves(j) { return j.status !== 'draft'; }
+      function sum(values) { return values.reduce(function (s, v) { return s + v; }, 0); }
+      function sideOn(j, code, side) { return sum(j.lines.filter(function (l) { return l.account === code; }).map(function (l) { return l[side]; })); }
+
+      /** The register's rows with the running balance; a draft row's balance is null (rendered "—"). */
+      function registerRows(register, account) {
+        var sign = account.normal === 'debit' ? 1 : -1;
+        var balance = register.opening;
+        return register.journals.map(function (j) {
+          var debit = sideOn(j, account.code, 'debit');
+          var credit = sideOn(j, account.code, 'credit');
+          if (!moves(j)) return { journal: j, debit: debit, credit: credit, balance: null };
+          balance = balance + sign * (debit - credit);
+          return { journal: j, debit: debit, credit: credit, balance: balance };
+        });
+      }
+      /** Opening and closing over the whole period; debit and credit over the moving rows given. */
+      function totals(opening, allRows, shownRows) {
+        var moving = allRows.filter(function (r) { return r.balance !== null; });
+        var shown = shownRows.filter(function (r) { return r.balance !== null; });
+        return { opening: opening, closing: moving.length === 0 ? opening : moving[moving.length - 1].balance,
+          debit: sum(shown.map(function (r) { return r.debit; })), credit: sum(shown.map(function (r) { return r.credit; })) };
+      }
+      function filtering(query, statuses) { return query.trim() !== '' || statuses.length > 0; }
+      function matches(row, query, statuses) {
+        var q = query.trim().toLowerCase();
+        var j = row.journal;
+        var text = q === '' || j.number.toLowerCase().indexOf(q) !== -1 || j.description.toLowerCase().indexOf(q) !== -1;
+        return text && (statuses.length === 0 || statuses.indexOf(j.status) !== -1);
+      }
+      /** "1.250.000" or "1250000" → 1250000; "" → 0; anything else → null. */
+      function parseAmount(text) {
+        var t = text.replace(/[.\s]/g, '');
+        if (t === '') return 0;
+        return /^\d+$/.test(t) ? Number(t) : null;
+      }
+      /** What is wrong with a journal form, field by field; ok when nothing is. lines: [{ account, debit, credit, note }] as typed. */
+      function checkJournal(date, description, lines, periods) {
+        var parsed = lines.map(function (l) { return { debit: parseAmount(l.debit), credit: parseAmount(l.credit) }; });
+        var lineErrors = lines.map(function (l, i) {
+          var p = parsed[i];
+          if (p.debit === null || p.credit === null) return 'Nominal hanya angka';
+          if ((p.debit > 0) === (p.credit > 0)) return 'Isi debit atau kredit, salah satu saja';
+          if (l.account === '') return 'Pilih akun';
+          return null;
+        });
+        var debit = sum(parsed.map(function (p) { return p.debit === null ? 0 : p.debit; }));
+        var credit = sum(parsed.map(function (p) { return p.credit === null ? 0 : p.credit; }));
+        var period = periods.find(function (x) { return x.id === date.slice(0, 7); });
+        var check = {
+          lineErrors: lineErrors,
+          countError: lines.length < 2 ? 'Jurnal butuh minimal dua baris' : null,
+          debit: debit, credit: credit,
+          diffError: debit !== credit ? 'Selisih Rp ' + formatAmount(Math.abs(debit - credit)) + ', debit dan kredit harus sama' : null,
+          dateError: period === undefined || !period.open ? 'Tanggal harus di periode yang masih terbuka' : null,
+          descriptionError: description.trim() === '' ? 'Keterangan wajib diisi' : null
+        };
+        check.ok = check.lineErrors.every(function (e) { return e === null; }) && check.countError === null
+          && check.diffError === null && check.dateError === null && check.descriptionError === null;
+        return check;
+      }
+      /** A checked form as the data module's JournalInput. Throws if the form did not pass checkJournal. */
+      function toInput(number, date, description, lines) {
+        return { number: number, date: date, description: description.trim(), lines: lines.map(function (l) {
+          var d = parseAmount(l.debit);
+          var c = parseAmount(l.credit);
+          if (d === null || c === null) throw new Error('toInput: unparsed amount on ' + l.account + ' ("' + l.debit + '", "' + l.credit + '")');
+          return { account: l.account, debit: d, credit: c, note: l.note.trim() };
+        }) };
+      }
+      /** A journal's lines as form text, for Edit and Salin sebagai baru. */
+      function draftsOf(j) {
+        return j.lines.map(function (l) { return { account: l.account, debit: l.debit === 0 ? '' : String(l.debit), credit: l.credit === 0 ? '' : String(l.credit), note: l.note }; });
+      }
+      /** The post confirmation's first detail: "Rp 1.800.000 di 2 akun". */
+      function postSummary(lines) {
+        var accounts = lines.map(function (l) { return l.account; }).filter(function (a, i, all) { return all.indexOf(a) === i; });
+        return 'Rp ' + formatAmount(sum(lines.map(function (l) { return l.debit; }))) + ' di ' + accounts.length + ' akun';
+      }
+
+      return { STATUS_LABEL: STATUS_LABEL, BADGE: BADGE, formatAmount: formatAmount, formatSide: formatSide,
+        formatDate: formatDate, formatDateTime: formatDateTime, moves: moves, registerRows: registerRows, totals: totals,
+        filtering: filtering, matches: matches, parseAmount: parseAmount, checkJournal: checkJournal, toInput: toInput,
+        draftsOf: draftsOf, postSummary: postSummary };
+    })();
+  </script>
   <script src="../../dist/freeday.js"></script>
   <script>
-    /* The header action above the phone width, the action bar on a phone. */
+    /* The ledger screen (spec §6, §7): one state object, replaced on every change, and render functions that read
+     * it and write the page. This is the read side: loading, filters, selection, layout and navigation. */
     (function () {
+      'use strict';
+      var D = window.LedgerData;
+      var R = LedgerRules;
+      var wide = window.matchMedia('(min-width: 1280px)');
       var phone = window.matchMedia('(max-width: 720.98px)');
-      function sync() {
-        document.getElementById('new-journal').hidden = phone.matches;
-        document.getElementById('actionbar').hidden = !phone.matches;
+      /* The destinations outside this example; any other hash (the skip link's #main too) is the ledger. */
+      var OUTSIDE = ['#akun', '#laporan', '#periode'];
+      var ACTION_LABEL = { edit: 'Edit', post: 'Posting', 'delete': 'Hapus', reverse: 'Balik jurnal', copy: 'Salin sebagai baru',
+        'open-reversal': 'Buka jurnal pembalik', 'open-original': 'Buka jurnal asal' };
+      var ACTION_CLASS = { post: 'fdy-btn fdy-btn--sm', 'delete': 'fdy-btn fdy-btn--ghost fdy-btn--danger fdy-btn--sm' };
+
+      var state = { period: D.DEFAULT_PERIOD, account: D.DEFAULT_ACCOUNT, load: 'idle', register: null,
+        query: '', statuses: [], current: null, view: 'ledger' };
+      var inflight = null; /* the AbortController of the load in flight */
+      var opener = null; /* { el, number }: the row that opened the drawer, refocused when it closes */
+
+      function setState(patch) { state = Object.assign({}, state, patch); }
+      function byId(id) {
+        var found = document.getElementById(id);
+        if (found === null) throw new Error('ledger page: no element #' + id);
+        return found;
       }
-      sync();
-      phone.addEventListener('change', sync);
+      function el(tag, className, text) {
+        var e = document.createElement(tag);
+        if (className !== '') e.className = className;
+        if (text !== '') e.textContent = text;
+        return e;
+      }
+      function cell(scope, name) { return scope.querySelector('[data-cell="' + name + '"]'); }
+      function accountOf(code) {
+        var a = D.ACCOUNTS.find(function (x) { return x.code === code; });
+        if (a === undefined) throw new Error('ledger page: unknown account "' + code + '"');
+        return a;
+      }
+      function periodOf(id) {
+        var p = D.PERIODS.find(function (x) { return x.id === id; });
+        if (p === undefined) throw new Error('ledger page: unknown period "' + id + '"');
+        return p;
+      }
+      function filtering() { return R.filtering(state.query, state.statuses); }
+      function allRows() { return R.registerRows(state.register, accountOf(state.account)); }
+      function shownRows(rows) { return rows.filter(function (r) { return R.matches(r, state.query, state.statuses); }); }
+      function balanceText(r) { return r.balance === null ? '—' : R.formatAmount(r.balance); }
+      function paintBadge(span, status) { span.className = R.BADGE[status]; span.textContent = R.STATUS_LABEL[status]; }
+
+      /** Spec §7.3: what a journal offers, by status, in the row menu and the detail alike. A reversal is never reversed. */
+      function actionsOf(j) {
+        if (j.status === 'draft') return ['edit', 'post', 'delete'];
+        if (j.status === 'reversed') return ['open-reversal'];
+        return j.reversalOf === null ? ['reverse', 'copy'] : ['copy', 'open-original'];
+      }
+
+      /* ---- Load ------------------------------------------------------------------------------------ */
+
+      /** Load the register for the current period and account. A newer load supersedes this one: its answer,
+       *  or its AbortError, is dropped. A failure becomes the error state, never the empty one. */
+      function load() {
+        if (inflight !== null) inflight.abort();
+        var ctl = new AbortController();
+        inflight = ctl;
+        setState({ load: 'loading', register: null });
+        render();
+        D.loadRegister(state.period, state.account, ctl.signal).then(function (register) {
+          if (inflight !== ctl) return;
+          inflight = null;
+          setState({ load: 'ready', register: register });
+          render();
+        }, function () {
+          if (inflight !== ctl) return;
+          inflight = null;
+          setState({ load: 'error', register: null });
+          render();
+        });
+      }
+
+      /* ---- Render ---------------------------------------------------------------------------------- */
+
+      function render() {
+        renderHeading();
+        renderSummary();
+        renderRegister();
+        renderDetail();
+      }
+
+      function renderHeading() {
+        var a = accountOf(state.account);
+        byId('register-title').textContent = a.code + ' ' + a.name;
+        byId('register-period').textContent = periodOf(state.period).label;
+        byId('account-input').value = a.code + ' ' + a.name;
+      }
+
+      function renderSummary() {
+        var narrowed = filtering();
+        byId('summary-debit-label').textContent = narrowed ? 'Total debit (terlihat)' : 'Total debit';
+        byId('summary-credit-label').textContent = narrowed ? 'Total kredit (terlihat)' : 'Total kredit';
+        byId('filter-note').hidden = !narrowed;
+        var figures = { opening: '—', debit: '—', credit: '—', closing: '—' };
+        if (state.load === 'ready') {
+          var rows = allRows();
+          var t = R.totals(state.register.opening, rows, shownRows(rows));
+          figures = { opening: R.formatAmount(t.opening), debit: R.formatAmount(t.debit),
+            credit: R.formatAmount(t.credit), closing: R.formatAmount(t.closing) };
+        }
+        document.querySelectorAll('#summary [data-total]').forEach(function (dd) { dd.textContent = figures[dd.dataset.total]; });
+      }
+
+      function renderRegister() {
+        var tbody = document.querySelector('#register tbody');
+        var list = byId('register-list');
+        document.querySelector('#register th[data-col="balance"]').hidden = filtering();
+        if (state.load === 'idle' || state.load === 'loading') {
+          showState(null);
+          var td = el('td', 'fdy-table__state', 'Memuat transaksi…');
+          td.setAttribute('role', 'status');
+          td.colSpan = 8;
+          var tr = el('tr', '', '');
+          tr.appendChild(td);
+          tbody.replaceChildren(tr);
+          var li = el('li', 'fdy-list__row', 'Memuat transaksi…');
+          li.setAttribute('role', 'status');
+          list.replaceChildren(li);
+          return;
+        }
+        if (state.load === 'error') {
+          showState(stateBox('fdy-state fdy-state--danger', 'Transaksi gagal dimuat', 'Periksa koneksi, lalu coba lagi.', 'retry', 'Coba lagi'));
+          return;
+        }
+        var rows = allRows();
+        if (rows.length === 0) {
+          showState(stateBox('fdy-state', 'Belum ada transaksi di ' + periodOf(state.period).label, '', 'new', 'Jurnal baru'));
+          return;
+        }
+        var shown = shownRows(rows);
+        if (shown.length === 0) {
+          showState(stateBox('fdy-state', 'Tidak ada transaksi yang cocok', '', 'clear-filters', 'Hapus filter'));
+          return;
+        }
+        showState(null);
+        tbody.replaceChildren.apply(tbody, shown.map(tableRow));
+        list.replaceChildren.apply(list, shown.map(listRow));
+        window.FreedayMenu.initAll(tbody);
+        markCurrent();
+      }
+
+      /** Put a state box in #register-state and hide the register, or (null) the reverse. */
+      function showState(box) {
+        var holder = byId('register-state');
+        holder.replaceChildren.apply(holder, box === null ? [] : [box]);
+        holder.hidden = box === null;
+        byId('register').hidden = box !== null;
+        byId('register-list').hidden = box !== null;
+      }
+
+      /** A .fdy-state (docs/screen-states.md) with one action button. `text` '' leaves the text line out. */
+      function stateBox(className, title, text, action, actionLabel) {
+        var box = el('div', className, '');
+        box.appendChild(el('h3', 'fdy-state__title', title));
+        if (text !== '') box.appendChild(el('p', 'fdy-state__text', text));
+        var actions = el('div', 'fdy-state__actions', '');
+        var button = el('button', 'fdy-btn fdy-btn--ghost', actionLabel);
+        button.type = 'button';
+        button.dataset.action = action;
+        actions.appendChild(button);
+        box.appendChild(actions);
+        return box;
+      }
+
+      function tableRow(r) {
+        var j = r.journal;
+        var tr = byId('row-template').content.firstElementChild.cloneNode(true);
+        tr.dataset.number = j.number;
+        cell(tr, 'date').textContent = R.formatDate(j.date);
+        cell(tr, 'number').textContent = j.number;
+        cell(tr, 'description').textContent = j.description;
+        cell(tr, 'debit').textContent = R.formatSide(r.debit);
+        cell(tr, 'credit').textContent = R.formatSide(r.credit);
+        var balance = tr.querySelector('[data-col="balance"]');
+        balance.textContent = balanceText(r);
+        balance.hidden = filtering();
+        paintBadge(cell(tr, 'status'), j.status);
+        cell(tr, 'menu-trigger').setAttribute('aria-label', 'Aksi untuk ' + j.number);
+        var menu = cell(tr, 'menu');
+        menu.replaceChildren.apply(menu, actionsOf(j).map(menuItem));
+        return tr;
+      }
+
+      function menuItem(key) {
+        var li = el('li', '', '');
+        li.setAttribute('role', 'none');
+        var item = el('button', key === 'delete' ? 'fdy-menu__item fdy-menu__item--danger' : 'fdy-menu__item', ACTION_LABEL[key]);
+        item.type = 'button';
+        item.setAttribute('role', 'menuitem');
+        item.dataset.key = key;
+        li.appendChild(item);
+        return li;
+      }
+
+      function listRow(r) {
+        var j = r.journal;
+        var li = byId('list-row-template').content.firstElementChild.cloneNode(true);
+        li.querySelector('.fdy-list__row').dataset.number = j.number;
+        cell(li, 'title').textContent = j.number + ' · ' + R.formatDate(j.date);
+        cell(li, 'description').textContent = j.description;
+        var balance = li.querySelector('[data-col="balance"]');
+        balance.textContent = 'Saldo ' + balanceText(r);
+        balance.hidden = filtering();
+        paintBadge(cell(li, 'status'), j.status);
+        cell(li, 'side').textContent = r.debit > 0 ? 'Debit' : 'Kredit';
+        cell(li, 'amount').textContent = R.formatAmount(r.debit > 0 ? r.debit : r.credit);
+        return li;
+      }
+
+      /** aria-current="true" on the row (table and list) whose journal is open, and on no other. */
+      function markCurrent() {
+        document.querySelectorAll('#register tbody tr[data-number], #register-list .fdy-list__row[data-number]').forEach(function (row) {
+          if (row.dataset.number === state.current) row.setAttribute('aria-current', 'true');
+          else row.removeAttribute('aria-current');
+        });
+      }
+
+      function renderDetail() {
+        /* While a load runs the open journal keeps its detail; the answer decides what follows. */
+        if (state.current !== null && state.load !== 'ready') return;
+        var j = state.current === null ? undefined : state.register.journals.find(function (x) { return x.number === state.current; });
+        byId('detail-empty').hidden = j !== undefined;
+        byId('detail-body').hidden = j === undefined;
+        if (j === undefined) return;
+        byId('detail-title').textContent = j.number;
+        paintBadge(byId('detail-status'), j.status);
+        byId('detail-desc').textContent = j.description;
+        var audit = [['Tanggal', R.formatDate(j.date)], ['Dibuat oleh', j.createdBy + ', ' + R.formatDateTime(j.createdAt)]];
+        if (j.postedAt !== null) audit.push(['Diposting', R.formatDateTime(j.postedAt)]);
+        var dl = byId('detail-audit');
+        dl.replaceChildren.apply(dl, audit.flatMap(function (pair) { return [el('dt', '', pair[0]), el('dd', '', pair[1])]; }));
+        var lines = byId('detail-lines');
+        lines.replaceChildren.apply(lines, j.lines.map(lineItem));
+        byId('detail-debit').textContent = R.formatAmount(j.lines.reduce(function (s, l) { return s + l.debit; }, 0));
+        byId('detail-credit').textContent = R.formatAmount(j.lines.reduce(function (s, l) { return s + l.credit; }, 0));
+        var link = byId('detail-link');
+        link.hidden = j.reversedBy === null && j.reversalOf === null;
+        link.textContent = j.reversedBy !== null ? 'Dibalik oleh ' + j.reversedBy : j.reversalOf !== null ? 'Membalik ' + j.reversalOf : '';
+        var reason = byId('detail-reason');
+        reason.hidden = j.reason === null;
+        reason.textContent = j.reason === null ? '' : 'Alasan: ' + j.reason;
+        var actions = byId('detail-actions');
+        actions.replaceChildren.apply(actions, actionsOf(j).map(function (key) {
+          var b = el('button', ACTION_CLASS[key] || 'fdy-btn fdy-btn--ghost fdy-btn--sm', ACTION_LABEL[key]);
+          b.type = 'button';
+          b.dataset.action = key;
+          return b;
+        }));
+      }
+
+      /** One journal line: the account as the title, its side and note below, the amount pinned right. The side
+       *  sits in the meta line so the drawer's narrow width (min(20rem, 82vw)) leaves the account name whole. */
+      function lineItem(l) {
+        var a = accountOf(l.account);
+        var li = el('li', '', '');
+        var row = el('div', 'fdy-list__row', '');
+        var main = el('span', 'fdy-list__main', '');
+        main.appendChild(el('span', 'fdy-list__title', a.code + ' ' + a.name));
+        var meta = el('span', 'fdy-list__meta', '');
+        meta.appendChild(el('span', '', l.debit > 0 ? 'Debit' : 'Kredit'));
+        if (l.note !== '') meta.appendChild(el('span', '', l.note));
+        main.appendChild(meta);
+        row.appendChild(main);
+        row.appendChild(el('span', 'fdy-list__aside fdy-mono', R.formatAmount(l.debit > 0 ? l.debit : l.credit)));
+        li.appendChild(row);
+        return li;
+      }
+
+      /* ---- Layout, selection, navigation ----------------------------------------------------------- */
+
+      /* Held here: below lg the pane is out of the document, where getElementById cannot reach it. */
+      var detail = byId('detail');
+      var pane = byId('detail-pane');
+      var columns = pane.parentElement;
+
+      /** From lg the detail sits in the pane beside the register; below it, in the drawer. Below lg the pane
+       *  leaves the document as well: .fdy-page__columns sizes its tracks by which rails are present, and a
+       *  pane that is only display:none would still keep a third of the width the register needs. */
+      function placeDetail() {
+        var drawer = byId('detail-drawer');
+        if (wide.matches) {
+          columns.appendChild(pane);
+          pane.appendChild(detail);
+          if (drawer.open) drawer.close();
+        } else {
+          byId('detail-drawer-body').appendChild(detail);
+          pane.remove();
+        }
+      }
+
+      /** Open journal `number`: mark its row and fill the detail; below lg also open the drawer and move focus
+       *  to its title, remembering `from` (the row) so closing returns there. Rows are not re-rendered, so the
+       *  row keeps its focus beside the pane. */
+      function select(number, from) {
+        setState({ current: number });
+        markCurrent();
+        renderDetail();
+        if (wide.matches) return;
+        opener = { el: from, number: number };
+        var drawer = byId('detail-drawer');
+        if (!drawer.open) drawer.showModal();
+        byId('detail-title').focus();
+      }
+
+      /** The visible register row (table or list) of journal `number`, or null. */
+      function rowFor(number) {
+        var rows = document.querySelectorAll('#register tbody tr[data-number], #register-list .fdy-list__row[data-number]');
+        var hit = Array.prototype.find.call(rows, function (r) { return r.dataset.number === number && r.getClientRects().length > 0; });
+        return hit === undefined ? null : hit;
+      }
+
+      function syncPhone() {
+        byId('new-journal').hidden = phone.matches;
+        byId('actionbar').hidden = !phone.matches;
+      }
+
+      function route() {
+        var view = OUTSIDE.indexOf(location.hash) === -1 ? 'ledger' : 'elsewhere';
+        var here = view === 'ledger' ? '#buku-besar' : location.hash;
+        setState({ view: view });
+        byId('elsewhere').hidden = view !== 'elsewhere';
+        byId('ledger-page').hidden = view !== 'ledger';
+        document.querySelectorAll('.fdy-app__sidebar .fdy-nav__item, .fdy-bottomnav__item').forEach(function (a) {
+          if (a.getAttribute('href') === here) a.setAttribute('aria-current', 'page');
+          else a.removeAttribute('aria-current');
+        });
+      }
+
+      function clearFilters() {
+        byId('search').value = '';
+        document.querySelectorAll('#status-chips [data-value]').forEach(function (chip) { chip.setAttribute('aria-pressed', 'false'); });
+        setState({ query: '', statuses: [] });
+        render();
+        byId('search').focus();
+      }
+
+      /* ---- Wiring ---------------------------------------------------------------------------------- */
+
+      byId('period').addEventListener('fdy-datepicker-change', function (e) {
+        setState({ period: e.detail.value, current: null });
+        load();
+      });
+      byId('account').addEventListener('fdy-cfl-select', function (e) {
+        setState({ account: accountOf(e.detail.row.code).code, current: null });
+        load();
+      });
+      byId('search').addEventListener('input', function (e) {
+        setState({ query: e.target.value });
+        render();
+      });
+      byId('status-chips').addEventListener('fdy-chip-change', function (e) {
+        setState({ statuses: e.detail.selected });
+        render();
+      });
+      var tbody = document.querySelector('#register tbody');
+      tbody.addEventListener('click', function (e) {
+        if (e.target.closest('.fdy-menu-wrap') !== null) return;
+        var tr = e.target.closest('tr[data-number]');
+        if (tr !== null) select(tr.dataset.number, tr);
+      });
+      tbody.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && e.target.matches('tr[data-number]')) select(e.target.dataset.number, e.target);
+      });
+      byId('register-list').addEventListener('click', function (e) {
+        var row = e.target.closest('.fdy-list__row[data-number]');
+        if (row !== null) select(row.dataset.number, row);
+      });
+      byId('register-state').addEventListener('click', function (e) {
+        var b = e.target.closest('[data-action]');
+        if (b === null) return;
+        if (b.dataset.action === 'retry') load();
+        if (b.dataset.action === 'clear-filters') clearFilters();
+      });
+      byId('detail-drawer').addEventListener('close', function () {
+        if (opener === null) return;
+        var back = opener.el.isConnected ? opener.el : rowFor(opener.number);
+        opener = null;
+        if (back !== null) back.focus();
+      });
+      byId('back-to-ledger').addEventListener('click', function () { location.hash = '#buku-besar'; });
+      window.addEventListener('hashchange', function () {
+        var before = state.view;
+        route();
+        if (state.view !== before) byId('main').focus();
+      });
+      wide.addEventListener('change', placeDetail);
+      phone.addEventListener('change', syncPhone);
+
+      route();
+      syncPhone();
+      placeDetail();
+      load();
     })();
   </script>
 </body>

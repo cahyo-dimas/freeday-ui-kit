@@ -40,3 +40,243 @@ for (const stack of STACKS) {
     });
   });
 }
+
+/* ---- The read side (plan Task 5) --------------------------------------------------------------- */
+
+const READY = `(() => { const c = document.querySelector('#summary [data-total="closing"]');
+  return c !== null && /\\d/.test(c.textContent) && !document.body.innerText.includes('Memuat transaksi'); })()`;
+const VISIBLE = (sel) => `(() => { const el = document.querySelector(${JSON.stringify(sel)});
+  return el !== null && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden'; })()`;
+const vis = async (p, sel) => p.evalJS(VISIBLE(sel));
+
+/* The register as a reader sees it: the visible header cells, then each visible row's visible cells. */
+const TABLE = `(() => { const shown = (el) => !el.hidden && el.closest('[hidden]') === null && getComputedStyle(el).display !== 'none';
+  const t = document.querySelector('#register table');
+  return { head: [...t.querySelectorAll('thead th')].filter(shown).map((c) => c.textContent.trim()),
+    rows: [...t.querySelectorAll('tbody tr')].filter(shown).map((r) => [...r.children].filter(shown).map((c) => c.textContent.trim())) }; })()`;
+const SUMMARY = `Object.fromEntries([...document.querySelectorAll('#summary [data-total]')].map((d) => [d.dataset.total, d.textContent.trim()]))`;
+const table = (p) => json(p, TABLE);
+const summary = (p) => json(p, SUMMARY);
+const firstSeven = (rows) => rows.map((r) => r.slice(0, 7));
+
+const HEAD = ['Tanggal', 'No.', 'Keterangan', 'Debit (Rp)', 'Kredit (Rp)', 'Saldo (Rp)', 'Status'];
+const KAS = [
+  ['01/12/2026', 'JV-2026-0004', 'Penjualan tunai minggu pertama', '7.250.000', '', '15.750.000', 'Diposting'],
+  ['02/12/2026', 'JV-2026-0005', 'Tarik tunai untuk kas kecil', '5.000.000', '', '20.750.000', 'Diposting'],
+  ['03/12/2026', 'JV-2026-0006', 'Sewa kantor Desember', '', '6.000.000', '14.750.000', 'Diposting'],
+  ['05/12/2026', 'JV-2026-0007', 'Pelunasan piutang Toko Maju', '3.200.000', '', '17.950.000', 'Diposting'],
+  ['08/12/2026', 'JV-2026-0008', 'Pembayaran utang pemasok', '', '4.750.000', '13.200.000', 'Diposting'],
+  ['10/12/2026', 'JV-2026-0009', 'Penjualan tunai minggu kedua', '2.900.000', '', '16.100.000', 'Dibalik'],
+  ['11/12/2026', 'JV-2026-0009-R', 'Pembalikan JV-2026-0009', '', '2.900.000', '13.200.000', 'Diposting'],
+  ['11/12/2026', 'JV-2026-0010', 'Penjualan tunai minggu kedua, koreksi', '2.950.000', '', '16.150.000', 'Diposting'],
+  ['18/12/2026', 'JV-2026-0012', 'Setor kas ke bank', '', '5.000.000', '11.150.000', 'Diposting'],
+  ['20/12/2026', 'JV-2026-0013', 'Penjualan tunai minggu ketiga', '1.800.000', '', '—', 'Draf'],
+  ['22/12/2026', 'JV-2026-0014', 'Tagihan listrik dan air', '', '850.000', '—', 'Draf'],
+  ['23/12/2026', 'JV-2026-0015', 'Air minum kantor', '', '300.000', '10.850.000', 'Diposting'],
+];
+const KAS_TOTALS = { opening: '8.500.000', debit: '21.300.000', credit: '18.950.000', closing: '10.850.000' };
+const BANK = [
+  ['02/12/2026', 'JV-2026-0005', 'Tarik tunai untuk kas kecil', '', '5.000.000', '7.000.000', 'Diposting'],
+  ['15/12/2026', 'JV-2026-0011', 'Gaji karyawan Desember', '', '12.500.000', '(5.500.000)', 'Diposting'],
+  ['18/12/2026', 'JV-2026-0012', 'Setor kas ke bank', '5.000.000', '', '(500.000)', 'Diposting'],
+];
+const BANK_TOTALS = { opening: '12.000.000', debit: '5.000.000', credit: '17.500.000', closing: '(500.000)' };
+
+/** Mark the element `expr` evaluates to, so clickCenter can aim at it. */
+async function aim(p, expr, what) {
+  const ok = await p.evalJS(`(() => { document.querySelectorAll('[data-aim]').forEach((e) => e.removeAttribute('data-aim'));
+    const el = ${expr}; if (!el) return false; el.setAttribute('data-aim', ''); return true; })()`);
+  assert.equal(ok, true, `nothing to aim at: ${what}`);
+  return '[data-aim]';
+}
+/** Click the first visible element under `scope` whose own text is exactly `text`. */
+const clickText = async (p, scope, text) => p.clickCenter(await aim(p,
+  `[...document.querySelectorAll(${JSON.stringify(scope)})].find((e) => e.textContent.trim() === ${JSON.stringify(text)} && e.getClientRects().length > 0)`,
+  `"${text}" under ${scope}`));
+/** Click the register row (table or list, whichever is shown) of journal `no`. */
+async function clickRow(p, no) {
+  const sel = await aim(p, `(() => { const n = ${JSON.stringify(no)};
+    const tr = [...document.querySelectorAll('#register table tbody tr')].find((r) => r.getClientRects().length > 0 && r.children[1]?.textContent.trim() === n);
+    if (tr) return tr.children[2];
+    return [...document.querySelectorAll('#register-list .fdy-list__row')].find((r) => r.getClientRects().length > 0 && r.textContent.includes(n)); })()`, `row ${no}`);
+  await p.clickCenter(sel);
+}
+const rowCurrent = (p, no) => p.evalJS(`(() => { const n = ${JSON.stringify(no)};
+  const tr = [...document.querySelectorAll('#register table tbody tr')].find((r) => r.getClientRects().length > 0 && r.children[1]?.textContent.trim() === n);
+  const li = [...document.querySelectorAll('#register-list .fdy-list__row')].find((r) => r.getClientRects().length > 0 && r.textContent.includes(n));
+  return (tr ?? li)?.getAttribute('aria-current') ?? null; })()`);
+const detailTitle = (p) => p.evalJS(`document.querySelector('#detail-title')?.textContent.trim() ?? null`);
+const DRAWER_OPEN = `!!document.querySelector('dialog.fdy-drawer[open] #detail-title')`;
+
+async function pickPeriodNextJanuary(p) {
+  await p.clickCenter('#period .fdy-datepicker__trigger');
+  await p.waitFor(`document.querySelectorAll('#period .fdy-cal__month').length === 12`);
+  await p.clickCenter('#period .fdy-cal__nav[data-fdy-nav="next"]');
+  await p.waitFor(`document.querySelector('#period .fdy-cal__title')?.textContent.includes('2027')`);
+  await p.clickCenter('#period .fdy-cal__month:nth-child(1)');
+}
+async function pickAccount(p, scope, code) {
+  await p.clickCenter(`${scope} .fdy-input-group__btn`);
+  await p.waitFor(`!!document.querySelector('dialog.fdy-modal--cfl[open] .fdy-cfl__row')`, { timeout: 8000 });
+  await p.clickCenter(await aim(p, `[...document.querySelectorAll('dialog.fdy-modal--cfl[open] .fdy-cfl__row')].find((r) => r.textContent.includes(${JSON.stringify(code)}))`, `account row ${code}`));
+  await p.waitFor(`!document.querySelector('dialog.fdy-modal--cfl[open]')`);
+}
+
+for (const stack of FULL) {
+  const skip = skipFor(stack);
+
+  test(`${stack}: each width gets its layout tier (spec §6)`, { skip }, async () => {
+    await withPage(targets.url(stack, ''), async (p) => {
+      const want = {
+        1280: { table: true, list: false, pane: true, bottomnav: false, header: true, actionbar: false, sidebar: true },
+        1000: { table: true, list: false, pane: false, bottomnav: false, header: true, actionbar: false, sidebar: true },
+        800: { table: false, list: true, pane: false, bottomnav: false, header: true, actionbar: false, sidebar: true },
+        390: { table: false, list: true, pane: false, bottomnav: true, header: false, actionbar: true, sidebar: false },
+      };
+      for (const [w, tier] of Object.entries(want)) {
+        await at(p, Number(w), 900, READY);
+        const got = {
+          table: await vis(p, '#register'), list: await vis(p, '#register-list'),
+          pane: await p.evalJS(`(() => { const a = document.querySelector('.fdy-page__aside'); return a !== null && a.getClientRects().length > 0 && a.contains(document.querySelector('#detail')); })()`),
+          bottomnav: await vis(p, '.fdy-bottomnav'), header: await vis(p, '#new-journal'), actionbar: await vis(p, '#new-journal-mobile'),
+          sidebar: await p.evalJS(`(() => { const r = document.querySelector('.fdy-app__sidebar').getBoundingClientRect(); return r.right > 0 && r.width > 100; })()`),
+        };
+        assert.deepEqual(got, tier, `at ${w}px`);
+      }
+      if (await vis(p, '.fdy-bottomnav')) {
+        assert.deepEqual(await json(p, `[...document.querySelectorAll('.fdy-bottomnav .fdy-bottomnav__item')].map((a) => a.textContent.trim())`),
+          ['Buku besar', 'Akun', 'Laporan', 'Periode']);
+      }
+      assert.deepEqual(p.errors, []);
+    });
+  });
+
+  /* .fdy-page__columns sizes its tracks by which rails are present, so a detail pane that is only hidden below
+     1280 would still hold a third of the width the register needs. */
+  test(`${stack}: without the detail pane the register takes the whole content width (1000)`, { skip }, async () => {
+    await withPage(targets.url(stack, ''), async (p) => {
+      await at(p, 1000, 900, READY);
+      const w = await json(p, `({ main: document.querySelector('.fdy-page__main').getBoundingClientRect().width,
+        columns: document.querySelector('.fdy-page__columns').getBoundingClientRect().width })`);
+      assert.ok(Math.abs(w.main - w.columns) < 1, `register column ${w.main}px of ${w.columns}px`);
+      assert.deepEqual(p.errors, []);
+    });
+  });
+
+  test(`${stack}: the Kas register for Desember 2026, row by row, and its summary (spec §4, §5)`, { skip }, async () => {
+    await withPage(targets.url(stack, ''), async (p) => {
+      await at(p, 1280, 900, READY);
+      const t = await table(p);
+      assert.deepEqual(t.head.slice(0, 7), HEAD);
+      assert.deepEqual(firstSeven(t.rows), KAS);
+      assert.deepEqual(await summary(p), KAS_TOTALS);
+      assert.equal(await p.evalJS(`document.querySelector('#detail').textContent.includes('Pilih transaksi untuk melihat jurnalnya')`), true);
+      assert.deepEqual(p.errors, []);
+    });
+  });
+
+  test(`${stack}: Bank goes negative, and negatives read in parentheses (spec §5.1)`, { skip }, async () => {
+    await withPage(targets.url(stack, ''), async (p) => {
+      await at(p, 1280, 900, READY);
+      await pickAccount(p, '#account', '1-1200');
+      await p.waitFor(`${READY} && document.querySelector('#summary [data-total="opening"]').textContent.trim() === '12.000.000'`, { timeout: 8000 });
+      assert.deepEqual(firstSeven((await table(p)).rows), BANK);
+      assert.deepEqual(await summary(p), BANK_TOTALS);
+      assert.deepEqual(p.errors, []);
+    });
+  });
+
+  test(`${stack}: a row opens its journal beside the register (1280) or in a drawer (1000)`, { skip }, async () => {
+    await withPage(targets.url(stack, ''), async (p) => {
+      await at(p, 1280, 900, READY);
+      await clickRow(p, 'JV-2026-0013');
+      await p.waitFor(`document.querySelector('#detail-title')?.textContent.trim() === 'JV-2026-0013'`);
+      assert.equal(await rowCurrent(p, 'JV-2026-0013'), 'true');
+      assert.equal(await p.evalJS(`document.querySelector('#detail-status').textContent.trim()`), 'Draf');
+      assert.equal(await p.evalJS(`!!document.querySelector('dialog[open]')`), false, 'no drawer beside a pane');
+      await at(p, 1000, 900, READY);
+      await clickRow(p, 'JV-2026-0012');
+      await p.waitFor(DRAWER_OPEN);
+      assert.equal(await detailTitle(p), 'JV-2026-0012');
+      assert.equal(await p.evalJS(`document.activeElement?.id`), 'detail-title', 'focus moves to the drawer title');
+      assert.deepEqual(p.errors, []);
+    });
+  });
+
+  test(`${stack}: on a phone the drawer closes with Escape and focus returns to the row`, { skip }, async () => {
+    await withPage(targets.url(stack, ''), async (p) => {
+      await at(p, 390, 844, READY);
+      await clickRow(p, 'JV-2026-0007');
+      await p.waitFor(DRAWER_OPEN);
+      assert.equal(await rowCurrent(p, 'JV-2026-0007'), 'true');
+      await p.pressKey('Escape');
+      await p.waitFor(`!document.querySelector('dialog[open]')`);
+      assert.equal(await p.evalJS(`(() => { const a = document.activeElement; return a !== null && a.closest('#register-list') !== null && a.textContent.includes('JV-2026-0007'); })()`), true,
+        'focus is back on the row that opened the drawer');
+      assert.deepEqual(p.errors, []);
+    });
+  });
+
+  test(`${stack}: a status chip hides the running balance; no match offers to clear the filters (spec §5 rule 5)`, { skip }, async () => {
+    await withPage(targets.url(stack, ''), async (p) => {
+      await at(p, 1280, 900, READY);
+      await p.clickCenter('#status-chips [data-value="posted"]');
+      await p.waitFor(`document.body.innerText.includes('Saldo berjalan disembunyikan selama filter aktif')`);
+      const t = await table(p);
+      assert.equal(t.head.includes('Saldo (Rp)'), false, 'the running balance column leaves the table');
+      assert.deepEqual(t.rows.map((r) => r[1]), ['JV-2026-0004', 'JV-2026-0005', 'JV-2026-0006', 'JV-2026-0007', 'JV-2026-0008', 'JV-2026-0009-R', 'JV-2026-0010', 'JV-2026-0012', 'JV-2026-0015']);
+      assert.deepEqual(await summary(p), { opening: '8.500.000', debit: '18.400.000', credit: '18.950.000', closing: '10.850.000' },
+        'opening and closing cover the period; the middle two cover the visible posted rows');
+      await p.clickCenter('#search');
+      await p.insertText('zzz');
+      await p.waitFor(`document.querySelector('#register-state')?.textContent.includes('Tidak ada transaksi yang cocok')`);
+      await p.clickCenter('#register-state [data-action="clear-filters"]');
+      await p.waitFor(`${READY} && !document.body.innerText.includes('Saldo berjalan disembunyikan')`);
+      assert.deepEqual(firstSeven((await table(p)).rows), KAS);
+      assert.equal(await p.evalJS(`document.querySelector('#search').value`), '');
+      assert.equal(await p.evalJS(`document.querySelector('#status-chips [data-value="posted"]').getAttribute('aria-pressed')`), 'false');
+      assert.deepEqual(p.errors, []);
+    });
+  });
+
+  test(`${stack}: an empty month, a failed load that recovers, and a slow load (spec §7.2)`, { skip }, async () => {
+    await withPage(targets.url(stack, ''), async (p) => {
+      await at(p, 1280, 900, READY);
+      await pickPeriodNextJanuary(p);
+      await p.waitFor(`document.querySelector('#register-state')?.textContent.includes('Belum ada transaksi di Januari 2027')`, { timeout: 8000 });
+      assert.deepEqual(await summary(p), { opening: '10.850.000', debit: '0', credit: '0', closing: '10.850.000' });
+      assert.equal(await vis(p, '#register-state [data-action="new"]'), true, 'the empty state offers Jurnal baru');
+      assert.deepEqual(p.errors, []);
+    });
+    await withPage(targets.url(stack, '?demo=error'), async (p) => {
+      await at(p, 1280, 900, `document.querySelector('#register-state')?.textContent.includes('Transaksi gagal dimuat')`);
+      assert.equal(await p.evalJS(`!!document.querySelector('#register-state.fdy-state--danger, #register-state .fdy-state--danger')`), true);
+      assert.equal(await p.evalJS(`document.body.innerText.includes('Belum ada transaksi')`), false, 'an error is never the empty state');
+      await p.clickCenter('#register-state [data-action="retry"]');
+      await p.waitFor(READY, { timeout: 8000 });
+      assert.deepEqual(firstSeven((await table(p)).rows), KAS);
+      assert.deepEqual(p.errors, [], 'a handled load error logs nothing');
+    });
+    await withPage(targets.url(stack, '?demo=slow'), async (p) => {
+      await at(p, 1280, 900, `document.body.innerText.includes('Memuat transaksi…')`);
+      await new Promise((r) => setTimeout(r, 1500));
+      assert.equal(await p.evalJS(`document.body.innerText.includes('Memuat transaksi…')`), true, 'still loading 1.5s in');
+      await p.waitFor(READY, { timeout: 8000 });
+      assert.deepEqual(p.errors, []);
+    });
+  });
+
+  test(`${stack}: a destination outside the example says so and leads back`, { skip }, async () => {
+    await withPage(targets.url(stack, ''), async (p) => {
+      await at(p, 1280, 900, READY);
+      await clickText(p, '.fdy-app__sidebar .fdy-nav__item', 'Akun');
+      await p.waitFor(`document.body.innerText.includes('Halaman ini bukan bagian dari contoh')`);
+      assert.equal(await p.evalJS(`[...document.querySelectorAll('.fdy-app__sidebar .fdy-nav__item')].find((a) => a.getAttribute('aria-current') === 'page')?.textContent.trim()`), 'Akun');
+      assert.equal(await vis(p, '#register'), false);
+      await clickText(p, 'button, a', 'Kembali ke Buku besar');
+      await p.waitFor(READY);
+      assert.equal(await vis(p, '#register'), true);
+      assert.deepEqual(p.errors, []);
+    });
+  });
+}

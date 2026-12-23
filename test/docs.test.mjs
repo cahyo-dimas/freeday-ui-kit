@@ -57,12 +57,17 @@ const classesInHtml = src =>
     .flatMap(m => m[1].split(/\s+/))
     .filter(c => c.startsWith('fdy-'));
 
+/** The vanilla page of every identity preset, found by folder so the next preset joins on its own. */
+const PRESET_PAGES = readdirSync(join(root, 'presets'), { withFileTypes: true }).filter((d) => d.isDirectory())
+  .map((d) => `presets/${d.name}/index.html`);
+
 const DOCS = [
   ['COMPONENTS.md', classesInMarkdown],
   ['USAGE.md', classesInMarkdown],
   ['docs/agent-onboarding.md', classesInMarkdown],
   ['docs/screen-states.md', classesInMarkdown],
   ['docs/reference-screen.html', classesInHtml],
+  ...PRESET_PAGES.map((p) => [p, classesInHtml]),
 ];
 
 for (const [file, extract] of DOCS) {
@@ -1098,12 +1103,12 @@ test('no example hides its <h1> at any width', () => {
 /* An inline script that does not parse stops every demo on the page, and the page still loads, so nothing else
    notices: an apostrophe in a single-quoted string blanked the live docs from 4.6.0 to 4.7.0. */
 test('every inline script in the docs pages parses', () => {
-  for (const name of ['index.html', 'reference-screen.html']) {
-    const html = read(join('docs', name));
+  for (const name of ['docs/index.html', 'docs/reference-screen.html', ...PRESET_PAGES]) {
+    const html = read(name);
     for (const m of html.matchAll(/<script(\s[^>]*)?>([\s\S]*?)<\/script>/g)) {
       if (/\bsrc=/.test(m[1] ?? '')) continue;
       const line = html.slice(0, m.index).split('\n').length;
-      assert.doesNotThrow(() => new Script(m[2], { filename: `docs/${name}:${line}` }), `docs/${name}: the script at line ${line} does not parse`);
+      assert.doesNotThrow(() => new Script(m[2], { filename: `${name}:${line}` }), `${name}: the script at line ${line} does not parse`);
     }
   }
 });
