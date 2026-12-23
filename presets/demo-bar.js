@@ -3,7 +3,7 @@
  * the page's one line marked "demo: delete when copying". Loaded in <head> right after the identity link, so
  * identity=off is in place before the page's own code runs.
  *   identity=off   reloads without the identity: link[data-identity] removed, the kit's default axes restored
- *   theme          light / dark / the OS, set in place, no reload
+ *   theme          light / dark / the OS, set in place, no reload; kept in the URL so a reload keeps it
  *   demo           empty / slow / error, by reload, so the page's real load and render path draws each state */
 (function () {
   'use strict';
@@ -29,10 +29,15 @@
     return location.pathname + (q === '' ? '' : '?' + q) + location.hash;
   }
   function reloadWith(key, value) { location.assign(urlWith(key, value)); }
-  function setTheme(value) {
+  function applyTheme(value) {
     if (value === null) root.removeAttribute('data-theme');
     else root.setAttribute('data-theme', value);
   }
+  function setTheme(value) {
+    applyTheme(value);
+    history.replaceState(null, '', urlWith('theme', value));
+  }
+  applyTheme(params.get('theme'));
 
   var GROUPS = [
     { label: 'Identitas', pick: function (v) { reloadWith('identity', v); }, now: function () { return params.get('identity'); },
@@ -81,7 +86,10 @@
       body.appendChild(row);
     });
     bar.appendChild(body);
-    document.body.insertBefore(bar, document.body.firstChild);
+    // Right after the page's skip link, so the skip link stays the first tab stop.
+    var skip = document.querySelector('body > .fdy-skip');
+    if (skip === null) document.body.insertBefore(bar, document.body.firstChild);
+    else skip.after(bar);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build);

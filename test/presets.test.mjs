@@ -233,7 +233,7 @@ const appSources = (app) => [
 ].filter((f) => /\.(html|css|js|ts|tsx|vue|razor|cs)$/.test(f) && !DATA_MODULE.test(f));
 
 test('demo code stays in demo-bar.js: preset pages carry only the marked lines, example apps none', () => {
-  const marked = (l) => l.includes('data-demo') || l.includes('demo-bar.js') || l.includes('// demo: delete when copying');
+  const marked = (l) => /\bdata-demo(\b|=|\])/.test(l) || l.includes('demo-bar.js') || l.includes('// demo: delete when copying');
   const offenders = [];
   for (const name of PRESETS) {
     for (const f of filesUnder(`presets/${name}`).filter((x) => /\.(html|css|js)$/.test(x) && !DATA_MODULE.test(x))) {
@@ -241,8 +241,9 @@ test('demo code stays in demo-bar.js: preset pages carry only the marked lines, 
     }
   }
   for (const app of Object.values(APPS)) {
-    if (!existsSync(join(root, app))) continue;
-    for (const f of appSources(app)) {
+    const sources = appSources(app);
+    assert.ok(sources.length > 0, `${app}: no source files scanned`);
+    for (const f of sources) {
       read(f).split('\n').forEach((l, i) => { if (/demo/i.test(l)) offenders.push(`${f}:${i + 1}`); });
     }
   }

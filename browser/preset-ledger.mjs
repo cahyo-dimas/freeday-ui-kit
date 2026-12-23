@@ -608,9 +608,31 @@ for (const stack of ['vanilla', 'vanilla-file']) {
       await p.waitFor(`document.documentElement.dataset.theme === 'dark'`);
       await clickText(p, '[data-demo] button', 'Kosong');
       await p.waitFor(`new URLSearchParams(location.search).get('demo') === 'empty'`, { timeout: 10000 });
+      await p.waitFor(`document.documentElement.dataset.theme === 'dark'`, { timeout: 10000 });
+      assert.equal(await p.evalJS(`[...document.querySelectorAll('[data-demo] button[aria-pressed="true"]')].map((b) => b.textContent.trim()).includes('Gelap')`), true,
+        'the theme survives the reload, and the Gelap chip shows it');
       await p.waitFor(`document.querySelector('#register-state')?.textContent.includes('Belum ada transaksi di Desember 2026')`, { timeout: 10000 });
       assert.equal(await p.evalJS(`[...document.querySelectorAll('[data-demo] button[aria-pressed="true"]')].map((b) => b.textContent.trim()).includes('Kosong')`), true,
         'the bar shows which parameters are active');
+      assert.deepEqual(p.errors, []);
+    });
+  });
+
+  test(`${stack}: the bar keeps the skip link the first tab stop and the shell inside the viewport`, { skip }, async () => {
+    await withPage(targets.url(stack, ''), async (p) => {
+      await at(p, 1280, 900, READY);
+      await p.pressKey('Tab');
+      assert.equal(await p.evalJS(`document.activeElement?.classList.contains('fdy-skip')`), true, 'the first Tab lands on the skip link');
+      const RECTS = `(() => { const r = (s) => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return { top: b.top, bottom: b.bottom, h: b.height }; };
+        return { bar: r('[data-demo]'), top: r('.fdy-app__topbar'), nav: r('.fdy-bottomnav'), vh: innerHeight }; })()`;
+      let m = await json(p, RECTS);
+      assert.ok(m.top.top >= m.bar.bottom - 0.5, `the topbar sits below the bar at 1280 (${JSON.stringify(m)})`);
+      await p.setViewport(390, 844);
+      await p.waitFor(`window.matchMedia('(max-width: 720.98px)').matches`);
+      await p.waitFor(READY);
+      m = await json(p, RECTS);
+      assert.ok(m.top.top >= m.bar.bottom - 0.5, `the topbar sits below the bar at 390 (${JSON.stringify(m)})`);
+      assert.ok(m.nav.h > 0 && m.nav.bottom <= m.vh + 0.5 && m.nav.top >= 0, `the bottom nav is inside the viewport at 390 (${JSON.stringify(m)})`);
       assert.deepEqual(p.errors, []);
     });
   });
