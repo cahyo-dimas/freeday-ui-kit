@@ -5,7 +5,9 @@ window.ledgerLayout = {
   watch: function (dotnet) {
     var phone = window.matchMedia('(max-width: 720.98px)');
     var wide = window.matchMedia('(min-width: 1280px)');
-    function send() { return dotnet.invokeMethodAsync('OnLayout', phone.matches, wide.matches); }
+    function send() {
+      return dotnet.invokeMethodAsync('OnLayout', phone.matches, wide.matches).catch(function (e) { console.error('ledgerLayout: OnLayout failed', e); });
+    }
     phone.addEventListener('change', send);
     wide.addEventListener('change', send);
     send();

@@ -47,23 +47,21 @@ export function asCopied(html) {
 function run(cmd, args, cwd) {
   const r = spawnSync(cmd, args, { cwd, encoding: 'utf8' });
   if (r.status !== 0) {
-    throw new Error(`${cmd} ${args.join(' ')} (in ${cwd}) exited ${r.status}\n${r.stdout}\n${r.stderr}`);
+    throw new Error(`${cmd} ${args.join(' ')} (in ${cwd}) exited ${r.status}, signal ${r.signal}, spawn error ${r.error}\n${r.stdout}\n${r.stderr}`);
   }
 }
 
-function buildVite(app) {
+/** Build `app` into `out`, a directory the caller made and owns (so it is removed even when the build throws). */
+function buildVite(app, out) {
   const cwd = join(REPO, 'examples', app);
   const vite = join(cwd, 'node_modules', '.bin', 'vite');
   if (!existsSync(vite)) throw new Error(`examples/${app} is not installed: run npm ci --prefix examples/${app}`);
-  const out = mkdtempSync(join(tmpdir(), `${app}-`));
   run(vite, ['build', '--outDir', out, '--emptyOutDir', '--logLevel', 'warn'], cwd);
-  return out;
 }
 
-function publishBlazor() {
-  const out = mkdtempSync(join(tmpdir(), 'blazor-presets-'));
+/** Publish the Blazor preset app into `out`, a directory the caller made and owns. */
+function publishBlazor(out) {
   run('dotnet', ['publish', join(REPO, 'examples', 'blazor-presets'), '-c', 'Release', '-o', out, '-v', 'quiet', '--nologo'], REPO);
-  return { root: join(out, 'wwwroot'), cleanup: out };
 }
 
 /** Serve `dir` on a free port. A path ending in / serves its index.html. `rewrite(path, query, body)`
@@ -71,47 +69,60 @@ function publishBlazor() {
 async function serve(dir, rewrite) {
   const server = createServer(async (req, res) => {
     const url = new URL(req.url, 'http://x');
-    const rel = decodeURIComponent(url.pathname);
-    const path = normalize(join(dir, rel.endsWith('/') ? rel + 'index.html' : rel));
-    if (path !== dir && !path.startsWith(dir + sep)) { res.writeHead(403).end(); return; }
     try {
+      const rel = decodeURIComponent(url.pathname);
+      const path = normalize(join(dir, rel.endsWith('/') ? rel + 'index.html' : rel));
+      if (path !== dir && !path.startsWith(dir + sep)) { res.writeHead(403).end(); return; }
       const body = await readFile(path);
       const type = TYPES[extname(path)] ?? 'application/octet-stream';
       const sent = type === 'text/html' ? rewrite(path, url.searchParams, body.toString('utf8')) : body;
       res.writeHead(200, { 'content-type': type }).end(sent);
     } catch (e) {
-      res.writeHead(e.code === 'ENOENT' ? 404 : 500).end(String(e.code ?? e));
+      const status = e instanceof URIError ? 400 : e.code === 'ENOENT' ? 404 : 500;
+      res.writeHead(status).end(String(e.code ?? e));
     }
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   return { origin: `http://127.0.0.1:${server.address().port}`, close: () => new Promise((r) => server.close(() => r())) };
 }
 
-/** Build and serve what `stacks` need for preset `name`. Call once, in `before`. */
+/** Build and serve what `stacks` need for preset `name`. Call once, in `before`. When a build or a server
+ *  fails, everything already started is closed and removed before the original error is rethrown. */
 export async function presetTargets(name, stacks) {
   const servers = [];
   const temps = [];
   const origins = {};
   const keep = (html) => html;
-  if (stacks.includes('vanilla')) {
-    const s = await serve(REPO, (path, query, html) => (query.has('as-copied') ? asCopied(html) : keep(html)));
-    servers.push(s);
-    origins.vanilla = s.origin;
-  }
-  for (const [stack, app] of [['vue', 'vue-presets'], ['react', 'react-presets']]) {
-    if (!stacks.includes(stack)) continue;
-    const out = buildVite(app);
-    temps.push(out);
-    const s = await serve(out, (path, query, html) => keep(html));
-    servers.push(s);
-    origins[stack] = s.origin;
-  }
-  if (stacks.includes('blazor')) {
-    const pub = publishBlazor();
-    temps.push(pub.cleanup);
-    const s = await serve(pub.root, (path, query, html) => keep(html));
-    servers.push(s);
-    origins.blazor = s.origin;
+  const close = async () => {
+    await Promise.all(servers.map((s) => s.close()));
+    for (const t of temps) rmSync(t, { recursive: true, force: true });
+  };
+  try {
+    if (stacks.includes('vanilla')) {
+      const s = await serve(REPO, (path, query, html) => (query.has('as-copied') ? asCopied(html) : keep(html)));
+      servers.push(s);
+      origins.vanilla = s.origin;
+    }
+    for (const [stack, app] of [['vue', 'vue-presets'], ['react', 'react-presets']]) {
+      if (!stacks.includes(stack)) continue;
+      const out = mkdtempSync(join(tmpdir(), `${app}-`));
+      temps.push(out);
+      buildVite(app, out);
+      const s = await serve(out, (path, query, html) => keep(html));
+      servers.push(s);
+      origins[stack] = s.origin;
+    }
+    if (stacks.includes('blazor')) {
+      const out = mkdtempSync(join(tmpdir(), 'blazor-presets-'));
+      temps.push(out);
+      publishBlazor(out);
+      const s = await serve(join(out, 'wwwroot'), (path, query, html) => keep(html));
+      servers.push(s);
+      origins.blazor = s.origin;
+    }
+  } catch (e) {
+    await close();
+    throw e;
   }
   const page = pathToFileURL(join(REPO, 'presets', name, 'index.html')).href;
   return {
@@ -121,9 +132,6 @@ export async function presetTargets(name, stacks) {
       if (origins[stack] === undefined) throw new Error(`url: stack "${stack}" was not built (asked for ${stacks.join(', ')})`);
       return stack === 'vanilla' ? `${origins.vanilla}/presets/${name}/${query}` : `${origins[stack]}/${name}.html${query}`;
     },
-    async close() {
-      await Promise.all(servers.map((s) => s.close()));
-      for (const t of temps) rmSync(t, { recursive: true, force: true });
-    },
+    close,
   };
 }

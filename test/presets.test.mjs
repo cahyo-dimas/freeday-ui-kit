@@ -171,10 +171,13 @@ for (const name of PRESETS) {
     const d = presetDirs(name);
     /* Framework-free: a .css file, or a .ts file that imports neither vue nor react. Those hold the data,
        the rules and the layout constants, and two copies that can drift are two answers to one question. */
-    const shared = readdirSync(join(root, d.vue)).filter((f) => f.endsWith('.css')
-      || (f.endsWith('.ts') && !/from ['"](vue|react)['"]/.test(read(`${d.vue}/${f}`))));
+    const isShared = (dir, f) => f.endsWith('.css')
+      || (f.endsWith('.ts') && !/from ['"](vue|react)['"]/.test(read(`${dir}/${f}`)));
+    const sharedIn = (dir) => (existsSync(join(root, dir)) ? readdirSync(join(root, dir)).filter((f) => isShared(dir, f)) : []);
+    const shared = [...new Set([...sharedIn(d.vue), ...sharedIn(d.react)])].sort();
     assert.ok(shared.includes('identity.css') && shared.includes('layout.ts'), `found ${shared.join(', ')}`);
     for (const f of shared) {
+      assert.ok(existsSync(join(root, d.vue, f)), `${d.vue}/${f} is missing`);
       assert.ok(existsSync(join(root, d.react, f)), `${d.react}/${f} is missing`);
       assert.equal(read(`${d.react}/${f}`), read(`${d.vue}/${f}`), `${f} differs between the Vue and React apps`);
     }
@@ -188,7 +191,7 @@ test('every media query literal in a preset page or a Blazor interop file is a k
   const values = Object.values(breakpoints);
   const files = [
     ...PRESETS.map((n) => `presets/${n}/index.html`),
-    ...(existsSync(join(root, APPS.blazor, 'wwwroot')) ? filesUnder(`${APPS.blazor}/wwwroot`).filter((f) => f.endsWith('.js') && !f.includes('/freeday/')) : []),
+    ...(existsSync(join(root, APPS.blazor, 'wwwroot')) ? filesUnder(`${APPS.blazor}/wwwroot`).filter((f) => (f.endsWith('.js') || f.endsWith('.html')) && !f.includes('/freeday/')) : []),
   ].filter((f) => existsSync(join(root, f)));
   const found = files.flatMap((f) => [...read(f).matchAll(/\((max|min)-width:\s*([\d.]+)px\)/g)].map((m) => ({ f, kind: m[1], px: Number(m[2]) })));
   assert.ok(found.length > 0, 'no media query literal found, the regex or the files changed');
