@@ -2004,6 +2004,11 @@ A row with `aria-current="true"` (any value but `false` and empty) is the **curr
 is open beside the table. It gets the current list row's paint, the primary-soft wash and a 2px bar, here on the
 row's first cell, and keeps it under the pointer.
 
+**`.fdy-table__nowrap`** keeps a cell on one line: a date, or a document number such as
+`JV-2026-0009-R`, which a narrow column otherwise breaks at its hyphens into three lines. The table
+grows instead and its scroller takes the overflow. Put it on the header and on every cell of the
+column. The typed tables do that for a column with `nowrap: true`.
+
 **`--hover-all`** (`hoverAll`, Blazor `HoverAll`) tints every body row again, frozen cells included,
 as every table did in 3.x. Use it when a tint helps reading rows that are not clickable, for example
 a wide table read across many columns. `--hover-actionable` is gone in 4.0.0; a table that still
@@ -2036,8 +2041,14 @@ than the cell and scrolls out from under whatever you froze. Then ask for the ax
   frozen columns to its left. Mark the last one `.fdy-table__freeze--edge` so the reader can see
   where the frozen block ends. One frozen column needs no variable at all.
 
-The offsets are the caller's job because they depend on rendered column widths, which CSS cannot
-sum, so measure them once after render (and on resize) and set the variable.
+On raw markup the offsets are the caller's job because they depend on rendered column widths, which
+CSS cannot sum, so measure them once after render (and on resize) and set the variable. The typed
+tables do it for you: give a leading run of columns `freeze: true` (Blazor `Freeze = true`) and the
+table adds the classes, measures the frozen header cells and sets each offset, again whenever one of
+them resizes.
+
+A frozen cell paints its own opaque surface, so on the current row (`aria-current`) and on a selected
+row it paints the row's wash over that surface itself.
 
 ```html
 <div class="fdy-table-scroll fdy-table-scroll--frozen" style="--fdy-table-frozen-h:26rem">
@@ -2063,10 +2074,10 @@ sum, so measure them once after render (and on resize) and set the variable.
 ### Columns — the typed `FdyTableColumn<T>`
 
 On Vue, React and Blazor, `columns` **is** the table: it is what those stacks write instead of the
-markup hooks further down. Ten fields, `key` and `label` required. The authored doc comments live on
-the type itself (`adapters/core/table-model.d.ts`, re-declared for Blazor in
-`adapters/blazor/TableTypes.cs`); the list below is the discoverable copy, and `npm test` fails if
-the two ever disagree.
+markup hooks further down. `key` and `label` are required, every other field is optional. The
+authored doc comments live on the type itself (`adapters/core/table-model.d.ts`, re-declared for
+Blazor in `adapters/blazor/TableTypes.cs`); the list below is the discoverable copy, and `npm test`
+fails if the two ever disagree.
 
 | Field | Type | What it does |
 |---|---|---|
@@ -2077,6 +2088,8 @@ the two ever disagree.
 | `filter` | `'text' \| 'enum' \| 'number' \| 'date'` | Offer a column filter of this type (the funnel popover). The panel is several times wider than the funnel, so it hangs from the funnel's RIGHT edge and the rightmost column keeps the page's gutter; near the left edge of a narrow screen it slides right instead of off it. |
 | `align` | `'left' \| 'right' \| 'center'` | Cell alignment. Default `left`. |
 | `mono` | `boolean` | Render cells in the monospace data font (`.fdy-mono`). |
+| `nowrap` | `boolean` | Keep the header and the cells on one line (`.fdy-table__nowrap`), for a date or a document number that a narrow column would break at its hyphens. The table grows and scrolls instead. |
+| `freeze` | `boolean` | Freeze the column at the left edge while the table scrolls sideways (`.fdy-table--sticky`, `.fdy-table__freeze`, `--edge` on the last). Valid only on a leading run of columns: a frozen column after a plain one throws, naming it. The table measures the frozen header cells and sets each `--fdy-freeze-left`, again whenever one resizes. |
 | `sortType` | `'text' \| 'number' \| 'date'` | Override the comparator; defaults to one derived from `filter`, else `text`. |
 | `value` | `(row: T) => unknown` | Custom accessor; defaults to `row[key]`. Feeds sort, filter and the default cell text. |
 | `options` | `readonly string[]` | Explicit enum-filter options; they default to the distinct values in the rows on screen, so pass them in server-paged mode, where those are one page. |

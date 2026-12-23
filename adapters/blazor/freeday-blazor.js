@@ -299,10 +299,33 @@
     return token;
   }
 
-  // Remove a subscription created by on() / onOutside(); removes with the same capture flag it
-  // was added with (a bubble-phase listener can't be removed with capture:true and vice versa).
+  // Measure a typed table's frozen header cells (thead th.fdy-table__freeze, in order) now and whenever
+  // one of them resizes, and hand their widths to a .NET [JSInvokable] method taking double[]. FdyTable
+  // turns them into each frozen column's --fdy-freeze-left. Returns a token for off(), which disconnects.
+  function freezeOn(table, dotNetRef, methodName) {
+    if (!table) throw new TypeError('FreedayBlazor.freezeOn: no table element');
+    if (typeof methodName !== 'string' || methodName === '') {
+      throw new TypeError('FreedayBlazor.freezeOn: methodName must name a [JSInvokable] method');
+    }
+    var heads = Array.prototype.slice.call(table.querySelectorAll('thead th.fdy-table__freeze'));
+    var observer = new ResizeObserver(function () {
+      dotNetRef.invokeMethodAsync(methodName, heads.map(function (th) { return th.getBoundingClientRect().width; }));
+    });
+    heads.forEach(function (th) { observer.observe(th); });
+    var token = ++seq;
+    subs[token] = { observer: observer };
+    return token;
+  }
+
+  // Remove a subscription created by on() / onOutside() / freezeOn(); removes with the same capture flag
+  // it was added with (a bubble-phase listener can't be removed with capture:true and vice versa).
   function off(token) {
     var s = subs[token];
+    if (s && s.observer) {
+      s.observer.disconnect();
+      delete subs[token];
+      return;
+    }
     if (s) {
       s.el.removeEventListener(s.type, s.fn, s.capture === true);
       if (s.key) s.el.removeEventListener('keydown', s.key, true);
@@ -435,7 +458,7 @@
     initAll: initAll, on: on, off: off, onOutside: onOutside, toast: toast, toggleTheme: toggleTheme,
     setTheme: setTheme, getTheme: getTheme, getResolvedTheme: getResolvedTheme,
     comboSetValue: comboSetValue, dateRangeOn: dateRangeOn, sortOn: sortOn, boardOn: boardOn, calendarOn: calendarOn, timelineOn: timelineOn, today: today, popoverOn: popoverOn, popoverOff: popoverOff, menuOn: menuOn, menuOff: menuOff, chartUpdate: chartUpdate,
-    setIndeterminate: setIndeterminate,
+    setIndeterminate: setIndeterminate, freezeOn: freezeOn,
     dialogInit: dialogInit, dialogShow: dialogShow, dialogClose: dialogClose, dialogDispose: dialogDispose,
   };
 })();

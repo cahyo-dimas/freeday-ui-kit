@@ -44,6 +44,10 @@
 /* Numeric cells are mono + right-aligned. Kept self-contained (not composed from .fdy-mono)
    so existing single-class markup keeps working. */
 .fdy-table__num{text-align:right;font-variant-numeric:tabular-nums;font-family:var(--font-mono);}
+/* A cell kept on one line: a date, a document number such as JV-2026-0009-R, which a narrow column would
+   otherwise break at its hyphens. The table grows instead, and its scroller takes the overflow. The typed
+   tables put it on a column's header and cells through the `nowrap` column option. */
+.fdy-table__nowrap{white-space:nowrap;}
 /* Loading / empty state cell (FdyTable spans it across all columns). */
 .fdy-table__state{text-align:center;color:var(--color-text-muted);padding:var(--space-6) var(--space-4);}
 /* Activatable row (FdyTable rowActivatable): pointer + keyboard focus ring. The hover tint comes from
@@ -115,6 +119,12 @@
    row still bands unbroken across the freeze line. */
 .fdy-table--striped tbody tr:nth-child(even) td.fdy-table__freeze{background:var(--fdy-table-stripe,var(--color-surface-stripe));}
 .fdy-table--sticky tbody tr:hover td.fdy-table__freeze{background:var(--_fdy-row-hover,var(--color-surface-2));}
+/* The current and the selected row paint a wash on the ROW, which a frozen cell's own surface hides. The
+   wash goes on the cell as an image over that surface, because --color-primary-soft is translucent in the
+   dark theme and a frozen cell must stay opaque. It outranks the hover rule above, as the row's own rules
+   do: the current row keeps its wash under the pointer. */
+.fdy-table--sticky tbody tr[aria-current]:not([aria-current="false"]):not([aria-current=""]) td.fdy-table__freeze,
+.fdy-table--sticky tbody tr[aria-selected="true"] td.fdy-table__freeze{background:linear-gradient(var(--color-primary-soft),var(--color-primary-soft)) var(--color-surface);}
 /* A frozen header cell is stuck on both axes wherever the head is frozen too, so
    it has to outrank both. */
 .fdy-table--sticky thead .fdy-table__freeze{z-index:3;}

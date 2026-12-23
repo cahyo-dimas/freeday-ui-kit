@@ -5,6 +5,8 @@ import {
   cellText,
   distinctValues,
   filterRows,
+  freezeOffsets,
+  frozenColumnCount,
   isFilterActive,
   sortRows,
   paginate,
@@ -172,6 +174,9 @@ function sameRows<Row>(a: ReadonlyArray<Row>, b: ReadonlyArray<Row>): boolean {
    that array in state (measured 8,625 reports in half a second). */
 const NO_FILTERS: FdyFilterMap = Object.freeze({}) as FdyFilterMap;
 
+/** A cell's inline style: alignment, and a frozen column's measured offset. */
+type FdyCellStyle = CSSProperties & { '--fdy-freeze-left'?: string };
+
 export function FdyTable<Row extends object>(props: FdyTableProps<Row>): JSX.Element {
   const serverPaged: boolean = props.page != null;
   const sortControlled: boolean = serverPaged || props.sort !== undefined;
@@ -321,11 +326,28 @@ export function FdyTable<Row extends object>(props: FdyTableProps<Row>): JSX.Ele
     goTo(next.index + 1);
   }
 
-  function cellClass(col: FdyTableColumn<Row>): string | undefined {
-    return col.mono === true ? 'fdy-mono' : undefined;
+  /** The classes a column puts on its header and on each of its cells. */
+  function columnClasses(col: FdyTableColumn<Row>, index: number): string[] {
+    const out: string[] = [];
+    if (col.nowrap === true) out.push('fdy-table__nowrap');
+    if (index < frozenCount) out.push('fdy-table__freeze');
+    if (index === frozenCount - 1) out.push('fdy-table__freeze--edge');
+    return out;
   }
-  function alignStyle(col: FdyTableColumn<Row>): CSSProperties | undefined {
-    return col.align !== undefined ? { textAlign: col.align } : undefined;
+  function headClassName(col: FdyTableColumn<Row>, index: number): string | undefined {
+    const out: string[] = columnClasses(col, index);
+    return out.length > 0 ? out.join(' ') : undefined;
+  }
+  function cellClassName(col: FdyTableColumn<Row>, index: number): string | undefined {
+    const out: string[] = col.mono === true ? ['fdy-mono', ...columnClasses(col, index)] : columnClasses(col, index);
+    return out.length > 0 ? out.join(' ') : undefined;
+  }
+  /** Alignment, and a frozen column's offset once measured; the first frozen column needs none. */
+  function columnStyle(col: FdyTableColumn<Row>, index: number): FdyCellStyle | undefined {
+    const out: FdyCellStyle = {};
+    if (col.align !== undefined) out.textAlign = col.align;
+    if (index > 0 && index < frozenCount && freezeLeft[index] !== undefined) out['--fdy-freeze-left'] = `${freezeLeft[index]}px`;
+    return Object.keys(out).length > 0 ? out : undefined;
   }
   function rowClassName(row: Row): string | undefined {
     const cls: string = [props.rowClass?.(row), props.rowActivatable === true ? 'fdy-table__row--activatable' : undefined]
@@ -401,6 +423,29 @@ export function FdyTable<Row extends object>(props: FdyTableProps<Row>): JSX.Ele
    * once is what keeps a later column change from leaving one of the three behind. */
   const colCount: number = props.columns.length + (props.selectable === true ? 1 : 0);
 
+  /* Frozen leading columns (`freeze`). The offsets depend on rendered widths, which CSS cannot sum, so the
+   * table measures its frozen header cells and sets each column's --fdy-freeze-left, again whenever one of
+   * them resizes. frozenColumnCount throws when a frozen column follows a plain one. */
+  const frozenCount: number = frozenColumnCount(props.columns);
+  const frozenKeys: string = props.columns.slice(0, frozenCount).map((c: FdyTableColumn<Row>): string => c.key).join('\u0000');
+  const tableRef = useRef<HTMLTableElement | null>(null);
+  const [freezeLeft, setFreezeLeft] = useState<number[]>([]);
+  useEffect((): (() => void) | undefined => {
+    const table: HTMLTableElement | null = tableRef.current;
+    if (table === null || frozenKeys === '') {
+      setFreezeLeft((prev: number[]): number[] => (prev.length === 0 ? prev : []));
+      return undefined;
+    }
+    const heads: HTMLTableCellElement[] = Array.from(table.querySelectorAll<HTMLTableCellElement>('thead th.fdy-table__freeze'));
+    const observer: ResizeObserver = new ResizeObserver((): void => {
+      const next: number[] = freezeOffsets(heads.map((th: HTMLTableCellElement): number => th.getBoundingClientRect().width));
+      setFreezeLeft((prev: number[]): number[] =>
+        prev.length === next.length && prev.every((n: number, i: number): boolean => n === next[i]) ? prev : next);
+    });
+    for (const th of heads) observer.observe(th);
+    return (): void => observer.disconnect();
+  }, [frozenKeys]);
+
   return (
     <div className="fdy-datatable">
       {props.toolbar !== undefined && <div className="fdy-table-toolbar">{props.toolbar}</div>}
@@ -425,7 +470,8 @@ export function FdyTable<Row extends object>(props: FdyTableProps<Row>): JSX.Ele
 
       <div className="fdy-table-scroll">
         <table
-          className={['fdy-table', props.striped === true ? 'fdy-table--striped' : '', props.hoverAll === true ? 'fdy-table--hover-all' : ''].filter(Boolean).join(' ')}
+          ref={tableRef}
+          className={['fdy-table', props.striped === true ? 'fdy-table--striped' : '', props.hoverAll === true ? 'fdy-table--hover-all' : '', frozenCount > 0 ? 'fdy-table--sticky' : ''].filter(Boolean).join(' ')}
           aria-label={props.ariaLabel}
         >
           <thead>
@@ -446,8 +492,8 @@ export function FdyTable<Row extends object>(props: FdyTableProps<Row>): JSX.Ele
                   />
                 </th>
               )}
-              {props.columns.map((col: FdyTableColumn<Row>): JSX.Element => (
-                <th key={col.key} scope="col" style={alignStyle(col)} aria-sort={ariaSortOf(col)}>
+              {props.columns.map((col: FdyTableColumn<Row>, index: number): JSX.Element => (
+                <th key={col.key} scope="col" className={headClassName(col, index)} style={columnStyle(col, index)} aria-sort={ariaSortOf(col)}>
                   {col.sortable ? (
                     <button type="button" className="fdy-table__sortbtn" onClick={(): void => onSort(col)}>
                       <span className={col.labelHidden ? 'fdy-visually-hidden' : undefined}>{col.label}</span>
@@ -506,8 +552,8 @@ export function FdyTable<Row extends object>(props: FdyTableProps<Row>): JSX.Ele
                         />
                       </td>
                     )}
-                    {props.columns.map((col: FdyTableColumn<Row>): JSX.Element => (
-                      <td key={col.key} className={cellClass(col)} style={alignStyle(col)}>{renderCellContent(col, row)}</td>
+                    {props.columns.map((col: FdyTableColumn<Row>, index: number): JSX.Element => (
+                      <td key={col.key} className={cellClassName(col, index)} style={columnStyle(col, index)}>{renderCellContent(col, row)}</td>
                     ))}
                   </tr>
                   {props.renderRowDetail !== undefined && isExpanded(row) && (

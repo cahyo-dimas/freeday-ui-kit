@@ -70,6 +70,16 @@ public sealed class FdyTableColumn<TRow>
     /// <summary>Render cells in the monospace data font (<c>.fdy-mono</c>).</summary>
     public bool Mono { get; init; }
 
+    /// <summary>Keep the header and the cells on one line (<c>.fdy-table__nowrap</c>): a date or a
+    /// document number that a narrow column would break at its hyphens. The table grows and scrolls instead.</summary>
+    public bool Nowrap { get; init; }
+
+    /// <summary>Freeze the column at the left edge while the table scrolls sideways
+    /// (<c>.fdy-table--sticky</c>, <c>.fdy-table__freeze</c>). Valid only on a leading run of columns: a
+    /// frozen column after a plain one throws. The table measures the frozen header cells and sets each
+    /// offset, again whenever one resizes.</summary>
+    public bool Freeze { get; init; }
+
     /// <summary>Override the comparator type; defaults to one derived from <see cref="Filter"/>, else Text.</summary>
     public FdyColumnType? SortType { get; init; }
 

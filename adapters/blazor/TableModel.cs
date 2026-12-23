@@ -195,6 +195,40 @@ public static class TableModel
         return firstRow / newSize;
     }
 
+    /// <summary>
+    /// The length of the leading run of <see cref="FdyTableColumn{TRow}.Freeze"/> columns. Freeze is valid
+    /// only on a leading run: a frozen column after a plain one would stick over the plain one's place, so
+    /// it throws, naming the column. Mirrors <c>frozenColumnCount</c> in adapters/core/table-model.js.
+    /// </summary>
+    public static int FrozenColumnCount<TRow>(IReadOnlyList<FdyTableColumn<TRow>> columns)
+    {
+        int count = 0;
+        while (count < columns.Count && columns[count].Freeze) count++;
+        FdyTableColumn<TRow>? stray = columns.Skip(count).FirstOrDefault(c => c.Freeze);
+        if (stray is not null)
+        {
+            throw new ArgumentException(
+                $"FdyTable: column \"{stray.Key}\" has Freeze, but column \"{columns[count].Key}\" before it does not. "
+                + "Freeze is valid only on a leading run of columns.", nameof(columns));
+        }
+        return count;
+    }
+
+    /// <summary>Each frozen column's <c>--fdy-freeze-left</c> from the measured widths of the frozen
+    /// header cells in order: 0 for the first, then the summed widths of the frozen columns to its left.
+    /// Mirrors <c>freezeOffsets</c> in adapters/core/table-model.js.</summary>
+    public static List<double> FreezeOffsets(IReadOnlyList<double> widths)
+    {
+        List<double> outList = new(widths.Count);
+        double left = 0;
+        foreach (double w in widths)
+        {
+            outList.Add(left);
+            left += w;
+        }
+        return outList;
+    }
+
     public static List<int?> PageWindow(int current, int totalPages)
     {
         List<int?> outList = new();

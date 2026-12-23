@@ -690,6 +690,8 @@ export async function buildEntries() {
       join(HERE, 'entries', 'react-timeline.tsx'),
       join(HERE, 'entries', 'vue-table-current.js'),
       join(HERE, 'entries', 'react-table-current.tsx'),
+      join(HERE, 'entries', 'vue-table-freeze.js'),
+      join(HERE, 'entries', 'react-table-freeze.tsx'),
     ],
     outdir: join(HERE, '.build'),
     write: false,

@@ -1,10 +1,12 @@
 <script setup lang="ts" generic="Row extends object">
-import { computed, ref, watch, type ComputedRef, type Ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch, type ComputedRef, type Ref } from 'vue';
 import {
   cellValue,
   cellText,
   distinctValues,
   filterRows,
+  freezeOffsets,
+  frozenColumnCount,
   isFilterActive,
   sortRows,
   paginate,
@@ -302,11 +304,65 @@ function onFooterPage(next: FdyPageState): void {
   goTo(next.index + 1);
 }
 
-function cellClass(col: FdyTableColumn<Row>): string | undefined {
-  return col.mono === true ? 'fdy-mono' : undefined;
+/* Frozen leading columns (`freeze`). The offsets depend on rendered widths, which CSS cannot sum, so the
+ * table measures its frozen header cells and sets each column's --fdy-freeze-left, again whenever one of
+ * them resizes. frozenColumnCount throws when a frozen column follows a plain one. */
+const frozenCount: ComputedRef<number> = computed((): number => frozenColumnCount(props.columns));
+const frozenKeys: ComputedRef<string> = computed((): string =>
+  props.columns.slice(0, frozenCount.value).map((c: FdyTableColumn<Row>): string => c.key).join('\u0000'),
+);
+const tableEl: Ref<HTMLTableElement | null> = ref(null);
+const freezeLeft: Ref<number[]> = ref([]);
+let freezeObserver: ResizeObserver | null = null;
+
+function frozenHeads(table: HTMLTableElement): HTMLTableCellElement[] {
+  return Array.from(table.querySelectorAll<HTMLTableCellElement>('thead th.fdy-table__freeze'));
 }
-function alignStyle(col: FdyTableColumn<Row>): Record<string, string> | undefined {
-  return col.align !== undefined ? { textAlign: col.align } : undefined;
+function measureFreeze(): void {
+  const table: HTMLTableElement | null = tableEl.value;
+  if (table === null) return;
+  const next: number[] = freezeOffsets(frozenHeads(table).map((th: HTMLTableCellElement): number => th.getBoundingClientRect().width));
+  const same: boolean = next.length === freezeLeft.value.length && next.every((n: number, i: number): boolean => n === freezeLeft.value[i]);
+  if (!same) freezeLeft.value = next;
+}
+function observeFreeze(): void {
+  freezeObserver?.disconnect();
+  freezeObserver = null;
+  const table: HTMLTableElement | null = tableEl.value;
+  if (table === null || frozenCount.value === 0) {
+    freezeLeft.value = [];
+    return;
+  }
+  const observer: ResizeObserver = new ResizeObserver(measureFreeze);
+  for (const th of frozenHeads(table)) observer.observe(th);
+  freezeObserver = observer;
+}
+onMounted(observeFreeze);
+watch(frozenKeys, observeFreeze, { flush: 'post' });
+onBeforeUnmount((): void => {
+  freezeObserver?.disconnect();
+  freezeObserver = null;
+});
+
+/** The classes a column puts on its header and on each of its cells. */
+function columnClasses(col: FdyTableColumn<Row>, index: number): string[] {
+  const out: string[] = [];
+  if (col.nowrap === true) out.push('fdy-table__nowrap');
+  if (index < frozenCount.value) out.push('fdy-table__freeze');
+  if (index === frozenCount.value - 1) out.push('fdy-table__freeze--edge');
+  return out;
+}
+function cellClass(col: FdyTableColumn<Row>, index: number): string[] {
+  return col.mono === true ? ['fdy-mono', ...columnClasses(col, index)] : columnClasses(col, index);
+}
+/** Alignment, and a frozen column's offset once measured; the first frozen column needs none. */
+function columnStyle(col: FdyTableColumn<Row>, index: number): Record<string, string> | undefined {
+  const out: Record<string, string> = {};
+  if (col.align !== undefined) out.textAlign = col.align;
+  if (index > 0 && index < frozenCount.value && freezeLeft.value[index] !== undefined) {
+    out['--fdy-freeze-left'] = `${freezeLeft.value[index]}px`;
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
 }
 
 function rowClasses(row: Row): Array<string | undefined> {
@@ -412,7 +468,7 @@ const colSpan: ComputedRef<number> = computed((): number =>
     </div>
 
     <div class="fdy-table-scroll">
-      <table class="fdy-table" :class="{ 'fdy-table--striped': striped, 'fdy-table--hover-all': hoverAll }" :aria-label="ariaLabel">
+      <table ref="tableEl" class="fdy-table" :class="{ 'fdy-table--striped': striped, 'fdy-table--hover-all': hoverAll, 'fdy-table--sticky': frozenCount > 0 }" :aria-label="ariaLabel">
         <thead>
           <tr>
             <th v-if="selectable" class="fdy-table__selcol" scope="col">
@@ -426,7 +482,7 @@ const colSpan: ComputedRef<number> = computed((): number =>
                 @change="toggleAllOnPage(($event.target as HTMLInputElement).checked)"
               >
             </th>
-            <th v-for="col in columns" :key="col.key" scope="col" :style="alignStyle(col)" :aria-sort="ariaSortOf(col)">
+            <th v-for="(col, index) in columns" :key="col.key" scope="col" :class="columnClasses(col, index)" :style="columnStyle(col, index)" :aria-sort="ariaSortOf(col)">
               <button
                 v-if="col.sortable"
                 type="button"
@@ -478,7 +534,7 @@ const colSpan: ComputedRef<number> = computed((): number =>
                     @change="toggleRow(row, ($event.target as HTMLInputElement).checked)"
                   >
                 </td>
-                <td v-for="col in columns" :key="col.key" :class="cellClass(col)" :style="alignStyle(col)">
+                <td v-for="(col, index) in columns" :key="col.key" :class="cellClass(col, index)" :style="columnStyle(col, index)">
                   <slot :name="`cell-${col.key}`" :row="row" :value="cellValue(row, col)">{{ cellText(row, col) }}</slot>
                 </td>
               </tr>
