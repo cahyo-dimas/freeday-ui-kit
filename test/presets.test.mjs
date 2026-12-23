@@ -220,3 +220,33 @@ test('the preset apps declare the same ranges as each other and the root, and th
   assert.equal(vue.typescript, strict.typescript, 'vue-presets typescript');
   assert.equal(vue['vue-tsc'], strict['vue-tsc'], 'vue-presets vue-tsc');
 });
+
+/* ---- 9. Demo stays in the demo ----------------------------------------------------------------- */
+
+/** The data modules: the one file per stack allowed to read the demo parameter. */
+const DATA_MODULE = /(^|\/)(data\.(js|ts)|[A-Z][A-Za-z]*Data\.cs)$/;
+/** The source files of an example app: what an adopter would copy. Build output and installs excluded. */
+const appSources = (app) => [
+  ...readdirSync(join(root, app)).filter((f) => f.endsWith('.html')).map((f) => `${app}/${f}`),
+  ...['src', 'Pages'].filter((d) => existsSync(join(root, app, d))).flatMap((d) => filesUnder(`${app}/${d}`)),
+  ...(existsSync(join(root, app, 'wwwroot')) ? filesUnder(`${app}/wwwroot`).filter((f) => !f.includes('/wwwroot/freeday/')) : []),
+].filter((f) => /\.(html|css|js|ts|tsx|vue|razor|cs)$/.test(f) && !DATA_MODULE.test(f));
+
+test('demo code stays in demo-bar.js: preset pages carry only the marked lines, example apps none', () => {
+  const marked = (l) => l.includes('data-demo') || l.includes('demo-bar.js') || l.includes('// demo: delete when copying');
+  const offenders = [];
+  for (const name of PRESETS) {
+    for (const f of filesUnder(`presets/${name}`).filter((x) => /\.(html|css|js)$/.test(x) && !DATA_MODULE.test(x))) {
+      read(f).split('\n').forEach((l, i) => { if (/demo/i.test(l) && !marked(l)) offenders.push(`${f}:${i + 1}`); });
+    }
+  }
+  for (const app of Object.values(APPS)) {
+    if (!existsSync(join(root, app))) continue;
+    for (const f of appSources(app)) {
+      read(f).split('\n').forEach((l, i) => { if (/demo/i.test(l)) offenders.push(`${f}:${i + 1}`); });
+    }
+  }
+  assert.deepEqual(offenders, []);
+  assert.equal(PRESETS.every((n) => read(`presets/${n}/index.html`).split('\n').filter((l) => l.includes('// demo: delete when copying')).length <= 1), true,
+    'at most one marked hook line per page');
+});

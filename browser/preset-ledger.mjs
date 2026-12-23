@@ -4,6 +4,7 @@
  * renders the same DOM contract (spec §9.3), so every assertion is written once. */
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { withPage } from './harness.mjs';
 import { STACKS, presetTargets, skipFor } from './preset-targets.mjs';
 
@@ -571,3 +572,59 @@ for (const stack of FULL) {
     });
   });
 }
+
+/* ---- Vanilla only: the demo bar, and the page as an app holds it after copying (plan Task 7) ---- */
+
+const TOKENS = readFileSync(new URL('../dist/freeday.tokens.css', import.meta.url), 'utf8');
+const kitDefault = (token) => {
+  const m = new RegExp(`${token}:\\s*([^;]+);`).exec(TOKENS);
+  if (m === null) throw new Error(`no ${token} in dist/freeday.tokens.css`);
+  return m[1].trim();
+};
+const LOOK = `(() => { const s = getComputedStyle(document.documentElement); const d = document.documentElement.dataset;
+  return { primary: d.primary, neutral: d.neutral, density: d.density, radius: s.getPropertyValue('--radius-md').trim(),
+    shadow: s.getPropertyValue('--shadow-1').trim(), identity: !!document.querySelector('link[data-identity]') }; })()`;
+
+for (const stack of ['vanilla', 'vanilla-file']) {
+  const skip = skipFor(stack);
+
+  test(`${stack}: identity off shows the kit's defaults at every width, and density stays comfortable`, { skip }, async () => {
+    await withPage(targets.url(stack, '?identity=off'), async (p) => {
+      const want = { primary: 'azure', neutral: 'slate', density: 'comfortable', radius: kitDefault('--radius-md'), shadow: kitDefault('--shadow-1'), identity: false };
+      await at(p, 1280, 900, READY);
+      assert.deepEqual(await json(p, LOOK), want, 'at 1280px');
+      await p.setViewport(390, 844);
+      await p.waitFor(`window.matchMedia('(max-width: 720.98px)').matches`);
+      assert.deepEqual(await json(p, LOOK), want, 'after crossing 721px');
+      assert.deepEqual(p.errors, []);
+    });
+  });
+
+  test(`${stack}: the demo bar switches the theme in place and the state by reload`, { skip }, async () => {
+    await withPage(targets.url(stack, ''), async (p) => {
+      await at(p, 1280, 900, READY);
+      assert.equal(await vis(p, '[data-demo]'), true, 'the bar is shown, marked data-demo');
+      await clickText(p, '[data-demo] button', 'Gelap');
+      await p.waitFor(`document.documentElement.dataset.theme === 'dark'`);
+      await clickText(p, '[data-demo] button', 'Kosong');
+      await p.waitFor(`new URLSearchParams(location.search).get('demo') === 'empty'`, { timeout: 10000 });
+      await p.waitFor(`document.querySelector('#register-state')?.textContent.includes('Belum ada transaksi di Desember 2026')`, { timeout: 10000 });
+      assert.equal(await p.evalJS(`[...document.querySelectorAll('[data-demo] button[aria-pressed="true"]')].map((b) => b.textContent.trim()).includes('Kosong')`), true,
+        'the bar shows which parameters are active');
+      assert.deepEqual(p.errors, []);
+    });
+  });
+}
+
+test('vanilla: the page as an app holds it after copying loads clean and still works', { skip: skipFor('vanilla') }, async () => {
+  await withPage(targets.url('vanilla', '?as-copied'), async (p) => {
+    for (const [w, h] of [[1280, 900], [390, 844]]) {
+      await at(p, w, h, READY);
+      assert.equal(await p.evalJS(`document.querySelector('[data-demo]') === null`), true, 'no demo bar');
+      assert.equal(await p.evalJS(`[...document.scripts].some((s) => s.src.includes('demo-bar'))`), false, 'no demo script');
+      await clickRow(p, 'JV-2026-0013');
+      await p.waitFor(`document.querySelector('#detail-title')?.textContent.trim() === 'JV-2026-0013'`);
+      assert.deepEqual(p.errors, [], `errors at ${w}px`);
+    }
+  });
+});

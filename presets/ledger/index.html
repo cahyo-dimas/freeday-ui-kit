@@ -8,12 +8,16 @@
   <!-- The kit's fonts are not shipped and this page loads none: the stacks fall back to system fonts. -->
   <link rel="stylesheet" href="../../dist/freeday.bundle.css">
   <link rel="stylesheet" href="identity.css" data-identity>
+  <script src="../demo-bar.js"></script>
   <script>
     /* Density follows the viewport: compact on a desk, touch (44px) on a phone, switched at the width where
        the shell swaps sidebar for drawer (breakpoints.nav = 721; test/presets.test.mjs ties the literal to it). */
     (function () {
       var phone = window.matchMedia('(max-width: 720.98px)');
-      function apply() { document.documentElement.setAttribute('data-density', phone.matches ? 'touch' : 'compact'); }
+      function apply() {
+        if (document.documentElement.dataset.demoIdentity === 'off') return; // demo: delete when copying
+        document.documentElement.setAttribute('data-density', phone.matches ? 'touch' : 'compact');
+      }
       apply();
       phone.addEventListener('change', apply);
     })();
