@@ -10,6 +10,10 @@
   density, action bar, mobile doctrine, USAGE.md §8).
 - **Trigger:** owner request, 2026-12-23. No consuming app asked for it; waiting for one takes too
   long.
+- **The pilot sets the format.** `inbox`, `thread` and `field` follow the same method. Everything a
+  later preset would otherwise rebuild (the example apps, the demo bar, the tests, the CI loop, the
+  format document) is built once here and reused; only the identity, the screen, the data and the
+  scenario are written per preset (§15).
 
 ---
 
@@ -29,6 +33,13 @@ stacks the kit supports (vanilla, Vue, React, Blazor).
 
 ## 2. What ships
 
+### 2.0 Shared by every preset (shipped in npm, each file listed in `files`)
+
+| File | Content |
+|---|---|
+| `presets/README.md` | The preset format (§15): the table of presets and their archetypes, what each folder holds, the demo rule, the one data replace point, and the checklist for adding a preset. |
+| `presets/demo-bar.js` | The demo bar of §8, written once for every preset page. Demo chrome only; never copied into an app. |
+
 ### 2.1 `presets/ledger/` (shipped in npm, each file listed in `files`)
 
 | File | Content |
@@ -40,18 +51,34 @@ stacks the kit supports (vanilla, Vue, React, Blazor).
 
 There is **no new `exports` entry**. A preset is copied, so nothing imports it.
 
-`index.html` links `../../dist/freeday.bundle.css`, then `identity.css`, then the enhancers it
-uses from `../../dist/`. The relative paths work in the repo, on GitHub Pages
+`index.html` links `../../dist/freeday.bundle.css`, then `identity.css` (marked `data-identity`),
+then `../demo-bar.js`, then the enhancers it uses from `../../dist/`. The relative paths work in the repo, on GitHub Pages
 (`/freeday-ui-kit/presets/ledger/`) and in `node_modules/@cahyo-dimas/freeday/presets/ledger/`.
 It carries the same inline SVG favicon as the other docs pages, and the same comment about fonts
 not being shipped. The preset loads no fonts and makes no external request.
 
 ### 2.2 `examples/` (repo only, built in CI like the faktur examples)
 
-`examples/vue-ledger`, `examples/react-ledger`, `examples/blazor-ledger`: the same screen and the
-same flows through the typed wrappers. Each holds its own copy of `identity.css`, byte-identical to
-`presets/ledger/identity.css` (guarded, §10.1). The Blazor example is WebAssembly, like
-`blazor-faktur`.
+**One app per stack, one page per preset.** Four presets as one app each would be twelve apps,
+twelve lockfiles and twelve CI builds to keep current; one app per stack stays three for good.
+
+| App | A preset in it |
+|---|---|
+| `examples/vue-presets` | host page `ledger.html`, code in `src/ledger/` (Vite multi-page) |
+| `examples/react-presets` | host page `ledger.html`, code in `src/ledger/` (Vite multi-page) |
+| `examples/blazor-presets` | host page `wwwroot/ledger.html`, code in `Pages/Ledger/` (one WebAssembly project, like `blazor-faktur`) |
+
+- Each host page is what a real app's `index.html` is: it sets the axes on `<html>` and loads only
+  its own preset's identity. Adopting means copying the preset's folder and the host page's
+  `<head>` lines.
+- Each preset folder holds its own copy of `identity.css` (byte-identical to the preset's, guarded,
+  §10.1) and its own data module (§4).
+- Vite builds every `*.html` in the app root as an entry, so a new preset adds a page and a folder,
+  never config.
+- **Blazor host pages are proven first.** One WebAssembly project serving several host pages, each
+  routed to its own root page, is the one mechanism here no existing code demonstrates. The first
+  plan task proves it (route, identity per page, zero console errors). If it does not hold, work
+  stops and the structure goes back to the owner; there is no silent switch to another layout.
 
 ## 3. Identity
 
@@ -79,7 +106,10 @@ the shell's nav breakpoint the screen sets `data-density="touch"` (44px) on `<ht
 - Vanilla writes the literal `(max-width: 720.98px)`. An ES module import fails under `file://`
   (module CORS), and agents open the page straight from `node_modules`, so an import would break
   the zero-error rule. A node test ties the literal to `breakpoints.nav` (§10.1).
-- Blazor's `wwwroot` interop file writes the same literal, guarded by the same test.
+- Blazor's interop file for the preset (`wwwroot/ledger/identity.js`) writes the same literal,
+  guarded by the same test.
+- The vanilla density switch carries the page's only demo hook: one line, marked `// demo: delete
+  when copying`, that skips the switch when the demo bar has turned the identity off (§8).
 
 ### 3.3 `identity.css`
 
@@ -151,13 +181,20 @@ their API. In-memory, deterministic, no real clock.
 - **Journal:** number (`JV-2026-0001` onwards; a reversal adds `-R`), date, description, status
   (`draft`, `posted`, `reversed`), lines (account, debit, credit, note), created by and at, posted
   at, reversal link (both directions), reversal reason.
-- **Loader:** `loadRegister(period, account, signal)` resolves after 400ms. If the page URL
-  has `?demo=error` it rejects instead. That query is read in the data module only, so the error
-  state is reachable from the demo bar, from tests, and from each example, and an adopter deletes it
-  together with the sample data.
+- **Loader:** `loadRegister(period, account, signal)` resolves after 400ms. It honours one query
+  parameter, `?demo=`, read in the data module only:
+  - `error`: rejects;
+  - `slow`: resolves after 3000ms, long enough to see the skeleton;
+  - `empty`: resolves with no journals.
 
-The Vue and React data modules are one TypeScript file kept byte-identical in both examples
-(guarded). The Blazor one is C#; the browser parity test (§10.2) proves it holds the same data.
+  Every preset's data module honours the same three values, so the demo bar (§8), the tests and every
+  example reach each state the same way, and an adopter deletes the parameter together with the
+  sample data when the API replaces this module. January 2027 is also genuinely empty, so the empty
+  state is reachable without any demo parameter.
+
+The data module is the one file an adopter replaces. The Vue and React modules are one TypeScript
+file kept byte-identical in both apps (guarded). The Blazor one is C#; the browser parity test
+(§10.2) proves it holds the same data.
 
 ## 5. Accounting rules
 
@@ -239,6 +276,7 @@ Every action changes the page state. No action only shows a "demo" message.
 - **Period or account changes:** a skeleton while `loadRegister` runs, then the rows.
 - **Empty period** (January 2027): "Belum ada transaksi di Januari 2027" with "Jurnal baru".
 - **No match** for search or chips: "Tidak ada transaksi yang cocok" with "Hapus filter".
+- **Slow load** (`?demo=slow`): the same skeleton, held for 3000ms.
 - **Load error** (`?demo=error`): `.fdy-state--danger` with "Coba lagi", never the empty state
   (§14).
 - Vue and React drive these with `useLoad`. Blazor has no such helper, so its page code-behind
@@ -303,16 +341,23 @@ A `.fdy-modal` form (`Freeday.confirm` has no input field):
 On save: a new posted journal `JV-2026-0012-R` with debit and credit swapped; the original becomes
 Reversed; each links to the other in the detail; a toast names both numbers.
 
-## 8. Demo bar (vanilla page only)
+## 8. Demo bar (vanilla pages only, `presets/demo-bar.js`)
 
-A small bar above the screen marked `data-demo`. README says it is removed when copying.
+One script shared by every preset page, loaded in `<head>` right after the identity link. It
+renders a small bar above the screen, marked `data-demo`. README says the bar, the script and the
+one marked hook line are removed when copying; the typed examples have no demo bar at all.
 
-- **Identity on/off.** Off disables the `identity.css` link **and** restores the kit defaults
-  (`data-primary="azure"`, `data-neutral="slate"`, `data-density="comfortable"`, the density
-  `matchMedia` paused). On restores both.
-- **Theme:** light / dark / follow the OS.
-- **State:** ideal, empty, no match, loading, error. Each drives the real code path (January 2027,
-  a search with no match, a long load, `?demo=error`), not a fake render.
+- **Identity on/off.** Off reloads the page with `?identity=off`. On that load the script, which
+  runs before the page's own code, removes the `link[data-identity]` stylesheet, restores the kit
+  defaults on `<html>` (`data-primary="azure"`, `data-neutral="slate"`,
+  `data-density="comfortable"`) and sets `data-demo-identity="off"`, which the one hook line of
+  §3.2 reads. A reload, not a live toggle, so no listener is left running against the wrong state.
+  On reloads without the parameter.
+- **Theme:** light / dark / follow the OS, set on `<html>` with no reload.
+- **State:** ideal, empty, slow, error. Each reloads with the matching `?demo=` value of §4, so it
+  drives the real load and render path, never a fake render. "No match" is not in the bar; typing a
+  search reaches it.
+- Parameters combine (`?identity=off&demo=slow`), and the bar shows which are active.
 
 No language switch: the copy is Indonesian only, and switching only the number and date format
 under Indonesian text would confuse.
@@ -325,7 +370,7 @@ under Indonesian text would confuse.
 |---|---|
 | Vanilla | `<link>` the bundle, then `app.identity.css` |
 | Vue, React (Vite) | `import '@cahyo-dimas/freeday/css'`, then `import './app.identity.css'` |
-| Blazor | `<link>` the bundle, then `app.identity.css`, in `wwwroot/index.html` |
+| Blazor | `<link>` the bundle, then `app.identity.css`, in the host page (`wwwroot/ledger.html` here, `wwwroot/index.html` in an app) |
 
 The axes go on `<html>` in each stack's host page; the density switch of §3.2 runs once at start.
 
@@ -348,33 +393,57 @@ Exact props, events and markup are taken from COMPONENTS.md during planning, not
 
 ### 10.1 `node --test`: new `test/presets.test.mjs`
 
-1. **Identity contract.** `presets/ledger/identity.css` declares only owned custom properties
+Every check runs over each subdirectory of `presets/`, so a new preset is covered the moment its
+folder exists.
+
+1. **Identity contract.** Each preset's `identity.css` declares only owned custom properties
    (`--font-*`, `--weight-*`, `--tracking-*`, `--radius-xs` to `--radius-xl`, `--shadow-1` to
    `--shadow-4`, `--shadow-lift`, `--shadow-lift-hover`, `--dur-*`, `--ease-*`); its selectors are
    only the four scopes of USAGE.md §0, with the shadow blocks in that order; `--radius-full`,
    `--bw` and `--focus-*` are rejected. Written so that sub-project C's `check_identity` can reuse
    it.
-2. **Copies match.** The `identity.css` in each example is byte-identical to the preset's; the Vue
-   and React data modules are byte-identical to each other.
-3. **Breakpoint literal.** The density media query literal in `presets/ledger/index.html` and in the
-   Blazor interop file equals `breakpoints.nav` − 0.02px.
-4. **Classes exist.** `presets/ledger/index.html` joins the files that the existing `classesInHtml`
-   check in `test/docs.test.mjs` covers.
-5. **Brief filled.** Every line of the §0 template in `presets/ledger/DESIGN.md` has content.
-6. **Shipped.** The four preset files are in `package.json` `files`.
+2. **Copies match.** Each preset's `identity.css` in the three example apps is byte-identical to the
+   preset's; its Vue and React data modules are byte-identical to each other.
+3. **Breakpoint literal.** Any density media query literal in a preset page or a Blazor interop
+   file equals a value of `tokens/breakpoints.mjs` − 0.02px (`nav` for ledger).
+4. **Classes exist.** Every preset page joins the files that the existing `classesInHtml` check in
+   `test/docs.test.mjs` covers.
+5. **Brief filled.** Every line of the §0 template in each preset's `DESIGN.md` has content.
+6. **Shipped.** `presets/README.md`, `presets/demo-bar.js` and each preset's four files are in
+   `package.json` `files`.
+7. **Complete.** Each preset has its four files, a host page and a folder in each of the three
+   example apps, a row in the `presets/README.md` table, and a scenario file `browser/preset-<name>.mjs`
+   listed in `test:browser`. A step forgotten when adding a preset turns this test red.
+8. **No external request.** No `href` or `src` in a preset page or a host page starts with `http:`,
+   `https:` or `//`.
+9. **Demo stays in the demo.** Outside `presets/demo-bar.js`, `data-demo` markup and the marked hook
+   line, no preset page or example file mentions `demo`, except the data module's `?demo=`
+   handling.
+10. **Versions agree.** The three example apps that use npm declare the same ranges for `vue`,
+    `react`, `react-dom`, `vite` and `typescript` as each other where both use them, and the same
+    major as the root `devDependencies` for `vue`, `react` and `typescript`.
 
-### 10.2 Browser: new `browser/ledger.mjs`, added to `test:browser`
+### 10.2 Browser: shared `browser/preset-targets.mjs`, per-preset `browser/preset-ledger.mjs`
 
-One scenario, run against four targets: the vanilla page, the built `vue-ledger`, the built
-`react-ledger`, and the published `blazor-ledger`. Real CDP mouse and keyboard only.
+`browser/preset-targets.mjs` is written once for every preset. It builds `vue-presets` and
+`react-presets` and publishes `blazor-presets` (`dotnet publish`), each once per run, serves the
+outputs and the repo over HTTP, and gives each preset scenario its targets:
 
-- **Blazor target:** `dotnet publish` the example once in `before`, serve the output over HTTP with
-  the harness's server, skip when `dotnet` is missing (as `browser/blazor-server.mjs` does). This is
-  new infrastructure: no existing test runs a Blazor WebAssembly app.
+| Target | URL |
+|---|---|
+| vanilla over HTTP | `/presets/<name>/` |
+| vanilla over `file://` | `presets/<name>/index.html`, as an agent opens it from `node_modules` |
+| Vue, React, Blazor | `/<name>.html` in each built app |
+
+The Blazor target skips when `dotnet` is missing (as `browser/blazor-server.mjs` does). Running a
+Blazor WebAssembly app is new infrastructure: no existing test does it.
+
+`browser/preset-ledger.mjs` holds the ledger scenario. Real CDP mouse and keyboard only.
 
 Assertions, per target:
 
-- zero errors (`p.errors`: exceptions, `console.error`, failed resources) at 1280px and 390px;
+- zero errors (`p.errors`: exceptions, `console.error`, failed resources) at 1280px and 390px, on
+  every target including `file://`;
 - identity applied: radius and shadow read as `identity.css` sets them; controls 32px at 1280px,
   44px at 390px;
 - layout tier at 1280, 1000, 800 and 390px matches §6;
@@ -391,31 +460,42 @@ Assertions, per target:
   `1.250.000` and `0` renders `0` in every stack. The vanilla function lives in the page's inline
   script, so the browser test is the one place all four can be checked against each other.
 
-Vanilla only: the demo bar's identity switch toggles both the stylesheet and the attributes.
+Vanilla only:
+
+- with identity off, radius, shadow, primary, neutral and density read the kit defaults at 1280px
+  and 390px, and resizing across 721px leaves density at `comfortable`;
+- with every `[data-demo]` element removed and `presets/demo-bar.js` blocked, the page still loads
+  with zero errors and the row-to-detail flow works. That proves the copied code does not lean on
+  the demo bar.
 
 Every assertion is seen red once with a deliberate mutation before it counts.
 
 ### 10.3 CI (`.github/workflows/ci.yml`)
 
-Next to the faktur lines: `npm ci`, `typecheck` and `build` for `vue-ledger` and `react-ledger`;
-`dotnet build examples/blazor-ledger -warnaserror`. The browser job runs `browser/ledger.mjs` with
-the others.
+Next to the faktur lines, once per stack, not once per preset: `npm ci`, `typecheck` and `build`
+for `examples/vue-presets` and `examples/react-presets`; `dotnet build examples/blazor-presets
+-warnaserror`. The browser job runs every `browser/preset-*.mjs` through `test:browser`. A new
+preset adds no CI line.
 
 ## 11. Docs
 
 All prose goes through `/humanizer:humanizer`.
 
-- USAGE.md §0: after the brief template, a pointer to `presets/ledger/` as the worked example.
+- `presets/README.md`: the format document of §15, with ledger as the first row.
+- USAGE.md §0: after the brief template, a pointer to `presets/` and to `presets/ledger/` as the
+  first worked example.
 - `docs/agent-onboarding.md`: the identity step points at the preset.
 - `README.md` and `README.id.md`: one line under the identity section.
 - `docs/index.html`: a link to the preset page on the live site.
-- NEXT-UP.md: the B2 row records ledger done, `inbox`, `thread`, `field` waiting.
+- NEXT-UP.md: the B2 row records ledger done, `inbox`, `thread`, `field` waiting, in the format of
+  §15. A new row records a finding outside this spec: `examples/*-faktur` declare TypeScript `^5.6`
+  while the root is on `^7`.
 - CHANGELOG.md and HANDOFF.md for 4.8.0.
 
 ## 12. Release
 
 - Version **4.8.0**. Before the tag: the full `node --test` gate, both typechecks,
-  `npm pack --dry-run --ignore-scripts` (four more files), and `test:browser` green locally under
+  `npm pack --dry-run --ignore-scripts` (six more files), and `test:browser` green locally under
   headful Chrome.
 - The tag only with the owner's go-ahead, through `git push origin main --follow-tags`.
 - After publish: npm↔git byte parity, and `presets/ledger/` on Pages loaded in headful Chrome at
@@ -423,14 +503,50 @@ All prose goes through `/humanizer:humanizer`.
 
 ## 13. Build order
 
-Vanilla first, since it is the reference every other stack is compared with. Then Vue, React,
-Blazor, each passing the §10.2 scenario before the next starts.
+1. The Blazor host-page proof of §2.2, since the structure depends on it.
+2. The shared pieces: `presets/README.md`, `presets/demo-bar.js`, `test/presets.test.mjs`,
+   `browser/preset-targets.mjs`, the three empty example apps and their CI lines.
+3. Vanilla ledger, the reference every other stack is compared with.
+4. Vue, React, Blazor, each passing the §10.2 scenario before the next starts.
+5. Docs and release.
 
 ## 14. Not in this spec
 
-- The other three presets (`inbox`, `thread`, `field`). Their format follows this one.
+- The other three presets (`inbox`, `thread`, `field`). They follow the format of §15.
 - Print (the kit has no print stylesheet; a "Cetak" button would be a dead action).
 - CSV export, a `#JV-…` deep link, undo. Added when an app asks.
 - A language switch and English copy.
 - Any change to kit tokens, components or enhancers. If building the preset exposes a kit gap, it
   is recorded in NEXT-UP.md, not patched inside the preset.
+
+## 15. The preset format (what `inbox`, `thread` and `field` reuse)
+
+Written into `presets/README.md` as the contract for every later preset.
+
+**Written per preset:**
+
+- `presets/<name>/` with `identity.css`, `index.html`, `DESIGN.md`, `README.md`;
+- in each example app, the host page `<name>.html` and the folder `src/<name>/` or `Pages/<Name>/`,
+  each with its copy of `identity.css` and its data module;
+- `browser/preset-<name>.mjs`, the scenario;
+- one row in the `presets/README.md` table (name, archetype from USAGE.md §7b, axes, one-line
+  purpose).
+
+**Reused as is:** the three example apps, `presets/demo-bar.js`, `browser/preset-targets.mjs`,
+`test/presets.test.mjs`, the CI lines.
+
+**Rules every preset keeps:**
+
+1. Copied, never imported: no `exports` entry.
+2. One identity per page; the axes on `<html>` of the host page.
+3. Demo chrome only in vanilla pages, marked `data-demo`, plus at most one marked hook line; typed
+   examples carry none.
+4. One data module per stack is the only replace point, honouring `?demo=error|slow|empty`.
+5. No external request, no fonts loaded, zero errors over HTTP and `file://`.
+6. Every action changes state; no dead or demo-only action.
+7. Copy in Indonesian with `lang="id"`, until a preset needs otherwise and says why.
+8. A kit gap found while building a preset goes to NEXT-UP.md, never into the preset.
+
+**Not generalised:** domain rules (the ledger amount format stays in ledger), scenario steps, and
+data. There is no preset generator and no scenario DSL; the completeness test of §10.1 is what keeps
+a new preset from missing a step.
