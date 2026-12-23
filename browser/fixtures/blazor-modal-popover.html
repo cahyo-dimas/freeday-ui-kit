@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>fixture: the Blazor dialog bridge with a popover inside the dialog</title>
+<link rel="stylesheet" href="../../dist/freeday.bundle.css">
+<script src="../../dist/freeday.js" defer></script>
+<script src="../../adapters/blazor/freeday-blazor.js" defer></script>
+</head>
+<body>
+<button type="button" id="open" onclick="FreedayBlazor.dialogShow(document.getElementById('dlg'))">Open</button>
+<dialog class="fdy-modal" id="dlg" aria-labelledby="t">
+  <div class="fdy-modal__header"><h3 id="t" class="fdy-modal__title">Journal</h3></div>
+  <div class="fdy-modal__body">
+    <div data-fdy-popover id="wp">
+      <button class="fdy-btn fdy-btn--ghost" type="button" aria-haspopup="dialog" aria-label="Preferences">Preferences</button>
+      <div class="fdy-popover" role="dialog" aria-labelledby="wp-title" hidden>
+        <div class="fdy-popover__header"><h2 class="fdy-popover__title" id="wp-title">Preferences</h2></div>
+        <div class="fdy-popover__section"><button class="fdy-btn" type="button" id="inner">English</button></div>
+      </div>
+    </div>
+  </div>
+</dialog>
+<script>
+  window.calls = [];
+  /* A stand-in DotNetObjectReference: every call is recorded, and the app never closes the dialog. */
+  window.ref = {
+    invokeMethodAsync: function (method) {
+      window.calls.push(method);
+      return Promise.resolve();
+    }
+  };
+  document.addEventListener('DOMContentLoaded', function () { window.ready = true; });
+</script>
+</body>
+</html>

@@ -1,6 +1,7 @@
 // A dismissible FdyModal whose app answers every close request by keeping open=true, the way a form
 // that asks "discard the change?" does while the answer is no. window.__closes counts the requests.
 import { useState } from 'react';
+import type { JSX } from 'react';
 import { createRoot } from 'react-dom/client';
 import { FdyModal } from '../../adapters/react/components/FdyModal';
 
@@ -9,7 +10,7 @@ window.__closes = 0;
 let current: boolean = false;
 window.__appOpen = (): boolean => current;
 
-function App() {
+function App(): JSX.Element {
   const [open, setOpen] = useState(false);
   current = open;
   window.__show = () => setOpen(true);

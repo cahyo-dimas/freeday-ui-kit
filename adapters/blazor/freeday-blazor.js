@@ -392,10 +392,15 @@
     };
     /* Escape on keydown, not only through `cancel`: Chrome honours a prevented `cancel` once per user
        activation, so an app that keeps Open true lost the dialog on the second Escape. A cancelled
-       keydown never starts the close request. A key an inner widget already consumed is left alone;
-       cancel and close below stay as the backstop for close requests that are not a keydown. */
+       keydown never starts the close request. cancel and close below stay as the backstop for close
+       requests that are not a keydown.
+       An inner widget keeps an Escape it uses (WAI-ARIA APG). The listener sits on window, in the
+       bubble phase, so the popover enhancer's document handler has decided first; a key it or any
+       other widget consumed is left alone. And the key must come from inside this dialog and not from
+       a nested one, which has its own listener here. */
     var onKeydown = function (e) {
-      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      if (e.key !== 'Escape' || e.defaultPrevented || !dialog.open) return;
+      if (!(e.target instanceof Element) || e.target.closest('dialog') !== dialog) return;
       e.preventDefault();
       if (dismissible) dotNetRef.invokeMethodAsync(dismissMethod);
     };
@@ -413,7 +418,7 @@
       if (dismissible) dotNetRef.invokeMethodAsync(dismissMethod);
       else if (typeof dialog.showModal === 'function') dialog.showModal();
     };
-    dialog.addEventListener('keydown', onKeydown);
+    window.addEventListener('keydown', onKeydown);
     dialog.addEventListener('cancel', onCancel);
     dialog.addEventListener('click', onClick);
     dialog.addEventListener('close', onClose);
@@ -436,7 +441,7 @@
   function dialogDispose(token) {
     var s = dialogSubs[token];
     if (s) {
-      s.el.removeEventListener('keydown', s.keydown);
+      window.removeEventListener('keydown', s.keydown);
       s.el.removeEventListener('cancel', s.cancel);
       s.el.removeEventListener('click', s.click);
       s.el.removeEventListener('close', s.close);

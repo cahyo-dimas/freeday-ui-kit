@@ -3118,7 +3118,9 @@ all three stacks carry it now.
 
 A dismissible modal reports every Escape as a close request and stays open while the app keeps `open` true, so a form can ask "discard the change?" as often as the key is pressed.
 
-Native `<dialog>`: focus trap, Esc and backdrop come from the browser. Sizes `--sm` `--md` `--lg`
+Native `<dialog>`: the browser gives the focus trap and the backdrop. Escape goes through the wrapper.
+When a choose-from-list or popover inside the modal uses the key, the wrapper leaves it to that widget,
+so the first press closes the widget and the next one reaches the modal. Sizes `--sm` `--md` `--lg`
 `--wide`; `--cfl` for the choose-from-list dialog.
 
 **Scrim.** The backdrop is `rgba(10,12,25,.5)` with a 2px blur. Two component tokens change it:
