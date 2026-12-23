@@ -46,6 +46,7 @@ stacks the kit supports (vanilla, Vue, React, Blazor).
 |---|---|
 | `identity.css` | Owned tokens only (§3). Copied into an app as `app.identity.css`. |
 | `index.html` | One responsive vanilla screen (§4 to §7) plus the demo bar (§8). |
+| `data.js` | The vanilla data module (§4): sample data and `loadRegister`, a classic script so the page works over `file://`. The one file an adopter replaces. |
 | `DESIGN.md` | The §0 brief template, every line filled, plus the reason for each decision (§3.4). |
 | `README.md` | How to adopt in each stack, the region-to-wrapper table (§9.2), what the demo bar is and that it is dropped when copying. |
 
@@ -211,7 +212,8 @@ their API. In-memory, deterministic, no real clock.
   at, reversal link (both directions), reversal reason.
 - **Loader:** `loadRegister(period, account, signal)` resolves after 400ms. It honours one query
   parameter, `?demo=`, read in the data module only:
-  - `error`: rejects;
+  - `error`: the **first** load of the page rejects and later loads resolve, so "Coba lagi"
+    recovers the way it would after a real network blip;
   - `slow`: resolves after 3000ms, long enough to see the loading state;
   - `empty`: resolves with no journals.
 
@@ -246,12 +248,16 @@ file kept byte-identical in both apps (guarded). The Blazor one is C#; the brows
 `-Rp 1.250.000,00`), and C# with `CurrencyNegativePattern = 0` renders `(Rp1.250.000)`, so neither
 standard route gives the same text in every stack. Each stack has one small pure function instead:
 
-- the absolute value formatted with `Intl.NumberFormat(lang, { maximumFractionDigits: 0 })` (JS) or
-  `ToString("N0", culture)` (C#);
+- the absolute value formatted with `Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 })`
+  (JS) or `ToString("#,0", CultureInfo.InvariantCulture).Replace(",", ".")` (C#, as
+  `blazor-faktur` does). Blazor WebAssembly loads culture data in shards, so `id-ID` is not
+  guaranteed to be present; the invariant culture always is;
 - wrapped in parentheses when negative;
 - no currency symbol in cells; the column headers read "Debit (Rp)", "Kredit (Rp)", "Saldo (Rp)".
 
-`-1250000` in `id` renders `(1.250.000)` in all four stacks. Amount cells use `.fdy-table__num`
+`-1250000` in `id` renders `(1.250.000)` in all four stacks. Dates render `dd/MM/yyyy`, cut from
+the ISO string, never through a month-name formatter, for the same reason. Status labels are
+"Draf", "Diposting" and "Dibalik". Amount cells use `.fdy-table__num`
 (right-aligned, tabular). The parentheses mark the sign, so colour is never the only signal.
 
 ## 6. Layout
@@ -469,9 +475,9 @@ folder exists.
 4. **Classes exist.** Every preset page joins the files that the existing `classesInHtml` check in
    `test/docs.test.mjs` covers.
 5. **Brief filled.** Every line of the §0 template in each preset's `DESIGN.md` has content.
-6. **Shipped.** `presets/README.md`, `presets/demo-bar.js` and each preset's four files are in
+6. **Shipped.** `presets/README.md`, `presets/demo-bar.js` and each preset's five files are in
    `package.json` `files`.
-7. **Complete.** Each preset has its four files, a host page and a folder in each of the three
+7. **Complete.** Each preset has its five files, a host page and a folder in each of the three
    example apps, a row in the `presets/README.md` table, and a scenario file `browser/preset-<name>.mjs`
    listed in `test:browser`. A step forgotten when adding a preset turns this test red.
 8. **No external request.** No `href` or `src` in a preset page or a host page starts with `http:`,
@@ -555,7 +561,7 @@ All prose goes through `/humanizer:humanizer`.
 ## 12. Release
 
 - Version **4.8.0**. Before the tag: the full `node --test` gate, both typechecks,
-  `npm pack --dry-run --ignore-scripts` (six more files), and `test:browser` green locally under
+  `npm pack --dry-run --ignore-scripts` (seven more files), and `test:browser` green locally under
   headful Chrome.
 - The tag only with the owner's go-ahead, through `git push origin main --follow-tags`.
 - After publish: npm↔git byte parity, and `presets/ledger/` on Pages loaded in headful Chrome at
@@ -594,7 +600,7 @@ Written into `presets/README.md` as the contract for every later preset.
 
 **Written per preset:**
 
-- `presets/<name>/` with `identity.css`, `index.html`, `DESIGN.md`, `README.md`;
+- `presets/<name>/` with `identity.css`, `index.html`, `data.js`, `DESIGN.md`, `README.md`;
 - in each example app, the host page `<name>.html` and the folder `src/<name>/` or `Pages/<Name>/`,
   each with its copy of `identity.css` and its data module;
 - `browser/preset-<name>.mjs`, the scenario;
