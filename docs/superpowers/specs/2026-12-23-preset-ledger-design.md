@@ -2,7 +2,7 @@
 
 - **Status:** Draft 2026-12-23, awaiting owner review.
 - **Date:** 2026-12-23
-- **Kit version at writing:** 4.7.2. Target release: **4.8.0** (new shipped files, no API change).
+- **Kit version at writing:** 4.7.2. Target release: **4.8.0** (new shipped files, plus two additive kit changes, §2.3).
 - **Branch:** `feat/preset-ledger`
 - **Sub-project B2, pilot.** B2 is four identity presets (`ledger`, `inbox`, `thread`, `field`). The
   owner chose to build one first through release, then the other three in the same format.
@@ -79,6 +79,34 @@ twelve lockfiles and twelve CI builds to keep current; one app per stack stays t
   routed to its own root page, is the one mechanism here no existing code demonstrates. The first
   plan task proves it (route, identity per page, zero console errors). If it does not hold, work
   stops and the structure goes back to the owner; there is no silent switch to another layout.
+
+### 2.3 Kit changes in this release (owner decision, 2026-12-23)
+
+Planning found two kit gaps that no preset can work around without a CSS hack, and the owner chose
+to fix both here. Both are additive: nothing an existing app does changes.
+
+1. **Current row in a table.** The kit paints `aria-current` on `.fdy-list__row` (master-detail,
+   USAGE.md §7b) but not on a table row, and `FdyTable` has no way to mark the row whose detail is
+   open.
+   - CSS: `.fdy-table tbody tr[aria-current]` (not `"false"`, not empty) gets the same paint as the
+     current list row: `--color-primary-soft` background and a 2px inset `--color-primary-strong`
+     bar, the bar drawn on the row's first cell because a `<tr>` does not paint `box-shadow`
+     reliably.
+   - `FdyTable` gains `currentKey?: string | number` (Vue, React) and `object? CurrentKey`
+     (Blazor). The row whose `rowKey` equals it renders `aria-current="true"`; no other row carries
+     the attribute.
+2. **Bottom nav region in `FdyAppShell`.** The shell reserves room for a `.fdy-bottomnav` only
+   through `.fdy-app--has-bottomnav` on its root, and the React and Blazor shells cannot take a
+   class.
+   - A new **optional** region: Vue slot `bottomnav`, React prop `bottomnav?: ReactNode`, Blazor
+     `RenderFragment? BottomNavContent`. The app passes its own `<nav class="fdy-bottomnav">`, as it
+     does for `nav`.
+   - When the region has content the shell renders it as its last child and adds
+     `fdy-app--has-bottomnav`; when it has none, the shell renders exactly what it renders today. A
+     bottom nav stays a choice: an app may use another phone navigation instead.
+
+Each change carries its own tests (browser for the paint and the Vue/React shells, bUnit for
+Blazor) and its COMPONENTS.md entries, and is built before the preset.
 
 ## 3. Identity
 
@@ -184,7 +212,7 @@ their API. In-memory, deterministic, no real clock.
 - **Loader:** `loadRegister(period, account, signal)` resolves after 400ms. It honours one query
   parameter, `?demo=`, read in the data module only:
   - `error`: rejects;
-  - `slow`: resolves after 3000ms, long enough to see the skeleton;
+  - `slow`: resolves after 3000ms, long enough to see the loading state;
   - `empty`: resolves with no journals.
 
   Every preset's data module honours the same three values, so the demo bar (§8), the tests and every
@@ -235,23 +263,32 @@ All copy is Indonesian with `lang="id"`, like the faktur examples.
 | ≥ 1280 (`lg`) | sidebar, register table, and the detail in `.fdy-page__aside` inside `.fdy-page__columns` |
 | 960 to 1279 | sidebar and register table; the detail opens in a right `.fdy-drawer` |
 | 721 to 959 | static sidebar; the register is a `.fdy-list` (USAGE.md §8: below `md`); detail in a drawer |
-| ≤ 720 | `.fdy-bottomnav` (4 destinations), `.fdy-list`, full-width drawer, "Jurnal baru" in `.fdy-actionbar`, touch density |
+| ≤ 720 | `.fdy-bottomnav` (4 destinations, through the §2.3 region in the typed shells), `.fdy-list`, detail in a drawer, "Jurnal baru" in `.fdy-actionbar`, touch density |
 
 - Table and list switch with `fdy-hide-below-md` / `fdy-hide-above-md`.
 - **Header:** title "Buku besar", the company chip, one primary action "Jurnal baru" (moves to the
   action bar on a phone).
-- **Filter bar** (`.fdy-filterbar`): period (`.fdy-monthpicker`), account (CFL), search, status
-  chips. It stacks on its own below `breakpoints.filterbar` (640); there is no filter drawer.
+- **Filter bar** (`.fdy-filterbar`): period (the month picker: `data-fdy-datepicker
+  data-mode="month"` in vanilla, `FdyMonthpicker` typed), account (CFL), search, status chips
+  (`data-fdy-chips`). It stacks on its own below `breakpoints.filterbar` (640); there is no filter
+  drawer. Column filters are not used: their panel strings are English-only with no text props.
 - **Table columns:** Tanggal, No., Keterangan, Debit (Rp), Kredit (Rp), Saldo (Rp), status, row
-  menu. Rows are `.fdy-table__row--activatable`. The column chooser is not shown on a phone.
-- **Footer:** opening balance, Σ debit, Σ credit, closing balance. On the list layout the same four
-  figures sit as a summary above the list.
+  menu. Rows are `.fdy-table__row--activatable`; the row whose detail is open carries
+  `aria-current="true"` (§2.3). No pager: a month of one account fits one screen.
+- **Vanilla table:** `.fdy-datatable` markup **without** `data-fdy-table`. The table enhancer reads
+  its rows once at init, so a page that adds and changes rows renders them itself; search and chips
+  are the page's own code. Row activation (click, Enter) and the modals' `[data-close]` are wired by
+  the page, as on `docs/reference-screen.html`.
+- **Summary strip** (`id="summary"`, a `.fdy-dl` above the register at every width): opening
+  balance, Σ debit, Σ credit, closing balance. It replaces a table footer: the kit styles no
+  `tfoot`, and `FdyTable` has no footer slot.
 - **List row:** date and number, description, amount, balance, status.
 - **Navigation:** Buku besar, Akun, Laporan, Periode. Only Buku besar is part of the example; the
   other three open a `.fdy-state` saying the page is not part of this example, so no link is dead.
 - **Detail:** journal number and status badge (text, not colour alone), audit info (created by and
   at, posted at), journal lines with debit and credit totals, the reversal link when there is one,
-  and the actions of §7.3. With nothing selected the desktop pane shows "Pilih transaksi untuk
+  and the actions of §7.3. The drawer is fixed at the kit's `min(20rem, 82vw)`, so the journal
+  lines are a `.fdy-list`, not a wide table, and the same markup serves pane and drawer. With nothing selected the desktop pane shows "Pilih transaksi untuk
   melihat jurnalnya".
 - The detail region is an `<aside aria-labelledby>` pointing at its title.
 
@@ -273,10 +310,12 @@ Every action changes the page state. No action only shows a "demo" message.
 
 ### 7.2 Filters and states (`docs/screen-states.md`)
 
-- **Period or account changes:** a skeleton while `loadRegister` runs, then the rows.
+- **Period or account changes:** while `loadRegister` runs the register shows its loading row,
+  "Memuat transaksi…" (`.fdy-table__state` with `role="status"` in vanilla, `loading` +
+  `loadingText` on `FdyTable`); the list layout shows the same text as one status line.
 - **Empty period** (January 2027): "Belum ada transaksi di Januari 2027" with "Jurnal baru".
 - **No match** for search or chips: "Tidak ada transaksi yang cocok" with "Hapus filter".
-- **Slow load** (`?demo=slow`): the same skeleton, held for 3000ms.
+- **Slow load** (`?demo=slow`): the same loading row, held for 3000ms.
 - **Load error** (`?demo=error`): `.fdy-state--danger` with "Coba lagi", never the empty state
   (§14).
 - Vue and React drive these with `useLoad`. Blazor has no such helper, so its page code-behind
@@ -378,16 +417,37 @@ The axes go on `<html>` in each stack's host page; the density switch of §3.2 r
 
 | Region | Vanilla | Vue / React / Blazor |
 |---|---|---|
-| Shell, sidebar, bottom nav | `.fdy-app`, `.fdy-bottomnav` | `FdyAppShell` |
-| Register | `.fdy-datatable` | `FdyTable` with `rowActivatable` |
-| Filters | `.fdy-filterbar` | `FdyTableFilter`, `FdyMonthpicker`, `FdyCfl` |
-| Footer totals | `.fdy-table` footer | `FdyTableFooter` |
+| Shell, sidebar, bottom nav | `.fdy-app`, `.fdy-bottomnav` | `FdyAppShell` with the §2.3 bottom nav region |
+| Register | `.fdy-datatable` (no `data-fdy-table`) | `FdyTable` with `rowActivatable`, `currentKey`, `pager` off |
+| Filters | `.fdy-filterbar`, month datepicker, `data-fdy-cfl`, `data-fdy-chips` | `FdyMonthpicker`, `FdyCfl` (Blazor: `LoadPage`, `CflColumn(Header, Cell)`), chip markup |
+| Summary strip | `.fdy-dl` | `.fdy-dl` |
 | Row menu | `.fdy-menu` | `FdyMenu` |
 | Detail drawer | `.fdy-drawer` | `FdyDrawer` |
 | Journal and reversal forms | `.fdy-modal` | `FdyModal` |
 | Confirm, toast | `Freeday.confirm`, `Freeday.toast` | the same globals; Blazor through `freeday-blazor.js` |
 
 Exact props, events and markup are taken from COMPONENTS.md during planning, not invented here.
+
+### 9.3 DOM contract (one scenario, four stacks)
+
+The browser scenario of §10.2 runs unchanged on every stack, so every stack renders these hooks.
+They are ordinary ids and attributes an app would have anyway; none mentions a demo or a test.
+
+| Hook | Element |
+|---|---|
+| `#register` | the register table (≥ 960); rows are found by the text of their No. cell, columns by their header text |
+| `#register-list` | the register list (< 960); each row's `.fdy-list__row` |
+| `#register-state` | the box that holds the loading, empty, no-match and error states |
+| `#summary [data-total="opening"\|"debit"\|"credit"\|"closing"]` | the four summary figures |
+| `#search`, `#status-chips [data-value="draft"\|"posted"\|"reversed"]` | search and status chips |
+| `#detail-title`, `#detail-status` | the open journal's number and status text, in pane or drawer |
+| `[data-action="edit"\|"post"\|"delete"\|"reverse"\|"copy"\|"open-reversal"\|"retry"\|"clear-filters"]` | action buttons in the detail and in the states |
+| `#new-journal` (header), `#new-journal-mobile` (action bar) | the primary action |
+| `#journal-form`, `#jf-desc`, `[data-line]` with `input[data-field="debit"\|"credit"]`, `#jf-diff`, `#jf-save-draft`, `#jf-save-post`, `#jf-add-line` | the journal form |
+| `#reverse-form`, `#rv-reason`, `#rv-save` | the reversal form |
+
+The running balance column, when filters hide it, is absent from the accessibility tree in every
+stack: `hidden` on its cells in vanilla, the column dropped from `columns` in the typed tables.
 
 ## 10. Verification
 
@@ -503,12 +563,16 @@ All prose goes through `/humanizer:humanizer`.
 
 ## 13. Build order
 
-1. The Blazor host-page proof of §2.2, since the structure depends on it.
-2. The shared pieces: `presets/README.md`, `presets/demo-bar.js`, `test/presets.test.mjs`,
+1. The two kit changes of §2.3, each with its tests and COMPONENTS.md entries.
+2. The Blazor host-page proof of §2.2, since the structure depends on it. (A scratch spike on
+   2026-12-23 already showed one net10 WebAssembly project serving `ledger.html` and `inbox.html`,
+   each routed to its own `@page "/<name>.html"`, each keeping its own `<html>` attributes, with no
+   console error. The repo task makes it real.)
+3. The shared pieces: `presets/README.md`, `presets/demo-bar.js`, `test/presets.test.mjs`,
    `browser/preset-targets.mjs`, the three empty example apps and their CI lines.
-3. Vanilla ledger, the reference every other stack is compared with.
-4. Vue, React, Blazor, each passing the §10.2 scenario before the next starts.
-5. Docs and release.
+4. Vanilla ledger, the reference every other stack is compared with.
+5. Vue, React, Blazor, each passing the §10.2 scenario before the next starts.
+6. Docs and release.
 
 ## 14. Not in this spec
 
@@ -516,8 +580,13 @@ All prose goes through `/humanizer:humanizer`.
 - Print (the kit has no print stylesheet; a "Cetak" button would be a dead action).
 - CSV export, a `#JV-…` deep link, undo. Added when an app asks.
 - A language switch and English copy.
-- Any change to kit tokens, components or enhancers. If building the preset exposes a kit gap, it
-  is recorded in NEXT-UP.md, not patched inside the preset.
+- Any kit change beyond §2.3. Every other gap goes to NEXT-UP.md, never into the preset. Found
+  while planning and recorded there: the drawer has one fixed width; `.fdy-spinner--sm` on a solid
+  primary button may barely show (checked while building); the raw table enhancer cannot take rows
+  added after init; the raw CFL reads static rows only; `docs/reference-screen.html` carries a stale
+  comment about Indonesian table strings; the faktur examples' `env.d.ts` declares
+  `@cahyo-dimas/freeday` untyped, hiding the `window.Freeday` types; `closeLabel` is missing from
+  `FreedayToastOptions`; the faktur examples declare TypeScript `^5.6` against the root's `^7`.
 
 ## 15. The preset format (what `inbox`, `thread` and `field` reuse)
 
