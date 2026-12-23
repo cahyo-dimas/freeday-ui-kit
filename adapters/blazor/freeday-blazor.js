@@ -390,6 +390,15 @@
       e.preventDefault(); // stop the native close; app state is the single source of truth
       if (dismissible) dotNetRef.invokeMethodAsync(dismissMethod);
     };
+    /* Escape on keydown, not only through `cancel`: Chrome honours a prevented `cancel` once per user
+       activation, so an app that keeps Open true lost the dialog on the second Escape. A cancelled
+       keydown never starts the close request. A key an inner widget already consumed is left alone;
+       cancel and close below stay as the backstop for close requests that are not a keydown. */
+    var onKeydown = function (e) {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      e.preventDefault();
+      if (dismissible) dotNetRef.invokeMethodAsync(dismissMethod);
+    };
     var onClick = function (e) {
       // The ::backdrop is not a separate element, a click whose target is the dialog box
       // itself (not its content) is a backdrop click.
@@ -404,11 +413,12 @@
       if (dismissible) dotNetRef.invokeMethodAsync(dismissMethod);
       else if (typeof dialog.showModal === 'function') dialog.showModal();
     };
+    dialog.addEventListener('keydown', onKeydown);
     dialog.addEventListener('cancel', onCancel);
     dialog.addEventListener('click', onClick);
     dialog.addEventListener('close', onClose);
     var token = ++dialogSeq;
-    dialogSubs[token] = { el: dialog, cancel: onCancel, click: onClick, close: onClose };
+    dialogSubs[token] = { el: dialog, keydown: onKeydown, cancel: onCancel, click: onClick, close: onClose };
     return token;
   }
 
@@ -426,6 +436,7 @@
   function dialogDispose(token) {
     var s = dialogSubs[token];
     if (s) {
+      s.el.removeEventListener('keydown', s.keydown);
       s.el.removeEventListener('cancel', s.cancel);
       s.el.removeEventListener('click', s.click);
       s.el.removeEventListener('close', s.close);

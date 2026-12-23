@@ -625,6 +625,8 @@ export async function buildEntries() {
       join(HERE, 'entries', 'react-table-process.tsx'),
       join(HERE, 'entries', 'vue-table-process.js'),
       join(HERE, 'entries', 'vue-modal-locked.js'),
+      join(HERE, 'entries', 'vue-modal-keeps-open.js'),
+      join(HERE, 'entries', 'react-modal-keeps-open.tsx'),
       join(HERE, 'entries', 'react-modal-locked.tsx'),
       join(HERE, 'entries', 'vue-use-load.js'),
       join(HERE, 'entries', 'react-use-load.tsx'),

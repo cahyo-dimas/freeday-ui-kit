@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>fixture: the Blazor dialog bridge when the app keeps Open true</title>
+<link rel="stylesheet" href="../../dist/freeday.bundle.css">
+<script src="../../dist/freeday.js" defer></script>
+<script src="../../adapters/blazor/freeday-blazor.js" defer></script>
+</head>
+<body>
+<dialog class="fdy-modal" id="dlg" aria-labelledby="t">
+  <div class="fdy-modal__header"><h3 id="t" class="fdy-modal__title">Unsaved</h3></div>
+  <div class="fdy-modal__body"><p>Some typed text</p></div>
+</dialog>
+<script>
+  window.calls = [];
+  /* A fake DotNetObjectReference: every call is recorded, and the app never closes the dialog. */
+  window.ref = {
+    invokeMethodAsync: function (method) {
+      window.calls.push(method);
+      return Promise.resolve();
+    }
+  };
+  document.addEventListener('DOMContentLoaded', function () { window.ready = true; });
+</script>
+</body>
+</html>

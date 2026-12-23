@@ -42,6 +42,15 @@ export function FdyModal(props: FdyModalProps): JSX.Element {
       ref={dialogRef}
       className={modalClass}
       aria-labelledby={titleId}
+      onKeyDown={(e): void => {
+        /* Escape is handled on keydown, not only through `cancel`. Chrome honours a prevented `cancel`
+           once per user activation, so an app that keeps `open` true lost the dialog on the second
+           Escape. A cancelled keydown never starts the close request. An inner widget that already
+           consumed the key is left alone; `cancel` and `close` stay as the backstop. */
+        if (e.key !== 'Escape' || e.defaultPrevented) return;
+        e.preventDefault();
+        if (dismissible) props.onClose();
+      }}
       onCancel={(e): void => {
         e.preventDefault(); // stop the native close; app state stays the single source of truth
         if (dismissible) props.onClose();

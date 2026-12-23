@@ -3116,6 +3116,8 @@ Blazor binds `@bind-Open` and takes `TitleContent` / `ChildContent` / `FooterCon
 `OnClose`. `CloseLabel` used to be Blazor-only, which left the × in Vue and React fixed at `Close`;
 all three stacks carry it now.
 
+A dismissible modal reports every Escape as a close request and stays open while the app keeps `open` true, so a form can ask "discard the change?" as often as the key is pressed.
+
 Native `<dialog>`: focus trap, Esc and backdrop come from the browser. Sizes `--sm` `--md` `--lg`
 `--wide`; `--cfl` for the choose-from-list dialog.
 

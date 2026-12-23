@@ -52,6 +52,16 @@ onMounted((): void => sync(props.open));
 function onCancel(): void {
   if (dismissible.value) emit('close');
 }
+/* Escape is handled on keydown, not only through `cancel`. Chrome honours a prevented `cancel` once
+   per user activation, so an app that keeps `open` true (a form asking "discard the change?") lost
+   the dialog on the second Escape. A cancelled keydown never starts the close request, so the close
+   watcher does not run. An inner widget that already consumed the key (defaultPrevented) is left
+   alone. `cancel` and `close` stay as the backstop for close requests that are not a keydown. */
+function onKeydown(e: KeyboardEvent): void {
+  if (e.key !== 'Escape' || e.defaultPrevented) return;
+  e.preventDefault();
+  if (dismissible.value) emit('close');
+}
 // The ::backdrop is not a separate element, a click whose target is the dialog box itself (not its
 // content) is a backdrop click.
 /* The dialog closed while the app still says open. Chrome's close watcher honours a prevented
@@ -75,6 +85,7 @@ function onClick(e: MouseEvent): void {
     ref="dialogEl"
     :class="modalClass"
     :aria-labelledby="titleId"
+    @keydown="onKeydown"
     @cancel.prevent="onCancel"
     @close="onClose"
     @click="onClick"
