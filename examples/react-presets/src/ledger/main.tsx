@@ -4,7 +4,8 @@ import '@cahyo-dimas/freeday/css';
 import './identity.css';
 import '@cahyo-dimas/freeday';
 import { followDensity } from './layout';
-import { Ledger } from './Ledger';
+/* With the extension: on a case-insensitive disk './Ledger' would find the rules module ledger.ts first. */
+import { Ledger } from './Ledger.tsx';
 
 followDensity();
 createRoot(document.getElementById('root') as HTMLElement).render(

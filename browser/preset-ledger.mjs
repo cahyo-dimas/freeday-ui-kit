@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { withPage } from './harness.mjs';
 import { STACKS, presetTargets, skipFor } from './preset-targets.mjs';
 
-const FULL = ['vanilla', 'vanilla-file'];
+const FULL = ['vanilla', 'vanilla-file', 'vue'];
 const live = STACKS.filter((s) => skipFor(s) === false);
 let targets = null;
 before(async () => { if (live.length > 0) targets = await presetTargets('ledger', live); });
@@ -106,13 +106,15 @@ const rowCurrent = (p, no) => p.evalJS(`(() => { const n = ${JSON.stringify(no)}
   const tr = [...document.querySelectorAll('#register table tbody tr')].find((r) => r.getClientRects().length > 0 && r.children[1]?.textContent.trim() === n);
   const li = [...document.querySelectorAll('#register-list .fdy-list__row')].find((r) => r.getClientRects().length > 0 && r.textContent.includes(n));
   return (tr ?? li)?.getAttribute('aria-current') ?? null; })()`);
+/** The register table row of journal `no`, found by the text of its No. cell (spec §9.3), as page-side code. */
+const ROW_TR = (no) => `[...document.querySelectorAll('#register tbody tr')].find((r) => r.children[1]?.textContent.trim() === ${JSON.stringify(no)})`;
 const detailTitle = (p) => p.evalJS(`document.querySelector('#detail-title')?.textContent.trim() ?? null`);
 const DRAWER_OPEN = `!!document.querySelector('dialog.fdy-drawer[open] #detail-title')`;
 
 async function pickPeriodNextJanuary(p) {
   await p.clickCenter('#period .fdy-datepicker__trigger');
   await p.waitFor(`document.querySelectorAll('#period .fdy-cal__month').length === 12`);
-  await p.clickCenter('#period .fdy-cal__nav[data-fdy-nav="next"]');
+  await p.clickCenter('#period .fdy-cal__head > .fdy-cal__nav:last-child');
   await p.waitFor(`document.querySelector('#period .fdy-cal__title')?.textContent.includes('2027')`);
   await p.clickCenter('#period .fdy-cal__month:nth-child(1)');
 }
@@ -234,7 +236,7 @@ for (const stack of FULL) {
   test(`${stack}: Enter on a focused table row opens its journal in the drawer (spec §7.1)`, { skip }, async () => {
     await withPage(targets.url(stack, ''), async (p) => {
       await at(p, 1000, 900, READY);
-      assert.equal(await p.evalJS(`(() => { const r = document.querySelector('#register tbody tr[data-number="JV-2026-0008"]'); r.focus(); return document.activeElement === r; })()`), true);
+      assert.equal(await p.evalJS(`(() => { const r = ${ROW_TR('JV-2026-0008')}; r.focus(); return document.activeElement === r; })()`), true);
       await p.pressKey('Enter');
       await p.waitFor(DRAWER_OPEN);
       assert.equal(await detailTitle(p), 'JV-2026-0008');
@@ -391,7 +393,7 @@ for (const stack of FULL) {
       assert.equal(await rowCurrent(p, 'JV-2026-0016'), 'true', 'the saved journal is selected');
       assert.equal(await detailTitle(p), 'JV-2026-0016');
       assert.equal(await closing(p), '10.850.000', 'a draft does not move the balance');
-      assert.deepEqual(await json(p, `[...document.querySelector('#register tbody tr[data-number="JV-2026-0016"]').children].slice(0, 2).map((c) => [...c.classList].filter((k) => k.startsWith('fdy-table__')).sort())`),
+      assert.deepEqual(await json(p, `[...${ROW_TR('JV-2026-0016')}.children].slice(0, 2).map((c) => [...c.classList].filter((k) => k.startsWith('fdy-table__')).sort())`),
         [['fdy-table__freeze', 'fdy-table__nowrap'], ['fdy-table__freeze', 'fdy-table__freeze--edge', 'fdy-table__nowrap']], 'a new row keeps the date and the number on one line and frozen');
       assert.deepEqual(p.errors, []);
     });
@@ -486,7 +488,7 @@ for (const stack of FULL) {
     await withPage(targets.url(stack, ''), async (p) => {
       await at(p, 1280, 900, READY);
       await p.clickCenter(await aim(p, `document.querySelector('#register [aria-label="Aksi untuk JV-2026-0014"]')`, 'row menu trigger'));
-      const ITEM = `[...document.querySelectorAll('#register tr[data-number="JV-2026-0014"] .fdy-menu__item[data-key="delete"]')].find((b) => b.getClientRects().length > 0)`;
+      const ITEM = `[...${ROW_TR('JV-2026-0014')}.querySelectorAll('.fdy-menu__item[data-key="delete"]')].find((b) => b.getClientRects().length > 0)`;
       await p.waitFor(`!!(${ITEM})`);
       await p.clickCenter(await aim(p, ITEM, 'Hapus item'));
       await p.waitFor(OPEN_DIALOG_TEXT('Hapus JV-2026-0014?'));
@@ -556,7 +558,7 @@ for (const stack of FULL) {
       await at(p, 1000, 900, READY);
       await clickRow(p, 'JV-2026-0013');
       await p.waitFor(DRAWER_OPEN);
-      assert.equal(await p.evalJS(`(() => { window.__opener = document.querySelector('#register tbody tr[data-number="JV-2026-0013"]'); return window.__opener !== null; })()`), true);
+      assert.equal(await p.evalJS(`(() => { window.__opener = ${ROW_TR('JV-2026-0013')}; return window.__opener !== undefined; })()`), true);
       await p.clickCenter('#detail [data-action="post"]');
       await p.waitFor(OPEN_DIALOG_TEXT('Posting JV-2026-0013?'));
       await clickText(p, CONFIRM_BUTTONS, 'Posting JV-2026-0013');
@@ -566,7 +568,7 @@ for (const stack of FULL) {
       assert.equal(await p.evalJS(DRAWER_OPEN), true, 'the drawer stays open on the posted journal');
       await p.pressKey('Escape');
       await p.waitFor(`!document.querySelector('dialog[open]')`);
-      assert.equal(await p.evalJS(`document.activeElement === document.querySelector('#register tbody tr[data-number="JV-2026-0013"]')`), true,
+      assert.equal(await p.evalJS(`document.activeElement === ${ROW_TR('JV-2026-0013')}`), true,
         `focus is on the journal's row in the new DOM, not on ${await p.evalJS(`document.activeElement?.outerHTML.slice(0, 80) ?? 'nothing'`)}`);
       assert.deepEqual(p.errors, []);
     });
