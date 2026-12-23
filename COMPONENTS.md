@@ -585,6 +585,10 @@ happens next). The column widths follow which rails are **present**, so no scree
 | `__lead` + `__main` | 3 / 9 | 3 / 9 |
 | `__lead` + `__main` + `__aside` | rails stacked on the left, main on the right | 3 / 6 / 3 |
 
+- A rail hidden by one of the kit's display utilities (`.fdy-hide-below-lg`, `.fdy-hide-above-md`,
+  `.fdy-hidden` and the rest) is **not present** at the widths where it is hidden, so `__main` takes
+  its track. A master-detail screen can keep its detail pane in the page with `.fdy-hide-below-lg`
+  and get a full-width register between `md` and `lg`. A rail hidden any other way still counts.
 - Below `md` everything stacks, and **the summary rail comes first**. Last, it would sit under
   every section, and the button in it with it.
 - From `md` each rail is **sticky and scrolls on its own**: the total and the status stay in view
