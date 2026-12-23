@@ -1,0 +1,23 @@
+{
+  "name": "freeday-example-vue-presets",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Freeday identity presets in Vue 3: one page per preset (ledger.html), each with its own identity.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "vue-tsc --noEmit"
+  },
+  "dependencies": {
+    "@cahyo-dimas/freeday": "file:../..",
+    "vue": "^3.5.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.2.0",
+    "typescript": "5.9.3",
+    "vite": "^6.0.0",
+    "vue-tsc": "3.3.7"
+  }
+}

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="id" data-primary="indigo" data-neutral="grey" data-density="compact">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Buku besar · ledger</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect width=%2716%27 height=%2716%27 rx=%274%27 fill=%27%232050d8%27/%3E%3C/svg%3E">
+  <!-- The kit's fonts are not shipped and this page loads none: the stacks fall back to system fonts. -->
+  <link rel="stylesheet" href="../../dist/freeday.bundle.css">
+  <link rel="stylesheet" href="identity.css" data-identity>
+  <script>
+    /* Density follows the viewport: compact on a desk, touch (44px) on a phone, switched at the width where
+       the shell swaps sidebar for drawer (breakpoints.nav = 721; test/presets.test.mjs ties the literal to it). */
+    (function () {
+      var phone = window.matchMedia('(max-width: 720.98px)');
+      function apply() { document.documentElement.setAttribute('data-density', phone.matches ? 'touch' : 'compact'); }
+      apply();
+      phone.addEventListener('change', apply);
+    })();
+  </script>
+</head>
+<body>
+  <div class="fdy-app" data-fdy-app>
+    <aside class="fdy-app__sidebar">
+      <span class="fdy-app__brand"><span class="fdy-app__brand-text"><span class="fdy-app__brand-title">Pembukuan</span></span></span>
+    </aside>
+    <div class="fdy-app__content">
+      <header class="fdy-app__topbar">
+        <button class="fdy-app__navtoggle" type="button" aria-label="Navigasi">&#9776;</button>
+        <h1 class="fdy-app__title">Buku besar</h1>
+      </header>
+      <main class="fdy-app__main" id="main" tabindex="-1">
+        <button id="new-journal" class="fdy-btn" type="button">Jurnal baru</button>
+        <div class="fdy-actionbar" id="actionbar" hidden>
+          <button id="new-journal-mobile" class="fdy-btn" type="button">Jurnal baru</button>
+        </div>
+      </main>
+    </div>
+    <div class="fdy-app__backdrop"></div>
+  </div>
+  <script src="../../dist/freeday.js"></script>
+  <script>
+    /* The header action above the phone width, the action bar on a phone. */
+    (function () {
+      var phone = window.matchMedia('(max-width: 720.98px)');
+      function sync() {
+        document.getElementById('new-journal').hidden = phone.matches;
+        document.getElementById('actionbar').hidden = !phone.matches;
+      }
+      sync();
+      phone.addEventListener('change', sync);
+    })();
+  </script>
+</body>
+</html>

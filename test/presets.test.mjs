@@ -150,3 +150,70 @@ test('no preset page or host page requests anything from another origin', () => 
   const offenders = PAGES().flatMap((p) => [...read(p).matchAll(/\b(?:href|src)\s*=\s*["']?((?:https?:)?\/\/[^"'\s>]*)/gi)].map((m) => `${p}: ${m[1]}`));
   assert.deepEqual(offenders, []);
 });
+
+/* ---- 2. Copies match ---------------------------------------------------------------------------- */
+
+const APPS = { vue: 'examples/vue-presets', react: 'examples/react-presets', blazor: 'examples/blazor-presets' };
+const pascal = (name) => name[0].toUpperCase() + name.slice(1);
+/** Where each example app keeps a preset's own files. */
+const presetDirs = (name) => ({ vue: `${APPS.vue}/src/${name}`, react: `${APPS.react}/src/${name}`, blazorPage: `${APPS.blazor}/Pages/${pascal(name)}`, blazorAssets: `${APPS.blazor}/wwwroot/${name}` });
+
+for (const name of PRESETS) {
+  test(`${name}: every example app's identity.css is the preset's, byte for byte`, () => {
+    const d = presetDirs(name);
+    const want = read(`presets/${name}/identity.css`);
+    for (const copy of [`${d.vue}/identity.css`, `${d.react}/identity.css`, `${d.blazorAssets}/identity.css`]) {
+      assert.equal(read(copy), want, `${copy} drifted from presets/${name}/identity.css`);
+    }
+  });
+
+  test(`${name}: every framework-free module and stylesheet is the same file in the Vue and React apps`, () => {
+    const d = presetDirs(name);
+    /* Framework-free: a .css file, or a .ts file that imports neither vue nor react. Those hold the data,
+       the rules and the layout constants, and two copies that can drift are two answers to one question. */
+    const shared = readdirSync(join(root, d.vue)).filter((f) => f.endsWith('.css')
+      || (f.endsWith('.ts') && !/from ['"](vue|react)['"]/.test(read(`${d.vue}/${f}`))));
+    assert.ok(shared.includes('identity.css') && shared.includes('layout.ts'), `found ${shared.join(', ')}`);
+    for (const f of shared) {
+      assert.ok(existsSync(join(root, d.react, f)), `${d.react}/${f} is missing`);
+      assert.equal(read(`${d.react}/${f}`), read(`${d.vue}/${f}`), `${f} differs between the Vue and React apps`);
+    }
+  });
+}
+
+/* ---- 3. Media query literals sit on the kit's breakpoints -------------------------------------- */
+
+test('every media query literal in a preset page or a Blazor interop file is a kit breakpoint', async () => {
+  const { breakpoints } = await import('../tokens/breakpoints.mjs');
+  const values = Object.values(breakpoints);
+  const files = [
+    ...PRESETS.map((n) => `presets/${n}/index.html`),
+    ...(existsSync(join(root, APPS.blazor, 'wwwroot')) ? filesUnder(`${APPS.blazor}/wwwroot`).filter((f) => f.endsWith('.js') && !f.includes('/freeday/')) : []),
+  ].filter((f) => existsSync(join(root, f)));
+  const found = files.flatMap((f) => [...read(f).matchAll(/\((max|min)-width:\s*([\d.]+)px\)/g)].map((m) => ({ f, kind: m[1], px: Number(m[2]) })));
+  assert.ok(found.length > 0, 'no media query literal found, the regex or the files changed');
+  const wrong = found.filter(({ kind, px }) => (kind === 'min' ? !values.includes(px) : !values.some((v) => Math.abs(v - 0.02 - px) < 1e-9)));
+  assert.deepEqual(wrong.map(({ f, kind, px }) => `${f}: (${kind}-width: ${px}px)`), [],
+    `min-width must be a breakpoint, max-width a breakpoint minus 0.02px (${JSON.stringify(breakpoints)})`);
+});
+
+/* ---- 10. The example apps agree on versions --------------------------------------------------- */
+
+test('the preset apps declare the same ranges as each other and the root, and the TypeScript vue-tsc runs', () => {
+  const pkg = (p) => JSON.parse(read(`${p}/package.json`));
+  const deps = (p) => ({ ...pkg(p).dependencies, ...pkg(p).devDependencies });
+  const vue = deps(APPS.vue);
+  const react = deps(APPS.react);
+  const rootDev = pkg('.').devDependencies;
+  const major = (range) => range.replace(/^[^\d]*/, '').split('.')[0];
+  for (const dep of Object.keys(vue).filter((d) => d in react)) {
+    assert.equal(react[dep], vue[dep], `${dep}: vue-presets ${vue[dep]}, react-presets ${react[dep]}`);
+  }
+  assert.equal(major(vue.vue), major(rootDev.vue), 'vue major');
+  assert.equal(major(react.react), major(rootDev.react), 'react major');
+  assert.equal(major(react['react-dom']), major(rootDev['react-dom']), 'react-dom major');
+  /* vue-tsc does not run on the TypeScript 7 the root uses, so the apps pin the version tools/vue-strict does. */
+  const strict = pkg('tools/vue-strict').devDependencies;
+  assert.equal(vue.typescript, strict.typescript, 'vue-presets typescript');
+  assert.equal(vue['vue-tsc'], strict['vue-tsc'], 'vue-presets vue-tsc');
+});

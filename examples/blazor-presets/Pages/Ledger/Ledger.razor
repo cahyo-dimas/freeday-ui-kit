@@ -1,0 +1,19 @@
+@page "/ledger.html"
+@namespace FreedayBlazorPresets.Pages.Ledger
+@implements IAsyncDisposable
+
+<FdyAppShell Title="Buku besar" ToggleLabel="Navigasi">
+    <BrandContent><span class="fdy-app__brand"><span class="fdy-app__brand-text"><span class="fdy-app__brand-title">Pembukuan</span></span></span></BrandContent>
+    <ChildContent>
+        @if (!_phone)
+        {
+            <button id="new-journal" class="fdy-btn" type="button">Jurnal baru</button>
+        }
+        @if (_phone)
+        {
+            <div class="fdy-actionbar">
+                <button id="new-journal-mobile" class="fdy-btn" type="button">Jurnal baru</button>
+            </div>
+        }
+    </ChildContent>
+</FdyAppShell>
