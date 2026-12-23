@@ -345,15 +345,15 @@ onBeforeUnmount((): void => {
 });
 
 /** The classes a column puts on its header and on each of its cells. */
-function columnClasses(col: FdyTableColumn<Row>, index: number): string[] {
+function columnClasses(col: FdyTableColumn<Row>, index: number): string[] | undefined {
   const out: string[] = [];
   if (col.nowrap === true) out.push('fdy-table__nowrap');
   if (index < frozenCount.value) out.push('fdy-table__freeze');
   if (index === frozenCount.value - 1) out.push('fdy-table__freeze--edge');
-  return out;
+  return out.length > 0 ? out : undefined;
 }
-function cellClass(col: FdyTableColumn<Row>, index: number): string[] {
-  return col.mono === true ? ['fdy-mono', ...columnClasses(col, index)] : columnClasses(col, index);
+function cellClass(col: FdyTableColumn<Row>, index: number): string[] | undefined {
+  return col.mono === true ? ['fdy-mono', ...(columnClasses(col, index) ?? [])] : columnClasses(col, index);
 }
 /** Alignment, and a frozen column's offset once measured; the first frozen column needs none. */
 function columnStyle(col: FdyTableColumn<Row>, index: number): Record<string, string> | undefined {

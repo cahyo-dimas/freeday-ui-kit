@@ -394,6 +394,7 @@ public partial class FdyTable<TRow> : IAsyncDisposable
     private string _frozenKeys = string.Empty;
     private string? _observedFrozenKeys;
     private int _freezeToken;
+    private bool _disposed;
     private List<double> _freezeLeft = new();
     private ElementReference _tableRef;
     private DotNetObjectReference<FdyTable<TRow>>? _self;
@@ -407,7 +408,14 @@ public partial class FdyTable<TRow> : IAsyncDisposable
         await ReleaseFreezeAsync();
         if (_frozenCount == 0) return;
         _self ??= DotNetObjectReference.Create(this);
-        _freezeToken = await JS.InvokeAsync<int>("FreedayBlazor.freezeOn", _tableRef, _self, nameof(OnFreezeMeasured));
+        int token = await JS.InvokeAsync<int>("FreedayBlazor.freezeOn", _tableRef, _self, nameof(OnFreezeMeasured));
+        if (_disposed)
+        {
+            // Disposed while freezeOn was in flight: DisposeAsync saw no token, so stop the observer here.
+            await OffAsync(token);
+            return;
+        }
+        _freezeToken = token;
     }
 
     private async Task ReleaseFreezeAsync()
@@ -415,6 +423,11 @@ public partial class FdyTable<TRow> : IAsyncDisposable
         if (_freezeToken == 0) return;
         int token = _freezeToken;
         _freezeToken = 0;
+        await OffAsync(token);
+    }
+
+    private async Task OffAsync(int token)
+    {
         try
         {
             await JS.InvokeVoidAsync("FreedayBlazor.off", token);
@@ -437,6 +450,7 @@ public partial class FdyTable<TRow> : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        _disposed = true;
         await ReleaseFreezeAsync();
         _self?.Dispose();
         GC.SuppressFinalize(this);

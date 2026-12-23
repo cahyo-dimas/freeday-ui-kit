@@ -61,3 +61,40 @@ test('a lead hidden below lg gives its track back too, and a lone shown lead sta
     assert.deepEqual(p.errors, []);
   });
 });
+
+test('a consumer override of the same single-class specificity placed after the kit still wins, shown aside or not', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await p.waitFor(READY);
+    /* .my-screen .fdy-page__columns is (0,2,0), the weight of the kit's rule before the exclusion lists. */
+    await p.evalJS(`(() => { const s = document.createElement('style');
+      s.textContent = '.my-screen .fdy-page__columns{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}';
+      document.head.appendChild(s); document.body.classList.add('my-screen'); })()`);
+    for (const vw of [1000, 1280]) {
+      await p.setViewport(vw, 900);
+      const [m, a] = [await width(p, 'plain-main'), await width(p, 'plain-aside')];
+      assert.ok(Math.abs(m - a) < 12, `at ${vw}px the override gives two equal tracks (the rail pads 8px past its track), got ${m} vs ${a}`);
+    }
+    assert.deepEqual(p.errors, []);
+  });
+});
+
+test('from lg an aside hidden above lg gives its track back; .fdy-hidden does at every width', { skip }, async () => {
+  await withPage(PAGE, async (p) => {
+    await p.waitFor(READY);
+    await p.evalJS(`(() => {
+      document.getElementById('plain-aside').classList.add('fdy-hide-above-lg');
+      document.getElementById('hidden-aside').classList.remove('fdy-hide-below-lg');
+      document.getElementById('hidden-aside').classList.add('fdy-hidden'); })()`);
+    for (const vw of [1000, 1280]) {
+      await p.setViewport(vw, 900);
+      assert.equal(await shown(p, 'hidden-aside'), false, `.fdy-hidden hides the aside at ${vw}px`);
+      const [hm, hc] = [await width(p, 'hidden-main'), await width(p, 'hidden')];
+      assert.ok(Math.abs(hm - hc) < 1, `.fdy-hidden at ${vw}px: main fills the columns, got ${hm} of ${hc}`);
+    }
+    await p.setViewport(1280, 900);
+    assert.equal(await shown(p, 'plain-aside'), false, 'hide-above-lg hides the aside at 1280px');
+    const [m, c] = [await width(p, 'plain-main'), await width(p, 'plain')];
+    assert.ok(Math.abs(m - c) < 1, `hide-above-lg at 1280px: main fills the columns, got ${m} of ${c}`);
+    assert.deepEqual(p.errors, []);
+  });
+});

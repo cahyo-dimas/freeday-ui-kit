@@ -2093,7 +2093,7 @@ fails if the two ever disagree.
 | `align` | `'left' \| 'right' \| 'center'` | Cell alignment. Default `left`. |
 | `mono` | `boolean` | Render cells in the monospace data font (`.fdy-mono`). |
 | `nowrap` | `boolean` | Keep the header and the cells on one line (`.fdy-table__nowrap`), for a date or a document number that a narrow column would break at its hyphens. The table grows and scrolls instead. |
-| `freeze` | `boolean` | Freeze the column at the left edge while the table scrolls sideways (`.fdy-table--sticky`, `.fdy-table__freeze`, `--edge` on the last). Valid only on a leading run of columns: a frozen column after a plain one throws, naming it. The table measures the frozen header cells and sets each `--fdy-freeze-left`, again whenever one resizes. |
+| `freeze` | `boolean` | Freeze the column at the left edge while the table scrolls sideways (`.fdy-table--sticky`, `.fdy-table__freeze`, `--edge` on the last). Valid only on a leading run of columns: a frozen column after a plain one throws, naming it. The table measures the frozen header cells and sets each `--fdy-freeze-left`, again whenever one resizes. The selection checkbox column (`selectable`) is not frozen, so with both options the checkbox scrolls away under the frozen columns. |
 | `sortType` | `'text' \| 'number' \| 'date'` | Override the comparator; defaults to one derived from `filter`, else `text`. |
 | `value` | `(row: T) => unknown` | Custom accessor; defaults to `row[key]`. Feeds sort, filter and the default cell text. |
 | `options` | `readonly string[]` | Explicit enum-filter options; they default to the distinct values in the rows on screen, so pass them in server-paged mode, where those are one page. |

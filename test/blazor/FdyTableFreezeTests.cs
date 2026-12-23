@@ -94,4 +94,20 @@ public class FdyTableFreezeTests : BunitContext
         Assert.Empty(cut.FindAll(".fdy-table__freeze, .fdy-table__nowrap"));
         Assert.DoesNotContain(JSInterop.Invocations, i => i.Identifier == "FreedayBlazor.freezeOn");
     }
+
+    [Fact]
+    public async Task A_table_disposed_while_freezeOn_is_in_flight_stops_the_observer_when_the_token_arrives()
+    {
+        JSRuntimeInvocationHandler<int> freezeOn = JSInterop.Setup<int>("FreedayBlazor.freezeOn", _ => true);
+        JSInterop.SetupVoid("FreedayBlazor.off", _ => true).SetVoidResult();
+        var cut = RenderTable(new[] { Col("date", true, false), Col("desc", false, false) });
+        Assert.Single(JSInterop.Invocations, i => i.Identifier == "FreedayBlazor.freezeOn");
+
+        await cut.Instance.DisposeAsync();
+        freezeOn.SetResult(7);
+        await Task.Delay(50);
+
+        JSRuntimeInvocation off = Assert.Single(JSInterop.Invocations, i => i.Identifier == "FreedayBlazor.off");
+        Assert.Equal(7, Assert.Single(off.Arguments));
+    }
 }

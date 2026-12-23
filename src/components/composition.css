@@ -139,15 +139,15 @@
    was counted. So each width range names the utilities that hide a rail there, and the selectors below
    count only a rail that carries none of them. */
 @media (min-width:960px) and (max-width:1279.98px){
-  .fdy-page__columns:has(> .fdy-page__aside:not(.fdy-hidden,.fdy-hide-below-lg,.fdy-hide-above-sm,.fdy-hide-above-md)){grid-template-columns:minmax(0,2fr) minmax(0,1fr);}
-  .fdy-page__columns:has(> .fdy-page__lead:not(.fdy-hidden,.fdy-hide-below-lg,.fdy-hide-above-sm,.fdy-hide-above-md)){grid-template-columns:minmax(0,1fr) minmax(0,3fr);}
+  .fdy-page__columns:has(> .fdy-page__aside:not(:where(.fdy-hidden,.fdy-hide-below-lg,.fdy-hide-above-sm,.fdy-hide-above-md))){grid-template-columns:minmax(0,2fr) minmax(0,1fr);}
+  .fdy-page__columns:has(> .fdy-page__lead:not(:where(.fdy-hidden,.fdy-hide-below-lg,.fdy-hide-above-sm,.fdy-hide-above-md))){grid-template-columns:minmax(0,1fr) minmax(0,3fr);}
   /* Both rails, two columns: they stack on the left while __main spans both rows on the right. */
-  .fdy-page__columns:has(> .fdy-page__lead:not(.fdy-hidden,.fdy-hide-below-lg,.fdy-hide-above-sm,.fdy-hide-above-md)):has(> .fdy-page__aside:not(.fdy-hidden,.fdy-hide-below-lg,.fdy-hide-above-sm,.fdy-hide-above-md)) > .fdy-page__main{grid-row:span 2;}
+  .fdy-page__columns:has(> .fdy-page__lead:not(:where(.fdy-hidden,.fdy-hide-below-lg,.fdy-hide-above-sm,.fdy-hide-above-md))):has(> .fdy-page__aside:not(:where(.fdy-hidden,.fdy-hide-below-lg,.fdy-hide-above-sm,.fdy-hide-above-md))) > .fdy-page__main{grid-row:span 2;}
 }
 @media (min-width:1280px){
-  .fdy-page__columns:has(> .fdy-page__aside:not(.fdy-hidden,.fdy-hide-above-sm,.fdy-hide-above-md,.fdy-hide-above-lg)){grid-template-columns:minmax(0,2fr) minmax(0,1fr);}
-  .fdy-page__columns:has(> .fdy-page__lead:not(.fdy-hidden,.fdy-hide-above-sm,.fdy-hide-above-md,.fdy-hide-above-lg)){grid-template-columns:minmax(0,1fr) minmax(0,3fr);}
-  .fdy-page__columns:has(> .fdy-page__lead:not(.fdy-hidden,.fdy-hide-above-sm,.fdy-hide-above-md,.fdy-hide-above-lg)):has(> .fdy-page__aside:not(.fdy-hidden,.fdy-hide-above-sm,.fdy-hide-above-md,.fdy-hide-above-lg)){grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr);}
+  .fdy-page__columns:has(> .fdy-page__aside:not(:where(.fdy-hidden,.fdy-hide-above-sm,.fdy-hide-above-md,.fdy-hide-above-lg))){grid-template-columns:minmax(0,2fr) minmax(0,1fr);}
+  .fdy-page__columns:has(> .fdy-page__lead:not(:where(.fdy-hidden,.fdy-hide-above-sm,.fdy-hide-above-md,.fdy-hide-above-lg))){grid-template-columns:minmax(0,1fr) minmax(0,3fr);}
+  .fdy-page__columns:has(> .fdy-page__lead:not(:where(.fdy-hidden,.fdy-hide-above-sm,.fdy-hide-above-md,.fdy-hide-above-lg))):has(> .fdy-page__aside:not(:where(.fdy-hidden,.fdy-hide-above-sm,.fdy-hide-above-md,.fdy-hide-above-lg))){grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr);}
 }
 /* The padding, taken back by the margin, is room for a focus ring at a card's edge: a scrolling box
    clips whatever draws outside it. */
@@ -157,5 +157,5 @@
 /* Two sticky rails in ONE column would slide over each other: between md and lg, with both rails
    present, they scroll with the page instead. */
 @media screen and (min-width:960px) and (max-width:1279.98px){
-  .fdy-page__columns:has(> .fdy-page__lead:not(.fdy-hidden,.fdy-hide-below-lg,.fdy-hide-above-sm,.fdy-hide-above-md)):has(> .fdy-page__aside:not(.fdy-hidden,.fdy-hide-below-lg,.fdy-hide-above-sm,.fdy-hide-above-md)) > :is(.fdy-page__lead,.fdy-page__aside){position:static;max-height:none;overflow:visible;}
+  .fdy-page__columns:has(> .fdy-page__lead:not(:where(.fdy-hidden,.fdy-hide-below-lg,.fdy-hide-above-sm,.fdy-hide-above-md))):has(> .fdy-page__aside:not(:where(.fdy-hidden,.fdy-hide-below-lg,.fdy-hide-above-sm,.fdy-hide-above-md))) > :is(.fdy-page__lead,.fdy-page__aside){position:static;max-height:none;overflow:visible;}
 }

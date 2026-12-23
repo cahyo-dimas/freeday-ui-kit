@@ -174,7 +174,7 @@ for (const stack of FULL) {
         const lines = (el) => { const r = document.createRange(); r.selectNodeContents(el); return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size; };
         const s = document.querySelector('#register .fdy-table-scroll');
         return { dateH: c[0].getBoundingClientRect().height, noH: c[1].getBoundingClientRect().height, noLines: lines(c[1]), dateLines: lines(c[0]),
-          noLeft: c[1].getBoundingClientRect().left, scrollLeft: s.scrollLeft, maxScroll: s.scrollWidth - s.clientWidth }; })()`);
+          dateLeft: c[0].getBoundingClientRect().left, noLeft: c[1].getBoundingClientRect().left, scrollLeft: s.scrollLeft, maxScroll: s.scrollWidth - s.clientWidth }; })()`);
       const before = await cells();
       assert.deepEqual([before.noLines, before.dateLines], [1, 1], 'the number and the date each sit on one line');
       assert.equal(before.noH, before.dateH, 'the number cell is as tall as the date cell');
@@ -185,6 +185,7 @@ for (const stack of FULL) {
       await p.waitFor(`(() => { const s = document.querySelector('#register .fdy-table-scroll'); return s.scrollLeft > 0 && s.scrollLeft >= s.scrollWidth - s.clientWidth - 1; })()`);
       const after = await cells();
       assert.ok(Math.abs(after.noLeft - before.noLeft) < 1, `scrolled fully right, the number cell keeps its left edge: ${after.noLeft} vs ${before.noLeft}`);
+      assert.ok(Math.abs(after.dateLeft - before.dateLeft) < 1, `scrolled fully right, the date (Tanggal) cell keeps its left edge: ${after.dateLeft} vs ${before.dateLeft}`);
       assert.deepEqual(p.errors, []);
     });
   });
