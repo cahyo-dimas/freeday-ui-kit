@@ -406,6 +406,22 @@ for (const stack of FULL) {
       assert.equal(await p.evalJS(`document.querySelector('#jf-desc').value`), 'Tagihan listrik dan air');
       assert.equal(await p.evalJS(`${lineInput(0, 'debit')}.value`), '850000');
       await typeOver(p, `document.querySelector('#jf-desc')`, 'Tagihan listrik dan air Desember', 'description');
+      /* Escape asks, a rejected Escape keeps the form, and the next Escape asks again (the second cancel of a row is
+         one Chrome does not let a page cancel, so the page takes the key itself). */
+      await p.pressKey('Escape');
+      await p.waitFor(OPEN_DIALOG_TEXT('Buang perubahan?'));
+      await p.pressKey('Escape');
+      await p.waitFor(`!${OPEN_DIALOG_TEXT('Buang perubahan?')}`);
+      assert.equal(await vis(p, '#journal-form'), true, 'a rejected Escape leaves the form open');
+      await p.pressKey('Escape');
+      await p.waitFor(OPEN_DIALOG_TEXT('Buang perubahan?'));
+      assert.equal(await vis(p, '#journal-form'), true, 'the second Escape asks again, the form is still open');
+      await clickText(p, CONFIRM_BUTTONS, 'Lanjut mengedit');
+      await p.waitFor(`!${OPEN_DIALOG_TEXT('Buang perubahan?')} && ${VISIBLE('#journal-form')}`);
+      await p.clickCenter('#journal-modal .fdy-modal__close');
+      await p.waitFor(OPEN_DIALOG_TEXT('Buang perubahan?'));
+      await clickText(p, CONFIRM_BUTTONS, 'Lanjut mengedit');
+      await p.waitFor(`!${OPEN_DIALOG_TEXT('Buang perubahan?')} && ${VISIBLE('#journal-form')}`);
       await clickText(p, FORM_BUTTONS, 'Batal');
       await p.waitFor(OPEN_DIALOG_TEXT('Buang perubahan?'));
       await clickText(p, CONFIRM_BUTTONS, 'Lanjut mengedit');
@@ -461,6 +477,23 @@ for (const stack of FULL) {
       assert.equal((await rowOf(p, 'JV-2026-0015'))[5], '12.650.000');
       assert.equal(await closing(p), '12.650.000');
       assert.equal(await p.evalJS(DETAIL_FACT('Diposting', '23/12/2026 16:00')), true, 'the detail shows when it was posted');
+      assert.deepEqual(p.errors, []);
+    });
+  });
+
+  test(`${stack}: a row's menu deletes a draft after the same question`, { skip }, async () => {
+    await withPage(targets.url(stack, ''), async (p) => {
+      await at(p, 1280, 900, READY);
+      await p.clickCenter(await aim(p, `document.querySelector('#register [aria-label="Aksi untuk JV-2026-0014"]')`, 'row menu trigger'));
+      const ITEM = `[...document.querySelectorAll('#register tr[data-number="JV-2026-0014"] .fdy-menu__item[data-key="delete"]')].find((b) => b.getClientRects().length > 0)`;
+      await p.waitFor(`!!(${ITEM})`);
+      await p.clickCenter(await aim(p, ITEM, 'Hapus item'));
+      await p.waitFor(OPEN_DIALOG_TEXT('Hapus JV-2026-0014?'));
+      await clickText(p, CONFIRM_BUTTONS, 'Hapus JV-2026-0014');
+      await p.waitFor(TOAST('JV-2026-0014 dihapus'), { timeout: 8000 });
+      await p.waitFor(READY);
+      assert.equal(await rowOf(p, 'JV-2026-0014'), null, 'the row is gone');
+      assert.equal((await table(p)).rows.length, 11);
       assert.deepEqual(p.errors, []);
     });
   });

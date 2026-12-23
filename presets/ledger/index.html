@@ -634,6 +634,8 @@
       /* The open journal form: its number (null until saved), its text when it opened (to tell whether it
          changed) and whether a save was tried (messages show from then on, as data-fdy-validate does). */
       var form = { number: null, snapshot: '', attempted: false };
+      var asking = false; /* a "Buang perubahan?" confirm is open */
+      var saving = false; /* the journal form is saving, so it cannot be closed */
       var lineSeq = 0; /* numbers each journal line's ids, so every label has its own for */
 
       function setState(patch) { state = Object.assign({}, state, patch); }
@@ -1017,7 +1019,18 @@
       }
       /** The detail's other action buttons, disabled with the pressed one while its change runs. */
       function siblingsOf(button) {
-        return Array.prototype.filter.call(document.querySelectorAll('#detail [data-action]'), function (b) { return b !== button; });
+        var others = Array.prototype.filter.call(document.querySelectorAll('#detail [data-action]'), function (b) { return b !== button; });
+        return others.concat(menuTriggers());
+      }
+      /** The row menus' triggers: while a post or delete runs, no second action can start from a row. */
+      function menuTriggers() { return Array.prototype.slice.call(document.querySelectorAll('#register [data-cell="menu-trigger"]')); }
+      /** Batal and × of the journal form. */
+      function formCancelButtons() { return Array.prototype.slice.call(document.querySelectorAll('#journal-modal [data-form-cancel]')); }
+      /** Busy for the journal form: its other buttons are disabled too, and Escape is ignored until release. */
+      function busyForm(pressed, other) {
+        saving = true;
+        var release = busy(pressed, [other].concat(formCancelButtons()));
+        return function () { saving = false; release(); };
       }
 
       /** After a change: select `number` (null: nothing), reload, show its row, and put focus back if the change
@@ -1176,7 +1189,7 @@
       function saveDraft() {
         var input = checkedInput();
         if (input === null) return;
-        var release = busy(byId('jf-save-draft'), [byId('jf-save-post')]);
+        var release = busyForm(byId('jf-save-draft'), byId('jf-save-post'));
         D.saveJournal(input).finally(release).then(function (saved) {
           shutForm();
           succeed(saved.number + ' disimpan sebagai draft');
@@ -1188,11 +1201,13 @@
         if (input === null) return;
         window.Freeday.confirm(postQuestion(input.number === null ? 'jurnal baru' : input.number, input.lines)).then(function (yes) {
           if (!yes) return null;
-          var release = busy(byId('jf-save-post'), [byId('jf-save-draft')]);
+          var release = busyForm(byId('jf-save-post'), byId('jf-save-draft'));
           return D.saveJournal(input).then(function (saved) {
             /* Saved: a retry after a failed post must not save a second copy. */
             setForm({ number: saved.number });
-            return D.postJournal(saved.number);
+            return D.postJournal(saved.number).catch(function (err) {
+              return keepSavedDraft(saved.number).then(function () { throw err; });
+            });
           }).finally(release).then(function (posted) {
             shutForm();
             succeed(posted.number + ' diposting');
@@ -1200,13 +1215,22 @@
           });
         }).catch(fail);
       }
+      /** The post failed after the save worked: show the saved draft in the register and make it the form's baseline,
+       *  so closing does not ask about a journal that is already stored. */
+      function keepSavedDraft(number) {
+        byId('jf-title').textContent = 'Edit ' + number;
+        setForm({ snapshot: JSON.stringify(readForm()) });
+        return load();
+      }
       function shutForm() { byId('journal-modal').close(); }
       /** Batal, × and Escape: an unchanged form closes; a changed one asks first. */
       function closeForm() {
+        if (saving || asking) return;
         if (JSON.stringify(readForm()) === form.snapshot) { shutForm(); return; }
+        asking = true;
         window.Freeday.confirm({ title: 'Buang perubahan?', acceptText: 'Buang', rejectText: 'Lanjut mengedit' }).then(function (yes) {
           if (yes) shutForm();
-        });
+        }).finally(function () { asking = false; });
       }
 
       /* -- Posting, deleting and reversing the open journal -- */
@@ -1351,6 +1375,14 @@
       byId('jf-save-draft').addEventListener('click', saveDraft);
       byId('jf-save-post').addEventListener('click', saveAndPost);
       document.querySelectorAll('#journal-modal [data-form-cancel]').forEach(function (b) { b.addEventListener('click', closeForm); });
+      /* Escape is handled as a key, not left to the dialog's cancel: Chrome only lets cancel be cancelled when the
+         user has activated the page, and Escape is not activation, so a second rejected Escape would close the form. */
+      byId('journal-modal').addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape' || e.defaultPrevented) return; /* a datepicker popover inside already used it */
+        e.preventDefault();
+        closeForm();
+      });
+      /* Backstop for a close request that is not a key press. */
       byId('journal-modal').addEventListener('cancel', function (e) {
         e.preventDefault();
         closeForm();
