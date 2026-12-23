@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { withPage } from './harness.mjs';
 import { STACKS, presetTargets, skipFor } from './preset-targets.mjs';
 
-const FULL = ['vanilla', 'vanilla-file', 'vue'];
+const FULL = ['vanilla', 'vanilla-file', 'vue', 'react'];
 const live = STACKS.filter((s) => skipFor(s) === false);
 let targets = null;
 before(async () => { if (live.length > 0) targets = await presetTargets('ledger', live); });
