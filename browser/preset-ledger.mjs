@@ -203,6 +203,38 @@ for (const stack of FULL) {
     });
   });
 
+  test(`${stack}: Enter on a focused table row opens its journal in the drawer (spec §7.1)`, { skip }, async () => {
+    await withPage(targets.url(stack, ''), async (p) => {
+      await at(p, 1000, 900, READY);
+      assert.equal(await p.evalJS(`(() => { const r = document.querySelector('#register tbody tr[data-number="JV-2026-0008"]'); r.focus(); return document.activeElement === r; })()`), true);
+      await p.pressKey('Enter');
+      await p.waitFor(DRAWER_OPEN);
+      assert.equal(await detailTitle(p), 'JV-2026-0008');
+      assert.deepEqual(p.errors, []);
+    });
+  });
+
+  test(`${stack}: the detail pane keeps a name while nothing is selected`, { skip }, async () => {
+    await withPage(targets.url(stack, ''), async (p) => {
+      await at(p, 1280, 900, READY);
+      assert.equal(await p.evalJS(`document.querySelector('#detail-pane').getAttribute('aria-label')`), 'Detail jurnal');
+      assert.equal(await p.evalJS(`document.querySelector('#detail-pane').hasAttribute('aria-labelledby')`), false);
+      assert.deepEqual(p.errors, []);
+    });
+  });
+
+  test(`${stack}: the account picker's close button closes it and returns focus to its opener`, { skip }, async () => {
+    await withPage(targets.url(stack, ''), async (p) => {
+      await at(p, 1280, 900, READY);
+      await p.clickCenter('#account .fdy-input-group__btn');
+      await p.waitFor(`!!document.querySelector('dialog.fdy-modal--cfl[open] .fdy-cfl__row')`, { timeout: 8000 });
+      await p.clickCenter('dialog.fdy-modal--cfl[open] .fdy-modal__close');
+      await p.waitFor(`!document.querySelector('dialog.fdy-modal--cfl[open]')`, { timeout: 3000 });
+      assert.equal(await p.evalJS(`document.activeElement === document.querySelector('#account .fdy-input-group__btn')`), true, 'focus is back on the picker button');
+      assert.deepEqual(p.errors, []);
+    });
+  });
+
   test(`${stack}: on a phone the drawer closes with Escape and focus returns to the row`, { skip }, async () => {
     await withPage(targets.url(stack, ''), async (p) => {
       await at(p, 390, 844, READY);
@@ -253,7 +285,7 @@ for (const stack of FULL) {
       assert.equal(await p.evalJS(`!!document.querySelector('#register-state.fdy-state--danger, #register-state .fdy-state--danger')`), true);
       assert.equal(await p.evalJS(`document.body.innerText.includes('Belum ada transaksi')`), false, 'an error is never the empty state');
       await p.clickCenter('#register-state [data-action="retry"]');
-      await p.waitFor(READY, { timeout: 8000 });
+      await p.waitFor(`${READY} && document.activeElement?.id === 'main'`, { timeout: 8000 });
       assert.deepEqual(firstSeven((await table(p)).rows), KAS);
       assert.deepEqual(p.errors, [], 'a handled load error logs nothing');
     });

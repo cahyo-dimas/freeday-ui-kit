@@ -270,7 +270,7 @@
             </div>
 
             <!-- From lg the detail sits beside the register; below it #detail moves into #detail-drawer. -->
-            <aside class="fdy-page__aside fdy-hide-below-lg" id="detail-pane" aria-labelledby="detail-title">
+            <aside class="fdy-page__aside fdy-hide-below-lg" id="detail-pane" aria-label="Detail jurnal">
               <section id="detail">
                 <div class="fdy-state fdy-state--compact" id="detail-empty"><span class="fdy-state__text">Pilih transaksi untuk melihat jurnalnya</span></div>
                 <div class="fdy-page-section" id="detail-body" hidden>
@@ -496,7 +496,7 @@
       var ACTION_CLASS = { post: 'fdy-btn fdy-btn--sm', 'delete': 'fdy-btn fdy-btn--ghost fdy-btn--danger fdy-btn--sm' };
 
       var state = { period: D.DEFAULT_PERIOD, account: D.DEFAULT_ACCOUNT, load: 'idle', register: null,
-        query: '', statuses: [], current: null, view: 'ledger' };
+        query: '', statuses: [], current: null, view: 'ledger', error: null };
       var inflight = null; /* the AbortController of the load in flight */
       var opener = null; /* { el, number }: the row that opened the drawer, refocused when it closes */
 
@@ -539,22 +539,23 @@
       /* ---- Load ------------------------------------------------------------------------------------ */
 
       /** Load the register for the current period and account. A newer load supersedes this one: its answer,
-       *  or its AbortError, is dropped. A failure becomes the error state, never the empty one. */
+       *  or its AbortError, is dropped. A failure becomes the error state, never the empty one, and its error is
+       *  kept in state.error. Returns a promise that settles once the answer is rendered or dropped. */
       function load() {
         if (inflight !== null) inflight.abort();
         var ctl = new AbortController();
         inflight = ctl;
-        setState({ load: 'loading', register: null });
+        setState({ load: 'loading', register: null, error: null });
         render();
-        D.loadRegister(state.period, state.account, ctl.signal).then(function (register) {
+        return D.loadRegister(state.period, state.account, ctl.signal).then(function (register) {
           if (inflight !== ctl) return;
           inflight = null;
           setState({ load: 'ready', register: register });
           render();
-        }, function () {
+        }, function (err) {
           if (inflight !== ctl) return;
           inflight = null;
-          setState({ load: 'error', register: null });
+          setState({ load: 'error', register: null, error: err });
           render();
         });
       }
@@ -857,7 +858,7 @@
       byId('register-state').addEventListener('click', function (e) {
         var b = e.target.closest('[data-action]');
         if (b === null) return;
-        if (b.dataset.action === 'retry') load();
+        if (b.dataset.action === 'retry') load().then(function () { byId('main').focus(); });
         if (b.dataset.action === 'clear-filters') clearFilters();
       });
       byId('detail-drawer').addEventListener('close', function () {
@@ -865,6 +866,12 @@
         var back = opener.el.isConnected ? opener.el : rowFor(opener.number);
         opener = null;
         if (back !== null) back.focus();
+      });
+      /* Any [data-close] inside a modal closes its dialog, as the kit's own docs page does. */
+      document.addEventListener('click', function (e) {
+        var c = e.target.closest('[data-close]');
+        var d = c === null ? null : c.closest('dialog.fdy-modal');
+        if (d !== null) d.close();
       });
       byId('back-to-ledger').addEventListener('click', function () { location.hash = '#buku-besar'; });
       window.addEventListener('hashchange', function () {
