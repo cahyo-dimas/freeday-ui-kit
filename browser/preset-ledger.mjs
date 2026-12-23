@@ -365,6 +365,23 @@ async function typeOver(p, expr, text, what) {
 }
 const rowOf = async (p, no) => (await table(p)).rows.find((r) => r[1] === no) ?? null;
 const closing = async (p) => (await summary(p)).closing;
+/** Reverse the open journal with a reversal dated 5 January 2027, picked in the reversal form's own calendar. */
+async function reverseOnJanuaryFifth(p) {
+  await p.clickCenter('#detail [data-action="reverse"]');
+  await p.waitFor(VISIBLE('#reverse-form'));
+  await p.clickCenter('#reverse-form .fdy-datepicker__trigger');
+  await p.waitFor(VISIBLE('#reverse-form .fdy-cal__day'));
+  await p.clickCenter('#reverse-form .fdy-cal__head > .fdy-cal__nav:last-child');
+  await p.waitFor(`document.querySelector('#reverse-form .fdy-cal__title')?.textContent.includes('2027')`);
+  await p.clickCenter(await aim(p, `[...document.querySelectorAll('#reverse-form .fdy-cal__day:not(.is-outside)')].find((b) => b.textContent.trim() === '5')`, 'day 5'));
+  await p.waitFor(`document.querySelector('#reverse-form .fdy-datepicker__trigger').closest('[data-value]').getAttribute('data-value') === '2027-01-05'`);
+  await typeOver(p, `document.querySelector('#rv-reason')`, 'Salah akun beban', 'reason');
+  await p.clickCenter('#rv-save');
+}
+/** The register is back for `label`, with journal `no` open in the detail. */
+const SHOWING = (label, no) => `${READY} && document.querySelector('#register-period').textContent.trim() === ${JSON.stringify(label)}
+  && document.querySelector('#detail-title')?.textContent.trim() === ${JSON.stringify(no)}`;
+const PERIOD_VALUE = `(document.querySelector('#period[data-value]') ?? document.querySelector('#period [data-value]'))?.getAttribute('data-value') ?? null`;
 
 for (const stack of FULL) {
   const skip = skipFor(stack);
@@ -565,16 +582,7 @@ for (const stack of FULL) {
         await clickRow(p, 'JV-2026-0015');
         await p.waitFor(`document.querySelector('#detail-title')?.textContent.trim() === 'JV-2026-0015'`);
         if (w === 1000) assert.equal(await p.evalJS(DRAWER_OPEN), true, 'below 1280 the journal opens in the drawer');
-        await p.clickCenter('#detail [data-action="reverse"]');
-        await p.waitFor(VISIBLE('#reverse-form'));
-        await p.clickCenter('#reverse-form .fdy-datepicker__trigger');
-        await p.waitFor(VISIBLE('#reverse-form .fdy-cal__day'));
-        await p.clickCenter('#reverse-form .fdy-cal__head > .fdy-cal__nav:last-child');
-        await p.waitFor(`document.querySelector('#reverse-form .fdy-cal__title')?.textContent.includes('2027')`);
-        await p.clickCenter(await aim(p, `[...document.querySelectorAll('#reverse-form .fdy-cal__day:not(.is-outside)')].find((b) => b.textContent.trim() === '5')`, 'day 5'));
-        await p.waitFor(`document.querySelector('#reverse-form .fdy-datepicker__trigger').closest('[data-value]').getAttribute('data-value') === '2027-01-05'`);
-        await typeOver(p, `document.querySelector('#rv-reason')`, 'Salah akun beban', 'reason');
-        await p.clickCenter('#rv-save');
+        await reverseOnJanuaryFifth(p);
         await p.waitFor(TOAST('JV-2026-0015 dibalik dengan JV-2026-0015-R'), { timeout: 8000 });
         await p.waitFor(`${READY} && !document.querySelector('dialog[open]')`, { timeout: 8000 });
         assert.equal((await rowOf(p, 'JV-2026-0015'))[6], 'Dibalik', `at ${w}px`);
@@ -590,6 +598,62 @@ for (const stack of FULL) {
       assert.deepEqual((await rowOf(p, 'JV-2026-0015-R')).slice(0, 7), ['05/01/2027', 'JV-2026-0015-R', 'Pembalikan JV-2026-0015', '300.000', '', '11.150.000', 'Diposting']);
       assert.deepEqual(await summary(p), { opening: '10.850.000', debit: '300.000', credit: '0', closing: '11.150.000' });
       assert.deepEqual(p.errors, []);
+    });
+  });
+
+  /* A reversal link names a journal that may be dated in another month (an accrual is reversed on the first
+     days of the next one). Following it moves the register to that month, the same account, and opens the
+     journal there: its row is current, the pane or the drawer the link was in shows it, focus is on its title. */
+  test(`${stack}: a reversal link opens its journal in that journal's period (1000, 1280, and from the row menu)`, { skip }, async () => {
+    await withPage(targets.url(stack, ''), async (p) => {
+      /* A link that leads nowhere would time out silently; say what the page shows instead. */
+      const waitShowing = async (w, label, no) => {
+        try {
+          await p.waitFor(SHOWING(label, no), { timeout: 8000 });
+        } catch (err) {
+          const seen = { period: await p.evalJS(`document.querySelector('#register-period')?.textContent.trim() ?? null`), title: await detailTitle(p),
+            shell: await p.evalJS(`!!document.querySelector('.fdy-app')`), errors: p.errors.map(String) };
+          assert.deepEqual(seen, { period: label, title: no, shell: true, errors: [] }, `at ${w}px (${err.message.split('\n')[0]})`);
+        }
+      };
+      const expectOpen = async (w, no, period) => {
+        assert.equal(await p.evalJS(PERIOD_VALUE), period, `the period picker shows ${period} at ${w}px`);
+        assert.equal(await rowCurrent(p, no), 'true', `${no} is the current row at ${w}px`);
+        const place = await json(p, `(() => { const r = ${ROW_TR(no)}.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, height: innerHeight }; })()`);
+        /* scrollIntoView({ block: 'nearest' }) may leave a fraction of a pixel past the edge. */
+        assert.ok(place.top >= 0 && place.bottom <= place.height + 1, `${no}'s row is in view at ${w}px: ${JSON.stringify(place)}`);
+        assert.equal(await p.evalJS(DRAWER_OPEN), w === 1000, `the drawer is ${w === 1000 ? 'still open' : 'not used'} at ${w}px`);
+        assert.equal(await p.evalJS(`document.activeElement?.id ?? null`), 'detail-title', `focus is on the detail title at ${w}px`);
+        assert.deepEqual(p.errors, [], `errors at ${w}px`);
+      };
+      for (const w of [1000, 1280]) {
+        await at(p, w, 900, READY);
+        await clickRow(p, 'JV-2026-0015');
+        await p.waitFor(`document.querySelector('#detail-title')?.textContent.trim() === 'JV-2026-0015'`);
+        await reverseOnJanuaryFifth(p);
+        await p.waitFor(TOAST('JV-2026-0015 dibalik dengan JV-2026-0015-R'), { timeout: 8000 });
+        /* At 1280 the toast sits over the pane's action buttons; a reader would close it first. */
+        await p.clickCenter('.fdy-toast__close');
+        await p.waitFor(`${READY} && !document.querySelector('dialog[open]') && !document.querySelector('.fdy-toast')`, { timeout: 8000 });
+        await clickRow(p, 'JV-2026-0015');
+        await p.waitFor(`${VISIBLE('#detail [data-action="open-reversal"]')} && document.querySelector('#detail-title').textContent.trim() === 'JV-2026-0015'`);
+        await p.clickCenter('#detail [data-action="open-reversal"]');
+        await waitShowing(w, 'Januari 2027', 'JV-2026-0015-R');
+        await expectOpen(w, 'JV-2026-0015-R', '2027-01');
+        await p.clickCenter('#detail [data-action="open-original"]');
+        await waitShowing(w, 'Desember 2026', 'JV-2026-0015');
+        await expectOpen(w, 'JV-2026-0015', '2026-12');
+        if (w !== 1000) continue;
+        /* Back in December at 1000: the same link from the row's menu, which opens the drawer first. */
+        await p.pressKey('Escape');
+        await p.waitFor(`!document.querySelector('dialog[open]')`);
+        await p.clickCenter(await aim(p, `document.querySelector('#register [aria-label="Aksi untuk JV-2026-0015"]')`, 'row menu trigger'));
+        const ITEM = `[...${ROW_TR('JV-2026-0015')}.querySelectorAll('.fdy-menu__item[data-key="open-reversal"]')].find((b) => b.getClientRects().length > 0)`;
+        await p.waitFor(`!!(${ITEM})`);
+        await p.clickCenter(await aim(p, ITEM, 'Buka jurnal pembalik item'));
+        await waitShowing(w, 'Januari 2027', 'JV-2026-0015-R');
+        await expectOpen(w, 'JV-2026-0015-R', '2027-01');
+      }
     });
   });
 

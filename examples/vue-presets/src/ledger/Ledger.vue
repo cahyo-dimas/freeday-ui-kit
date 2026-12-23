@@ -6,7 +6,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { ComputedRef, Ref } from 'vue';
 import { FdyAppShell, FdyCfl, FdyDrawer, FdyMenu, FdyMonthpicker, FdyTable, singleRow, useLoad } from '@cahyo-dimas/freeday/vue';
 import type { FdyMenuRow, FdyTableColumn, LoadState, UseLoadReturn } from '@cahyo-dimas/freeday/vue';
-import { ACCOUNTS, COMPANY, DEFAULT_ACCOUNT, DEFAULT_PERIOD, PERIODS, deleteJournal, loadRegister, postJournal } from './data';
+import { ACCOUNTS, COMPANY, DEFAULT_ACCOUNT, DEFAULT_PERIOD, PERIODS, deleteJournal, findJournal, loadRegister, postJournal } from './data';
 import type { Account, Journal, JournalStatus, Period, Register, ReversalResult } from './data';
 import { BADGE, STATUS_LABEL, filtering, formatAmount, formatDate, formatSide, matches, registerRows, totals } from './ledger';
 import type { RegisterRow, Totals } from './ledger';
@@ -163,7 +163,12 @@ function select(number: string, from: HTMLElement | null): void {
     opener = from;
     drawerOpen.value = true;
   }
-  void nextTick((): void => byId('detail-title').focus());
+  void nextTick(focusDetailTitle);
+}
+/** Focus the open journal's title, or #main when the detail shows none. */
+function focusDetailTitle(): void {
+  const title: HTMLElement | null = document.getElementById('detail-title');
+  (title === null ? byId('main') : title).focus();
 }
 function onRowActivate(r: RegisterRow): void { select(r.journal.number, rowFor(r.journal.number)); }
 function onListRow(number: string, e: MouseEvent): void { select(number, e.currentTarget instanceof HTMLElement ? e.currentTarget : null); }
@@ -306,12 +311,41 @@ async function runAction(name: DetailAction): Promise<void> {
   else if (name === 'post') await postCurrent();
   else if (name === 'delete') await deleteCurrent();
   else if (name === 'reverse') { reverseSource.value = currentJournal(); reverseOpen.value = true; }
-  else if (name === 'open-reversal') select(linked(currentJournal().reversedBy), null);
-  else select(linked(currentJournal().reversalOf), null);
+  else if (name === 'open-reversal') await follow(linked(currentJournal().reversedBy));
+  else await follow(linked(currentJournal().reversalOf));
 }
 function linked(number: string | null): string {
   if (number === null) throw new Error(`Ledger: ${current.value} has no linked journal`);
   return number;
+}
+/** The AbortController of the reversal link being looked up. */
+let following: AbortController | null = null;
+/** A reversal link: open journal `number`. In the register shown it is selected as a row is. Otherwise the
+ *  register moves to that journal's period, on the same account (a journal and its reversal touch the same
+ *  accounts), and the journal is selected once that register is back: its row current and in view, the pane
+ *  or the drawer the link was in showing it, focus on its title. */
+async function follow(number: string): Promise<void> {
+  const r: Register | null = register.value;
+  if (r !== null && r.journals.some((j: Journal): boolean => j.number === number)) { select(number, null); return; }
+  if (following !== null) following.abort();
+  const ctl: AbortController = new AbortController();
+  following = ctl;
+  const from: string | null = current.value;
+  let found: Journal;
+  try {
+    found = await findJournal(number, ctl.signal);
+  } catch (err: unknown) {
+    if (following !== ctl) return; /* a newer link was followed */
+    following = null;
+    fail(err);
+  }
+  if (following !== ctl) return;
+  following = null;
+  if (current.value !== from) return; /* the reader moved on while it was looked up */
+  period.value = found.date.slice(0, 7);
+  /* The period watcher clears the selection and starts a load; afterChange then selects and reloads. */
+  await nextTick();
+  await afterChange(number);
 }
 /** A row menu item: the menu has closed by now. Select the row, then act as the detail would. */
 async function onMenuSelect(number: string, key: string): Promise<void> {

@@ -2,10 +2,10 @@
  * period, its filters and summary, the open journal beside it (from 1280px) or in a drawer, and the
  * actions that change journals. The read side comes first, then the write side. */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { MouseEvent, ReactElement, ReactNode, RefObject } from 'react';
+import type { ChangeEvent, MouseEvent, ReactElement, ReactNode, RefObject } from 'react';
 import { FdyAppShell, FdyCfl, FdyDrawer, FdyMenu, FdyMonthpicker, FdyTable, singleRow, useLoad } from '@cahyo-dimas/freeday/react';
 import type { FdyMenuRow, FdyTableColumn, LoadState, UseLoadReturn } from '@cahyo-dimas/freeday/react';
-import { ACCOUNTS, COMPANY, DEFAULT_ACCOUNT, DEFAULT_PERIOD, PERIODS, deleteJournal, loadRegister, postJournal } from './data';
+import { ACCOUNTS, COMPANY, DEFAULT_ACCOUNT, DEFAULT_PERIOD, PERIODS, deleteJournal, findJournal, loadRegister, postJournal } from './data';
 import type { Account, Journal, JournalStatus, Period, Register, ReversalResult } from './data';
 import { BADGE, STATUS_LABEL, filtering, formatAmount, formatDate, formatSide, matches, registerRows, totals } from './ledger';
 import type { RegisterRow, Totals } from './ledger';
@@ -59,6 +59,11 @@ function byId(id: string): HTMLElement {
   const found: HTMLElement | null = document.getElementById(id);
   if (found === null) throw new Error(`Ledger: no element #${id}`);
   return found;
+}
+/** Focus the open journal's title, or #main when the detail shows none. */
+function focusDetailTitle(): void {
+  const title: HTMLElement | null = document.getElementById('detail-title');
+  (title === null ? byId('main') : title).focus();
 }
 function viewOf(hash: string): View { return OUTSIDE.includes(hash) ? 'elsewhere' : 'ledger'; }
 function balanceText(r: RegisterRow): string { return r.balance === null ? '—' : formatAmount(r.balance); }
@@ -116,6 +121,9 @@ export function Ledger(): ReactElement {
   /** `current` as last rendered, for focus moves queued before the render that changes it. */
   const currentNow: RefObject<string | null> = useRef<string | null>(current);
   currentNow.current = current;
+  /** `drawerOpen` as last rendered, for a select() queued from the render that opened the drawer. */
+  const drawerNow: RefObject<boolean> = useRef<boolean>(drawerOpen);
+  drawerNow.current = drawerOpen;
 
   const { state, load }: UseLoadReturn<Register> = useLoad<Register>((signal: AbortSignal): Promise<Register> => loadRegister(period, account, signal));
   useEffect((): void => { void load(); }, [period, account, load]);
@@ -180,11 +188,11 @@ export function Ledger(): ReactElement {
   function select(number: string, from: HTMLElement | null): void {
     setCurrent(number);
     if (wide) return;
-    if (!drawerOpen) {
+    if (!drawerNow.current) {
       opener.current = from;
       setDrawerOpen(true);
     }
-    after((): void => byId('detail-title').focus());
+    after(focusDetailTitle);
   }
   function onRowActivate(r: RegisterRow): void { select(r.journal.number, rowFor(r.journal.number)); }
   function onListRow(number: string, e: MouseEvent<HTMLButtonElement>): void { select(number, e.currentTarget); }
@@ -335,8 +343,33 @@ export function Ledger(): ReactElement {
     else if (name === 'post') await postJournalNamed(number);
     else if (name === 'delete') await deleteJournalNamed(number);
     else if (name === 'reverse') openReverse(journalNamed(number));
-    else if (name === 'open-reversal') select(linked(number, journalNamed(number).reversedBy), null);
-    else select(linked(number, journalNamed(number).reversalOf), null);
+    else if (name === 'open-reversal') follow(linked(number, journalNamed(number).reversedBy));
+    else follow(linked(number, journalNamed(number).reversalOf));
+  }
+  /** The AbortController of the reversal link being looked up. */
+  const following: RefObject<AbortController | null> = useRef<AbortController | null>(null);
+  /** A reversal link: open journal `number`. In the register shown it is selected as a row is. Otherwise the
+   *  register moves to that journal's period, on the same account (a journal and its reversal touch the same
+   *  accounts), and the journal is selected once that register is back: its row current and in view, the pane
+   *  or the drawer the link was in showing it, focus on its title. */
+  function follow(number: string): void {
+    if (register !== null && register.journals.some((j: Journal): boolean => j.number === number)) { select(number, null); return; }
+    if (following.current !== null) following.current.abort();
+    const ctl: AbortController = new AbortController();
+    following.current = ctl;
+    const from: string | null = currentNow.current;
+    findJournal(number, ctl.signal).then((found: Journal): void => {
+      if (following.current !== ctl) return; /* a newer link was followed */
+      following.current = null;
+      if (currentNow.current !== from) return; /* the reader moved on while it was looked up */
+      /* The period effect loads the new register; afterChange's own load (still on the old period) gives way to it. */
+      setPeriod(found.date.slice(0, 7));
+      afterChange(number);
+    }, (err: unknown): void => {
+      if (following.current !== ctl) return;
+      following.current = null;
+      fail(err);
+    });
   }
   function onDetailAction(name: DetailAction): void {
     if (current === null) throw new Error(`Ledger: action "${name}" with no journal open`);
@@ -433,7 +466,7 @@ export function Ledger(): ReactElement {
           <div className="fdy-field fdy-field--w-grow">
             <label className="fdy-label" htmlFor="search">Cari</label>
             <input className="fdy-input" id="search" type="search" placeholder="Cari nomor atau keterangan" value={query}
-                   onChange={(e): void => setQuery(e.target.value)} />
+                   onChange={(e: ChangeEvent<HTMLInputElement>): void => setQuery(e.target.value)} />
           </div>
           <div className="fdy-field fdy-field--w-xl">
             <span className="fdy-label">Status</span>

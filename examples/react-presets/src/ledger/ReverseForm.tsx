@@ -2,7 +2,7 @@
  * reversal date and a required reason. While the reversal saves, the form cannot be closed. The screen
  * mounts a fresh one for every opening (a new `key`), so each starts dated today with no reason. */
 import { useEffect, useRef, useState } from 'react';
-import type { ReactElement, RefObject } from 'react';
+import type { ChangeEvent, FormEvent, ReactElement, RefObject } from 'react';
 import { FdyDatepicker, FdyModal } from '@cahyo-dimas/freeday/react';
 import { TODAY, reverseJournal } from './data';
 import type { Journal, ReversalResult } from './data';
@@ -65,7 +65,7 @@ export function ReverseForm(props: ReverseFormProps): ReactElement {
           </button>
         </>
       )}>
-        <form className="fdy-page-section" id="reverse-form" noValidate onSubmit={(e): void => e.preventDefault()}>
+        <form className="fdy-page-section" id="reverse-form" noValidate onSubmit={(e: FormEvent<HTMLFormElement>): void => e.preventDefault()}>
           <div className="fdy-field fdy-field--full">
             <span className="fdy-label" id="rv-date-label">Tanggal pembalikan</span>
             <FdyDatepicker value={date} onChange={setDate} min="2026-12-01" max="2027-01-31" ariaLabelledby="rv-date-label" />
@@ -74,7 +74,7 @@ export function ReverseForm(props: ReverseFormProps): ReactElement {
             <label className="fdy-label" htmlFor="rv-reason">Alasan</label>
             <textarea ref={reasonEl} className="fdy-textarea" id="rv-reason" rows={3} required value={reason}
                       aria-invalid={missing ? 'true' : undefined} aria-describedby={missing ? 'rv-reason-msg' : undefined}
-                      onChange={(e): void => setReason(e.target.value)}></textarea>
+                      onChange={(e: ChangeEvent<HTMLTextAreaElement>): void => setReason(e.target.value)}></textarea>
             {missing ? <p className="fdy-help fdy-help--error" id="rv-reason-msg">Alasan wajib diisi</p> : null}
           </div>
         </form>

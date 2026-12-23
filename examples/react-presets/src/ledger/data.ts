@@ -127,6 +127,13 @@ export async function loadRegister(period: string, account: string, signal: Abor
   return { period, account, opening: openingOf(period, account), journals: rows };
 }
 
+/** Journal `number`, whatever its period: a reversal link may name a journal dated in another month than the
+ *  register shown. Same latency as loadRegister; throws when no journal has that number. */
+export async function findJournal(number: string, signal: AbortSignal): Promise<Journal> {
+  await wait(demo === 'slow' ? SLOW_MS : LATENCY_MS, signal);
+  return journalOf(number);
+}
+
 export async function saveJournal(input: JournalInput): Promise<Journal> {
   await wait(LATENCY_MS, null);
   checkOpen(input.date, 'saveJournal');

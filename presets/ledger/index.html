@@ -634,6 +634,7 @@
       var state = { period: D.DEFAULT_PERIOD, account: D.DEFAULT_ACCOUNT, load: 'idle', register: null,
         query: '', statuses: [], current: null, view: 'ledger', error: null };
       var inflight = null; /* the AbortController of the load in flight */
+      var following = null; /* the AbortController of the reversal link being looked up */
       var opener = null; /* the row that opened the drawer; refocused on close when the journal has no row of its own */
       /* The open journal form: its number (null until saved), its text when it opened (to tell whether it
          changed) and whether a save was tried (messages show from then on, as data-fdy-validate does). */
@@ -950,8 +951,10 @@
           opener = from;
           drawer.showModal();
         }
-        byId('detail-title').focus();
+        focusDetailTitle();
       }
+      /** Focus the open journal's title, or #main when the detail shows none. */
+      function focusDetailTitle() { (byId('detail-body').hidden ? byId('main') : byId('detail-title')).focus(); }
 
       /** The visible register row (table or list) of journal `number`, or null. */
       function rowFor(number) {
@@ -1316,9 +1319,33 @@
         post: postCurrent,
         'delete': deleteCurrent,
         reverse: openReverseForm,
-        'open-reversal': function () { select(currentJournal().reversedBy, null); },
-        'open-original': function () { select(currentJournal().reversalOf, null); }
+        'open-reversal': function () { follow(currentJournal().reversedBy); },
+        'open-original': function () { follow(currentJournal().reversalOf); }
       };
+      /** A reversal link: open journal `number`. In the register shown it is selected as a row is. Otherwise the
+       *  register moves to that journal's period, on the same account (a journal and its reversal touch the same
+       *  accounts), and the journal is selected once that register is back: its row current and in view, the pane
+       *  or the drawer the link was in showing it, focus on its title. */
+      function follow(number) {
+        if (state.register.journals.some(function (j) { return j.number === number; })) { select(number, null); return; }
+        if (following !== null) following.abort();
+        var ctl = new AbortController();
+        following = ctl;
+        var from = state.current;
+        D.findJournal(number, ctl.signal).then(function (j) {
+          if (following !== ctl) return; /* a newer link was followed */
+          following = null;
+          if (state.current !== from) return; /* the reader moved on while it was looked up */
+          var period = j.date.slice(0, 7);
+          window.FreedayDatepicker.setValue(byId('period'), period);
+          setState({ period: period });
+          return afterChange(number);
+        }, function (err) {
+          if (following !== ctl) return;
+          following = null;
+          fail(err);
+        });
+      }
       function runAction(key) {
         if (!Object.prototype.hasOwnProperty.call(ACTIONS, key)) throw new Error('ledger page: unknown action "' + key + '"');
         ACTIONS[key]();

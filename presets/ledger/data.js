@@ -114,6 +114,13 @@
     return { period: period, account: account, opening: openingOf(period, account), journals: rows };
   }
 
+  /** Journal `number`, whatever its period: a reversal link may name a journal dated in another month than the
+   *  register shown. Same latency as loadRegister; throws when no journal has that number. */
+  async function findJournal(number, signal) {
+    await wait(demo === 'slow' ? SLOW_MS : LATENCY_MS, signal);
+    return journalOf(number);
+  }
+
   async function saveJournal(input) {
     await wait(LATENCY_MS, null);
     checkOpen(input.date, 'saveJournal');
@@ -168,7 +175,7 @@
   window.LedgerData = Object.freeze({
     TODAY: TODAY, COMPANY: 'PT Contoh Sejahtera', ACCOUNTS: ACCOUNTS, PERIODS: PERIODS,
     DEFAULT_PERIOD: '2026-12', DEFAULT_ACCOUNT: '1-1100',
-    loadRegister: loadRegister, saveJournal: saveJournal, postJournal: postJournal,
+    loadRegister: loadRegister, findJournal: findJournal, saveJournal: saveJournal, postJournal: postJournal,
     deleteJournal: deleteJournal, reverseJournal: reverseJournal
   });
 })();

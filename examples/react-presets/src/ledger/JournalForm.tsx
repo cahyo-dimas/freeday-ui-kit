@@ -5,7 +5,7 @@
  * through closeForm, which asks before it drops a change and does nothing while a save runs.
  * The screen mounts a fresh form for every opening (a new `key`), so each starts from its mode. */
 import { useEffect, useRef, useState } from 'react';
-import type { ReactElement, RefObject } from 'react';
+import type { ChangeEvent, FormEvent, ReactElement, RefObject } from 'react';
 import { FdyCfl, FdyDatepicker, FdyModal, singleRow } from '@cahyo-dimas/freeday/react';
 import { PERIODS, TODAY, postJournal, saveJournal } from './data';
 import type { Journal, JournalInput } from './data';
@@ -205,7 +205,7 @@ export function JournalForm(props: JournalFormProps): ReactElement {
           </button>
         </div>
       )}>
-        <form ref={formEl} className="fdy-page-section" id="journal-form" noValidate onSubmit={(e): void => e.preventDefault()}>
+        <form ref={formEl} className="fdy-page-section" id="journal-form" noValidate onSubmit={(e: FormEvent<HTMLFormElement>): void => e.preventDefault()}>
           <div className="fdy-form-grid">
             <div className="fdy-field">
               <span className="fdy-label" id="jf-date-label">Tanggal</span>
@@ -219,7 +219,7 @@ export function JournalForm(props: JournalFormProps): ReactElement {
               <input ref={descEl} className="fdy-input" id="jf-desc" value={form.description} required
                      aria-invalid={shown(check.descriptionError) !== null ? 'true' : undefined}
                      aria-describedby={shown(check.descriptionError) !== null ? 'jf-desc-msg' : undefined}
-                     onChange={(e): void => { const v: string = e.target.value; setForm((f: FormState): FormState => ({ ...f, description: v })); }} />
+                     onChange={(e: ChangeEvent<HTMLInputElement>): void => { const v: string = e.target.value; setForm((f: FormState): FormState => ({ ...f, description: v })); }} />
               {shown(check.descriptionError) !== null ? <p className="fdy-help fdy-help--error" id="jf-desc-msg">{shown(check.descriptionError)}</p> : null}
             </div>
           </div>
@@ -239,18 +239,18 @@ export function JournalForm(props: JournalFormProps): ReactElement {
                     <label className="fdy-label" htmlFor={`jf-l${l.id}-debit`}>Debit</label>
                     <input className="fdy-input" id={`jf-l${l.id}-debit`} data-field="debit" inputMode="decimal" value={l.draft.debit}
                            aria-invalid={amountInvalid(i, l, 'debit') ? 'true' : undefined} aria-describedby={`jf-l${l.id}-msg`}
-                           onChange={(e): void => onAmount(l.id, 'debit', e.target.value)} />
+                           onChange={(e: ChangeEvent<HTMLInputElement>): void => onAmount(l.id, 'debit', e.target.value)} />
                   </div>
                   <div className="fdy-field fdy-field--w-sm">
                     <label className="fdy-label" htmlFor={`jf-l${l.id}-credit`}>Kredit</label>
                     <input className="fdy-input" id={`jf-l${l.id}-credit`} data-field="credit" inputMode="decimal" value={l.draft.credit}
                            aria-invalid={amountInvalid(i, l, 'credit') ? 'true' : undefined} aria-describedby={`jf-l${l.id}-msg`}
-                           onChange={(e): void => onAmount(l.id, 'credit', e.target.value)} />
+                           onChange={(e: ChangeEvent<HTMLInputElement>): void => onAmount(l.id, 'credit', e.target.value)} />
                   </div>
                   <div className="fdy-field fdy-field--w-grow">
                     <label className="fdy-label" htmlFor={`jf-l${l.id}-note`}>Catatan</label>
                     <input className="fdy-input" id={`jf-l${l.id}-note`} data-field="note" value={l.draft.note} aria-describedby={`jf-l${l.id}-msg`}
-                           onChange={(e): void => setLine(l.id, { note: e.target.value })} />
+                           onChange={(e: ChangeEvent<HTMLInputElement>): void => setLine(l.id, { note: e.target.value })} />
                   </div>
                   <button className="fdy-btn fdy-btn--ghost fdy-btn--sm" type="button" data-remove-line="" onClick={(): void => removeLine(l.id)}>Hapus baris</button>
                 </div>
