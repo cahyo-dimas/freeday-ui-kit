@@ -4610,6 +4610,13 @@ button.fdy-link:disabled{opacity:.5;cursor:not-allowed;}
 .fdy-table__selcol{width:1px;white-space:nowrap;}
 .fdy-table tbody tr[aria-selected="true"],.fdy-table tbody tr[aria-selected="true"]:hover{background:var(--color-primary-soft);}
 
+/* The row whose detail is open beside the table (master-detail, USAGE.md §7b) gets the paint of the
+   current list row: the wash, and a 2px bar that makes the state a shape as well as a colour. The bar
+   sits on the first cell because a <tr> does not paint box-shadow in every engine. */
+.fdy-table tbody tr[aria-current]:not([aria-current="false"]):not([aria-current=""]),
+.fdy-table tbody tr[aria-current]:not([aria-current="false"]):not([aria-current=""]):hover{background:var(--color-primary-soft);}
+.fdy-table tbody tr[aria-current]:not([aria-current="false"]):not([aria-current=""]) > :first-child{box-shadow:inset 2px 0 0 var(--color-primary-strong);}
+
 /* Frozen header row and/or first column, a rate matrix, a timetable, any grid read
    against two axes at once.
 

@@ -80,6 +80,9 @@ const props = withDefaults(defineProps<{
   ariaLabel?: string;
   /** Opt in to row activation: rows become focusable and emit `row-activate` on click/Enter/Space. */
   rowActivatable?: boolean;
+  /** The row whose detail is open beside the table (master-detail): the row whose `rowKey` equals this
+   *  renders `aria-current="true"`, and the kit paints it. Omit for none. */
+  currentKey?: string | number;
   /** Per-row class hook, e.g. to mark a selected row. */
   rowClass?: (row: Row) => string | undefined;
   /** Controlled: row keys whose `row-detail` slot is shown as a full-width row beneath them. */
@@ -458,6 +461,7 @@ const colSpan: ComputedRef<number> = computed((): number =>
                 :tabindex="rowActivatable ? 0 : undefined"
                 :aria-expanded="$slots['row-detail'] ? (isExpanded(row) ? 'true' : 'false') : undefined"
                 :aria-selected="selectable ? (isSelected(row) ? 'true' : 'false') : undefined"
+                :aria-current="currentKey !== undefined && rowKey(row) === currentKey ? 'true' : undefined"
                 @click="onRowClick(row)"
                 @keydown="onRowKeydown($event, row)"
               >

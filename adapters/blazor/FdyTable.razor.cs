@@ -80,6 +80,11 @@ public partial class FdyTable<TRow>
     [Parameter] public bool RowActivatable { get; set; }
     [Parameter] public EventCallback<TRow> RowActivate { get; set; }
 
+    /// <summary>The row whose detail is open beside the table (master-detail): the row whose
+    /// <see cref="RowKey"/> equals this renders <c>aria-current="true"</c>, and the kit paints it.
+    /// Null for none.</summary>
+    [Parameter] public object? CurrentKey { get; set; }
+
     /// <summary>Per-row class hook, e.g. to mark a selected row.</summary>
     [Parameter] public Func<TRow, string?>? RowClass { get; set; }
 
@@ -487,6 +492,8 @@ public partial class FdyTable<TRow>
     }
 
     private string SelectedLabel() => SelectedText.Replace("{n}", SelectedCount.ToString());
+
+    private string? CurrentAttr(TRow row) => CurrentKey is not null && Equals(RowKey(row), CurrentKey) ? "true" : null;
 
     private string? SelectedAttr(TRow row) => Selectable ? (IsSelected(row) ? "true" : "false") : null;
 

@@ -1999,6 +1999,10 @@ is not there: people click it, nothing happens, and the button they needed was e
 Striping keeps the eye on a line. A selected row keeps its selected colour either way. An inert row
 hovers back to its own resting colour, stripe included, and a frozen cell to its opaque surface.
 
+A row with `aria-current="true"` (any value but `false` and empty) is the **current** row: the one whose detail
+is open beside the table. It gets the current list row's paint, the primary-soft wash and a 2px bar, here on the
+row's first cell, and keeps it under the pointer.
+
 **`--hover-all`** (`hoverAll`, Blazor `HoverAll`) tints every body row again, frozen cells included,
 as every table did in 3.x. Use it when a tint helps reading rows that are not clickable, for example
 a wide table read across many columns. `--hover-actionable` is gone in 4.0.0; a table that still
@@ -2114,6 +2118,7 @@ provide the state prop for a concern and you own that concern instead. React nam
 | `emptyText?` · `empty?` | `string` · `ReactNode \| (ctx) => ReactNode` | The empty state as text, or as markup (React `empty`, Vue's `empty` slot). As a React function or through the Vue slot's props it receives `{ filtered, clearFilters }`: whether an active column filter is what emptied the table, and how to clear every filter (through `onFiltersChange` / `update:filters` when they are controlled). "No rows match" wants a Clear button, "nothing here yet" a Create one. |
 | `ariaLabel?` | `string` | Names the table for assistive tech. |
 | `rowActivatable?` · `onRowActivate?` | `boolean` · `(row) => void` | Rows become focusable and activate on click, Enter or Space. |
+| `currentKey?` | `string \| number` | The row whose detail is open beside the table, in a master-detail screen (USAGE.md §7b): the row whose `rowKey` equals it renders `aria-current="true"`, and no other row carries the attribute. The kit paints it the way it paints the current list row, a primary-soft wash and a bar on the first cell. Use `aria-current`, not selection: `aria-selected` is the checkbox column's. Blazor `CurrentKey` (`object?`). |
 | `rowClass?` | `(row: Row) => string \| undefined` | Per-row class hook, e.g. marking the selected row. |
 | `expandedKeys?` · `renderRowDetail?` | `ReadonlyArray<string \| number>` · `(row) => ReactNode` | Controlled expansion: these keys get a full-width detail row. Vue uses the `row-detail` slot. |
 | `striped?` | `boolean` | Zebra-stripe the body rows (`.fdy-table--striped`). |

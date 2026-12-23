@@ -101,6 +101,7 @@
                             tabindex="@(RowActivatable ? 0 : (int?)null)"
                             aria-expanded="@ExpandedAttr(r)"
                             aria-selected="@SelectedAttr(r)"
+                            aria-current="@CurrentAttr(r)"
                             @onclick="() => OnRowClick(r)"
                             @onkeydown="e => OnRowKeydown(e, r)">
                             @if (Selectable)

@@ -100,6 +100,9 @@ export interface FdyTableProps<Row extends object> {
   empty?: ReactNode | ((ctx: FdyTableEmptyContext) => ReactNode);
   /** Opt in to row activation: rows become focusable and call `onRowActivate` on click/Enter/Space. */
   rowActivatable?: boolean;
+  /** The row whose detail is open beside the table (master-detail): the row whose `rowKey` equals this
+   *  renders `aria-current="true"`, and the kit paints it. Omit for none. */
+  currentKey?: string | number;
   /** Per-row class hook, e.g. to mark a selected row. */
   rowClass?: (row: Row) => string | undefined;
   /** A row was activated (click, or Enter/Space while the row itself is focused). */
@@ -482,6 +485,7 @@ export function FdyTable<Row extends object>(props: FdyTableProps<Row>): JSX.Ele
                     tabIndex={props.rowActivatable ? 0 : undefined}
                     aria-expanded={props.renderRowDetail !== undefined ? (isExpanded(row) ? 'true' : 'false') : undefined}
                     aria-selected={props.selectable === true ? (isSelected(row) ? 'true' : 'false') : undefined}
+                    aria-current={props.currentKey !== undefined && props.rowKey(row) === props.currentKey ? 'true' : undefined}
                     onClick={(): void => {
                       if (props.rowActivatable === true) props.onRowActivate?.(row);
                     }}
