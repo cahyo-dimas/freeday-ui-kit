@@ -262,7 +262,7 @@ for (const stack of FULL) {
     });
   });
 
-  test(`${stack}: on a phone the drawer closes with Escape and focus returns to the row`, { skip }, async () => {
+  test(`${stack}: on a phone the drawer closes with Escape and focus returns to the row; the action bar opens the form`, { skip }, async () => {
     await withPage(targets.url(stack, ''), async (p) => {
       await at(p, 390, 844, READY);
       await clickRow(p, 'JV-2026-0007');
@@ -272,6 +272,8 @@ for (const stack of FULL) {
       await p.waitFor(`!document.querySelector('dialog[open]')`);
       assert.equal(await p.evalJS(`(() => { const a = document.activeElement; return a !== null && a.closest('#register-list') !== null && a.textContent.includes('JV-2026-0007'); })()`), true,
         'focus is back on the row that opened the drawer');
+      await p.clickCenter('#new-journal-mobile');
+      await p.waitFor(VISIBLE('#journal-form'));
       assert.deepEqual(p.errors, []);
     });
   });
@@ -335,6 +337,203 @@ for (const stack of FULL) {
       await clickText(p, 'button, a', 'Kembali ke Buku besar');
       await p.waitFor(READY);
       assert.equal(await vis(p, '#register'), true);
+      assert.deepEqual(p.errors, []);
+    });
+  });
+}
+
+/* ---- The write side (plan Task 6) -------------------------------------------------------------- */
+
+const TOAST = (text) => `[...document.querySelectorAll('.fdy-toast')].some((t) => t.textContent.includes(${JSON.stringify(text)}))`;
+const OPEN_DIALOG_TEXT = (text) => `[...document.querySelectorAll('dialog[open]')].some((d) => d.textContent.includes(${JSON.stringify(text)}))`;
+/** The buttons of the open confirmation (Freeday.confirm marks its dialog data-fdy-confirm) and of the open form dialog. */
+const CONFIRM_BUTTONS = 'dialog[data-fdy-confirm][open] button';
+const FORM_BUTTONS = 'dialog[open]:not([data-fdy-confirm]) button';
+const lineInput = (k, field) => `document.querySelectorAll('#journal-form [data-line]')[${k}].querySelector('input[data-field="${field}"]')`;
+/** A detail fact (a dt and the dd after it), so the check holds whatever whitespace a stack renders between them. */
+const DETAIL_FACT = (term, value) => `[...document.querySelectorAll('#detail dt')].some((dt) => dt.textContent.trim() === ${JSON.stringify(term)} && dt.nextElementSibling?.textContent.trim() === ${JSON.stringify(value)})`;
+
+/** Type over a field's whole value, as a person selecting it and typing does. */
+async function typeOver(p, expr, text, what) {
+  const sel = await aim(p, expr, what);
+  await p.clickCenter(sel);
+  await p.evalJS(`document.querySelector('[data-aim]').select()`);
+  await p.insertText(text);
+}
+const rowOf = async (p, no) => (await table(p)).rows.find((r) => r[1] === no) ?? null;
+const closing = async (p) => (await summary(p)).closing;
+
+for (const stack of FULL) {
+  const skip = skipFor(stack);
+
+  test(`${stack}: a new journal must balance; a balanced one saves as a draft and leaves the balance alone`, { skip }, async () => {
+    await withPage(targets.url(stack, ''), async (p) => {
+      await at(p, 1280, 900, READY);
+      await p.clickCenter('#new-journal');
+      await p.waitFor(VISIBLE('#journal-form'));
+      assert.equal(await p.evalJS(`document.querySelectorAll('#journal-form [data-line]').length`), 2, 'a new journal starts with two lines');
+      await typeOver(p, `document.querySelector('#jf-desc')`, 'Penjualan tunai minggu keempat', 'description');
+      await pickAccount(p, `#journal-form [data-line]:nth-of-type(1)`, '1-1100');
+      await typeOver(p, lineInput(0, 'debit'), '550000', 'line 1 debit');
+      await pickAccount(p, `#journal-form [data-line]:nth-of-type(2)`, '4-1000');
+      await typeOver(p, lineInput(1, 'credit'), '300000', 'line 2 credit');
+      await p.clickCenter('#jf-save-draft');
+      await p.waitFor(`document.querySelector('#jf-diff').textContent.trim() === 'Selisih Rp 250.000, debit dan kredit harus sama'`);
+      assert.equal(await vis(p, '#journal-form'), true, 'an unbalanced journal is not saved');
+      assert.equal((await table(p)).rows.length, 12);
+      await typeOver(p, lineInput(1, 'credit'), '550000', 'line 2 credit');
+      await p.waitFor(`document.querySelector('#jf-diff').textContent.trim() === ''`);
+      await p.clickCenter('#jf-save-draft');
+      await p.waitFor(`${TOAST('JV-2026-0016 disimpan sebagai draft')} && !${VISIBLE('#journal-form')}`, { timeout: 8000 });
+      await p.waitFor(READY);
+      assert.deepEqual((await rowOf(p, 'JV-2026-0016')).slice(0, 7), ['23/12/2026', 'JV-2026-0016', 'Penjualan tunai minggu keempat', '550.000', '', '—', 'Draf']);
+      assert.equal(await rowCurrent(p, 'JV-2026-0016'), 'true', 'the saved journal is selected');
+      assert.equal(await detailTitle(p), 'JV-2026-0016');
+      assert.equal(await closing(p), '10.850.000', 'a draft does not move the balance');
+      assert.deepEqual(await json(p, `[...document.querySelector('#register tbody tr[data-number="JV-2026-0016"]').children].slice(0, 2).map((c) => [...c.classList].filter((k) => k.startsWith('fdy-table__')).sort())`),
+        [['fdy-table__freeze', 'fdy-table__nowrap'], ['fdy-table__freeze', 'fdy-table__freeze--edge', 'fdy-table__nowrap']], 'a new row keeps the date and the number on one line and frozen');
+      assert.deepEqual(p.errors, []);
+    });
+  });
+
+  test(`${stack}: Edit loads the draft, and closing a changed form asks first`, { skip }, async () => {
+    await withPage(targets.url(stack, ''), async (p) => {
+      await at(p, 1280, 900, READY);
+      await clickRow(p, 'JV-2026-0014');
+      await p.waitFor(`document.querySelector('#detail-title')?.textContent.trim() === 'JV-2026-0014'`);
+      await p.clickCenter('#detail [data-action="edit"]');
+      await p.waitFor(VISIBLE('#journal-form'));
+      assert.equal(await p.evalJS(`document.querySelector('#jf-desc').value`), 'Tagihan listrik dan air');
+      assert.equal(await p.evalJS(`${lineInput(0, 'debit')}.value`), '850000');
+      await typeOver(p, `document.querySelector('#jf-desc')`, 'Tagihan listrik dan air Desember', 'description');
+      await clickText(p, FORM_BUTTONS, 'Batal');
+      await p.waitFor(OPEN_DIALOG_TEXT('Buang perubahan?'));
+      await clickText(p, CONFIRM_BUTTONS, 'Lanjut mengedit');
+      await p.waitFor(`!${OPEN_DIALOG_TEXT('Buang perubahan?')} && ${VISIBLE('#journal-form')}`);
+      await clickText(p, FORM_BUTTONS, 'Batal');
+      await p.waitFor(OPEN_DIALOG_TEXT('Buang perubahan?'));
+      await clickText(p, CONFIRM_BUTTONS, 'Buang');
+      await p.waitFor(`!${VISIBLE('#journal-form')}`);
+      assert.equal((await rowOf(p, 'JV-2026-0014'))[2], 'Tagihan listrik dan air', 'discarding saved nothing');
+      assert.deepEqual(p.errors, []);
+    });
+  });
+
+  test(`${stack}: Salin sebagai baru, then Simpan & posting asks first and posts on accept`, { skip }, async () => {
+    await withPage(targets.url(stack, ''), async (p) => {
+      await at(p, 1280, 900, READY);
+      await clickRow(p, 'JV-2026-0015');
+      await p.waitFor(`document.querySelector('#detail-title')?.textContent.trim() === 'JV-2026-0015'`);
+      await p.clickCenter('#detail [data-action="copy"]');
+      await p.waitFor(VISIBLE('#journal-form'));
+      assert.equal(await p.evalJS(`document.querySelector('#jf-desc').value`), 'Air minum kantor');
+      await p.clickCenter('#jf-save-post');
+      await p.waitFor(OPEN_DIALOG_TEXT('Posting jurnal baru?'));
+      assert.equal(await p.evalJS(OPEN_DIALOG_TEXT('Rp 300.000 di 2 akun')), true);
+      await clickText(p, CONFIRM_BUTTONS, 'Batal');
+      await p.waitFor(`!${OPEN_DIALOG_TEXT('Posting jurnal baru?')}`);
+      assert.equal(await vis(p, '#journal-form'), true, 'rejecting leaves the form open');
+      assert.equal((await table(p)).rows.length, 12, 'and saves nothing');
+      await p.clickCenter('#jf-save-post');
+      await p.waitFor(OPEN_DIALOG_TEXT('Posting jurnal baru?'));
+      await clickText(p, CONFIRM_BUTTONS, 'Posting jurnal baru');
+      await p.waitFor(TOAST('JV-2026-0016 diposting'), { timeout: 8000 });
+      await p.waitFor(READY);
+      assert.deepEqual((await rowOf(p, 'JV-2026-0016')).slice(0, 7), ['23/12/2026', 'JV-2026-0016', 'Air minum kantor', '', '300.000', '10.550.000', 'Diposting']);
+      assert.equal(await closing(p), '10.550.000');
+      assert.deepEqual(p.errors, []);
+    });
+  });
+
+  test(`${stack}: posting a draft names the consequence, then moves the balance`, { skip }, async () => {
+    await withPage(targets.url(stack, ''), async (p) => {
+      await at(p, 1280, 900, READY);
+      await clickRow(p, 'JV-2026-0013');
+      await p.waitFor(`document.querySelector('#detail-title')?.textContent.trim() === 'JV-2026-0013'`);
+      await p.clickCenter('#detail [data-action="post"]');
+      await p.waitFor(OPEN_DIALOG_TEXT('Posting JV-2026-0013?'));
+      assert.equal(await p.evalJS(OPEN_DIALOG_TEXT('Rp 1.800.000 di 2 akun')), true);
+      assert.equal(await p.evalJS(OPEN_DIALOG_TEXT('Setelah diposting, jurnal tidak bisa diedit, hanya dibalik')), true);
+      await clickText(p, CONFIRM_BUTTONS, 'Posting JV-2026-0013');
+      await p.waitFor(`${TOAST('JV-2026-0013 diposting')} && document.querySelector('#detail-status').textContent.trim() === 'Diposting'`, { timeout: 8000 });
+      await p.waitFor(READY);
+      assert.deepEqual((await rowOf(p, 'JV-2026-0013')).slice(3, 7), ['1.800.000', '', '12.950.000', 'Diposting']);
+      assert.equal((await rowOf(p, 'JV-2026-0015'))[5], '12.650.000');
+      assert.equal(await closing(p), '12.650.000');
+      assert.equal(await p.evalJS(DETAIL_FACT('Diposting', '23/12/2026 16:00')), true, 'the detail shows when it was posted');
+      assert.deepEqual(p.errors, []);
+    });
+  });
+
+  test(`${stack}: deleting a draft asks with tone danger, then the row and the detail go`, { skip }, async () => {
+    await withPage(targets.url(stack, ''), async (p) => {
+      await at(p, 1280, 900, READY);
+      await clickRow(p, 'JV-2026-0014');
+      await p.waitFor(`document.querySelector('#detail-title')?.textContent.trim() === 'JV-2026-0014'`);
+      await p.clickCenter('#detail [data-action="delete"]');
+      await p.waitFor(OPEN_DIALOG_TEXT('2 baris jurnal ikut terhapus'));
+      assert.equal(await p.evalJS(`[...document.querySelectorAll(${JSON.stringify(CONFIRM_BUTTONS)})].find((b) => b.textContent.trim() === 'Hapus JV-2026-0014')?.classList.contains('fdy-btn--danger')`), true);
+      await clickText(p, CONFIRM_BUTTONS, 'Hapus JV-2026-0014');
+      await p.waitFor(TOAST('JV-2026-0014 dihapus'), { timeout: 8000 });
+      await p.waitFor(READY);
+      assert.equal(await rowOf(p, 'JV-2026-0014'), null);
+      assert.equal((await table(p)).rows.length, 11);
+      assert.equal(await p.evalJS(`document.querySelector('#detail').textContent.includes('Pilih transaksi untuk melihat jurnalnya')`), true);
+      assert.equal(await closing(p), '10.850.000');
+      assert.deepEqual(p.errors, []);
+    });
+  });
+
+  test(`${stack}: reversing needs a reason, adds the -R journal, and the two link to each other`, { skip }, async () => {
+    await withPage(targets.url(stack, ''), async (p) => {
+      await at(p, 1280, 900, READY);
+      await clickRow(p, 'JV-2026-0015');
+      await p.waitFor(`document.querySelector('#detail-title')?.textContent.trim() === 'JV-2026-0015'`);
+      await p.clickCenter('#detail [data-action="reverse"]');
+      await p.waitFor(VISIBLE('#reverse-form'));
+      await p.clickCenter('#rv-save');
+      await p.waitFor(`document.querySelector('#rv-reason').getAttribute('aria-invalid') === 'true'`);
+      assert.equal(await vis(p, '#reverse-form'), true);
+      assert.equal(await rowOf(p, 'JV-2026-0015-R'), null, 'no reason, no reversal');
+      await typeOver(p, `document.querySelector('#rv-reason')`, 'Salah akun beban', 'reason');
+      await p.clickCenter('#rv-save');
+      await p.waitFor(TOAST('JV-2026-0015 dibalik dengan JV-2026-0015-R'), { timeout: 8000 });
+      await p.waitFor(READY);
+      assert.equal((await rowOf(p, 'JV-2026-0015'))[6], 'Dibalik');
+      assert.deepEqual((await rowOf(p, 'JV-2026-0015-R')).slice(0, 7), ['23/12/2026', 'JV-2026-0015-R', 'Pembalikan JV-2026-0015', '300.000', '', '11.150.000', 'Diposting']);
+      assert.equal(await closing(p), '11.150.000', 'the closing balance is back where it was before JV-2026-0015 was posted');
+      assert.equal(await detailTitle(p), 'JV-2026-0015-R', 'the reversal is selected');
+      assert.equal(await p.evalJS(`document.querySelector('#detail').textContent.includes('Alasan: Salah akun beban')`), true);
+      assert.equal(await vis(p, '#detail [data-action="reverse"]'), false, 'a reversal cannot be reversed');
+      await p.clickCenter('#detail [data-action="open-original"]');
+      await p.waitFor(`document.querySelector('#detail-title')?.textContent.trim() === 'JV-2026-0015'`);
+      await p.waitFor(`document.querySelector('#detail').textContent.includes('Dibalik oleh JV-2026-0015-R')`);
+      await p.clickCenter('#detail [data-action="open-reversal"]');
+      await p.waitFor(`document.querySelector('#detail-title')?.textContent.trim() === 'JV-2026-0015-R'`);
+      assert.equal(await rowCurrent(p, 'JV-2026-0015-R'), 'true');
+      assert.deepEqual(p.errors, []);
+    });
+  });
+
+  /* Posting from the drawer reloads the register, so the row that opened the drawer leaves the DOM while it is
+     open. Closing the drawer must land on the journal's row in the new DOM, which only the page can find. */
+  test(`${stack}: after an action re-renders the rows under the drawer, closing it returns focus to the journal's new row (1000)`, { skip }, async () => {
+    await withPage(targets.url(stack, ''), async (p) => {
+      await at(p, 1000, 900, READY);
+      await clickRow(p, 'JV-2026-0013');
+      await p.waitFor(DRAWER_OPEN);
+      assert.equal(await p.evalJS(`(() => { window.__opener = document.querySelector('#register tbody tr[data-number="JV-2026-0013"]'); return window.__opener !== null; })()`), true);
+      await p.clickCenter('#detail [data-action="post"]');
+      await p.waitFor(OPEN_DIALOG_TEXT('Posting JV-2026-0013?'));
+      await clickText(p, CONFIRM_BUTTONS, 'Posting JV-2026-0013');
+      await p.waitFor(`${TOAST('JV-2026-0013 diposting')} && document.querySelector('#detail-status').textContent.trim() === 'Diposting'`, { timeout: 8000 });
+      await p.waitFor(READY);
+      assert.equal(await p.evalJS(`window.__opener.isConnected`), false, 'the opener row was rendered again while the drawer was open');
+      assert.equal(await p.evalJS(DRAWER_OPEN), true, 'the drawer stays open on the posted journal');
+      await p.pressKey('Escape');
+      await p.waitFor(`!document.querySelector('dialog[open]')`);
+      assert.equal(await p.evalJS(`document.activeElement === document.querySelector('#register tbody tr[data-number="JV-2026-0013"]')`), true,
+        `focus is on the journal's row in the new DOM, not on ${await p.evalJS(`document.activeElement?.outerHTML.slice(0, 80) ?? 'nothing'`)}`);
       assert.deepEqual(p.errors, []);
     });
   });

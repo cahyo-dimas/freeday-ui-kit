@@ -346,6 +346,137 @@
     </div>
   </dialog>
 
+  <!-- The journal form (Jurnal baru, Edit, Salin sebagai baru). The form sits in the body and the footer is
+       outside it: a form wrapped around header, body and footer would take the dialog's flex column from
+       them, and a long form would push the footer out of the dialog instead of scrolling the body. The
+       footer buttons are type="button" and run the page's own save, so Enter in a field never saves.
+       × and Batal carry no data-close: they go through the page's discard check. -->
+  <dialog class="fdy-modal fdy-modal--lg" id="journal-modal" aria-labelledby="jf-title">
+    <div class="fdy-modal__header">
+      <h2 class="fdy-modal__title" id="jf-title">Jurnal baru</h2>
+      <button class="fdy-modal__close" type="button" aria-label="Tutup" data-form-cancel>&times;</button>
+    </div>
+    <div class="fdy-modal__body">
+      <form class="fdy-page-section" id="journal-form" data-fdy-validate novalidate>
+        <div class="fdy-form-grid">
+          <div class="fdy-field">
+            <span class="fdy-label">Tanggal</span>
+            <div id="jf-date" data-fdy-datepicker data-label="Tanggal" data-min="2026-12-01" data-max="2027-01-31" data-value="2026-12-23" data-describedby="jf-date-msg"></div>
+            <p class="fdy-help fdy-help--error" id="jf-date-msg" hidden></p>
+          </div>
+          <div class="fdy-field fdy-field--full">
+            <label class="fdy-label" for="jf-desc">Keterangan</label>
+            <!-- pattern: spaces alone are not a description, so they get the same message as an empty field. -->
+            <input class="fdy-input" id="jf-desc" required pattern=".*\S.*" data-fdy-msg-required="Keterangan wajib diisi" data-fdy-msg-pattern="Keterangan wajib diisi">
+          </div>
+        </div>
+        <div class="fdy-page-section" id="jf-lines"></div>
+        <div>
+          <button class="fdy-btn fdy-btn--ghost" type="button" id="jf-add-line">Tambah baris</button>
+          <p class="fdy-help fdy-help--error" id="jf-count-msg" hidden></p>
+        </div>
+        <dl class="fdy-dl fdy-dl--rows" id="jf-totals">
+          <dt>Total debit</dt><dd class="fdy-mono" id="jf-total-debit">0</dd>
+          <dt>Total kredit</dt><dd class="fdy-mono" id="jf-total-credit">0</dd>
+          <dt>Selisih</dt><dd class="fdy-mono" id="jf-total-diff">0</dd>
+        </dl>
+        <p class="fdy-help fdy-help--error" id="jf-diff" role="status"></p>
+      </form>
+    </div>
+    <!-- The footer itself does not wrap; .fdy-page__actions does, so on a phone Batal stays on screen. -->
+    <div class="fdy-modal__footer">
+      <div class="fdy-page__actions">
+        <button class="fdy-btn fdy-btn--ghost" type="button" data-form-cancel>Batal</button>
+        <button class="fdy-btn fdy-btn--neutral" type="button" id="jf-save-draft">Simpan sebagai draft</button>
+        <button class="fdy-btn" type="button" id="jf-save-post">Simpan &amp; posting</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- The account picker every journal line opens. -->
+  <dialog class="fdy-modal fdy-modal--cfl" id="line-cfl" aria-labelledby="line-cfl-title">
+    <div class="fdy-modal__header">
+      <h2 class="fdy-modal__title" id="line-cfl-title">Pilih akun</h2>
+      <button class="fdy-modal__close" type="button" aria-label="Tutup" data-close>&times;</button>
+    </div>
+    <div class="fdy-modal__body">
+      <div class="fdy-cfl__search">
+        <input class="fdy-input" type="search" aria-label="Cari akun" data-fdy-cfl-search>
+      </div>
+      <div class="fdy-cfl__results">
+        <table class="fdy-table">
+          <thead><tr><th scope="col">Kode</th><th scope="col">Nama</th></tr></thead>
+          <tbody>
+            <tr class="fdy-cfl__row" data-code="1-1100" data-name="Kas"><td class="fdy-mono">1-1100</td><td>Kas</td></tr>
+            <tr class="fdy-cfl__row" data-code="1-1200" data-name="Bank"><td class="fdy-mono">1-1200</td><td>Bank</td></tr>
+            <tr class="fdy-cfl__row" data-code="1-1300" data-name="Piutang usaha"><td class="fdy-mono">1-1300</td><td>Piutang usaha</td></tr>
+            <tr class="fdy-cfl__row" data-code="2-1100" data-name="Utang usaha"><td class="fdy-mono">2-1100</td><td>Utang usaha</td></tr>
+            <tr class="fdy-cfl__row" data-code="4-1000" data-name="Pendapatan"><td class="fdy-mono">4-1000</td><td>Pendapatan</td></tr>
+            <tr class="fdy-cfl__row" data-code="6-1000" data-name="Beban gaji"><td class="fdy-mono">6-1000</td><td>Beban gaji</td></tr>
+            <tr class="fdy-cfl__row" data-code="6-2000" data-name="Beban sewa"><td class="fdy-mono">6-2000</td><td>Beban sewa</td></tr>
+            <tr class="fdy-cfl__row" data-code="6-3000" data-name="Beban listrik dan air"><td class="fdy-mono">6-3000</td><td>Beban listrik dan air</td></tr>
+          </tbody>
+        </table>
+        <p class="fdy-cfl__empty" data-fdy-cfl-empty hidden>Tidak ada akun yang cocok.</p>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- The reversal form (spec §7.7). Freeday.confirm has no input field, so this is a modal of its own. -->
+  <dialog class="fdy-modal fdy-modal--sm" id="reverse-modal" aria-labelledby="rv-title">
+    <div class="fdy-modal__header">
+      <h2 class="fdy-modal__title" id="rv-title">Balik jurnal</h2>
+      <button class="fdy-modal__close" type="button" aria-label="Tutup" data-close>&times;</button>
+    </div>
+    <div class="fdy-modal__body">
+      <form class="fdy-page-section" id="reverse-form" data-fdy-validate novalidate>
+        <div class="fdy-field fdy-field--full">
+          <span class="fdy-label">Tanggal pembalikan</span>
+          <div id="rv-date" data-fdy-datepicker data-label="Tanggal pembalikan" data-min="2026-12-01" data-max="2027-01-31" data-value="2026-12-23"></div>
+        </div>
+        <div class="fdy-field fdy-field--full">
+          <label class="fdy-label" for="rv-reason">Alasan</label>
+          <textarea class="fdy-textarea" id="rv-reason" rows="3" required data-fdy-msg-required="Alasan wajib diisi"></textarea>
+        </div>
+      </form>
+    </div>
+    <div class="fdy-modal__footer">
+      <button class="fdy-btn fdy-btn--ghost" type="button" data-close>Batal</button>
+      <button class="fdy-btn" type="button" id="rv-save">Balik jurnal</button>
+    </div>
+  </dialog>
+
+  <!-- One journal line, cloned by the page script; it numbers the ids, so each label is a real <label for>. -->
+  <template id="line-template">
+    <div data-line role="group" aria-label="">
+      <div class="fdy-filterbar">
+        <div class="fdy-field fdy-field--w-lg">
+          <label class="fdy-label">Akun</label>
+          <div class="fdy-input-group" data-fdy-cfl="line-cfl" data-fdy-cfl-display="code" data-value="">
+            <input class="fdy-input" data-field="account" readonly>
+            <button class="fdy-input-group__btn" type="button" aria-haspopup="dialog" aria-label="Pilih akun">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="fdy-field fdy-field--w-sm">
+          <label class="fdy-label">Debit</label>
+          <input class="fdy-input" data-field="debit" inputmode="decimal">
+        </div>
+        <div class="fdy-field fdy-field--w-sm">
+          <label class="fdy-label">Kredit</label>
+          <input class="fdy-input" data-field="credit" inputmode="decimal">
+        </div>
+        <div class="fdy-field fdy-field--w-grow">
+          <label class="fdy-label">Catatan</label>
+          <input class="fdy-input" data-field="note">
+        </div>
+        <button class="fdy-btn fdy-btn--ghost fdy-btn--sm" type="button" data-remove-line>Hapus baris</button>
+      </div>
+      <p class="fdy-help fdy-help--error" data-line-msg hidden></p>
+    </div>
+  </template>
+
   <!-- One register row each, cloned and filled by the page script. -->
   <template id="row-template">
     <tr class="fdy-table__row--activatable" tabindex="0" data-number="">
@@ -482,7 +613,8 @@
   <script src="../../dist/freeday.js"></script>
   <script>
     /* The ledger screen (spec §6, §7): one state object, replaced on every change, and render functions that read
-     * it and write the page. This is the read side: loading, filters, selection, layout and navigation. */
+     * it and write the page. The read side (loading, filters, selection, layout, navigation) comes first, then
+     * the write side (the journal form, posting, deleting, reversing). */
     (function () {
       'use strict';
       var D = window.LedgerData;
@@ -498,9 +630,14 @@
       var state = { period: D.DEFAULT_PERIOD, account: D.DEFAULT_ACCOUNT, load: 'idle', register: null,
         query: '', statuses: [], current: null, view: 'ledger', error: null };
       var inflight = null; /* the AbortController of the load in flight */
-      var opener = null; /* { el, number }: the row that opened the drawer, refocused when it closes */
+      var opener = null; /* the row that opened the drawer; refocused on close when the journal has no row of its own */
+      /* The open journal form: its number (null until saved), its text when it opened (to tell whether it
+         changed) and whether a save was tried (messages show from then on, as data-fdy-validate does). */
+      var form = { number: null, snapshot: '', attempted: false };
+      var lineSeq = 0; /* numbers each journal line's ids, so every label has its own for */
 
       function setState(patch) { state = Object.assign({}, state, patch); }
+      function setForm(patch) { form = Object.assign({}, form, patch); }
       function byId(id) {
         var found = document.getElementById(id);
         if (found === null) throw new Error('ledger page: no element #' + id);
@@ -790,16 +927,19 @@
       }
 
       /** Open journal `number`: mark its row and fill the detail; below lg also open the drawer and move focus
-       *  to its title, remembering `from` (the row) so closing returns there. Rows are not re-rendered, so the
-       *  row keeps its focus beside the pane. */
+       *  to its title. `from` is the row that opened the drawer (null when the drawer is already open, as for
+       *  the links between a journal and its reversal). Rows are not re-rendered, so the row keeps its focus
+       *  beside the pane. */
       function select(number, from) {
         setState({ current: number });
         markCurrent();
         renderDetail();
         if (wide.matches) return;
-        opener = { el: from, number: number };
         var drawer = byId('detail-drawer');
-        if (!drawer.open) drawer.showModal();
+        if (!drawer.open) {
+          opener = from;
+          drawer.showModal();
+        }
         byId('detail-title').focus();
       }
 
@@ -835,6 +975,307 @@
         byId('search').focus();
       }
 
+      /* ---- Write side: actions on the open journal (spec §7.3 to §7.7) ---------------------------- */
+
+      /** The data-fdy-validate API of `f`; freeday-form.js sets it when it starts, before any click can arrive. */
+      function formApi(f) {
+        if (f._fdyForm === undefined) throw new Error('ledger page: #' + f.id + ' has no data-fdy-validate API');
+        return f._fdyForm;
+      }
+      function currentJournal() {
+        var j = state.load === 'ready' ? state.register.journals.find(function (x) { return x.number === state.current; }) : undefined;
+        if (j === undefined) throw new Error('ledger page: journal "' + state.current + '" is not in the register (load ' + state.load + ')');
+        return j;
+      }
+      /** The open journal's action button in the detail, the one the row menu stands in for. */
+      function actionButton(key) {
+        var b = document.querySelector('#detail [data-action="' + key + '"]');
+        if (b === null) throw new Error('ledger page: no "' + key + '" action in the detail of ' + state.current);
+        return b;
+      }
+      function accountText(code) { var a = accountOf(code); return a.code + ' ' + a.name; }
+      function succeed(message) { window.Freeday.toast({ variant: 'success', message: message }); }
+      /** A data call failed. The sample module throws only on a programming error, so this is a defect: it is
+       *  shown, and logged so it is never silent. Whatever was open stays open. */
+      function fail(err) {
+        console.error(err);
+        window.Freeday.toast({ variant: 'danger', message: err.message });
+      }
+      /** Disable `pressed` and `others` and put a spinner in `pressed`, so a second click does nothing (spec §7.4,
+       *  screen-states §19). Returns the function that undoes it. */
+      function busy(pressed, others) {
+        var spinner = el('span', 'fdy-spinner fdy-spinner--sm', '');
+        spinner.setAttribute('role', 'status');
+        spinner.setAttribute('aria-label', 'Memproses');
+        var all = [pressed].concat(others);
+        all.forEach(function (b) { b.disabled = true; });
+        pressed.appendChild(spinner);
+        return function () {
+          all.forEach(function (b) { b.disabled = false; });
+          spinner.remove();
+        };
+      }
+      /** The detail's other action buttons, disabled with the pressed one while its change runs. */
+      function siblingsOf(button) {
+        return Array.prototype.filter.call(document.querySelectorAll('#detail [data-action]'), function (b) { return b !== button; });
+      }
+
+      /** After a change: select `number` (null: nothing), reload, show its row, and put focus back if the change
+       *  took the focused element away (the rows and the detail's buttons are rebuilt). */
+      function afterChange(number) {
+        setState({ current: number });
+        return load().then(function () {
+          var row = number === null ? null : rowFor(number);
+          if (row !== null) row.scrollIntoView({ block: 'nearest' });
+          var active = document.activeElement;
+          if (active === null || active === document.body) refocus(row);
+        });
+      }
+      function refocus(row) {
+        var drawer = byId('detail-drawer');
+        if (state.current === null) {
+          if (drawer.open) drawer.close();
+          else byId('main').focus();
+          return;
+        }
+        if (drawer.open || wide.matches) byId('detail-title').focus();
+        else if (row !== null) row.focus();
+        else byId('main').focus();
+      }
+
+      /* -- The journal form -- */
+
+      function blankLine() { return { account: '', debit: '', credit: '', note: '' }; }
+      function lineField(line, name) { return line.querySelector('[data-field="' + name + '"]'); }
+      function formLines() { return Array.prototype.slice.call(document.querySelectorAll('#jf-lines [data-line]')); }
+
+      /** One journal line from the template, its ids numbered so each label is a real <label for> and the line's
+       *  message describes its fields. */
+      function lineEl(draft) {
+        lineSeq += 1;
+        var line = byId('line-template').content.firstElementChild.cloneNode(true);
+        var msg = line.querySelector('[data-line-msg]');
+        msg.id = 'jf-l' + lineSeq + '-msg';
+        line.querySelectorAll('.fdy-field').forEach(function (f) {
+          var input = f.querySelector('[data-field]');
+          input.id = 'jf-l' + lineSeq + '-' + input.dataset.field;
+          input.setAttribute('aria-describedby', msg.id);
+          f.querySelector('label').htmlFor = input.id;
+        });
+        line.querySelector('[data-fdy-cfl]').setAttribute('data-value', draft.account);
+        lineField(line, 'account').value = draft.account === '' ? '' : accountText(draft.account);
+        lineField(line, 'debit').value = draft.debit;
+        lineField(line, 'credit').value = draft.credit;
+        lineField(line, 'note').value = draft.note;
+        return line;
+      }
+      /** Name each line's group by its place, again after a line is added or removed. */
+      function renumber() {
+        formLines().forEach(function (line, i) { line.setAttribute('aria-label', 'Baris ' + (i + 1)); });
+      }
+
+      function readLine(line) {
+        return { account: line.querySelector('[data-fdy-cfl]').getAttribute('data-value'), debit: lineField(line, 'debit').value,
+          credit: lineField(line, 'credit').value, note: lineField(line, 'note').value };
+      }
+      /** The form as typed: { number, date, description, lines: [{ account, debit, credit, note }] }. */
+      function readForm() {
+        return { number: form.number, date: byId('jf-date').getAttribute('data-value'), description: byId('jf-desc').value,
+          lines: formLines().map(readLine) };
+      }
+      function checkForm(f) { return R.checkJournal(f.date, f.description, f.lines, D.PERIODS); }
+
+      function showMessage(p, message) {
+        p.textContent = message === null ? '' : message;
+        p.hidden = message === null;
+      }
+      /** The fields a line's message is about. */
+      function faultyFields(line, message) {
+        if (message === 'Pilih akun') return [lineField(line, 'account')];
+        if (message === 'Nominal hanya angka') {
+          return ['debit', 'credit'].map(function (n) { return lineField(line, n); }).filter(function (i) { return R.parseAmount(i.value) === null; });
+        }
+        return message === null ? [] : [lineField(line, 'debit'), lineField(line, 'credit')];
+      }
+      /** The running totals always; the messages once a save was tried, then live on every change. */
+      function renderChecks(check) {
+        byId('jf-total-debit').textContent = R.formatAmount(check.debit);
+        byId('jf-total-credit').textContent = R.formatAmount(check.credit);
+        byId('jf-total-diff').textContent = R.formatAmount(Math.abs(check.debit - check.credit));
+        var shown = form.attempted;
+        byId('jf-diff').textContent = shown && check.diffError !== null ? check.diffError : '';
+        showMessage(byId('jf-count-msg'), shown ? check.countError : null);
+        showMessage(byId('jf-date-msg'), shown ? check.dateError : null);
+        window.FreedayDatepicker.setState(byId('jf-date'), { invalid: shown && check.dateError !== null });
+        formLines().forEach(function (line, i) {
+          var message = shown ? check.lineErrors[i] : null;
+          showMessage(line.querySelector('[data-line-msg]'), message);
+          var faulty = faultyFields(line, message);
+          line.querySelectorAll('input[data-field]').forEach(function (input) {
+            if (faulty.indexOf(input) !== -1) input.setAttribute('aria-invalid', 'true');
+            else input.removeAttribute('aria-invalid');
+          });
+        });
+      }
+      function onFormChange() { renderChecks(checkForm(readForm())); }
+
+      /** mode 'new': dated today, two empty lines. 'edit': the draft as saved. 'copy': its description and lines
+       *  as a new draft dated today. */
+      function openJournalForm(mode, j) {
+        var drafts = mode === 'new' ? [blankLine(), blankLine()] : R.draftsOf(j);
+        setForm({ number: mode === 'edit' ? j.number : null, snapshot: '', attempted: false });
+        byId('jf-title').textContent = mode === 'edit' ? 'Edit ' + j.number : 'Jurnal baru';
+        window.FreedayDatepicker.setValue(byId('jf-date'), mode === 'edit' ? j.date : D.TODAY);
+        byId('jf-desc').value = mode === 'new' ? '' : j.description;
+        formApi(byId('journal-form')).reset();
+        var lines = byId('jf-lines');
+        lines.replaceChildren.apply(lines, drafts.map(lineEl));
+        window.FreedayCfl.initAll(lines);
+        renumber();
+        onFormChange();
+        setForm({ snapshot: JSON.stringify(readForm()) });
+        byId('journal-modal').showModal();
+        byId('jf-desc').focus();
+      }
+
+      function addLine() {
+        var line = lineEl(blankLine());
+        byId('jf-lines').appendChild(line);
+        window.FreedayCfl.initAll(line);
+        renumber();
+        onFormChange();
+        line.querySelector('.fdy-input-group__btn').focus();
+      }
+      function removeLine(line) {
+        line.remove();
+        renumber();
+        onFormChange();
+        byId('jf-add-line').focus();
+      }
+
+      /** The form as the data module's input when every check passes. Otherwise null, with the messages shown
+       *  and focus on the first field at fault. */
+      function checkedInput() {
+        setForm({ attempted: true });
+        var f = readForm();
+        var refused = formApi(byId('journal-form')).validate();
+        var check = checkForm(f);
+        renderChecks(check);
+        if (check.ok && refused.length === 0) return R.toInput(f.number, f.date, f.description, f.lines);
+        var first = document.querySelector('#journal-form [aria-invalid="true"]');
+        if (first !== null) first.focus();
+        else if (check.countError !== null) byId('jf-add-line').focus();
+        return null;
+      }
+      /** The posting confirmation of spec §7.5, for a journal named `name` with `lines` (amounts as numbers). */
+      function postQuestion(name, lines) {
+        return { title: 'Posting ' + name + '?', details: [R.postSummary(lines), 'Setelah diposting, jurnal tidak bisa diedit, hanya dibalik'],
+          acceptText: 'Posting ' + name, rejectText: 'Batal' };
+      }
+
+      function saveDraft() {
+        var input = checkedInput();
+        if (input === null) return;
+        var release = busy(byId('jf-save-draft'), [byId('jf-save-post')]);
+        D.saveJournal(input).finally(release).then(function (saved) {
+          shutForm();
+          succeed(saved.number + ' disimpan sebagai draft');
+          return afterChange(saved.number);
+        }).catch(fail);
+      }
+      function saveAndPost() {
+        var input = checkedInput();
+        if (input === null) return;
+        window.Freeday.confirm(postQuestion(input.number === null ? 'jurnal baru' : input.number, input.lines)).then(function (yes) {
+          if (!yes) return null;
+          var release = busy(byId('jf-save-post'), [byId('jf-save-draft')]);
+          return D.saveJournal(input).then(function (saved) {
+            /* Saved: a retry after a failed post must not save a second copy. */
+            setForm({ number: saved.number });
+            return D.postJournal(saved.number);
+          }).finally(release).then(function (posted) {
+            shutForm();
+            succeed(posted.number + ' diposting');
+            return afterChange(posted.number);
+          });
+        }).catch(fail);
+      }
+      function shutForm() { byId('journal-modal').close(); }
+      /** Batal, × and Escape: an unchanged form closes; a changed one asks first. */
+      function closeForm() {
+        if (JSON.stringify(readForm()) === form.snapshot) { shutForm(); return; }
+        window.Freeday.confirm({ title: 'Buang perubahan?', acceptText: 'Buang', rejectText: 'Lanjut mengedit' }).then(function (yes) {
+          if (yes) shutForm();
+        });
+      }
+
+      /* -- Posting, deleting and reversing the open journal -- */
+
+      function postCurrent() {
+        var j = currentJournal();
+        var button = actionButton('post');
+        window.Freeday.confirm(postQuestion(j.number, j.lines)).then(function (yes) {
+          if (!yes) return null;
+          var release = busy(button, siblingsOf(button));
+          return D.postJournal(j.number).finally(release).then(function () {
+            succeed(j.number + ' diposting');
+            return afterChange(j.number);
+          });
+        }).catch(fail);
+      }
+      function deleteCurrent() {
+        var j = currentJournal();
+        var button = actionButton('delete');
+        window.Freeday.confirm({ tone: 'danger', title: 'Hapus ' + j.number + '?', details: [j.lines.length + ' baris jurnal ikut terhapus'],
+          acceptText: 'Hapus ' + j.number, rejectText: 'Batal' }).then(function (yes) {
+          if (!yes) return null;
+          var release = busy(button, siblingsOf(button));
+          return D.deleteJournal(j.number).finally(release).then(function () {
+            succeed(j.number + ' dihapus');
+            return afterChange(null);
+          });
+        }).catch(fail);
+      }
+      function openReverseForm() {
+        var j = currentJournal();
+        var modal = byId('reverse-modal');
+        modal.dataset.number = j.number;
+        byId('rv-title').textContent = 'Balik ' + j.number;
+        window.FreedayDatepicker.setValue(byId('rv-date'), D.TODAY);
+        byId('rv-reason').value = '';
+        formApi(byId('reverse-form')).reset();
+        modal.showModal();
+        byId('rv-reason').focus();
+      }
+      /** data-fdy-validate refuses an empty reason (aria-invalid and its message); otherwise reverse. */
+      function saveReverse() {
+        var refused = formApi(byId('reverse-form')).validate();
+        if (refused.length > 0) { refused[0].focus(); return; }
+        var number = byId('reverse-modal').dataset.number;
+        var release = busy(byId('rv-save'), []);
+        D.reverseJournal(number, byId('rv-date').getAttribute('data-value'), byId('rv-reason').value).finally(release).then(function (r) {
+          byId('reverse-modal').close();
+          succeed(number + ' dibalik dengan ' + r.reversal.number);
+          return afterChange(r.reversal.number);
+        }).catch(fail);
+      }
+
+      /* What each action does, from the detail and from a row's menu alike (spec §7.3). */
+      var ACTIONS = {
+        edit: function () { openJournalForm('edit', currentJournal()); },
+        copy: function () { openJournalForm('copy', currentJournal()); },
+        post: postCurrent,
+        'delete': deleteCurrent,
+        reverse: openReverseForm,
+        'open-reversal': function () { select(currentJournal().reversedBy, null); },
+        'open-original': function () { select(currentJournal().reversalOf, null); }
+      };
+      function runAction(key) {
+        if (!Object.prototype.hasOwnProperty.call(ACTIONS, key)) throw new Error('ledger page: unknown action "' + key + '"');
+        ACTIONS[key]();
+      }
+      function newJournal() { openJournalForm('new', null); }
+
       /* ---- Wiring ---------------------------------------------------------------------------------- */
 
       byId('period').addEventListener('fdy-datepicker-change', function (e) {
@@ -855,6 +1296,14 @@
       });
       var tbody = document.querySelector('#register tbody');
       tbody.addEventListener('click', function (e) {
+        /* A menu item: the menu's own handler has closed the menu by now. Select the row, then act. */
+        var item = e.target.closest('.fdy-menu__item[data-key]');
+        if (item !== null) {
+          var row = item.closest('tr[data-number]');
+          select(row.dataset.number, row);
+          runAction(item.dataset.key);
+          return;
+        }
         if (e.target.closest('.fdy-menu-wrap') !== null) return;
         var tr = e.target.closest('tr[data-number]');
         if (tr !== null) select(tr.dataset.number, tr);
@@ -871,13 +1320,42 @@
         if (b === null) return;
         if (b.dataset.action === 'retry') load().then(function () { byId('main').focus(); });
         if (b.dataset.action === 'clear-filters') clearFilters();
+        if (b.dataset.action === 'new') newJournal();
       });
+      /* Closing the drawer returns focus to the open journal's row. An action taken in the drawer reloads the
+         register, so that row may be a new element; the browser's own return goes to the removed one. */
       byId('detail-drawer').addEventListener('close', function () {
-        if (opener === null) return;
-        var back = opener.el.isConnected ? opener.el : rowFor(opener.number);
+        var back = state.current === null ? null : rowFor(state.current);
+        if (back === null && opener !== null && opener.isConnected) back = opener;
         opener = null;
-        if (back !== null) back.focus();
+        (back === null ? byId('main') : back).focus();
       });
+      detail.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-action]');
+        if (b !== null) runAction(b.dataset.action);
+      });
+      byId('new-journal').addEventListener('click', newJournal);
+      byId('new-journal-mobile').addEventListener('click', newJournal);
+      byId('journal-form').addEventListener('input', onFormChange);
+      byId('jf-date').addEventListener('fdy-datepicker-change', onFormChange);
+      byId('jf-lines').addEventListener('fdy-cfl-select', function (e) {
+        /* The picker wrote the code (the group's data-value); the field shows the code and the name. */
+        e.target.querySelector('[data-field="account"]').value = accountText(e.detail.row.code);
+        onFormChange();
+      });
+      byId('jf-lines').addEventListener('click', function (e) {
+        var b = e.target.closest('[data-remove-line]');
+        if (b !== null) removeLine(b.closest('[data-line]'));
+      });
+      byId('jf-add-line').addEventListener('click', addLine);
+      byId('jf-save-draft').addEventListener('click', saveDraft);
+      byId('jf-save-post').addEventListener('click', saveAndPost);
+      document.querySelectorAll('#journal-modal [data-form-cancel]').forEach(function (b) { b.addEventListener('click', closeForm); });
+      byId('journal-modal').addEventListener('cancel', function (e) {
+        e.preventDefault();
+        closeForm();
+      });
+      byId('rv-save').addEventListener('click', saveReverse);
       /* Any [data-close] inside a modal closes its dialog, as the kit's own docs page does. */
       document.addEventListener('click', function (e) {
         var c = e.target.closest('[data-close]');
