@@ -335,7 +335,10 @@ The row menu and the detail show the same set.
 |---|---|
 | Draft | Edit · Posting · Hapus |
 | Posted | Balik jurnal · Salin sebagai baru |
+| Posted, itself a reversal (`-R`) | Salin sebagai baru · Buka jurnal asal |
 | Reversed | Buka jurnal pembalik |
+
+A reversal cannot be reversed: undoing one means a new journal, which "Salin sebagai baru" starts.
 
 ### 7.4 Journal form (Jurnal baru, Edit, Salin sebagai baru)
 
@@ -354,7 +357,8 @@ One form in a `.fdy-modal`.
 - **Defaults:** a new journal is dated the demo "today" with two empty lines. Edit loads the draft.
   "Salin sebagai baru" copies description and lines into a new draft dated the demo "today".
 - **Buttons:** "Simpan sebagai draft" and "Simpan & posting". "Simpan & posting" runs the §7.5
-  confirmation before it saves; rejecting it leaves the form open and unsaved. While saving, the pressed button is
+  confirmation before it saves; rejecting it leaves the form open and unsaved. A journal that has no
+  number yet is named "jurnal baru" there ("Posting jurnal baru?"). While saving, the pressed button is
   disabled with `.fdy-spinner--sm`, so a second click does nothing (§19).
 - **After saving:** a toast names the journal ("JV-2026-0013 disimpan sebagai draft"), the new or
   changed row is selected and scrolled into view.
@@ -441,13 +445,16 @@ They are ordinary ids and attributes an app would have anyway; none mentions a d
 
 | Hook | Element |
 |---|---|
+| `#period`, `#account` | the period month picker and the account choose-from-list, each with the kit's own parts inside |
 | `#register` | the register table (≥ 960); rows are found by the text of their No. cell, columns by their header text |
 | `#register-list` | the register list (< 960); each row's `.fdy-list__row` |
 | `#register-state` | the box that holds the loading, empty, no-match and error states |
 | `#summary [data-total="opening"\|"debit"\|"credit"\|"closing"]` | the four summary figures |
 | `#search`, `#status-chips [data-value="draft"\|"posted"\|"reversed"]` | search and status chips |
+| `#detail` | the detail region, beside the register (≥ 1280) or in the drawer titled "Detail jurnal" |
 | `#detail-title`, `#detail-status` | the open journal's number and status text, in pane or drawer |
-| `[data-action="edit"\|"post"\|"delete"\|"reverse"\|"copy"\|"open-reversal"\|"retry"\|"clear-filters"]` | action buttons in the detail and in the states |
+| `[data-action="edit"\|"post"\|"delete"\|"reverse"\|"copy"\|"open-reversal"\|"open-original"\|"new"\|"retry"\|"clear-filters"]` | action buttons in the detail and in the states |
+| row menu items `[data-key]` | the same action names, in each table row's menu (the attribute the typed menus render from their item keys) |
 | `#new-journal` (header), `#new-journal-mobile` (action bar) | the primary action |
 | `#journal-form`, `#jf-desc`, `[data-line]` with `input[data-field="debit"\|"credit"]`, `#jf-diff`, `#jf-save-draft`, `#jf-save-post`, `#jf-add-line` | the journal form |
 | `#reverse-form`, `#rv-reason`, `#rv-save` | the reversal form |
@@ -485,9 +492,11 @@ folder exists.
 9. **Demo stays in the demo.** Outside `presets/demo-bar.js`, `data-demo` markup and the marked hook
    line, no preset page or example file mentions `demo`, except the data module's `?demo=`
    handling.
-10. **Versions agree.** The three example apps that use npm declare the same ranges for `vue`,
-    `react`, `react-dom`, `vite` and `typescript` as each other where both use them, and the same
-    major as the root `devDependencies` for `vue`, `react` and `typescript`.
+10. **Versions agree.** The example apps that use npm declare the same ranges for `vue`,
+    `react`, `react-dom`, `vite` and `typescript` as each other where both use them, the same
+    major as the root `devDependencies` for `vue`, `react` and `react-dom`, and exactly the
+    `typescript` and `vue-tsc` versions `tools/vue-strict` pins (vue-tsc does not run on the
+    root's TypeScript 7).
 
 ### 10.2 Browser: shared `browser/preset-targets.mjs`, per-preset `browser/preset-ledger.mjs`
 
