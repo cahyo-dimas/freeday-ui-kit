@@ -305,4 +305,30 @@ public class FdyAppShellTests : BunitContext
         Assert.False(unset.HasAttribute("data-fdy-text-resize-placed"));
         Assert.False(unset.HasAttribute("data-fdy-text-resize-cancelled"));
     }
+
+    [Fact]
+    public void BottomNavContent_renders_last_and_marks_the_root()
+    {
+        JSInterop.Setup<bool>(IsVisible, _ => true).SetResult(true);
+
+        var cut = Render<FdyAppShell>(p => p
+            .Add(c => c.BottomNavContent, (RenderFragment)(b => b.AddMarkupContent(0, "<nav class=\"fdy-bottomnav\" id=\"bottom-nav\"></nav>"))));
+
+        var root = cut.Find(".fdy-app");
+        Assert.Contains("fdy-app--has-bottomnav", root.ClassList);
+        Assert.Equal("bottom-nav", root.LastElementChild!.Id);
+    }
+
+    [Fact]
+    public void Without_BottomNavContent_the_root_is_unchanged()
+    {
+        JSInterop.Setup<bool>(IsVisible, _ => true).SetResult(true);
+
+        var cut = Render<FdyAppShell>();
+
+        var root = cut.Find(".fdy-app");
+        Assert.DoesNotContain("fdy-app--has-bottomnav", root.ClassList);
+        Assert.Contains("fdy-app__backdrop", root.LastElementChild!.ClassList);
+        Assert.Empty(cut.FindAll(".fdy-bottomnav"));
+    }
 }

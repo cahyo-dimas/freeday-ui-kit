@@ -145,4 +145,30 @@ for (const [stack, file] of [['Vue', 'vue-shell-regions.html'], ['React', 'react
       assert.equal(await p.evalJS('window.scrollY'), 0);
     });
   });
+
+  test(`${stack}: a bottom nav renders last, marks the root, and main keeps room for it`, { skip }, async () => {
+    await withPage(fixture(file) + '?bottomnav', async (p) => {
+      await start(p, NARROW);
+      assert.equal(await p.evalJS(`document.querySelector('.fdy-app').classList.contains('fdy-app--has-bottomnav')`), true,
+        'the root reserves room only through this class');
+      assert.equal(await p.evalJS(`document.querySelector('.fdy-app').lastElementChild.id`), 'bottom-nav',
+        'the bar is the shell root\'s last child');
+      const bar = await json(p, `(() => { const r = document.getElementById('bottom-nav').getBoundingClientRect(); return { bottom: r.bottom, height: r.height }; })()`);
+      assert.equal(bar.bottom, NARROW[1], 'the bar sits on the bottom edge of a phone viewport');
+      const pad = await p.evalJS(`parseFloat(getComputedStyle(document.querySelector('.fdy-app__main')).paddingBottom)`);
+      assert.ok(pad >= bar.height, `main pads ${pad}px under content, less than the ${bar.height}px bar`);
+    });
+  });
+
+  test(`${stack}: no bottom nav, or one that renders nothing, adds no class and no element`, { skip }, async () => {
+    for (const query of ['', '?emptybottomnav']) {
+      await withPage(fixture(file) + query, async (p) => {
+        await start(p, NARROW);
+        assert.equal(await p.evalJS(`document.querySelector('.fdy-app').classList.contains('fdy-app--has-bottomnav')`), false, `class with "${query}"`);
+        assert.equal(await p.evalJS(`document.querySelector('.fdy-bottomnav') === null`), true, `element with "${query}"`);
+        assert.equal(await p.evalJS(`document.querySelector('.fdy-app').lastElementChild.className`), 'fdy-app__backdrop',
+          `the backdrop stays the last child with "${query}"`);
+      });
+    }
+  });
 }

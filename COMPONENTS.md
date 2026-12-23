@@ -182,6 +182,7 @@ which is why React's list is longer while offering the same thing.
 | `toggleLabel?` | `string` | Accessible name for the nav toggle button. |
 | `showTopbar?` | `boolean` | Default `true`. `false` renders no topbar and adds `fdy-app--no-topbar`; put a button with `data-fdy-app-toggle` in the page instead (a chat header), and the shell handles it like the built-in toggle. Blazor `ShowTopbar`. |
 | `banner?` | `ReactNode` | React. A notice between the topbar and `<main>`, sticky under the topbar. Vue: the `banner` slot. Blazor `BannerContent`. |
+| `bottomnav?` | `ReactNode` | React. An optional phone navigation, your own `<nav class="fdy-bottomnav">`, rendered as the shell root's last child; the root then gains `fdy-app--has-bottomnav`, which keeps the last row of `<main>` clear of the bar. Leave it out for any other phone navigation: with nothing passed the shell renders exactly what it did before. Vue: the `bottomnav` slot. Blazor `BottomNavContent`. |
 | `mainFlush?` | `boolean` | `<main>` with no padding and no share of the page scroll, for a screen that scrolls inside itself. Blazor `MainFlush`. |
 | `resizable?` | `boolean` | A drag handle on the sidebar's edge (`role="separator"`). A drag, a click then a press where the edge goes, ArrowLeft and ArrowRight (16px), Home and End (the bounds), and a double-click back to the stylesheet's default. Hidden while the nav is collapsed or floating. Blazor `Resizable`. |
 | `sidebarMin?` · `sidebarMax?` | `number` | The handle's bounds in px. Default 192 and 480. Blazor `SidebarMin`, `SidebarMax`. |
@@ -194,10 +195,10 @@ which is why React's list is longer while offering the same thing.
 | `children?` | `ReactNode` | React. The page itself; Vue's default slot. |
 
 Blazor takes the regions as `RenderFragment`s (`BrandContent`, `NavContent`, `TopbarContent`,
-`SkipContent`, `TitleContent`, `BannerContent`, `ChildContent`), takes `ShowTopbar`, `MainFlush`,
+`SkipContent`, `TitleContent`, `BannerContent`, `BottomNavContent`, `ChildContent`), takes `ShowTopbar`, `MainFlush`,
 `Resizable`, `SidebarMin`, `SidebarMax`, `ResizeLabel`, `LiftedText`, `PlacedText` and `CancelledText` as parameters, and binds with
-`@bind-NavOpen` and `@bind-SidebarWidth`. Omit `BannerContent` (leave it null) when there is no
-banner: a fragment that renders nothing still gets an empty banner box.
+`@bind-NavOpen` and `@bind-SidebarWidth`. Omit `BannerContent` or `BottomNavContent` (leave it null) when there is
+none: a fragment that renders nothing still gets an empty banner box, or the bottom nav class.
 
 The Vue and React shells must not also carry `data-fdy-app`: the raw enhancer would then handle the
 toggles a second time.
@@ -2652,7 +2653,7 @@ links, and a second copy would be duplication.
 Not part of `.fdy-app`'s markup: it is `position:fixed`, so it works from anywhere inside the
 shell, and an application that does not want one pays nothing. Put **`.fdy-app--has-bottomnav`** on
 the shell to reserve room for it — without that, the last row of every list ends underneath the bar,
-and a row nobody can scroll to is a row nobody knows is there.
+and a row nobody can scroll to is a row nobody knows is there. The typed shells do this for you: pass the bar through `bottomnav` (Vue slot, React prop) or `BottomNavContent` (Blazor).
 
 - Items are `<a class="fdy-bottomnav__item">` with `__icon` / `__label`; the current one gets
   `aria-current="page"` — the same contract `.fdy-nav__item` uses, so "you are here" has one

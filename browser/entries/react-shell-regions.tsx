@@ -21,6 +21,12 @@ function App(): JSX.Element {
       showTopbar={!q.has('notopbar')}
       mainFlush={q.has('flush')}
       banner={q.has('emptybanner') ? [] : q.has('banner') ? <div className="fdy-alert" role="status" id="banner-body">Offline: changes are queued.</div> : undefined}
+      bottomnav={q.has('emptybottomnav') ? [] : q.has('bottomnav') ? (
+        <nav className="fdy-bottomnav" aria-label="Main" id="bottom-nav">
+          <a className="fdy-bottomnav__item" href="#one" aria-current="page"><span className="fdy-bottomnav__label">One</span></a>
+          <a className="fdy-bottomnav__item" href="#two"><span className="fdy-bottomnav__label">Two</span></a>
+        </nav>
+      ) : undefined}
       brand={<a className="fdy-app__brand" href="#" id="brand">Acme</a>}
       nav={<nav className="fdy-nav"><a className="fdy-nav__item" href="#one" id="nav-one">One</a></nav>}
     >

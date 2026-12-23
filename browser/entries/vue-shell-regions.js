@@ -4,6 +4,7 @@
 // window.shell.addToggle() mounts a second one after the shell, and window.shell.dropToggle()
 // removes the first one while the nav is open. ?emptybanner and ?emptytitle give those slots only what
 // a template with `v-if="false"` compiles to: a comment, whitespace, a fragment of a comment.
+// ?bottomnav adds a bottom nav, ?emptybottomnav gives that slot only what v-if="false" compiles to.
 import { Comment, Fragment, Text, createApp, h, ref } from 'vue';
 import { FdyAppShell } from '../../adapters/vue/index.js';
 
@@ -29,6 +30,13 @@ createApp({
       ...(q.has('emptytitle') ? { title: nothing } : {}),
       ...(q.has('banner')
         ? { banner: () => h('div', { class: 'fdy-alert', role: 'status', id: 'banner-body' }, 'Offline: changes are queued.') }
+        : {}),
+      ...(q.has('emptybottomnav') ? { bottomnav: nothing } : {}),
+      ...(q.has('bottomnav')
+        ? { bottomnav: () => h('nav', { class: 'fdy-bottomnav', 'aria-label': 'Main', id: 'bottom-nav' }, [
+            h('a', { class: 'fdy-bottomnav__item', href: '#one', 'aria-current': 'page' }, [h('span', { class: 'fdy-bottomnav__label' }, 'One')]),
+            h('a', { class: 'fdy-bottomnav__item', href: '#two' }, [h('span', { class: 'fdy-bottomnav__label' }, 'Two')]),
+          ]) }
         : {}),
       default: () => [
         late.value ? h('button', { id: 'late', type: 'button', class: 'fdy-btn', 'data-fdy-app-toggle': '' }, 'Late') : null,

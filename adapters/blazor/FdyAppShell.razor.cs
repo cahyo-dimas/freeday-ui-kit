@@ -33,6 +33,11 @@ public partial class FdyAppShell
     /// <summary>A notice between the topbar and <c>&lt;main&gt;</c>, sticky under the topbar (#146).</summary>
     [Parameter] public RenderFragment? BannerContent { get; set; }
 
+    /// <summary>An optional phone navigation (<c>&lt;nav class="fdy-bottomnav"&gt;</c>), rendered as the
+    /// root's last child; the root then gains <c>fdy-app--has-bottomnav</c>, which reserves room under the
+    /// content. Leave it null for another phone navigation.</summary>
+    [Parameter] public RenderFragment? BottomNavContent { get; set; }
+
     /// <summary><c>&lt;main&gt;</c> without padding and without a share of the page scroll, for a
     /// screen that scrolls inside itself (#146).</summary>
     [Parameter] public bool MainFlush { get; set; }
@@ -98,7 +103,8 @@ public partial class FdyAppShell
     private string ShellClass =>
         "fdy-app"
         + (NavMode == FdyNavMode.Overlay ? " fdy-app--nav-overlay" : "")
-        + (ShowTopbar ? "" : " fdy-app--no-topbar");
+        + (ShowTopbar ? "" : " fdy-app--no-topbar")
+        + (BottomNavContent is null ? "" : " fdy-app--has-bottomnav");
 
     private string MainClass => MainFlush ? "fdy-app__main fdy-app__main--flush" : "fdy-app__main";
 

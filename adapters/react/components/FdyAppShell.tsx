@@ -52,6 +52,10 @@ export interface FdyAppShellProps {
   showTopbar?: boolean;
   /** A notice between the topbar and `<main>`, sticky under the topbar (#146). */
   banner?: ReactNode;
+  /** An optional phone navigation (`<nav class="fdy-bottomnav">`), rendered as the root's last child; the root
+   *  then gains `fdy-app--has-bottomnav`, which reserves room under the content. Omit it for another phone
+   *  navigation. */
+  bottomnav?: ReactNode;
   /** `<main>` without padding and without a share of the page scroll, for a screen that scrolls inside itself (#146). */
   mainFlush?: boolean;
   /** A drag handle on the sidebar's edge: pointer, arrow keys (16px), Home and End (the bounds), double-click (the stylesheet's default) (#146). */
@@ -243,9 +247,10 @@ export function FdyAppShell(props: FdyAppShellProps): JSX.Element {
      carrying it anyway is what lets one class answer "is this shell in overlay mode?" at any width. */
   const modeClass: string = navMode === 'overlay' ? ' fdy-app--nav-overlay' : '';
   const barClass: string = showTopbar ? '' : ' fdy-app--no-topbar';
+  const bottomClass: string = hasContent(props.bottomnav) ? ' fdy-app--has-bottomnav' : '';
   const shellClass: string = overlay
-    ? `fdy-app${modeClass}${barClass}${navVisible ? ' fdy-app--nav-open' : ''}`
-    : `fdy-app${modeClass}${barClass}${navVisible ? '' : ' fdy-app--nav-collapsed'}`;
+    ? `fdy-app${modeClass}${barClass}${bottomClass}${navVisible ? ' fdy-app--nav-open' : ''}`
+    : `fdy-app${modeClass}${barClass}${bottomClass}${navVisible ? '' : ' fdy-app--nav-collapsed'}`;
 
   const texts = Object.fromEntries(Object.entries(props).filter(([k]) => k.startsWith('data-fdy-text-')));
   return (
@@ -314,6 +319,7 @@ export function FdyAppShell(props: FdyAppShellProps): JSX.Element {
           if (overlay && navVisible) setVisible(false);
         }}
       />
+      {hasContent(props.bottomnav) ? props.bottomnav : null}
     </div>
   );
 }
