@@ -151,14 +151,40 @@ for (const stack of FULL) {
     });
   });
 
-  /* .fdy-page__columns sizes its tracks by which rails are present, so a detail pane that is only hidden below
-     1280 would still hold a third of the width the register needs. */
+  /* .fdy-page__columns counts only a rail that shows, so the pane hidden below 1280 by .fdy-hide-below-lg
+     leaves the register the whole content width. */
   test(`${stack}: without the detail pane the register takes the whole content width (1000)`, { skip }, async () => {
     await withPage(targets.url(stack, ''), async (p) => {
       await at(p, 1000, 900, READY);
       const w = await json(p, `({ main: document.querySelector('.fdy-page__main').getBoundingClientRect().width,
         columns: document.querySelector('.fdy-page__columns').getBoundingClientRect().width })`);
       assert.ok(Math.abs(w.main - w.columns) < 1, `register column ${w.main}px of ${w.columns}px`);
+      assert.deepEqual(p.errors, []);
+    });
+  });
+
+  /* At 1280 with the pane beside it the register is narrower than its eight columns. The date and the number
+     stay on one line (JV-2026-0009-R used to break at its hyphens) and frozen, so a row keeps its identity
+     while the table scrolls sideways under a real wheel. */
+  test(`${stack}: the date and the number stay on one line and in place while the register scrolls (1280)`, { skip }, async () => {
+    await withPage(targets.url(stack, ''), async (p) => {
+      await at(p, 1280, 900, READY);
+      const NO_CELL = `[...document.querySelectorAll('#register tbody tr')].find((r) => r.children[1]?.textContent.trim() === 'JV-2026-0009-R').children`;
+      const cells = () => json(p, `(() => { const c = ${NO_CELL};
+        const lines = (el) => { const r = document.createRange(); r.selectNodeContents(el); return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size; };
+        const s = document.querySelector('#register .fdy-table-scroll');
+        return { dateH: c[0].getBoundingClientRect().height, noH: c[1].getBoundingClientRect().height, noLines: lines(c[1]), dateLines: lines(c[0]),
+          noLeft: c[1].getBoundingClientRect().left, scrollLeft: s.scrollLeft, maxScroll: s.scrollWidth - s.clientWidth }; })()`);
+      const before = await cells();
+      assert.deepEqual([before.noLines, before.dateLines], [1, 1], 'the number and the date each sit on one line');
+      assert.equal(before.noH, before.dateH, 'the number cell is as tall as the date cell');
+      assert.ok(before.maxScroll > 0, `the register overflows its column at 1280px, so it scrolls (max ${before.maxScroll})`);
+      const box = await json(p, `(() => { const r = document.querySelector('#register .fdy-table-scroll').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + 40 }; })()`);
+      await p.cmd('Input.dispatchMouseEvent', { type: 'mouseMoved', x: box.x, y: box.y });
+      await p.cmd('Input.dispatchMouseEvent', { type: 'mouseWheel', x: box.x, y: box.y, deltaX: 3000, deltaY: 0 });
+      await p.waitFor(`(() => { const s = document.querySelector('#register .fdy-table-scroll'); return s.scrollLeft > 0 && s.scrollLeft >= s.scrollWidth - s.clientWidth - 1; })()`);
+      const after = await cells();
+      assert.ok(Math.abs(after.noLeft - before.noLeft) < 1, `scrolled fully right, the number cell keeps its left edge: ${after.noLeft} vs ${before.noLeft}`);
       assert.deepEqual(p.errors, []);
     });
   });
