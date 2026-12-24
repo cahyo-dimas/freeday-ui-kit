@@ -91,8 +91,14 @@ together with the sample data when its API takes over.
 
 ### Blazor
 
-1. Copy `examples/blazor-presets/Pages/<Name>/` into your app's `Pages/`, and change its `@page` from
-   `"/<name>.html"` to your own route and its `@namespace` to your app's.
+1. Copy `examples/blazor-presets/Pages/<Name>/` into your app's `Pages/`, and change the page's `@page`
+   from `"/<name>.html"` to your own route. Keep the folder's namespace (`FreedayBlazorPresets.Pages.<Name>`),
+   or change it in every file of the folder: each `.razor` file declares it with `@namespace` and each `.cs`
+   file with `namespace`, and a page whose `.razor` and `.razor.cs` disagree no longer builds. The `.razor`
+   files take `@using Freeday.Blazor` from your `_Imports.razor`; add it if your app does not have it yet.
+   The other usings they rely on (`Microsoft.AspNetCore.Components.Web` for the event handlers) are in a
+   new Blazor app's `_Imports.razor` already, and the `.cs` files expect `ImplicitUsings`, which the Blazor
+   template turns on.
 2. Copy `examples/blazor-presets/wwwroot/<name>/` into your `wwwroot/`: the identity and the small interop
    scripts the page calls.
 3. Copy the `<html>` attributes and the preset's lines of `wwwroot/<name>.html` into your

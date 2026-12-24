@@ -48,7 +48,7 @@ stacks the kit supports (vanilla, Vue, React, Blazor).
 | `index.html` | One responsive vanilla screen (§4 to §7) plus the demo bar (§8). |
 | `data.js` | The vanilla data module (§4): sample data, `loadRegister`, `findJournal` and the write functions, a classic script so the page works over `file://`. The one file an adopter replaces. |
 | `DESIGN.md` | The §0 brief template, every line filled, plus the reason for each decision (§3.4). |
-| `README.md` | What the screen shows and why, how to open it in each stack, the demo bar's three groups, the data module to replace in each stack, and the region-to-wrapper table (§9.2). |
+| `README.md` | What the screen shows and why, how to open it in each stack, the demo bar's three groups, the data module to replace in each stack, and the region-to-wrapper table that §9.2 points to. |
 
 There is **no new `exports` entry**. A preset is copied, so nothing imports it.
 
@@ -86,10 +86,8 @@ twelve lockfiles and twelve CI builds to keep current; one app per stack stays t
 
 ### 2.3 Kit changes in this release
 
-Each change below closes a kit gap that no preset can work around without a CSS hack. The owner chose
-to fix the first two, found while planning, in this release; the other four came up while building the
-screen and are fixed the same way. All are additive except the frozen-cell wash of item 3, which
-changes how raw-markup sticky tables paint a current or selected row.
+Each change below closes a kit gap that no preset can work around without a CSS hack. All are
+additive or fixes; item 3 changes how raw-markup sticky tables paint a current or selected row.
 
 1. **Current row in a table.** The kit paints `aria-current` on `.fdy-list__row` (master-detail,
    USAGE.md §7b) but not on a table row, and `FdyTable` has no way to mark the row whose detail is
@@ -319,6 +317,14 @@ All copy is Indonesian with `lang="id"`, like the faktur examples.
   data-mode="month"` in vanilla, `FdyMonthpicker` typed), account (CFL), search, status chips
   (`data-fdy-chips`). It stacks on its own below `breakpoints.filterbar` (640); there is no filter
   drawer. Column filters are not used: their panel strings are English-only with no text props.
+- **Calendar copy.** The month picker and the date pickers name their arrows, title buttons and
+  empty field in Indonesian in every stack: "Bulan sebelumnya", "Bulan berikutnya", "Tahun
+  sebelumnya", "Tahun berikutnya", "Rentang tahun sebelumnya", "Rentang tahun berikutnya", the title
+  buttons "{label}, pilih bulan" and "{label}, pilih tahun" (Vue and React, whose titles take no
+  placeholder: "Pilih bulan", "Pilih tahun"), the year grid title "{start} sampai {end}, kembali ke
+  bulan" in vanilla and Blazor, and the placeholders "Pilih bulan" and "Pilih tanggal". The kit's
+  defaults are English. Vanilla sets `data-fdy-text-*` and `data-placeholder`, Vue and React spread
+  the props from `calendar.ts`, and Blazor passes the parameters from `LedgerCalendar.cs`.
 - **Table columns:** Tanggal, No., Keterangan, Debit (Rp), Kredit (Rp), Saldo (Rp), status, row
   menu. Rows are `.fdy-table__row--activatable`; the row whose detail is open carries
   `aria-current="true"` (§2.3). No pager: a month of one account fits one screen. Tanggal and No.
@@ -431,9 +437,12 @@ One form in a `.fdy-modal`.
 - **Buttons:** "Simpan sebagai draft" and "Simpan & posting". "Simpan & posting" runs the §7.5
   confirmation before it saves; rejecting it leaves the form open and unsaved. A journal that has no
   number yet is named "jurnal baru" there ("Posting jurnal baru?"). While saving, the pressed button
-  carries `.fdy-spinner--sm` and both save buttons, Batal and × are disabled, so a second click does
-  nothing and Escape does not close the form (§19). The footer's buttons sit in `.fdy-page__actions`,
-  which wraps, because `.fdy-modal__footer` does not and pushed Batal off a 390px screen.
+  carries `.fdy-spinner--sm`, and both save buttons and Batal are disabled, so a second click does
+  nothing (§19). In vanilla × is disabled too. In the typed stacks × belongs to `FdyModal`, which
+  cannot disable its close button (NEXT-UP.md), so there × and Escape do nothing while a save runs:
+  the form's close handler returns at once. Vanilla ignores Escape the same way. The footer's
+  buttons sit in `.fdy-page__actions`, which wraps, because `.fdy-modal__footer` does not and
+  pushed Batal off a 390px screen.
 - **After saving:** a toast names the journal ("JV-2026-0013 disimpan sebagai draft"), and the new or
   changed journal is selected: its row gets `aria-current` and is scrolled into view. Below 1280px
   the drawer is not opened for it; the reader opens it from the row.
@@ -508,18 +517,10 @@ The axes go on `<html>` in each stack's host page; the density switch of §3.2 r
 
 ### 9.2 Region to wrapper
 
-| Region | Vanilla | Vue / React / Blazor |
-|---|---|---|
-| Shell, sidebar, bottom nav | `.fdy-app`, `.fdy-bottomnav` | `FdyAppShell` with the §2.3 bottom nav region |
-| Register | `.fdy-datatable` (no `data-fdy-table`) | `FdyTable` with `rowActivatable`, `currentKey`, `pager` off, `loading` and `loadingText`, `nowrap` and `freeze` on Tanggal and No. |
-| Filters | `.fdy-filterbar`, month datepicker, `data-fdy-cfl`, `data-fdy-chips` | `FdyMonthpicker`, `FdyCfl` (Blazor: `LoadPage`, `CflColumn(Header, Cell)`), chip markup |
-| Summary strip | `.fdy-dl` | `.fdy-dl` |
-| Row menu | `.fdy-menu` | `FdyMenu` |
-| Detail drawer | `.fdy-drawer` | `FdyDrawer` |
-| Journal and reversal forms | `.fdy-modal` | `FdyModal` |
-| Confirm, toast | `Freeday.confirm`, `Freeday.toast` | the same globals; Blazor calls `Freeday.confirm` through JS interop (the bridge has no confirm) and toasts through `FreedayBlazor.toast` |
-
-Exact props, events and markup are taken from COMPONENTS.md during planning, not invented here.
+The table of which kit class or typed wrapper draws each region (shell, register, filters, summary,
+row menu, drawer, forms, confirm and toast) lives in `presets/ledger/README.md`, "Which wrapper
+draws which region". Exact props, events and markup come from COMPONENTS.md. In Blazor, `FdyCfl`
+takes `LoadPage` and `CflColumn(Header, Cell)`.
 
 Where the typed wrappers differ, the screens follow them rather than patching the kit (the gaps are
 in NEXT-UP.md):
@@ -589,11 +590,11 @@ folder exists.
    there is a file on disk.
 7. **Complete.** `presets/README.md` and `presets/demo-bar.js` exist, and each preset has its five
    files; in Vue and React a host page `<name>.html` and `src/<name>/` with `identity.css`, `data.ts`
-   and the rules module `<name>.ts`; in Blazor `wwwroot/<name>.html`, `wwwroot/<name>/identity.css`
-   and `Pages/<Name>/<Name>.razor`; a scenario file `browser/preset-<name>.mjs` listed in
-   `test:browser`; and a row in the `presets/README.md` table. A `browser/preset-*.mjs` with no
-   preset (other than `preset-targets.mjs`) fails it too. A step forgotten when adding a preset
-   turns this test red.
+   and the rules module `<name>.ts`; in Blazor `wwwroot/<name>.html`, `wwwroot/<name>/identity.css`,
+   `Pages/<Name>/<Name>.razor` and the data module `Pages/<Name>/<Name>Data.cs`; a scenario file
+   `browser/preset-<name>.mjs` listed in `test:browser`; and a row in the `presets/README.md` table.
+   A `browser/preset-*.mjs` with no preset (other than `preset-targets.mjs`) fails it too. A step
+   forgotten when adding a preset turns this test red.
 8. **No external request.** No `href` or `src` in a preset page or a host page starts with `http:`,
    `https:` or `//`.
 9. **Demo stays in the demo.** Outside `presets/demo-bar.js`, `data-demo` markup and the marked hook
@@ -693,9 +694,8 @@ All prose goes through `/humanizer:humanizer`.
 
 ## 13. Build order
 
-1. The two planned kit changes of §2.3 (items 1 and 2), each with its tests and COMPONENTS.md
-   entries. Items 3 to 6 are built when the screen that needs them meets the gap, each before the
-   stack that depends on it.
+1. The kit changes of §2.3, each with its tests and COMPONENTS.md entries, before the stack that
+   depends on it.
 2. The Blazor host-page proof of §2.2, since the structure depends on it. (A scratch spike on
    2026-12-23 already showed one net10 WebAssembly project serving `ledger.html` and `inbox.html`,
    each routed to its own `@page "/<name>.html"`, each keeping its own `<html>` attributes, with no
@@ -712,16 +712,15 @@ All prose goes through `/humanizer:humanizer`.
 - Print (the kit has no print stylesheet; a "Cetak" button would be a dead action).
 - CSV export, a `#JV-…` deep link, undo. Added when an app asks.
 - A language switch and English copy.
-- Any kit change beyond §2.3. Every other gap goes to NEXT-UP.md §2, never into the preset. Found
-  while planning and recorded there: the drawer has one fixed width; `.fdy-spinner--sm` on a solid
-  primary button barely shows (confirmed while building); the raw table enhancer cannot take rows
-  added after init; the raw CFL reads static rows only; `docs/reference-screen.html` carries a stale
-  comment about Indonesian table strings; the faktur examples' `env.d.ts` declares
-  `@cahyo-dimas/freeday` untyped, hiding the `window.Freeday` types; `closeLabel` is missing from
-  `FreedayToastOptions`; the faktur examples declare TypeScript `^5.6` against the root's `^7`.
-  Found while building and recorded there too: the modal footer does not wrap, the typed wrappers'
-  API gaps of §9.2, English labels left in the CFL results table and the datepicker nav, and the
-  success toast covering the detail's actions at 1280px.
+- Any kit change beyond §2.3. Every other gap goes to NEXT-UP.md §2, never into the preset. Listed
+  there: the drawer has one fixed width; `.fdy-spinner--sm` on a solid primary button barely shows;
+  the raw table enhancer cannot take rows added after init; the raw CFL reads static rows only;
+  `docs/reference-screen.html` carries a stale comment about Indonesian table strings; the faktur
+  examples' `env.d.ts` declares `@cahyo-dimas/freeday` untyped, hiding the `window.Freeday` types;
+  `closeLabel` is missing from `FreedayToastOptions`; the faktur examples declare TypeScript `^5.6`
+  against the root's `^7`; the modal footer does not wrap; the typed wrappers' API gaps of §9.2;
+  the English `aria-label` of the CFL results table; and the success toast covering the detail's
+  actions at 1280px.
 
 ## 15. The preset format (what `inbox`, `thread` and `field` reuse)
 

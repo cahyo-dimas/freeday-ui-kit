@@ -13,6 +13,7 @@ import { checkJournal, draftsOf, formatAmount, parseAmount, toInput } from './le
 import type { JournalCheck, LineDraft } from './ledger';
 import { ACCOUNT_COLUMNS, accountKey, accountRow, accountText, fetchAccounts } from './accounts';
 import type { AccountRow } from './accounts';
+import { DATEPICKER_TEXT } from './calendar';
 import { ask, fail, postQuestion, succeed } from './feedback';
 
 export type JournalFormMode = 'new' | 'edit' | 'copy';
@@ -189,7 +190,7 @@ async function closeForm(): Promise<void> {
         <div class="fdy-field">
           <span class="fdy-label" id="jf-date-label">Tanggal</span>
           <FdyDatepicker v-model="date" min="2026-12-01" max="2027-01-31" aria-labelledby="jf-date-label" describedby="jf-date-msg"
-                         :invalid="shown(check.dateError) !== null" />
+                         :invalid="shown(check.dateError) !== null" v-bind="DATEPICKER_TEXT" />
           <p class="fdy-help fdy-help--error" id="jf-date-msg" :hidden="shown(check.dateError) === null">{{ shown(check.dateError) }}</p>
         </div>
         <div class="fdy-field fdy-field--full">

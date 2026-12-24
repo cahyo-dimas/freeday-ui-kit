@@ -6,6 +6,7 @@ import type { ComputedRef, Ref } from 'vue';
 import { FdyDatepicker, FdyModal } from '@cahyo-dimas/freeday/vue';
 import { TODAY, reverseJournal } from './data';
 import type { Journal, ReversalResult } from './data';
+import { DATEPICKER_TEXT } from './calendar';
 import { fail, succeed } from './feedback';
 
 const props = defineProps<{
@@ -63,7 +64,7 @@ async function save(): Promise<void> {
     <form class="fdy-page-section" id="reverse-form" novalidate @submit.prevent>
       <div class="fdy-field fdy-field--full">
         <span class="fdy-label" id="rv-date-label">Tanggal pembalikan</span>
-        <FdyDatepicker v-model="date" min="2026-12-01" max="2027-01-31" aria-labelledby="rv-date-label" />
+        <FdyDatepicker v-model="date" min="2026-12-01" max="2027-01-31" aria-labelledby="rv-date-label" v-bind="DATEPICKER_TEXT" />
       </div>
       <div class="fdy-field fdy-field--full">
         <label class="fdy-label" for="rv-reason">Alasan</label>

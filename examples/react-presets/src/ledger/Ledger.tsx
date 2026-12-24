@@ -21,6 +21,7 @@ import { LedgerDetail } from './LedgerDetail';
 import { JournalForm } from './JournalForm';
 import type { JournalFormMode } from './JournalForm';
 import { ReverseForm } from './ReverseForm';
+import { MONTHPICKER_TEXT } from './calendar';
 
 type View = 'ledger' | 'elsewhere';
 type TotalKey = keyof Totals;
@@ -453,7 +454,7 @@ export function Ledger(): ReactElement {
         <div className="fdy-filterbar">
           <div className="fdy-field">
             <span className="fdy-label" id="lbl-period">Periode</span>
-            <div id="period"><FdyMonthpicker value={period} onChange={pickPeriod} min="2026-11" max="2027-01" ariaLabelledby="lbl-period" /></div>
+            <div id="period"><FdyMonthpicker value={period} onChange={pickPeriod} min="2026-11" max="2027-01" ariaLabelledby="lbl-period" {...MONTHPICKER_TEXT} /></div>
           </div>
           <div className="fdy-field">
             <span className="fdy-label" id="lbl-account">Akun</span>

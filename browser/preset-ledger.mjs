@@ -333,6 +333,38 @@ for (const stack of FULL) {
     });
   });
 
+  test(`${stack}: the period picker and the journal date picker name their arrows and titles in Indonesian`, { skip }, async () => {
+    /* The accessible names of a calendar head under `scope`: the first arrow, the title button, the last arrow. */
+    const HEAD_NAMES = (scope) => `(() => { const h = document.querySelector(${JSON.stringify(`${scope} .fdy-cal__head`)});
+      if (h === null) return null; const b = [...h.querySelectorAll('button')];
+      return { prev: b[0].getAttribute('aria-label'), title: b.length > 2 ? b[1].getAttribute('aria-label') : null, next: b[b.length - 1].getAttribute('aria-label') }; })()`;
+    await withPage(targets.url(stack, ''), async (p) => {
+      await at(p, 1280, 900, READY);
+      await p.clickCenter('#period .fdy-datepicker__trigger');
+      await p.waitFor(`document.querySelectorAll('#period .fdy-cal__month').length === 12`);
+      const months = await json(p, HEAD_NAMES('#period'));
+      assert.equal(months.prev, 'Tahun sebelumnya', 'month grid, previous');
+      assert.equal(months.next, 'Tahun berikutnya', 'month grid, next');
+      assert.match(months.title, /pilih tahun$/i, 'month grid, title');
+      await p.clickCenter('#period .fdy-cal__title');
+      await p.waitFor(`!!document.querySelector('#period .fdy-cal__year')`);
+      const years = await json(p, HEAD_NAMES('#period'));
+      assert.deepEqual([years.prev, years.next], ['Rentang tahun sebelumnya', 'Rentang tahun berikutnya'], 'year grid');
+      await p.pressKey('Escape');
+      await p.waitFor(`![...document.querySelectorAll('#period .fdy-cal__head')].some((h) => h.getClientRects().length > 0)`);
+
+      await p.clickCenter('#new-journal');
+      await p.waitFor(VISIBLE('#journal-form'));
+      await p.clickCenter('#journal-form .fdy-datepicker__trigger');
+      await p.waitFor(VISIBLE('#journal-form .fdy-cal__day'));
+      const days = await json(p, HEAD_NAMES('#journal-form'));
+      assert.equal(days.prev, 'Bulan sebelumnya', 'day grid, previous');
+      assert.equal(days.next, 'Bulan berikutnya', 'day grid, next');
+      assert.match(days.title, /pilih bulan$/i, 'day grid, title');
+      assert.deepEqual(p.errors, []);
+    });
+  });
+
   test(`${stack}: a destination outside the example says so and leads back`, { skip }, async () => {
     await withPage(targets.url(stack, ''), async (p) => {
       await at(p, 1280, 900, READY);

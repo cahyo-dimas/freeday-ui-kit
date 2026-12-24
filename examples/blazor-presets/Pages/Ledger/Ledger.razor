@@ -51,7 +51,8 @@
             <div class="fdy-filterbar">
                 <div class="fdy-field">
                     <span class="fdy-label" id="lbl-period">Periode</span>
-                    <div id="period"><FdyMonthpicker Value="@_period" ValueChanged="OnPeriodAsync" Min="2026-11" Max="2027-01" Label="Periode" /></div>
+                    <div id="period"><FdyMonthpicker Value="@_period" ValueChanged="OnPeriodAsync" Min="2026-11" Max="2027-01" Label="Periode"
+                                                     Placeholder="@LedgerCalendar.MonthPlaceholder" PrevYearLabel="@LedgerCalendar.PrevYear" NextYearLabel="@LedgerCalendar.NextYear" ChooseYearLabel="@LedgerCalendar.ChooseYear" PrevYearsLabel="@LedgerCalendar.PrevYears" NextYearsLabel="@LedgerCalendar.NextYears" BackToMonthsLabel="@LedgerCalendar.BackToMonths" /></div>
                 </div>
                 <div class="fdy-field">
                     <span class="fdy-label" id="lbl-account">Akun</span>

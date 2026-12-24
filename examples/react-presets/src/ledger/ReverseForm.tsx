@@ -6,6 +6,7 @@ import type { ChangeEvent, FormEvent, ReactElement, RefObject } from 'react';
 import { FdyDatepicker, FdyModal } from '@cahyo-dimas/freeday/react';
 import { TODAY, reverseJournal } from './data';
 import type { Journal, ReversalResult } from './data';
+import { DATEPICKER_TEXT } from './calendar';
 import { fail, succeed } from './feedback';
 
 export interface ReverseFormProps {
@@ -68,7 +69,7 @@ export function ReverseForm(props: ReverseFormProps): ReactElement {
         <form className="fdy-page-section" id="reverse-form" noValidate onSubmit={(e: FormEvent<HTMLFormElement>): void => e.preventDefault()}>
           <div className="fdy-field fdy-field--full">
             <span className="fdy-label" id="rv-date-label">Tanggal pembalikan</span>
-            <FdyDatepicker value={date} onChange={setDate} min="2026-12-01" max="2027-01-31" ariaLabelledby="rv-date-label" />
+            <FdyDatepicker value={date} onChange={setDate} min="2026-12-01" max="2027-01-31" ariaLabelledby="rv-date-label" {...DATEPICKER_TEXT} />
           </div>
           <div className="fdy-field fdy-field--full">
             <label className="fdy-label" htmlFor="rv-reason">Alasan</label>

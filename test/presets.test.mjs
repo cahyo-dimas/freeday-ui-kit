@@ -273,6 +273,7 @@ test('every preset has its files in all four stacks, its scenario in test:browse
     need(`${APPS.blazor}/wwwroot/${name}.html`);
     need(`${APPS.blazor}/wwwroot/${name}/identity.css`);
     need(`${APPS.blazor}/Pages/${pascal(name)}/${pascal(name)}.razor`);
+    need(`${APPS.blazor}/Pages/${pascal(name)}/${pascal(name)}Data.cs`);
     need(`browser/preset-${name}.mjs`);
     if (!pkg.scripts['test:browser'].includes(`browser/preset-${name}.mjs`)) missing.push(`test:browser lacks browser/preset-${name}.mjs`);
     if (!index.includes(`| \`${name}\` |`)) missing.push(`presets/README.md has no row for ${name}`);

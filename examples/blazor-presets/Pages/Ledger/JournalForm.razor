@@ -13,7 +13,9 @@
                     <div class="fdy-field">
                         <span class="fdy-label" id="jf-date-label">Tanggal</span>
                         <FdyDatepicker Value="@_form.Date" ValueChanged="OnDate" Min="2026-12-01" Max="2027-01-31" Label="Tanggal"
-                                       Describedby="jf-date-msg" Invalid="@(Shown(Check.DateError) is not null)" />
+                                       Describedby="jf-date-msg" Invalid="@(Shown(Check.DateError) is not null)"
+                                       Placeholder="@LedgerCalendar.DatePlaceholder" PrevMonthLabel="@LedgerCalendar.PrevMonth" NextMonthLabel="@LedgerCalendar.NextMonth" ChooseMonthLabel="@LedgerCalendar.ChooseMonth"
+                                       PrevYearLabel="@LedgerCalendar.PrevYear" NextYearLabel="@LedgerCalendar.NextYear" ChooseYearLabel="@LedgerCalendar.ChooseYear" PrevYearsLabel="@LedgerCalendar.PrevYears" NextYearsLabel="@LedgerCalendar.NextYears" BackToMonthsLabel="@LedgerCalendar.BackToMonths" />
                         <p class="fdy-help fdy-help--error" id="jf-date-msg" hidden="@(Shown(Check.DateError) is null)">@Shown(Check.DateError)</p>
                     </div>
                     <div class="fdy-field fdy-field--full">

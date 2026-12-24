@@ -21,6 +21,7 @@ import LedgerDetail from './LedgerDetail.vue';
 import JournalForm from './JournalForm.vue';
 import type { JournalFormMode } from './JournalForm.vue';
 import ReverseForm from './ReverseForm.vue';
+import { MONTHPICKER_TEXT } from './calendar';
 
 type View = 'ledger' | 'elsewhere';
 type TotalKey = keyof Totals;
@@ -398,7 +399,7 @@ async function onReversed(r: ReversalResult): Promise<void> {
       <div class="fdy-filterbar">
         <div class="fdy-field">
           <span class="fdy-label" id="lbl-period">Periode</span>
-          <div id="period"><FdyMonthpicker v-model="period" min="2026-11" max="2027-01" aria-labelledby="lbl-period" /></div>
+          <div id="period"><FdyMonthpicker v-model="period" min="2026-11" max="2027-01" aria-labelledby="lbl-period" v-bind="MONTHPICKER_TEXT" /></div>
         </div>
         <div class="fdy-field">
           <span class="fdy-label" id="lbl-account">Akun</span>

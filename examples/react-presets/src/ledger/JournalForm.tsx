@@ -13,6 +13,7 @@ import { checkJournal, draftsOf, formatAmount, parseAmount, toInput } from './le
 import type { JournalCheck, LineDraft } from './ledger';
 import { ACCOUNT_COLUMNS, accountKey, accountRow, accountText, fetchAccounts } from './accounts';
 import type { AccountRow } from './accounts';
+import { DATEPICKER_TEXT } from './calendar';
 import { ask, fail, postQuestion, succeed } from './feedback';
 import { useAfterRender } from './useAfterRender';
 
@@ -211,7 +212,7 @@ export function JournalForm(props: JournalFormProps): ReactElement {
               <span className="fdy-label" id="jf-date-label">Tanggal</span>
               <FdyDatepicker value={form.date} onChange={(v: string): void => setForm((f: FormState): FormState => ({ ...f, date: v }))}
                              min="2026-12-01" max="2027-01-31" ariaLabelledby="jf-date-label" describedby="jf-date-msg"
-                             invalid={shown(check.dateError) !== null} />
+                             invalid={shown(check.dateError) !== null} {...DATEPICKER_TEXT} />
               <p className="fdy-help fdy-help--error" id="jf-date-msg" hidden={shown(check.dateError) === null}>{shown(check.dateError)}</p>
             </div>
             <div className="fdy-field fdy-field--full">

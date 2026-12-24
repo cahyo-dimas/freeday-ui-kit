@@ -75,8 +75,8 @@ The sample data, the fixed "today" (`2026-12-23`) and the `?demo=` handling all 
 balances, totals, the amount and date formats and the journal checks are in the page's `LedgerRules`
 script, in `src/ledger/ledger.ts`, and in `Pages/Ledger/LedgerRules.cs`.
 
-In the vanilla page, also delete the `<script src="../demo-bar.js"></script>` tag and the one line marked
-`// demo: delete when copying`, in the density switch in `<head>`.
+The vanilla page's one demo line, marked `// demo: delete when copying`, sits in the density switch in
+`<head>`.
 
 ### Which wrapper draws which region
 
@@ -89,7 +89,7 @@ In the vanilla page, also delete the `<script src="../demo-bar.js"></script>` ta
 | Row menu | `.fdy-menu` | `FdyMenu` |
 | Detail drawer | `.fdy-drawer` | `FdyDrawer` |
 | Journal and reversal forms | `.fdy-modal` | `FdyModal` |
-| Confirm, toast | `Freeday.confirm`, `Freeday.toast` | the same globals; Blazor calls `Freeday.confirm` through JS interop and toasts through `FreedayBlazor.toast` |
+| Confirm, toast | `Freeday.confirm`, `Freeday.toast` | Vue and React call the same globals (`window.Freeday`, from `src/ledger/feedback.ts`); Blazor calls `Freeday.confirm` through JS interop, because the bridge has no confirm, and toasts through `FreedayBlazor.toast` |
 
 Blazor's copy differs in two places. Its host page carries `<base href="/">`, so each hash
 link holds the page's own address before the hash and handles its click itself. And the register rows belong

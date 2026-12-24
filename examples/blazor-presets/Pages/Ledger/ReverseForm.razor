@@ -9,7 +9,9 @@
             <form class="fdy-page-section" id="reverse-form" novalidate @onsubmit:preventDefault="true">
                 <div class="fdy-field fdy-field--full">
                     <span class="fdy-label" id="rv-date-label">Tanggal pembalikan</span>
-                    <FdyDatepicker Value="@_date" ValueChanged="OnDate" Min="2026-12-01" Max="2027-01-31" Label="Tanggal pembalikan" />
+                    <FdyDatepicker Value="@_date" ValueChanged="OnDate" Min="2026-12-01" Max="2027-01-31" Label="Tanggal pembalikan"
+                                   Placeholder="@LedgerCalendar.DatePlaceholder" PrevMonthLabel="@LedgerCalendar.PrevMonth" NextMonthLabel="@LedgerCalendar.NextMonth" ChooseMonthLabel="@LedgerCalendar.ChooseMonth"
+                                   PrevYearLabel="@LedgerCalendar.PrevYear" NextYearLabel="@LedgerCalendar.NextYear" ChooseYearLabel="@LedgerCalendar.ChooseYear" PrevYearsLabel="@LedgerCalendar.PrevYears" NextYearsLabel="@LedgerCalendar.NextYears" BackToMonthsLabel="@LedgerCalendar.BackToMonths" />
                 </div>
                 <div class="fdy-field fdy-field--full">
                     <label class="fdy-label" for="rv-reason">Alasan</label>
