@@ -86,8 +86,9 @@ twelve lockfiles and twelve CI builds to keep current; one app per stack stays t
 
 ### 2.3 Kit changes in this release
 
-Each change below closes a kit gap that no preset can work around without a CSS hack. All are
-additive or fixes; item 3 changes how raw-markup sticky tables paint a current or selected row.
+Each change below closes a kit gap that no preset can work around without a hack: a CSS override,
+or for item 7 a locally widened type. All are additive or fixes; item 3 changes how raw-markup
+sticky tables paint a current or selected row.
 
 1. **Current row in a table.** The kit paints `aria-current` on `.fdy-list__row` (master-detail,
    USAGE.md §7b) but not on a table row, and `FdyTable` has no way to mark the row whose detail is
@@ -137,6 +138,10 @@ additive or fixes; item 3 changes how raw-markup sticky tables paint a current o
 6. **React `FdyModal` and nested dialogs.** The `cancel` and `close` of a nested dialog (a
    dialog-only `FdyCfl`) no longer reach the outer modal's handlers, so one Escape in a nested list
    no longer reports two closes.
+7. **`closeLabel` in `FreedayToastOptions`.** `Freeday.toast()` reads `closeLabel` for the ×
+   button's name, and `dist/freeday.d.ts` declares it as `closeLabel?: string`, so a typed app can
+   pass "Tutup" without widening the type. The examples' typecheck is its test, and COMPONENTS.md
+   already lists the option.
 
 Each change carries its own tests (browser for the paint, the layout and the Vue/React wrappers,
 bUnit and the bridge's browser test for Blazor) and its COMPONENTS.md entries.
@@ -325,6 +330,8 @@ All copy is Indonesian with `lang="id"`, like the faktur examples.
   bulan" in vanilla and Blazor, and the placeholders "Pilih bulan" and "Pilih tanggal". The kit's
   defaults are English. Vanilla sets `data-fdy-text-*` and `data-placeholder`, Vue and React spread
   the props from `calendar.ts`, and Blazor passes the parameters from `LedgerCalendar.cs`.
+- **Toast copy.** Every toast's × is named "Tutup" (`closeLabel`) in every stack, because the kit
+  and the Blazor bridge default to "Close".
 - **Table columns:** Tanggal, No., Keterangan, Debit (Rp), Kredit (Rp), Saldo (Rp), status, row
   menu. Rows are `.fdy-table__row--activatable`; the row whose detail is open carries
   `aria-current="true"` (§2.3). No pager: a month of one account fits one screen. Tanggal and No.
@@ -717,10 +724,10 @@ All prose goes through `/humanizer:humanizer`.
   the raw table enhancer cannot take rows added after init; the raw CFL reads static rows only;
   `docs/reference-screen.html` carries a stale comment about Indonesian table strings; the faktur
   examples' `env.d.ts` declares `@cahyo-dimas/freeday` untyped, hiding the `window.Freeday` types;
-  `closeLabel` is missing from `FreedayToastOptions`; the faktur examples declare TypeScript `^5.6`
-  against the root's `^7`; the modal footer does not wrap; the typed wrappers' API gaps of §9.2;
-  the English `aria-label` of the CFL results table; and the success toast covering the detail's
-  actions at 1280px.
+  the faktur examples declare TypeScript `^5.6` against the root's `^7`; the modal footer does not
+  wrap; the typed wrappers' API gaps of §9.2; the English `aria-label` of the CFL results table;
+  the Vue and React calendar titles, which cannot name the period shown; and the success toast
+  covering the detail's actions at 1280px.
 
 ## 15. The preset format (what `inbox`, `thread` and `field` reuse)
 

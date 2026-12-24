@@ -1012,12 +1012,12 @@
         return b;
       }
       function accountText(code) { var a = accountOf(code); return a.code + ' ' + a.name; }
-      function succeed(message) { window.Freeday.toast({ variant: 'success', message: message }); }
+      function succeed(message) { window.Freeday.toast({ variant: 'success', message: message, closeLabel: 'Tutup' }); }
       /** A data call failed. The sample module throws only on a programming error, so this is a defect: it is
        *  shown, and logged so it is never silent. Whatever was open stays open. */
       function fail(err) {
         console.error(err);
-        window.Freeday.toast({ variant: 'danger', message: err.message });
+        window.Freeday.toast({ variant: 'danger', message: err.message, closeLabel: 'Tutup' });
       }
       /** Disable `pressed` and `others` and put a spinner in `pressed`, so a second click does nothing (spec §7.4,
        *  screen-states §19). Returns the function that undoes it. */

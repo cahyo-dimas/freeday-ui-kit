@@ -52,6 +52,9 @@ menemukan beberapa celah kit, dan yang tidak bisa diakali tanpa hack CSS diperba
   popover di dalam modal tetap milik widget itu, jadi tekanan pertama menutup widget dan berikutnya sampai ke modal.
 - **`FdyModal` React tidak lagi menutup dua kali** saat dialog bersarang (misalnya daftar `FdyCfl`) tertutup:
   `cancel` dan `close` dari dialog lain diabaikan.
+- **`closeLabel` di `FreedayToastOptions`.** `Freeday.toast()` sudah membaca `closeLabel` untuk nama tombol ×,
+  tetapi `dist/freeday.d.ts` belum mendeklarasikannya, jadi app TypeScript tidak bisa mengirimnya tanpa melebarkan
+  tipe. Kini ia `closeLabel?: string`.
 
 ### Untuk app
 - Tabel sticky mentah yang memakai `aria-selected` atau `aria-current` kini menampilkan wash di sel bekunya. Bila

@@ -338,6 +338,9 @@ for (const stack of FULL) {
     const HEAD_NAMES = (scope) => `(() => { const h = document.querySelector(${JSON.stringify(`${scope} .fdy-cal__head`)});
       if (h === null) return null; const b = [...h.querySelectorAll('button')];
       return { prev: b[0].getAttribute('aria-label'), title: b.length > 2 ? b[1].getAttribute('aria-label') : null, next: b[b.length - 1].getAttribute('aria-label') }; })()`;
+    /* Vanilla and Blazor run the enhancer, whose titles are templates naming the period shown; the Vue and
+       React wrappers take one plain string per title and name no year-grid title (NEXT-UP.md). */
+    const templated = stack !== 'vue' && stack !== 'react';
     await withPage(targets.url(stack, ''), async (p) => {
       await at(p, 1280, 900, READY);
       await p.clickCenter('#period .fdy-datepicker__trigger');
@@ -345,11 +348,12 @@ for (const stack of FULL) {
       const months = await json(p, HEAD_NAMES('#period'));
       assert.equal(months.prev, 'Tahun sebelumnya', 'month grid, previous');
       assert.equal(months.next, 'Tahun berikutnya', 'month grid, next');
-      assert.match(months.title, /pilih tahun$/i, 'month grid, title');
+      assert.equal(months.title, templated ? '2026, pilih tahun' : 'Pilih tahun', 'month grid, title');
       await p.clickCenter('#period .fdy-cal__title');
       await p.waitFor(`!!document.querySelector('#period .fdy-cal__year')`);
       const years = await json(p, HEAD_NAMES('#period'));
       assert.deepEqual([years.prev, years.next], ['Rentang tahun sebelumnya', 'Rentang tahun berikutnya'], 'year grid');
+      if (templated) assert.equal(years.title, '2016 sampai 2027, kembali ke bulan', 'year grid, title');
       await p.pressKey('Escape');
       await p.waitFor(`![...document.querySelectorAll('#period .fdy-cal__head')].some((h) => h.getClientRects().length > 0)`);
 
@@ -360,7 +364,7 @@ for (const stack of FULL) {
       const days = await json(p, HEAD_NAMES('#journal-form'));
       assert.equal(days.prev, 'Bulan sebelumnya', 'day grid, previous');
       assert.equal(days.next, 'Bulan berikutnya', 'day grid, next');
-      assert.match(days.title, /pilih bulan$/i, 'day grid, title');
+      assert.equal(days.title, templated ? 'Desember 2026, pilih bulan' : 'Pilih bulan', 'day grid, title');
       assert.deepEqual(p.errors, []);
     });
   });
@@ -667,6 +671,8 @@ for (const stack of FULL) {
         await p.waitFor(`document.querySelector('#detail-title')?.textContent.trim() === 'JV-2026-0015'`);
         await reverseOnJanuaryFifth(p);
         await p.waitFor(TOAST('JV-2026-0015 dibalik dengan JV-2026-0015-R'), { timeout: 8000 });
+        assert.equal(await p.evalJS(`document.querySelector('.fdy-toast__close')?.getAttribute('aria-label') ?? null`), 'Tutup',
+          `the toast's close button is named in Indonesian at ${w}px`);
         /* At 1280 the toast sits over the pane's action buttons; a reader would close it first. */
         await p.clickCenter('.fdy-toast__close');
         await p.waitFor(`${READY} && !document.querySelector('dialog[open]') && !document.querySelector('.fdy-toast')`, { timeout: 8000 });

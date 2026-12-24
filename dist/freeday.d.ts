@@ -13,6 +13,8 @@ export interface FreedayToastOptions {
   /** Stable id: a new toast with the same key replaces the existing one in place instead of
    *  stacking a duplicate (e.g. a burst of identical failures shows one, refreshed). */
   key?: string;
+  /** The close button's accessible name. Default 'Close'. */
+  closeLabel?: string;
 }
 
 export interface FreedayConfirmOptions {

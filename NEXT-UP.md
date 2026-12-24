@@ -78,7 +78,7 @@ Jangan dikerjakan sebelum pemicunya datang. Nomor `#` merujuk ke §10.
 | Drawer hanya punya satu lebar tetap, `min(20rem, 82vw)` | ditemukan saat merencanakan preset `ledger`; app pertama yang butuh drawer lebih lebar |
 | Enhancer tabel mentah membaca barisnya sekali saat init, dan CFL mentah hanya membaca baris statis | ditemukan saat merencanakan preset `ledger`; app vanilla pertama yang butuh |
 | Komentar di `docs/reference-screen.html` masih menyebut string footer `freeday-table.js` berbahasa Indonesia tanpa pengganti | ditemukan saat merencanakan preset `ledger`; halaman itu disentuh lagi |
-| `env.d.ts` contoh faktur mendeklarasikan `@cahyo-dimas/freeday` tanpa tipe, jadi tipe `window.Freeday` tersembunyi; `closeLabel` belum ada di `FreedayToastOptions`, padahal `freeday-toast.js` membacanya; contoh faktur mendeklarasikan TypeScript `^5.6` sementara root `^7` | ditemukan saat merencanakan preset `ledger`; contoh faktur atau tipe toast disentuh lagi |
+| `env.d.ts` contoh faktur mendeklarasikan `@cahyo-dimas/freeday` tanpa tipe, jadi tipe `window.Freeday` tersembunyi; contoh faktur mendeklarasikan TypeScript `^5.6` sementara root `^7` | ditemukan saat merencanakan preset `ledger`; contoh faktur disentuh lagi |
 
 ## 3. Menunggu ukuran di perangkat
 
