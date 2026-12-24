@@ -49,8 +49,8 @@ const descEl: Ref<HTMLInputElement | null> = ref(null);
 let lineSeq: number = 0;
 /** The form's text when it opened (or was last saved), to tell whether it changed. */
 let snapshot: string = '';
-/** A "Buang perubahan?" confirmation is open. */
-let asking: boolean = false;
+/** The "Buang perubahan?" answer while the form still waits for it, or null. */
+let discard: Promise<boolean> | null = null;
 
 const title: ComputedRef<string> = computed((): string => (number.value === null ? 'Jurnal baru' : `Edit ${number.value}`));
 const drafts: ComputedRef<LineDraft[]> = computed((): LineDraft[] => lines.value.map((l: FormLine): LineDraft => l.draft));
@@ -171,14 +171,21 @@ function keepSavedDraft(saved: Journal, err: unknown): never {
   throw err;
 }
 
+/** The confirmation leaves the page, and focus is back in the form, before its answer arrives: the kit
+ *  settles an Escape on the dialog's close event, a task later. A close request in that gap waits for the
+ *  answer instead of being dropped: a discard has closed the form, keep editing lets the request ask again.
+ *  While the confirmation is open no request gets here, because it is modal and FdyModal takes an Escape
+ *  only from inside its own dialog. */
 async function closeForm(): Promise<void> {
-  if (saving.value !== null || asking) return;
+  if (saving.value !== null) return;
+  if (discard !== null && await discard) return;
   if (readForm() === snapshot) { emit('close'); return; }
-  asking = true;
+  const asked: Promise<boolean> = ask({ title: 'Buang perubahan?', acceptText: 'Buang', rejectText: 'Lanjut mengedit' });
+  discard = asked;
   try {
-    if (await ask({ title: 'Buang perubahan?', acceptText: 'Buang', rejectText: 'Lanjut mengedit' })) emit('close');
+    if (await asked) emit('close');
   } finally {
-    asking = false;
+    if (discard === asked) discard = null;
   }
 }
 </script>

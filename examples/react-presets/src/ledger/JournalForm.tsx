@@ -71,8 +71,8 @@ export function JournalForm(props: JournalFormProps): ReactElement {
   const snapshot: RefObject<string> = useRef<string>(textOf(form));
   /** The highest line id given out. */
   const lastId: RefObject<number> = useRef<number>(form.lines.length);
-  /** A "Buang perubahan?" confirmation is open. */
-  const asking: RefObject<boolean> = useRef<boolean>(false);
+  /** The "Buang perubahan?" answer while the form still waits for it, or null. */
+  const discard: RefObject<Promise<boolean> | null> = useRef<Promise<boolean> | null>(null);
   const after: (fn: () => void) => void = useAfterRender();
 
   const title: string = form.number === null ? 'Jurnal baru' : `Edit ${form.number}`;
@@ -180,14 +180,21 @@ export function JournalForm(props: JournalFormProps): ReactElement {
     throw err;
   }
 
+  /** The confirmation leaves the page, and focus is back in the form, before its answer arrives: the kit
+   *  settles an Escape on the dialog's close event, a task later. A close request in that gap waits for the
+   *  answer instead of being dropped: a discard has closed the form, keep editing lets the request ask again.
+   *  While the confirmation is open no request gets here, because it is modal and FdyModal takes an Escape
+   *  only from inside its own dialog. */
   async function closeForm(): Promise<void> {
-    if (saving !== null || asking.current) return;
-    if (textOf(form) === snapshot.current) { props.onClose(); return; }
-    asking.current = true;
+    if (saving !== null) return;
+    if (discard.current !== null && await discard.current) return;
+    if (textOf(latest.current) === snapshot.current) { props.onClose(); return; }
+    const asked: Promise<boolean> = ask({ title: 'Buang perubahan?', acceptText: 'Buang', rejectText: 'Lanjut mengedit' });
+    discard.current = asked;
     try {
-      if (await ask({ title: 'Buang perubahan?', acceptText: 'Buang', rejectText: 'Lanjut mengedit' })) props.onClose();
+      if (await asked) props.onClose();
     } finally {
-      asking.current = false;
+      if (discard.current === asked) discard.current = null;
     }
   }
   const onClose = (): void => { void closeForm(); };

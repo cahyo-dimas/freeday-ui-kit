@@ -43,8 +43,8 @@ public partial class JournalForm : ComponentBase
     private string _snapshot = string.Empty;
     /// <summary>The highest line id given out.</summary>
     private int _lastId;
-    /// <summary>A "Buang perubahan?" confirmation is open.</summary>
-    private bool _asking;
+    /// <summary>The "Buang perubahan?" answer while the form still waits for it, or null.</summary>
+    private Task<bool>? _discard;
     private ElementReference _addLine;
     private readonly AfterRender _after = new();
 
@@ -218,22 +218,29 @@ public partial class JournalForm : ComponentBase
     {
     }
 
+    /// <summary>The confirmation leaves the page, and focus is back in the form, before its answer reaches .NET:
+    /// the kit settles an Escape on the dialog's close event, a task later, and the answer then crosses to .NET.
+    /// A close request in that gap waits for the answer instead of being dropped: a discard has closed the form,
+    /// keep editing lets the request ask again. While the confirmation is open no request gets here, because it
+    /// is modal and the bridge takes an Escape as the form's only when it comes from inside the form's dialog.</summary>
     private async Task CloseFormAsync()
     {
-        if (_saving is not null || _asking) return;
+        if (_saving is not null) return;
+        if (_discard is not null && await _discard) return;
         if (TextOf(_form) == _snapshot)
         {
             await OnClose.InvokeAsync();
             return;
         }
-        _asking = true;
+        Task<bool> ask = LedgerFeedback.AskAsync(JS, LedgerFeedback.DiscardQuestion);
+        _discard = ask;
         try
         {
-            if (await LedgerFeedback.AskAsync(JS, LedgerFeedback.DiscardQuestion)) await OnClose.InvokeAsync();
+            if (await ask) await OnClose.InvokeAsync();
         }
         finally
         {
-            _asking = false;
+            if (_discard == ask) _discard = null;
         }
     }
 }

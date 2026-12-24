@@ -494,6 +494,33 @@ for (const stack of FULL) {
     });
   });
 
+  /* The confirmation leaves the page, and focus is back in the form, before its answer arrives: the kit settles
+     an Escape on the dialog's close event, a task later, and Blazor adds the hop to .NET. A key pressed in that
+     gap is the form's own and must ask again, not vanish. Two Escapes sent back to back land in it every time. */
+  test(`${stack}: an Escape pressed right after the one that answers the question asks again`, { skip }, async () => {
+    await withPage(targets.url(stack, ''), async (p) => {
+      await at(p, 1280, 900, READY);
+      await clickRow(p, 'JV-2026-0014');
+      await p.waitFor(`document.querySelector('#detail-title')?.textContent.trim() === 'JV-2026-0014'`);
+      await p.clickCenter('#detail [data-action="edit"]');
+      await p.waitFor(VISIBLE('#journal-form'));
+      await typeOver(p, `document.querySelector('#jf-desc')`, 'Tagihan listrik dan air Desember', 'description');
+      await p.pressKey('Escape');
+      await p.waitFor(OPEN_DIALOG_TEXT('Buang perubahan?'));
+      const esc = { key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27, modifiers: 0 };
+      await Promise.all([
+        p.cmd('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...esc }), p.cmd('Input.dispatchKeyEvent', { type: 'keyUp', ...esc }),
+        p.cmd('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...esc }), p.cmd('Input.dispatchKeyEvent', { type: 'keyUp', ...esc }),
+      ]);
+      await p.waitFor(OPEN_DIALOG_TEXT('Buang perubahan?'));
+      assert.equal(await p.evalJS(`document.querySelectorAll('dialog[data-fdy-confirm][open]').length`), 1, 'one question, not two');
+      assert.equal(await vis(p, '#journal-form'), true, 'the form is still open');
+      await clickText(p, CONFIRM_BUTTONS, 'Lanjut mengedit');
+      await p.waitFor(`!${OPEN_DIALOG_TEXT('Buang perubahan?')} && ${VISIBLE('#journal-form')}`);
+      assert.deepEqual(p.errors, []);
+    });
+  });
+
   test(`${stack}: Salin sebagai baru, then Simpan & posting asks first and posts on accept`, { skip }, async () => {
     await withPage(targets.url(stack, ''), async (p) => {
       await at(p, 1280, 900, READY);

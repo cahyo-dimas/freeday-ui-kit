@@ -644,7 +644,7 @@
       /* The open journal form: its number (null until saved), its text when it opened (to tell whether it
          changed) and whether a save was tried (messages show from then on, as data-fdy-validate does). */
       var form = { number: null, snapshot: '', attempted: false };
-      var asking = false; /* a "Buang perubahan?" confirm is open */
+      var discard = null; /* the "Buang perubahan?" answer while the form still waits for it */
       var saving = false; /* the journal form is saving, so it cannot be closed */
       var lineSeq = 0; /* numbers each journal line's ids, so every label has its own for */
 
@@ -1256,14 +1256,19 @@
         return load();
       }
       function shutForm() { byId('journal-modal').close(); }
-      /** Batal, × and Escape: an unchanged form closes; a changed one asks first. */
+      /** Batal, × and Escape: an unchanged form closes; a changed one asks first. The confirmation leaves the page,
+       *  and focus is back in the form, before its answer arrives: the kit settles an Escape on the dialog's close
+       *  event, a task later. A request in that gap waits for the answer instead of being dropped: a discard has
+       *  closed the form, keep editing lets the request ask again. */
       function closeForm() {
-        if (saving || asking) return;
+        if (saving) return;
+        if (discard !== null) { discard.then(function (yes) { if (!yes) closeForm(); }); return; }
         if (JSON.stringify(readForm()) === form.snapshot) { shutForm(); return; }
-        asking = true;
-        window.Freeday.confirm({ title: 'Buang perubahan?', acceptText: 'Buang', rejectText: 'Lanjut mengedit' }).then(function (yes) {
+        discard = window.Freeday.confirm({ title: 'Buang perubahan?', acceptText: 'Buang', rejectText: 'Lanjut mengedit' }).then(function (yes) {
+          discard = null;
           if (yes) shutForm();
-        }).finally(function () { asking = false; });
+          return yes;
+        });
       }
 
       /* -- Posting, deleting and reversing the open journal -- */
