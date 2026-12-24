@@ -1,0 +1,103 @@
+@namespace FreedayBlazorPresets.Pages.Ledger
+
+@* The journal form (spec §7.4): Jurnal baru, Edit and Salin sebagai baru. The form wraps the modal body only,
+   and the footer buttons are type="button" outside it: a form around header, body and footer would take the
+   dialog's flex column from them, and Enter in a field never saves. FdyModal takes no id, so #journal-modal
+   sits on a wrapper. The screen gives every opening a fresh form (a new @key), so each starts from its mode;
+   autofocus puts the dialog's first focus on the description. *@
+<div id="journal-modal">
+    <FdyModal Open="@Open" OpenChanged="HoldOpen" OnClose="CloseFormAsync" Size="lg" Title="@FormTitle" CloseLabel="Tutup">
+        <ChildContent>
+            <form class="fdy-page-section" id="journal-form" novalidate @onsubmit:preventDefault="true">
+                <div class="fdy-form-grid">
+                    <div class="fdy-field">
+                        <span class="fdy-label" id="jf-date-label">Tanggal</span>
+                        <FdyDatepicker Value="@_form.Date" ValueChanged="OnDate" Min="2026-12-01" Max="2027-01-31" Label="Tanggal"
+                                       Describedby="jf-date-msg" Invalid="@(Shown(Check.DateError) is not null)" />
+                        <p class="fdy-help fdy-help--error" id="jf-date-msg" hidden="@(Shown(Check.DateError) is null)">@Shown(Check.DateError)</p>
+                    </div>
+                    <div class="fdy-field fdy-field--full">
+                        <label class="fdy-label" for="jf-desc">Keterangan</label>
+                        <input class="fdy-input" id="jf-desc" value="@_form.Description" required autofocus
+                               aria-invalid="@(Shown(Check.DescriptionError) is not null ? "true" : null)"
+                               aria-describedby="@(Shown(Check.DescriptionError) is not null ? "jf-desc-msg" : null)"
+                               @oninput="OnDescription" />
+                        @if (Shown(Check.DescriptionError) is string descError)
+                        {
+                            <p class="fdy-help fdy-help--error" id="jf-desc-msg">@descError</p>
+                        }
+                    </div>
+                </div>
+                <div class="fdy-page-section" id="jf-lines">
+                    @for (int i = 0; i < _form.Lines.Count; i++)
+                    {
+                        int index = i;
+                        FormLine l = _form.Lines[i];
+                        <div @key="l.Id" data-line="@l.Id" role="group" aria-label="@($"Baris {index + 1}")">
+                            <div class="fdy-filterbar">
+                                <div class="fdy-field fdy-field--w-lg">
+                                    <span class="fdy-label" id="@($"jf-l{l.Id}-account-label")">Akun</span>
+                                    <FdyCfl TRow="Account" Value="@AccountOf(l)" ValueChanged="@(a => OnAccount(l.Id, a))"
+                                            LoadPage="LedgerAccounts.LoadPageAsync" Columns="LedgerAccounts.Columns"
+                                            Display="LedgerAccounts.TextOf" RowKey="LedgerAccounts.KeyOf" Title="Pilih akun"
+                                            SearchPlaceholder="Cari akun" LoadingText="Memuat akun…" EmptyText="Tidak ada akun yang cocok."
+                                            HintText="Klik baris untuk memilihnya" CloseLabel="Tutup" OpenLabel="Pilih akun"
+                                            Invalid="@AccountInvalid(index)" AriaLabelledby="@($"jf-l{l.Id}-account-label")" />
+                                </div>
+                                <div class="fdy-field fdy-field--w-sm">
+                                    <label class="fdy-label" for="@($"jf-l{l.Id}-debit")">Debit</label>
+                                    <input class="fdy-input" id="@($"jf-l{l.Id}-debit")" data-field="debit" inputmode="decimal" value="@l.Draft.Debit"
+                                           aria-invalid="@(AmountInvalid(index, l, AmountField.Debit) ? "true" : null)" aria-describedby="@($"jf-l{l.Id}-msg")"
+                                           @oninput="e => OnDebit(l.Id, e)" />
+                                </div>
+                                <div class="fdy-field fdy-field--w-sm">
+                                    <label class="fdy-label" for="@($"jf-l{l.Id}-credit")">Kredit</label>
+                                    <input class="fdy-input" id="@($"jf-l{l.Id}-credit")" data-field="credit" inputmode="decimal" value="@l.Draft.Credit"
+                                           aria-invalid="@(AmountInvalid(index, l, AmountField.Credit) ? "true" : null)" aria-describedby="@($"jf-l{l.Id}-msg")"
+                                           @oninput="e => OnCredit(l.Id, e)" />
+                                </div>
+                                <div class="fdy-field fdy-field--w-grow">
+                                    <label class="fdy-label" for="@($"jf-l{l.Id}-note")">Catatan</label>
+                                    <input class="fdy-input" id="@($"jf-l{l.Id}-note")" data-field="note" value="@l.Draft.Note"
+                                           aria-describedby="@($"jf-l{l.Id}-msg")" @oninput="e => OnNote(l.Id, e)" />
+                                </div>
+                                <button class="fdy-btn fdy-btn--ghost fdy-btn--sm" type="button" data-remove-line="" @onclick="() => RemoveLineAsync(l.Id)">Hapus baris</button>
+                            </div>
+                            <p class="fdy-help fdy-help--error" id="@($"jf-l{l.Id}-msg")" hidden="@(LineError(index) is null)">@LineError(index)</p>
+                        </div>
+                    }
+                </div>
+                <div>
+                    <button @ref="_addLine" class="fdy-btn fdy-btn--ghost" type="button" id="jf-add-line" @onclick="AddLine">Tambah baris</button>
+                    <p class="fdy-help fdy-help--error" id="jf-count-msg" hidden="@(Shown(Check.CountError) is null)">@Shown(Check.CountError)</p>
+                </div>
+                <dl class="fdy-dl fdy-dl--rows" id="jf-totals">
+                    <dt>Total debit</dt><dd class="fdy-mono" id="jf-total-debit">@LedgerRules.FormatAmount(Check.Debit)</dd>
+                    <dt>Total kredit</dt><dd class="fdy-mono" id="jf-total-credit">@LedgerRules.FormatAmount(Check.Credit)</dd>
+                    <dt>Selisih</dt><dd class="fdy-mono" id="jf-total-diff">@LedgerRules.FormatAmount(Math.Abs(Check.Debit - Check.Credit))</dd>
+                </dl>
+                <p class="fdy-help fdy-help--error" id="jf-diff" role="status">@(Shown(Check.DiffError) ?? string.Empty)</p>
+            </form>
+        </ChildContent>
+        <FooterContent>
+            @* The footer itself does not wrap; .fdy-page__actions does, so on a phone Batal stays on screen. *@
+            <div class="fdy-page__actions">
+                <button class="fdy-btn fdy-btn--ghost" type="button" disabled="@(_saving is not null)" @onclick="CloseFormAsync">Batal</button>
+                <button class="fdy-btn fdy-btn--neutral" type="button" id="jf-save-draft" disabled="@(_saving is not null)" @onclick="SaveDraftAsync">
+                    Simpan sebagai draft
+                    @if (_saving == SaveKind.Draft)
+                    {
+                        <span class="fdy-spinner fdy-spinner--sm" role="status" aria-label="Memproses"></span>
+                    }
+                </button>
+                <button class="fdy-btn" type="button" id="jf-save-post" disabled="@(_saving is not null)" @onclick="SaveAndPostAsync">
+                    Simpan &amp; posting
+                    @if (_saving == SaveKind.Post)
+                    {
+                        <span class="fdy-spinner fdy-spinner--sm" role="status" aria-label="Memproses"></span>
+                    }
+                </button>
+            </div>
+        </FooterContent>
+    </FdyModal>
+</div>
