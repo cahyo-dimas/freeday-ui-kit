@@ -154,7 +154,8 @@ test('no preset page or host page requests anything from another origin', () => 
 /* ---- 2. Copies match ---------------------------------------------------------------------------- */
 
 const APPS = { vue: 'examples/vue-presets', react: 'examples/react-presets', blazor: 'examples/blazor-presets' };
-const pascal = (name) => name[0].toUpperCase() + name.slice(1);
+/** A preset's folder name as a Blazor page folder: `ledger` → `Ledger`, `field-visit` → `FieldVisit`. */
+const pascal = (name) => name.replace(/(^|-)([a-z])/g, (_m, _d, c) => c.toUpperCase());
 /** Where each example app keeps a preset's own files. */
 const presetDirs = (name) => ({ vue: `${APPS.vue}/src/${name}`, react: `${APPS.react}/src/${name}`, blazorPage: `${APPS.blazor}/Pages/${pascal(name)}`, blazorAssets: `${APPS.blazor}/wwwroot/${name}` });
 
@@ -250,4 +251,33 @@ test('demo code stays in demo-bar.js: preset pages carry only the marked lines, 
   assert.deepEqual(offenders, []);
   assert.equal(PRESETS.every((n) => read(`presets/${n}/index.html`).split('\n').filter((l) => l.includes('// demo: delete when copying')).length <= 1), true,
     'at most one marked hook line per page');
+});
+
+/* ---- 7. Every preset is complete in every place it must be ------------------------------------- */
+
+test('every preset has its files in all four stacks, its scenario in test:browser, and its README row', () => {
+  const pkg = JSON.parse(read('package.json'));
+  const missing = [];
+  const need = (path) => { if (!existsSync(join(root, path))) missing.push(path); };
+  need('presets/README.md');
+  need('presets/demo-bar.js');
+  /* Read only when present, so a missing index reports every gap below instead of stopping at ENOENT. */
+  const index = existsSync(join(root, 'presets/README.md')) ? read('presets/README.md') : '';
+  for (const name of PRESETS) {
+    for (const f of ['index.html', 'identity.css', 'DESIGN.md', 'README.md', 'data.js']) need(`presets/${name}/${f}`);
+    /* The rules module is named after the preset (ledger.ts for ledger). */
+    for (const app of [APPS.vue, APPS.react]) {
+      need(`${app}/${name}.html`);
+      for (const f of ['identity.css', 'data.ts', `${name}.ts`]) need(`${app}/src/${name}/${f}`);
+    }
+    need(`${APPS.blazor}/wwwroot/${name}.html`);
+    need(`${APPS.blazor}/wwwroot/${name}/identity.css`);
+    need(`${APPS.blazor}/Pages/${pascal(name)}/${pascal(name)}.razor`);
+    need(`browser/preset-${name}.mjs`);
+    if (!pkg.scripts['test:browser'].includes(`browser/preset-${name}.mjs`)) missing.push(`test:browser lacks browser/preset-${name}.mjs`);
+    if (!index.includes(`| \`${name}\` |`)) missing.push(`presets/README.md has no row for ${name}`);
+  }
+  const scenarios = readdirSync(join(root, 'browser')).filter((f) => /^preset-.+\.mjs$/.test(f) && f !== 'preset-targets.mjs');
+  for (const f of scenarios) if (!PRESETS.includes(f.slice('preset-'.length, -'.mjs'.length))) missing.push(`browser/${f} has no preset`);
+  assert.deepEqual(missing, []);
 });

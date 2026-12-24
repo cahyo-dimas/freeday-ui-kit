@@ -37,11 +37,13 @@
     "docs/agent-onboarding.md",
     "docs/reference-screen.html",
     "docs/screen-states.md",
+    "presets/README.md",
     "presets/demo-bar.js",
     "presets/ledger/identity.css",
     "presets/ledger/DESIGN.md",
     "presets/ledger/index.html",
-    "presets/ledger/data.js"
+    "presets/ledger/data.js",
+    "presets/ledger/README.md"
   ],
   "exports": {
     ".": {

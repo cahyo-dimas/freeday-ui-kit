@@ -16,6 +16,7 @@ spacing, and components. Blueprint: `docs/superpowers/specs/2026-07-21-freeday-u
 > 📘 **Which class exists, and what's its markup?** The whole public surface in one flat file:
 > **[`COMPONENTS.md`](COMPONENTS.md)**. **Which one to reach for, and when:** **[`USAGE.md`](USAGE.md)**.
 > A full screen assembled: **[`docs/reference-screen.html`](docs/reference-screen.html)**.
+> A complete screen with its own identity, to copy: **[`presets/`](presets/README.md)**, starting with `ledger`.
 >
 > 🤖 **Building with an AI agent (or vibe-coding)?** No model knows Freeday from training, so give it
 > **[`docs/agent-onboarding.md`](docs/agent-onboarding.md)** (paste-ready project instructions +

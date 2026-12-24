@@ -59,6 +59,26 @@ Jangan dikerjakan sebelum pemicunya datang. Nomor `#` merujuk ke §10.
 | Batal atau abandon lift mengembalikan nilai sebelum lift, juga bila host menulis ukuran selama lift berjalan; abandon juga membiarkan `aria-valuenow` basi sampai `sync` berikutnya | app pertama yang menulis ukuran saat lift berjalan |
 | `form.reset()` pada `[data-fdy-number]`: nilai berubah tanpa panggilan setter dan tanpa perubahan atribut, jadi tombol langkah tidak ikut (`#153`) | app yang mengosongkan form dengan `reset()` dan melaporkan tombol yang salah |
 | `--danger` dan `--success` versi quiet (`--ghost`, `--text`) yang `aria-pressed` tampil primary, karena `.fdy-btn--ghost[aria-pressed]` datang terakhir di `button.css`. Dokumen menyebutnya sejak 4.3.0 | app yang butuh toggle quiet yang tetap hijau atau merah |
+| Busur `.fdy-spinner` hampir tak terlihat di dalam tombol primary yang disabled: warnanya `--color-primary`, sama dengan isian tombol, jadi yang tampak hanya celah yang berputar di cincin abu-abu | ditemukan preset `ledger`; app pertama yang mengeluhkannya |
+| `.fdy-modal__footer` tidak pernah wrap, jadi di 390px tombol pertama terdorong keluar layar. Preset membungkus tombolnya dengan `.fdy-page__actions` | ditemukan preset `ledger`; app pertama dengan footer modal tiga tombol di HP |
+| Tabel hasil `FdyCfl` Vue dan React membawa `aria-label="Search results"` tanpa prop pengganti (Blazor memakai `Title`) | ditemukan preset `ledger`; app pertama yang tidak berbahasa Inggris dan diuji dengan pembaca layar |
+| Label navigasi datepicker di preset `ledger` masih bawaan Inggris ("Previous year", "Next year") di keempat stack. Kit sudah punya penggantinya (`data-fdy-text-*`, prop `prevMonthLabel` dan seterusnya, Blazor `PrevMonthLabel`); presetnya belum mengisi | ditemukan preset `ledger`; preset disentuh lagi |
+| `FdyModal` tidak bisa mematikan tombol tutupnya selama form menyimpan | ditemukan preset `ledger`; app pertama yang butuh |
+| `FdyMonthpicker` dan `FdyDatepicker` di ketiga stack bertipe tidak merender `data-fdy-nav` di panah navigasi, padahal markup mentah merendernya | ditemukan preset `ledger`; uji atau app pertama yang butuh hook itu |
+| `FdyTable` tidak punya opsi kolom untuk sel angka (`.fdy-table__num`); preset memakai `align: 'right'` dan `mono` | ditemukan preset `ledger`; app pertama yang butuh |
+| `FdyModal` dan `FdyDrawer` React tidak menerima `id` atau atribut lain, jadi id-nya ditaruh di div pembungkus | ditemukan preset `ledger`; app pertama yang butuh |
+| `FdyMenu` React tidak bisa menghentikan aktivasi baris tabel; preset membungkusnya dengan div yang menghentikan klik | ditemukan preset `ledger`; app pertama yang butuh |
+| `FdyDrawer` React tidak menyaring `cancel` dan `close` yang naik dari dialog bersarang (`FdyModal` sudah sejak cabang ini), jadi Escape di dialog anak ikut menutup drawer | ditemukan preset `ledger`; app pertama yang menaruh dialog di dalam drawer |
+| Toast sukses menutupi tombol aksi panel detail di 1280px | ditemukan preset `ledger`; app pertama yang mengeluhkannya |
+| `selectable` bersama `freeze`: kolom checkbox tidak ikut dibekukan. Sudah didokumentasikan di `COMPONENTS.md`, belum ditangani | ditemukan preset `ledger`; app pertama yang butuh keduanya |
+| Blazor: `FdyCfl` tidak punya `Id` dan `Describedby`, jadi pesan galat baris jurnal tidak terikat ke isian akunnya | ditemukan preset `ledger`; app Blazor pertama yang butuh |
+| Blazor: `FdyMonthpicker` dan `FdyDatepicker` tidak punya `AriaLabelledby`, hanya `Label` (aria-label), jadi label yang terlihat tidak bisa menamainya | ditemukan preset `ledger`; app Blazor pertama yang butuh |
+| Blazor: Enter atau Space pada kontrol di dalam baris `FdyTable` yang bisa diaktifkan juga mengaktifkan barisnya; preset menghentikan `keydown` di sel aksi | ditemukan preset `ledger`; app Blazor pertama yang tersandung |
+| Blazor: di bawah `<base href>`, tautan hash perlu alamat halaman ditambah hash dan `@onclick`, karena Blazor tidak memicu `LocationChanged` untuk hash di halaman yang sama | ditemukan preset `ledger`; dicatat di dokumen Blazor bila app kedua tersandung |
+| Drawer hanya punya satu lebar tetap, `min(20rem, 82vw)` | ditemukan saat merencanakan preset `ledger`; app pertama yang butuh drawer lebih lebar |
+| Enhancer tabel mentah membaca barisnya sekali saat init, dan CFL mentah hanya membaca baris statis | ditemukan saat merencanakan preset `ledger`; app vanilla pertama yang butuh |
+| Komentar di `docs/reference-screen.html` masih menyebut string footer `freeday-table.js` berbahasa Indonesia tanpa pengganti | ditemukan saat merencanakan preset `ledger`; halaman itu disentuh lagi |
+| `env.d.ts` contoh faktur mendeklarasikan `@cahyo-dimas/freeday` tanpa tipe, jadi tipe `window.Freeday` tersembunyi; `closeLabel` belum ada di `FreedayToastOptions`, padahal `freeday-toast.js` membacanya; contoh faktur mendeklarasikan TypeScript `^5.6` sementara root `^7` | ditemukan saat merencanakan preset `ledger`; contoh faktur atau tipe toast disentuh lagi |
 
 ## 3. Menunggu ukuran di perangkat
 
@@ -102,7 +122,7 @@ remount dengan key, supaya state tidak hilang saat bahasa diganti.
 
 | # | Butir | Pemicu |
 |---|---|---|
-| B2 | Preset identitas `ledger`, `inbox`, `thread`, `field`, masing-masing dengan layar desktop dan mobile di atas `USAGE.md` §8. Berupa contoh, bukan impor | owner meminta |
+| B2 | Preset identitas `ledger`, `inbox`, `thread`, `field`, masing-masing dengan layar desktop dan mobile di atas `USAGE.md` §8. Berupa contoh, bukan impor. **`ledger` selesai, belum dirilis** (cabang `feat/preset-ledger`); formatnya ada di `presets/README.md`, dan celah kit yang ditemukannya di §2. `inbox`, `thread` dan `field` mengikuti format yang sama | `ledger`: owner meminta. `inbox`, `thread`, `field`: menunggu demand, yaitu app yang butuh layar sejenis |
 | D | Tinta palet lewat alias (`--primary-on`, dipetakan blok tema ke `--color-on-primary`), supaya island terbalik dan wrapper polos jalan tanpa mengulang palet | laporan pertama label island yang rusak |
 | C | Server MCP di paket (`bin`) dengan tool `check_identity` | B2 ada, dan agen konsumen sering melanggar kontrak identitas |
 

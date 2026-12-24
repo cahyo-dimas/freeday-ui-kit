@@ -9,6 +9,55 @@ benar. Perubahan seperti itu ditulis di bawah `### Changed: BREAKING (types)` �
 lama → tipe baru, dan cara menyempitkannya — bukan di bawah `### Added`, betapapun aditifnya dari
 sisi kit.
 
+## [Unreleased]
+
+**Preset identitas pertama, `ledger`.** Tanpa catatan app; pemicunya permintaan owner (B2 di `NEXT-UP.md` §5).
+Preset adalah layar contoh lengkap dengan identitasnya sendiri, untuk disalin, bukan diimpor. Membangunnya
+menemukan beberapa celah kit, dan yang tidak bisa diakali tanpa hack CSS diperbaiki di sini.
+
+### Added
+- **`presets/`, format preset identitas, dan preset `ledger`.** `presets/README.md` menjelaskan isi sebuah preset,
+  cara mengadopsinya di vanilla, Vue, React dan Blazor, dan cara menambah preset baru. `presets/ledger/` berisi
+  layar buku besar (register satu akun untuk satu bulan dengan detail jurnal): `identity.css`, brief yang terisi di
+  `DESIGN.md`, halaman vanilla, `data.js` sebagai satu-satunya berkas yang diganti app dengan API-nya, dan
+  `README.md`. `presets/demo-bar.js` adalah bar demo halaman vanilla dan tidak ikut disalin. Tidak ada entri
+  `exports` baru. Layar yang sama untuk Vue, React dan Blazor ada di `examples/*-presets` (hanya di repo), dan
+  `test/presets.test.mjs` serta `browser/preset-ledger.mjs` menjaga keempatnya.
+- **`.fdy-table__nowrap`** menjaga sel tetap satu baris, misalnya nomor `JV-2026-0009-R` yang di kolom sempit patah
+  di tanda hubungnya. Tabel bertipe menerima opsi kolom `nowrap` (Blazor `Nowrap`) dan `freeze` (Blazor `Freeze`).
+  `freeze` membekukan deretan kolom di depan dengan kelas kit sendiri, mengukur sel header yang beku, dan mengisi
+  `--fdy-freeze-left` tiap kolom, lagi setiap kali salah satunya berubah ukuran. Kolom beku sesudah kolom biasa
+  melempar galat yang menyebut namanya.
+- **Baris current di tabel.** `.fdy-table tbody tr[aria-current]` (selain `"false"` dan kosong) mendapat cat
+  baris current daftar: wash `--color-primary-soft` dan bar 2px di sel pertama. `FdyTable` menerima `currentKey`
+  (Vue, React) dan `CurrentKey` (Blazor); hanya baris dengan `rowKey` yang sama yang membawa `aria-current="true"`.
+- **Region bottom nav opsional di `FdyAppShell`:** slot `bottomnav` (Vue), prop `bottomnav` (React),
+  `BottomNavContent` (Blazor). Bila diisi, shell merender bar milik app sebagai anak terakhirnya dan menambah
+  `fdy-app--has-bottomnav`. Bila kosong, keluarannya sama seperti sebelumnya.
+
+### Changed
+- **Sel beku kini mengecat wash baris current dan baris terpilih.** Sel `.fdy-table__freeze` mengecat permukaan
+  buramnya sendiri, dan permukaan itu menutupi wash baris. Kini ia mengecat wash di atas permukaannya. Ini perubahan
+  perilaku untuk tabel sticky bermarkup mentah juga: baris `aria-selected="true"` atau `aria-current` di tabel
+  seperti itu kini tampak ter-wash sampai ke kolom bekunya.
+
+### Fixed
+- **`.fdy-page__columns` tidak lagi menyisakan kolom untuk rail yang tersembunyi.** Rail yang disembunyikan utilitas
+  tampilan kit (`.fdy-hide-below-lg` dan seterusnya) dihitung tidak ada pada lebar ketika ia tersembunyi, jadi
+  `__main` mengambil jalurnya. Panel detail dengan `.fdy-hide-below-lg` dulu membuat sepertiga lebar kosong antara
+  `md` dan `lg`. Daftar pengecualiannya dibungkus `:where()`, jadi spesifisitas setiap aturan tetap seperti dulu.
+- **Escape di `FdyModal` Vue, React dan Blazor.** Modal yang bisa ditutup kini melaporkan setiap Escape sebagai
+  permintaan tutup, dan tetap terbuka selama app memegang `open` true. Dulu Escape kedua menutup dialog secara native
+  karena Chrome hanya menghormati `cancel` yang dicegah sekali per aktivasi pengguna. Escape yang dipakai picker atau
+  popover di dalam modal tetap milik widget itu, jadi tekanan pertama menutup widget dan berikutnya sampai ke modal.
+- **`FdyModal` React tidak lagi menutup dua kali** saat dialog bersarang (misalnya daftar `FdyCfl`) tertutup:
+  `cancel` dan `close` dari dialog lain diabaikan.
+
+### Untuk app
+- Tabel sticky mentah yang memakai `aria-selected` atau `aria-current` kini menampilkan wash di sel bekunya. Bila
+  app menambal ini sendiri, tambalannya bisa dihapus.
+- Form di dalam `FdyModal` yang bertanya "Buang perubahan?" kini bisa menahan Escape berapa kali pun.
+
 ## [4.7.2] - 2026-12-18
 
 Tanpa catatan app. Hanya dokumentasi; kode dan tampilan tidak berubah.

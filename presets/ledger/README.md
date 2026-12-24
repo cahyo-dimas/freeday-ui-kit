@@ -1,0 +1,96 @@
+# ledger
+
+A general ledger screen: the register of one account for one month, with the open journal's detail beside
+it. An accountant at a small or mid-size company uses it to review the month's journals for one account and
+post them. It is archetype 2, master-detail (USAGE.md §7b). The format every preset follows is in
+[`../README.md`](../README.md).
+
+The identity is quiet on purpose: indigo on grey, small radii, borders where a default app has shadows, IBM
+Plex Sans for headings and body, and JetBrains Mono with tabular figures for amounts. Indigo was chosen over
+emerald because green already means posted on this screen. Negative amounts read in parentheses,
+right-aligned, and every posted row carries a running balance. The density is compact on a desk and
+switches to touch (44px targets) on a phone, where journals get reviewed and approved. `DESIGN.md` gives the
+reason for each choice.
+
+## What the screen does
+
+- The register: the rows of one account and one period, with date and number frozen while the table
+  scrolls sideways. Above it, the summary: opening balance, total debit, total credit, closing balance. Only
+  posted journals move a balance.
+- Filters: period (a month picker), account (a choose-from-list), search, and status chips. While a
+  search or a chip narrows the rows, the running balance column is hidden and the two middle totals count
+  the visible posted rows.
+- The detail: number and status, the audit lines, the journal lines with their totals, the reversal link
+  when there is one, and the actions its status allows: a draft can be edited, posted or deleted; a posted
+  journal can be reversed or copied as new; a reversal can be copied and links to its original; a reversed
+  journal links to its reversal.
+- The journal form: new, edit and copy share one form. It checks the date's period, the description, and
+  that debit and credit balance before it saves. Posting and deleting confirm first, reversing asks for a
+  date and a reason, and every change ends in a toast that names the journal.
+- The states: loading, an empty month (Januari 2027), no match, and a load error with "Coba lagi".
+
+| Width | Layout |
+|---|---|
+| 1280px and up | sidebar, register table, the detail in a pane beside it |
+| 960 to 1279px | sidebar and register table; the detail opens in a drawer |
+| 721 to 959px | sidebar, the register as a list, the detail in a drawer |
+| up to 720px | bottom nav, the register as a list, the detail in a drawer, "Jurnal baru" in the action bar, touch density |
+
+## Opening it
+
+| Stack | How | Then open |
+|---|---|---|
+| Vanilla | open `presets/ledger/index.html` straight from disk (in the repo or in `node_modules/@cahyo-dimas/freeday/`), or serve the repo root | `presets/ledger/` |
+| Vue | `cd examples/vue-presets && npm install && npm run dev` | `/ledger.html` on the URL Vite prints |
+| React | `cd examples/react-presets && npm install && npm run dev` | `/ledger.html` on the URL Vite prints |
+| Blazor | `cd examples/blazor-presets && dotnet run` (.NET 10 SDK; see its `README.md`) | `/ledger.html` on the URL it prints |
+
+## The demo bar
+
+The vanilla page shows a bar above the screen, from `../demo-bar.js`. It has three groups:
+
+- **Identitas** (Aktif, Mati). Mati reloads with `?identity=off`: the page loses `identity.css` and gets the
+  kit's default axes (`azure`, `slate`, `comfortable`), so you can see what the identity adds.
+- **Tema** (Ikuti sistem, Terang, Gelap). Switches in place, with no reload. The choice is kept in
+  `?theme=`, so the other groups' reloads keep it.
+- **Keadaan** (Ideal, Kosong, Lambat, Galat). Each reloads with `?demo=` set to `empty`, `slow` or `error`,
+  so the page's real load and render path draws the state. Galat fails only the first load, and "Coba lagi"
+  recovers. "No match" is not in the bar; type a search to reach it.
+
+The parameters combine, and the pressed chip in each group shows what is active. The Vue, React and Blazor
+examples have no demo bar.
+
+## Adopting it
+
+Follow the steps for your stack in [`../README.md`](../README.md#adopting-one). For this preset, the file
+you replace with your API is the data module, and only that file:
+
+| Stack | Data module | What the screen calls |
+|---|---|---|
+| Vanilla | `data.js` (the global `LedgerData`) | `loadRegister(period, account, signal)`, `findJournal(number, signal)`, `saveJournal(input)`, `postJournal(number)`, `deleteJournal(number)`, `reverseJournal(number, date, reason)`, and the constants `ACCOUNTS`, `PERIODS`, `TODAY`, `COMPANY`, `DEFAULT_PERIOD`, `DEFAULT_ACCOUNT` |
+| Vue, React | `src/ledger/data.ts` | the same names, typed |
+| Blazor | `Pages/Ledger/LedgerData.cs` | `LoadRegisterAsync`, `FindJournalAsync`, `SaveJournalAsync`, `PostJournalAsync`, `DeleteJournalAsync`, `ReverseJournalAsync`, and the static `Accounts`, `Periods`, `AccountOf`, `PeriodOf`, `Today`, `Company`, `DefaultPeriod`, `DefaultAccount`. The page builds it with its own address (`new LedgerData(new Uri(Nav.Uri))`), which is where it reads `?demo=` |
+
+The sample data, the fixed "today" (`2026-12-23`) and the `?demo=` handling all go with it. The rules stay:
+balances, totals, the amount and date formats and the journal checks are in the page's `LedgerRules`
+script, in `src/ledger/ledger.ts`, and in `Pages/Ledger/LedgerRules.cs`.
+
+In the vanilla page, also delete the `<script src="../demo-bar.js"></script>` tag and the one line marked
+`// demo: delete when copying`, in the density switch in `<head>`.
+
+### Which wrapper draws which region
+
+| Region | Vanilla | Vue, React, Blazor |
+|---|---|---|
+| Shell, sidebar, bottom nav | `.fdy-app`, `.fdy-bottomnav` | `FdyAppShell`, the bar passed through its bottom nav region |
+| Register | `.fdy-datatable` without `data-fdy-table`, rendered by the page | `FdyTable` with `rowActivatable`, `currentKey`, the pager off, and `nowrap` and `freeze` on Tanggal and No. |
+| Filters | `.fdy-filterbar`, a month datepicker, `data-fdy-cfl`, `data-fdy-chips` | `FdyMonthpicker`, `FdyCfl`, chip markup |
+| Summary | `.fdy-dl` | `.fdy-dl` |
+| Row menu | `.fdy-menu` | `FdyMenu` |
+| Detail drawer | `.fdy-drawer` | `FdyDrawer` |
+| Journal and reversal forms | `.fdy-modal` | `FdyModal` |
+| Confirm, toast | `Freeday.confirm`, `Freeday.toast` | the same globals; Blazor calls `Freeday.confirm` through JS interop and toasts through `FreedayBlazor.toast` |
+
+Blazor's copy differs in two places. Its host page carries `<base href="/">`, so each hash
+link holds the page's own address before the hash and handles its click itself. And the register rows belong
+to `FdyTable`, so focus and scroll moves that need a row go through `wwwroot/ledger/focus.js`.
