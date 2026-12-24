@@ -64,6 +64,8 @@ public partial class ReverseForm : ComponentBase
         finally
         {
             _saving = false;
+            /* An event handler that throws is not rendered again, so the reset renders here. */
+            StateHasChanged();
         }
     }
 }

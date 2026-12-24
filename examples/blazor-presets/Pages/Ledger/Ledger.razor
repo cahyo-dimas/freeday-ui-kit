@@ -175,23 +175,3 @@
                      OnReversed="OnReversedAsync" OnClose="CloseReverse" />
     </ChildContent>
 </FdyAppShell>
-
-@code {
-    /* The cells FdyTable cannot render from text: the status badge, and the row's menu. The row is
-       activatable, so a click or a key on its menu stops at the wrapper and does not also open the row. */
-    private RenderFragment<RegisterRow> StatusCell => row =>
-        @<span class="@LedgerRules.Badge(row.Journal.Status)">@LedgerRules.StatusLabel(row.Journal.Status)</span>;
-
-    private RenderFragment<RegisterRow> ActionsCell => row =>
-        @<div @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">
-            <FdyMenu Items="@LedgerActions.MenuItems(row.Journal)" Open="@(_menuFor == row.Journal.Number)"
-                     OpenChanged="@(open => OnMenuOpen(row.Journal.Number, open))" OnSelect="@(key => OnMenuSelectAsync(row.Journal.Number, key))"
-                     Align="end" TriggerClass="fdy-btn fdy-btn--ghost fdy-btn--sm fdy-btn--icon" TriggerLabel="@($"Aksi untuk {row.Journal.Number}")"
-                     TriggerDisabled="@(_pending is not null || _load != LoadStatus.Ready)">
-                <TriggerContent>&#x22EF;</TriggerContent>
-            </FdyMenu>
-        </div>;
-
-    private RenderFragment Detail =>
-        @<LedgerDetail Journal="@DetailJournal" Pending="@_pending" Waiting="@(_load != LoadStatus.Ready)" OnAction="OnDetailActionAsync" />;
-}

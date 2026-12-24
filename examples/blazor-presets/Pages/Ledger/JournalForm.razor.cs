@@ -56,13 +56,16 @@ public partial class JournalForm : ComponentBase
        saved, copy takes its description and lines as a new draft dated today. */
     protected override void OnInitialized()
     {
-        if (Mode != JournalFormMode.New && Source is null) throw new InvalidOperationException($"JournalForm: mode {Mode} needs a source journal");
-        IReadOnlyList<LineDraft> drafts = Mode == JournalFormMode.New || Source is null ? new[] { BlankLine(), BlankLine() } : LedgerRules.DraftsOf(Source);
-        _form = new FormState(
-            Mode == JournalFormMode.Edit && Source is not null ? Source.Number : null,
-            Mode == JournalFormMode.Edit && Source is not null ? Source.Date : LedgerData.Today,
-            Mode == JournalFormMode.New || Source is null ? string.Empty : Source.Description,
-            drafts.Select((d, i) => new FormLine(i + 1, d)).ToList());
+        if (Mode == JournalFormMode.New)
+        {
+            _form = new FormState(null, LedgerData.Today, string.Empty, Numbered(new[] { BlankLine(), BlankLine() }));
+        }
+        else
+        {
+            Journal source = Source ?? throw new InvalidOperationException($"JournalForm: mode {Mode} needs a source journal");
+            bool edit = Mode == JournalFormMode.Edit;
+            _form = new FormState(edit ? source.Number : null, edit ? source.Date : LedgerData.Today, source.Description, Numbered(LedgerRules.DraftsOf(source)));
+        }
         _lastId = _form.Lines.Count;
         _snapshot = TextOf(_form);
     }
@@ -70,6 +73,7 @@ public partial class JournalForm : ComponentBase
     protected override Task OnAfterRenderAsync(bool firstRender) => _after.RunAsync();
 
     private static LineDraft BlankLine() => new(string.Empty, string.Empty, string.Empty, string.Empty);
+    private static IReadOnlyList<FormLine> Numbered(IReadOnlyList<LineDraft> drafts) => drafts.Select((d, i) => new FormLine(i + 1, d)).ToList();
     private static string TextOf(FormState f) =>
         JsonSerializer.Serialize(new { f.Number, f.Date, f.Description, Lines = f.Lines.Select(l => l.Draft).ToList() });
 
@@ -95,7 +99,12 @@ public partial class JournalForm : ComponentBase
         int id = _lastId + 1;
         _lastId = id;
         _form = _form with { Lines = _form.Lines.Append(new FormLine(id, BlankLine())).ToList() };
-        _after.Add(async () => await JS.InvokeAsync<bool>("ledgerFocus.first", $"#journal-form [data-line=\"{id}\"] .fdy-input-group__btn"));
+        /* The new line's account trigger is rendered with the line, so a miss is a bug. */
+        string trigger = $"#journal-form [data-line=\"{id}\"] .fdy-input-group__btn";
+        _after.Add(async () =>
+        {
+            if (!await JS.InvokeAsync<bool>("ledgerFocus.first", trigger)) throw new InvalidOperationException($"JournalForm: no element {trigger} to focus");
+        });
     }
     private async Task RemoveLineAsync(int id)
     {
@@ -151,6 +160,8 @@ public partial class JournalForm : ComponentBase
         finally
         {
             _saving = null;
+            /* An event handler that throws is not rendered again, so the reset renders here. */
+            StateHasChanged();
         }
     }
 
@@ -185,6 +196,8 @@ public partial class JournalForm : ComponentBase
         finally
         {
             _saving = null;
+            /* An event handler that throws is not rendered again, so the reset renders here. */
+            StateHasChanged();
         }
     }
 

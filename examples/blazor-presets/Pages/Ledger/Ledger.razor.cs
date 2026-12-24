@@ -1,6 +1,8 @@
 using Freeday.Blazor;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.AspNetCore.Components.Routing;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.JSInterop;
 
 namespace FreedayBlazorPresets.Pages.Ledger;
@@ -140,6 +142,47 @@ public partial class Ledger : ComponentBase, IAsyncDisposable
         return columns;
     }
 
+    /* The cells FdyTable cannot render from text: the status badge, and the row's menu. The row is
+       activatable, so a click or a key on its menu stops at the wrapper and does not also open the row. */
+    private static RenderFragment<RegisterRow> StatusCell => row => (RenderTreeBuilder b) =>
+    {
+        b.OpenElement(0, "span");
+        b.AddAttribute(1, "class", LedgerRules.Badge(row.Journal.Status));
+        b.AddContent(2, LedgerRules.StatusLabel(row.Journal.Status));
+        b.CloseElement();
+    };
+
+    private RenderFragment<RegisterRow> ActionsCell => row => (RenderTreeBuilder b) =>
+    {
+        string number = row.Journal.Number;
+        b.OpenElement(0, "div");
+        b.AddEventStopPropagationAttribute(1, "onclick", true);
+        b.AddEventStopPropagationAttribute(2, "onkeydown", true);
+        b.OpenComponent<FdyMenu>(3);
+        b.AddComponentParameter(4, nameof(FdyMenu.Items), LedgerActions.MenuItems(row.Journal));
+        b.AddComponentParameter(5, nameof(FdyMenu.Open), _menuFor == number);
+        b.AddComponentParameter(6, nameof(FdyMenu.OpenChanged), EventCallback.Factory.Create<bool>(this, (bool open) => OnMenuOpen(number, open)));
+        b.AddComponentParameter(7, nameof(FdyMenu.OnSelect), EventCallback.Factory.Create<string>(this, (string key) => OnMenuSelectAsync(number, key)));
+        b.AddComponentParameter(8, nameof(FdyMenu.Align), "end");
+        b.AddComponentParameter(9, nameof(FdyMenu.TriggerClass), "fdy-btn fdy-btn--ghost fdy-btn--sm fdy-btn--icon");
+        b.AddComponentParameter(10, nameof(FdyMenu.TriggerLabel), $"Aksi untuk {number}");
+        b.AddComponentParameter(11, nameof(FdyMenu.TriggerDisabled), _pending is not null || _load != LoadStatus.Ready);
+        b.AddComponentParameter(12, nameof(FdyMenu.TriggerContent), (RenderFragment)((RenderTreeBuilder t) => t.AddContent(0, "\u22EF")));
+        b.CloseComponent();
+        b.CloseElement();
+    };
+
+    /// <summary>The open journal's detail, in the pane from 1280 and in the drawer below that.</summary>
+    private RenderFragment Detail => (RenderTreeBuilder b) =>
+    {
+        b.OpenComponent<LedgerDetail>(0);
+        b.AddComponentParameter(1, nameof(LedgerDetail.Journal), DetailJournal);
+        b.AddComponentParameter(2, nameof(LedgerDetail.Pending), _pending);
+        b.AddComponentParameter(3, nameof(LedgerDetail.Waiting), _load != LoadStatus.Ready);
+        b.AddComponentParameter(4, nameof(LedgerDetail.OnAction), EventCallback.Factory.Create<DetailAction>(this, OnDetailActionAsync));
+        b.CloseComponent();
+    };
+
     private static string BalanceText(RegisterRow r) => r.Balance is long b ? LedgerRules.FormatAmount(b) : "—";
     private static object RowKeyOf(RegisterRow r) => r.Journal.Number;
     private static string StatusKey(JournalStatus s) => s switch
@@ -253,7 +296,8 @@ public partial class Ledger : ComponentBase, IAsyncDisposable
         StateHasChanged();
     }
 
-    private string HrefOf(string hash) => Nav.Uri.Split('#')[0] + hash;
+    /// <summary>This page's address relative to the base, with <paramref name="hash"/> in place of its own.</summary>
+    private string HrefOf(string hash) => Nav.ToBaseRelativePath(Nav.Uri).Split('#')[0] + hash;
 
     /// <summary>Show the view <paramref name="hash"/> names. A change of view moves focus to #main, so the reader
     /// starts at the top of what replaced the page.</summary>
@@ -266,12 +310,25 @@ public partial class Ledger : ComponentBase, IAsyncDisposable
 
     /* Blazor keeps a link to this page's own hash on the page without telling .NET, so the nav links show
        their view on click; LocationChanged covers back and forward. */
-    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) =>
-        _ = InvokeAsync(() =>
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => _ = ShowLocationAsync(e.Location);
+
+    /// <summary>Show the view of <paramref name="location"/> on the renderer's context. The event cannot await
+    /// this, so a failure goes to the renderer, as an event handler's would.</summary>
+    private async Task ShowLocationAsync(string location)
+    {
+        try
         {
-            ShowView(new Uri(e.Location).Fragment);
-            StateHasChanged();
-        });
+            await InvokeAsync(() =>
+            {
+                ShowView(new Uri(location).Fragment);
+                StateHasChanged();
+            });
+        }
+        catch (Exception err)
+        {
+            await DispatchExceptionAsync(err);
+        }
+    }
 
     private void BackToLedger()
     {
@@ -388,6 +445,8 @@ public partial class Ledger : ComponentBase, IAsyncDisposable
         finally
         {
             _pending = null;
+            /* An event handler that throws is not rendered again, so the reset renders here. */
+            StateHasChanged();
         }
         await LedgerFeedback.SucceedAsync(JS, $"{j.Number} diposting");
         await AfterChangeAsync(j.Number);
@@ -412,6 +471,8 @@ public partial class Ledger : ComponentBase, IAsyncDisposable
         finally
         {
             _pending = null;
+            /* An event handler that throws is not rendered again, so the reset renders here. */
+            StateHasChanged();
         }
         await LedgerFeedback.SucceedAsync(JS, $"{j.Number} dihapus");
         await AfterChangeAsync(null);
@@ -503,7 +564,8 @@ public partial class Ledger : ComponentBase, IAsyncDisposable
         await AfterChangeAsync(j.Number);
     }
 
-    private async Task OnKeptAsync(Journal j) => await LoadAsync();
+    /// <summary>The form kept a draft whose post failed: the register reloads to show it; the form stays open.</summary>
+    private async Task OnKeptAsync() => await LoadAsync();
 
     private async Task OnReversedAsync(ReversalResult r)
     {

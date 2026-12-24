@@ -17,8 +17,11 @@ after(async () => { if (targets !== null) await targets.close(); });
 const json = async (p, expr) => JSON.parse(await p.evalJS(`JSON.stringify(${expr})`));
 const TITLE = `document.querySelector('.fdy-app__title')?.textContent.trim() === 'Buku besar'`;
 
-/** Load `query` on `stack` at a viewport, reloaded at that size so the page starts there. */
+/** Load `query` on `stack` at a viewport, reloaded at that size so the page starts there. The page that is
+ * already open has finished starting first: Blazor reaches readyState complete while it still downloads its
+ * runtime, and a reload then aborts those fetches, which the console reports as errors. */
 async function at(p, w, h, ready) {
+  await p.waitFor(TITLE, { timeout: 30000 });
   await p.setViewport(w, h);
   await p.evalJS('window.__sized = true');
   await p.cmd('Page.reload', {});
