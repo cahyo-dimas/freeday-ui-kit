@@ -174,11 +174,15 @@ function keepSavedDraft(saved: Journal, err: unknown): never {
 /** The confirmation leaves the page, and focus is back in the form, before its answer arrives: the kit
  *  settles an Escape on the dialog's close event, a task later. A close request in that gap waits for the
  *  answer instead of being dropped: a discard has closed the form, keep editing lets the request ask again.
+ *  It looks again after every answer, because an earlier request may have asked in the meantime: however many
+ *  requests land in one gap, one question is open at a time.
  *  While the confirmation is open no request gets here, because it is modal and FdyModal takes an Escape
  *  only from inside its own dialog. */
 async function closeForm(): Promise<void> {
   if (saving.value !== null) return;
-  if (discard !== null && await discard) return;
+  while (discard !== null) {
+    if (await discard) return;
+  }
   if (readForm() === snapshot) { emit('close'); return; }
   const asked: Promise<boolean> = ask({ title: 'Buang perubahan?', acceptText: 'Buang', rejectText: 'Lanjut mengedit' });
   discard = asked;

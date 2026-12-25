@@ -5,6 +5,7 @@
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { withPage } from './harness.mjs';
 import { STACKS, presetTargets, skipFor } from './preset-targets.mjs';
 
@@ -533,6 +534,41 @@ for (const stack of FULL) {
       assert.equal(await vis(p, '#journal-form'), true, 'the form is still open');
       await clickText(p, CONFIRM_BUTTONS, 'Lanjut mengedit');
       await p.waitFor(`!${OPEN_DIALOG_TEXT('Buang perubahan?')} && ${VISIBLE('#journal-form')}`);
+      assert.deepEqual(p.errors, []);
+    });
+  });
+
+  /* Holding Escape: the key repeats every 30ms or so, so several close requests land in the one gap between
+     the question leaving the page and its answer. However many there are, at most one question is open at a
+     time, keeping the edit asks exactly once more, and Buang closes the form with nothing after it. */
+  test(`${stack}: Escapes held down through the answer gap ask one question at a time`, { skip }, async () => {
+    await withPage(targets.url(stack, ''), async (p) => {
+      await at(p, 1280, 900, READY);
+      await clickRow(p, 'JV-2026-0014');
+      await p.waitFor(`document.querySelector('#detail-title')?.textContent.trim() === 'JV-2026-0014'`);
+      await p.clickCenter('#detail [data-action="edit"]');
+      await p.waitFor(VISIBLE('#journal-form'));
+      await typeOver(p, `document.querySelector('#jf-desc')`, 'Tagihan listrik dan air Desember', 'description');
+      assert.equal(await p.evalJS(`(() => { window.__mostOpen = 0; const count = () => {
+          window.__mostOpen = Math.max(window.__mostOpen, document.querySelectorAll('dialog[data-fdy-confirm][open]').length); };
+        new MutationObserver(count).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['open'] }); return true; })()`), true);
+      await p.pressKey('Escape');
+      await p.waitFor(OPEN_DIALOG_TEXT('Buang perubahan?'));
+      const esc = { key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27, modifiers: 0 };
+      const held = [];
+      for (let i = 0; i < 4; i++) held.push(p.cmd('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...esc }), p.cmd('Input.dispatchKeyEvent', { type: 'keyUp', ...esc }));
+      await Promise.all(held);
+      await p.waitFor(OPEN_DIALOG_TEXT('Buang perubahan?'));
+      /* Whatever is still queued behind the answer has had its turn by now. */
+      await sleep(500);
+      assert.equal(await p.evalJS('window.__mostOpen'), 1, 'never two questions open at once');
+      assert.equal(await p.evalJS(`document.querySelectorAll('dialog[data-fdy-confirm][open]').length`), 1, 'keeping the edit asks exactly once more');
+      assert.equal(await vis(p, '#journal-form'), true, 'the form is still open');
+      await clickText(p, CONFIRM_BUTTONS, 'Buang');
+      await p.waitFor(`!${VISIBLE('#journal-form')} && !document.querySelector('dialog[data-fdy-confirm][open]')`);
+      await sleep(500);
+      assert.equal(await p.evalJS(`!!document.querySelector('dialog[open]')`), false, 'Buang closes the form and nothing asks after it');
+      assert.equal(await p.evalJS('window.__mostOpen'), 1, 'still never two at once');
       assert.deepEqual(p.errors, []);
     });
   });
