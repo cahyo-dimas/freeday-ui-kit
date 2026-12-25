@@ -180,9 +180,12 @@ function keepSavedDraft(saved: Journal, err: unknown): never {
  *  only from inside its own dialog. */
 async function closeForm(): Promise<void> {
   if (saving.value !== null) return;
-  if (discard !== null) {
-    if (await discard) return;
-    if (discard !== null) { await discard; return; }
+  const pending: Promise<boolean> | null = discard;
+  if (pending !== null) {
+    if (await pending) return;
+    /* Compared with the answer awaited, not with null: the asking call may not have cleared it yet. */
+    const merged: Promise<boolean> | null = discard;
+    if (merged !== null && merged !== pending) { await merged; return; }
   }
   if (readForm() === snapshot) { emit('close'); return; }
   const asked: Promise<boolean> = ask({ title: 'Buang perubahan?', acceptText: 'Buang', rejectText: 'Lanjut mengedit' });

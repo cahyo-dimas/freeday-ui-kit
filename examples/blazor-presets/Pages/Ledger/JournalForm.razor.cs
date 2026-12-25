@@ -231,7 +231,8 @@ public partial class JournalForm : ComponentBase
         if (_discard is Task<bool> pending)
         {
             if (await pending) return;
-            if (_discard is Task<bool> merged)
+            /* Compared with the answer awaited, not with null: the asking call may not have cleared it yet. */
+            if (_discard is Task<bool> merged && merged != pending)
             {
                 await merged;
                 return;

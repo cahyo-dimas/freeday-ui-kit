@@ -189,9 +189,12 @@ export function JournalForm(props: JournalFormProps): ReactElement {
    *  only from inside its own dialog. */
   async function closeForm(): Promise<void> {
     if (saving !== null) return;
-    if (discard.current !== null) {
-      if (await discard.current) return;
-      if (discard.current !== null) { await discard.current; return; }
+    const pending: Promise<boolean> | null = discard.current;
+    if (pending !== null) {
+      if (await pending) return;
+      /* Compared with the answer awaited, not with null: the asking call may not have cleared it yet. */
+      const merged: Promise<boolean> | null = discard.current;
+      if (merged !== null && merged !== pending) { await merged; return; }
     }
     if (textOf(latest.current) === snapshot.current) { props.onClose(); return; }
     const asked: Promise<boolean> = ask({ title: 'Buang perubahan?', acceptText: 'Buang', rejectText: 'Lanjut mengedit' });
