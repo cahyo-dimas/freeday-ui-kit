@@ -717,10 +717,7 @@ for (const stack of FULL) {
         await p.waitFor(TOAST('JV-2026-0015 dibalik dengan JV-2026-0015-R'), { timeout: 8000 });
         assert.equal(await p.evalJS(`document.querySelector('.fdy-toast__close')?.getAttribute('aria-label') ?? null`), 'Tutup',
           `the toast's close button is named in Indonesian at ${w}px`);
-        /* At 1280 the toast sits over the pane's action buttons; a reader would close it first. In headful Chrome
-           its entry animation can wait half a second for its first frame, longer than clickCenter allows for
-           motion to settle, so the click waits for the toast to finish arriving. */
-        await p.waitFor(`[...document.querySelectorAll('.fdy-toast')].every((t) => t.getAnimations().every((a) => a.playState !== 'running'))`);
+        /* At 1280 the toast sits over the pane's action buttons; a reader would close it first. */
         await p.clickCenter('.fdy-toast__close');
         await p.waitFor(`${READY} && !document.querySelector('dialog[open]') && !document.querySelector('.fdy-toast')`, { timeout: 8000 });
         await clickRow(p, 'JV-2026-0015');

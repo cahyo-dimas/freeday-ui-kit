@@ -301,6 +301,25 @@ export async function withPage(fileUrl, fn) {
        clicked. Short timeout, then click anyway, an element under a permanently animating parent
        (a spinner, a shimmer) must not hang the suite. */
     const ANIMATION_SETTLE_MS = 600; // longer than --dur-slow; kit animations are all shorter
+    /* The 600ms window assumes an animation starts when it is created. Headful Chrome can hold a
+       top-layer entry animation (a toast, a confirmation) pending, with no first frame, for half a
+       second, reporting playState 'running' and currentTime 0 the whole time, so the window ran out
+       before anything had moved. The settle first waits for every animation on the target and its
+       ancestors to have started, bounded, and only then counts the 600ms. */
+    const ANIMATION_START_MS = 3000;
+
+    /* A missing element reports nothing pending: stillMoving decides what a missing target means. */
+    const stillPending = (selector) => `(function () {
+      var el = document.querySelector(${JSON.stringify(selector)});
+      if (!el) return false;
+      for (var n = el; n; n = n.parentElement) {
+        var all = n.getAnimations ? n.getAnimations() : [];
+        for (var i = 0; i < all.length; i++) {
+          if (all[i].pending) return true;
+        }
+      }
+      return false;
+    })()`;
 
     const stillMoving = (selector) => `(function () {
       var el = document.querySelector(${JSON.stringify(selector)});
@@ -313,6 +332,16 @@ export async function withPage(fileUrl, fn) {
       }
       return false;
     })()`;
+
+    /** Wait until `selector` and its ancestors have started every animation, then until none still runs. */
+    const settle = async (selector, verb) => {
+      try {
+        await waitFor(`!${stillPending(selector)}`, { timeout: ANIMATION_START_MS });
+      } catch (err) {
+        throw new Error(`${verb} ${selector}: an animation on it or an ancestor was still waiting for its first frame after ${ANIMATION_START_MS}ms`, { cause: err });
+      }
+      await waitFor(`!${stillMoving(selector)}`, { timeout: ANIMATION_SETTLE_MS });
+    };
 
     /* Does the point exist at all. A click is delivered to COORDINATES, so a target below the fold
        is clicked at a spot nobody can see and the run fails as an assertion three lines later,
@@ -335,7 +364,7 @@ export async function withPage(fileUrl, fn) {
     })()`;
 
     const clickCenter = async (selector) => {
-      await waitFor(`!${stillMoving(selector)}`, { timeout: ANIMATION_SETTLE_MS });
+      await settle(selector, 'clickCenter');
       /* Bring it into view first: a viewport shorter than the author's leaves the target below the
          fold, and a click at coordinates nobody can see is a silent no-op. */
       await evalJS(`(function () {
@@ -343,7 +372,7 @@ export async function withPage(fileUrl, fn) {
         if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center', inline: 'center' });
         return true;
       })()`);
-      await waitFor(`!${stillMoving(selector)}`, { timeout: ANIMATION_SETTLE_MS });
+      await settle(selector, 'clickCenter');
 
       const c = await centerOf(selector);
       if (c === null) throw new Error('cannot click missing element: ' + selector);
@@ -373,7 +402,7 @@ export async function withPage(fileUrl, fn) {
         if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center', inline: 'center' });
         return true;
       })()`);
-      await waitFor(`!${stillMoving(selector)}`, { timeout: ANIMATION_SETTLE_MS });
+      await settle(selector, 'hoverCenter');
       const c = await centerOf(selector);
       if (c === null) throw new Error('cannot hover missing element: ' + selector);
       await cmd('Input.dispatchMouseEvent', { type: 'mouseMoved', x: c.x, y: c.y });
