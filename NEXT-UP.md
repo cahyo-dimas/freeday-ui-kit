@@ -68,7 +68,7 @@ Jangan dikerjakan sebelum pemicunya datang. Nomor `#` merujuk ke §10.
 | `FdyTable` tidak punya opsi kolom untuk sel angka (`.fdy-table__num`); preset memakai `align: 'right'` dan `mono` | ditemukan preset `ledger`; app pertama yang butuh |
 | `FdyModal` dan `FdyDrawer` React tidak menerima `id` atau atribut lain, jadi id-nya ditaruh di div pembungkus | ditemukan preset `ledger`; app pertama yang butuh |
 | `FdyMenu` React tidak bisa menghentikan aktivasi baris tabel; preset membungkusnya dengan div yang menghentikan klik | ditemukan preset `ledger`; app pertama yang butuh |
-| `FdyDrawer` React tidak menyaring `cancel` dan `close` yang naik dari dialog bersarang (`FdyModal` sudah sejak cabang ini), jadi Escape di dialog anak ikut menutup drawer | ditemukan preset `ledger`; app pertama yang menaruh dialog di dalam drawer |
+| `FdyDrawer` React tidak menyaring `cancel` dan `close` yang naik dari dialog bersarang (`FdyModal` sudah sejak 4.8.0), jadi Escape di dialog anak ikut menutup drawer | ditemukan preset `ledger`; app pertama yang menaruh dialog di dalam drawer |
 | Celah kit: `.fdy-toast-region` menempel di pojok kanan bawah dan tidak tahu ada panel samping, jadi di 1280px toast sukses menutupi kaki panel detail, termasuk tombol aksinya dan tautan pembalikan `open-original`. Terjadi di vanilla (HTTP dan `file://`), Vue, React dan Blazor. Dengan font identitas `ledger` yang lebih lebar, toast jadi dua baris dan menutup lebih banyak. Uji preset menutup toast dulu lewat tombol "Tutup"-nya; layar dan kit tidak diubah | ditemukan preset `ledger`; app pertama yang mengeluhkannya |
 | `selectable` bersama `freeze`: kolom checkbox tidak ikut dibekukan. Sudah didokumentasikan di `COMPONENTS.md`, belum ditangani | ditemukan preset `ledger`; app pertama yang butuh keduanya |
 | Blazor: `FdyCfl` tidak punya `Id` dan `Describedby`, jadi pesan galat baris jurnal tidak terikat ke isian akunnya | ditemukan preset `ledger`; app Blazor pertama yang butuh |
@@ -128,7 +128,7 @@ remount dengan key, supaya state tidak hilang saat bahasa diganti.
 
 | # | Butir | Pemicu |
 |---|---|---|
-| B2 | Preset identitas `ledger`, `inbox`, `thread`, `field`, masing-masing dengan layar desktop dan mobile di atas `USAGE.md` §8. Berupa contoh, bukan impor. **`ledger` selesai, belum dirilis** (cabang `feat/preset-ledger`); formatnya ada di `presets/README.md`, dan celah kit yang ditemukannya di §2. `inbox`, `thread` dan `field` mengikuti format yang sama | `ledger`: owner meminta. `inbox`, `thread`, `field`: menunggu demand, yaitu app yang butuh layar sejenis |
+| B2 | Preset identitas `ledger`, `inbox`, `thread`, `field`, masing-masing dengan layar desktop dan mobile di atas `USAGE.md` §8. Berupa contoh, bukan impor. **`ledger` terbit di 4.8.0**; formatnya ada di `presets/README.md`, dan celah kit yang ditemukannya di §2. `inbox`, `thread` dan `field` mengikuti format yang sama | `ledger`: owner meminta. `inbox`, `thread`, `field`: menunggu demand, yaitu app yang butuh layar sejenis |
 | D | Tinta palet lewat alias (`--primary-on`, dipetakan blok tema ke `--color-on-primary`), supaya island terbalik dan wrapper polos jalan tanpa mengulang palet | laporan pertama label island yang rusak |
 | C | Server MCP di paket (`bin`) dengan tool `check_identity` | B2 ada, dan agen konsumen sering melanggar kontrak identitas |
 

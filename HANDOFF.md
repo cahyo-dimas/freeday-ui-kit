@@ -11,6 +11,13 @@ ada di [`docs/superpowers/specs/2026-07-21-freeday-ui-kit-design.md`](docs/super
 
 ## Di mana kita sekarang
 
+**`4.8.0`, preset identitas pertama `ledger`** (2026-12-25). Tanpa catatan app yang memicunya; owner memintanya.
+`presets/ledger/` adalah layar buku besar lengkap untuk disalin, dengan identitasnya sendiri: violet di atas slate,
+Plus Jakarta Sans yang di-host sendiri, ikon Lucide, dan ringkasan berbentuk persamaan buku besar. Layar yang sama
+ada untuk Vue, React dan Blazor di `examples/*-presets`. Celah kit yang ditemukannya diperbaiki di rilis ini
+(baris current tabel, kolom `nowrap` dan beku, bottom nav opsional di `FdyAppShell`, rail tersembunyi di
+`.fdy-page__columns`, Escape di `FdyModal`, warna kategori di `.fdy-icon-chip`); sisanya dicatat di `NEXT-UP.md` §2.
+
 **`4.7.2`, angka lebar rentang tanggal di `COMPONENTS.md`** (2026-12-18). Tanpa catatan app, hanya dokumentasi.
 Lebar rentang tanggal satu field kini hasil ukur di Chrome, dan saran `--w-xl` di filterbar tetap.
 

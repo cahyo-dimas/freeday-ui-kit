@@ -9,7 +9,7 @@ benar. Perubahan seperti itu ditulis di bawah `### Changed: BREAKING (types)` �
 lama → tipe baru, dan cara menyempitkannya — bukan di bawah `### Added`, betapapun aditifnya dari
 sisi kit.
 
-## [Unreleased]
+## [4.8.0] - 2026-12-25
 
 **Preset identitas pertama, `ledger`.** Tanpa catatan app; pemicunya permintaan owner (B2 di `NEXT-UP.md` §5).
 Preset adalah layar contoh lengkap dengan identitasnya sendiri, untuk disalin, bukan diimpor. Membangunnya
