@@ -40,6 +40,39 @@ async function at(p, w, h, ready) {
   await p.waitFor(ready, { timeout: 30000 });
 }
 
+/** The summary's geometry: per item its row, its figure's bottom, whether its label is cut, and how far each
+ *  operator's ink centre sits from its icon chip's centre. */
+const SUMMARY_ROWS = `document.fonts.ready.then(() => [...document.querySelectorAll('#summary > .fdy-stat')].map((s) => {
+  const box = s.getBoundingClientRect(); const dt = s.querySelector('.fdy-stat__label');
+  const spans = [...dt.querySelectorAll('span')].map((e) => e.getBoundingClientRect());
+  const cut = dt.scrollWidth > dt.clientWidth + 1 || dt.scrollHeight > dt.clientHeight + 1 || spans.some((r) => r.left < box.left - 0.5 || r.right > box.right + 0.5);
+  const op = s.querySelector('.ledger-op'); let opOff = null;
+  if (op !== null) {
+    const m = document.createElement('span'); m.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline';
+    op.appendChild(m); const base = m.getBoundingClientRect().top; m.remove();
+    const cs = getComputedStyle(op); const ctx = document.createElement('canvas').getContext('2d');
+    ctx.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily; const tm = ctx.measureText(op.textContent);
+    const chip = op.nextElementSibling.getBoundingClientRect();
+    opOff = base + (tm.actualBoundingBoxDescent - tm.actualBoundingBoxAscent) / 2 - (chip.top + chip.height / 2);
+  }
+  return { top: Math.round(box.top), bottom: s.querySelector('.fdy-stat__value').getBoundingClientRect().bottom, label: dt.textContent.trim(), cut, opOff };
+}))`;
+
+/** Asserts the summary's rows: four items, the figures of each row within 1px, no label cut, operators centred. */
+async function summaryRows(p, where) {
+  const r = await p.evalJS(SUMMARY_ROWS);
+  assert.equal(r.length, 4, `four summary items at ${where}`);
+  for (const top of new Set(r.map((i) => i.top))) {
+    const row = r.filter((i) => i.top === top);
+    const spread = Math.max(...row.map((i) => i.bottom)) - Math.min(...row.map((i) => i.bottom));
+    assert.ok(spread <= 1, `figures of ${row.map((i) => i.label).join(' / ')} line up at ${where} (off by ${spread.toFixed(1)}px)`);
+  }
+  assert.deepEqual(r.filter((i) => i.cut).map((i) => i.label), [], `no summary label is cut at ${where}`);
+  for (const i of r.filter((x) => x.opOff !== null)) {
+    assert.ok(Math.abs(i.opOff) <= 1, `the operator of ${i.label} is centred on its chip at ${where} (off by ${i.opOff.toFixed(2)}px)`);
+  }
+}
+
 for (const stack of STACKS) {
   test(`${stack}: loads clean at 1280px and 390px with the ledger identity applied`, { skip: skipFor(stack) }, async () => {
     await withPage(targets.url(stack, ''), async (p) => {
@@ -212,24 +245,23 @@ for (const stack of FULL) {
   });
 
   /* The summary reads as a grid, so the figures of one row share a baseline even when one label wraps and
-     its neighbour does not, and no label is cut to make them fit. */
-  test(`${stack}: the summary's figures line up in each row and no label is cut`, { skip }, async () => {
+     its neighbour does not, and no label is cut to make them fit. With a filter on, the middle labels grow to
+     "Total debit (terlihat)" and "Total kredit (terlihat)", so the same holds there too. Each operator's ink
+     (measured through a canvas from its baseline) is centred on its icon chip. */
+  test(`${stack}: the summary's figures line up in each row, no label is cut, and the operators sit centred`, { skip }, async () => {
     await withPage(targets.url(stack, ''), async (p) => {
       for (const w of [390, 800, 1280]) {
         await at(p, w, 900, READY);
-        const r = await json(p, `(() => [...document.querySelectorAll('#summary > .fdy-stat')].map((s) => {
-          const v = s.querySelector('.fdy-stat__value');
-          const cut = [...s.querySelectorAll('.fdy-stat__label, .fdy-stat__label *')].some((e) => e.scrollWidth > e.clientWidth + 1);
-          return { top: Math.round(s.getBoundingClientRect().top), bottom: v.getBoundingClientRect().bottom, label: s.querySelector('.fdy-stat__label').textContent.trim(), cut };
-        }))()`);
-        assert.equal(r.length, 4, `four summary items at ${w}px`);
-        for (const top of new Set(r.map((i) => i.top))) {
-          const row = r.filter((i) => i.top === top);
-          const spread = Math.max(...row.map((i) => i.bottom)) - Math.min(...row.map((i) => i.bottom));
-          assert.ok(spread <= 1, `figures of ${row.map((i) => i.label).join(' / ')} line up at ${w}px (off by ${spread.toFixed(1)}px)`);
-        }
-        assert.deepEqual(r.filter((i) => i.cut).map((i) => i.label), [], `no summary label is cut at ${w}px`);
+        await summaryRows(p, `${w}px`);
       }
+      await at(p, 960, 900, READY);
+      await p.clickCenter('#status-chips [data-value="posted"]');
+      await p.waitFor(`document.querySelector('#summary-debit-label').textContent === 'Total debit (terlihat)'`);
+      await summaryRows(p, '960px with a filter on');
+      await p.setViewport(390, 900);
+      await p.waitFor(`innerWidth === 390 && document.querySelector('#summary-credit-label').textContent === 'Total kredit (terlihat)'`);
+      await p.evalJS('new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true))))');
+      await summaryRows(p, '390px with a filter on');
       assert.deepEqual(p.errors, []);
     });
   });

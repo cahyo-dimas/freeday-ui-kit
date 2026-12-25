@@ -364,8 +364,12 @@ All copy is Indonesian with `lang="id"`, like the faktur examples.
   carries `data-total`. Values in `--text-2xl`. The screen's own rules (the page's `<style
   data-screen>`, each app's `screen.css`) put it on one surface, four across from `md` and two by two
   below it (never three and one), and "Saldo akhir" on `--color-primary-soft` with
-  `--color-primary-strong` text. The tones name a kind of figure, never a level; the semantic colours
-  stay with the statuses.
+  `--color-primary-strong` text. Each item puts its label at the top and its figure at the bottom, so
+  the figures of a row line up however the labels wrap. Each operator's box is trimmed to the x-height
+  (`text-box: trim-both ex alphabetic`), which centres its ink on the icon chip; a browser without
+  `text-box` leaves it about 3px low. The surface is drawn by hand rather than with
+  `.fdy-stats--boxed`, whose dividers assume a single row. The tones name a kind of figure, never a
+  level; the semantic colours stay with the statuses.
 - **Icons:** Lucide (ISC, four of them from Feather, MIT; the notices sit in one comment per icon
   module), stroke `currentColor`, `aria-hidden`, each beside text that says the same thing. Twelve:
   book-open, list-tree, chart-column and calendar in the sidebar (`.fdy-nav__icon`) and the bottom nav
@@ -672,6 +676,9 @@ Assertions, per target:
   every sidebar item (1280px) and bottom-nav item (390px) holds an icon; the summary shows `+ − =` in
   order;
 - the summary is four across at 1280, 1000 and 960px and two by two at 959, 800 and 390px;
+- at 390, 800 and 1280px, and with a status filter on at 960 and 390px (where the middle labels read
+  "(terlihat)"), the figures of one row end within 1px of each other, no label is cut, and each
+  operator's ink centre is within 1px of its icon chip's centre;
 - the summary's labels, operators, figures and icons measure at least 4.5:1 against what is behind them
   in light and in dark, each icon chip has its own tone, and "Saldo akhir" sits on
   `--color-primary-soft` with `--color-primary-strong` figures;
