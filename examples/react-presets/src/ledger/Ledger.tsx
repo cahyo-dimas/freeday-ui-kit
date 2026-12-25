@@ -30,7 +30,11 @@ type TotalKey = keyof Totals;
 interface NavItem { href: string; label: string; icon: IconName }
 interface StateBox { className: string; icon: IconName; title: string; text: string; action: 'retry' | 'new' | 'clear-filters'; label: string }
 /** One item of the summary: its figure, its label's id, its icon and tone, and the operator before it. */
-interface TotalItem { key: TotalKey; id: string | undefined; icon: IconName; tone: number; op: string }
+/** The kit's eight categorical tones (.fdy-icon-chip--tone-N). */
+type Tone = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+/** The equation's operators; the opening balance has none. */
+type Operator = '' | '+' | '−' | '=';
+interface TotalItem { key: TotalKey; id: string | undefined; icon: IconName; tone: Tone; op: Operator }
 /** One opening of the journal form. `seq` keys the form, so every opening mounts a fresh one. */
 interface FormAsk { seq: number; open: boolean; mode: JournalFormMode; source: Journal | null }
 interface ReverseAsk { seq: number; open: boolean; source: Journal | null }
