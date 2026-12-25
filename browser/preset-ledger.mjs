@@ -211,6 +211,29 @@ for (const stack of FULL) {
     });
   });
 
+  /* The summary reads as a grid, so the figures of one row share a baseline even when one label wraps and
+     its neighbour does not, and no label is cut to make them fit. */
+  test(`${stack}: the summary's figures line up in each row and no label is cut`, { skip }, async () => {
+    await withPage(targets.url(stack, ''), async (p) => {
+      for (const w of [390, 800, 1280]) {
+        await at(p, w, 900, READY);
+        const r = await json(p, `(() => [...document.querySelectorAll('#summary > .fdy-stat')].map((s) => {
+          const v = s.querySelector('.fdy-stat__value');
+          const cut = [...s.querySelectorAll('.fdy-stat__label, .fdy-stat__label *')].some((e) => e.scrollWidth > e.clientWidth + 1);
+          return { top: Math.round(s.getBoundingClientRect().top), bottom: v.getBoundingClientRect().bottom, label: s.querySelector('.fdy-stat__label').textContent.trim(), cut };
+        }))()`);
+        assert.equal(r.length, 4, `four summary items at ${w}px`);
+        for (const top of new Set(r.map((i) => i.top))) {
+          const row = r.filter((i) => i.top === top);
+          const spread = Math.max(...row.map((i) => i.bottom)) - Math.min(...row.map((i) => i.bottom));
+          assert.ok(spread <= 1, `figures of ${row.map((i) => i.label).join(' / ')} line up at ${w}px (off by ${spread.toFixed(1)}px)`);
+        }
+        assert.deepEqual(r.filter((i) => i.cut).map((i) => i.label), [], `no summary label is cut at ${w}px`);
+      }
+      assert.deepEqual(p.errors, []);
+    });
+  });
+
   /* Every label, operator, figure and icon of the summary reads at 4.5:1 on what is actually behind it, in
      both themes; "Saldo akhir" sits on --color-primary-soft with --color-primary-strong figures. Colours are
      read back through a canvas, so any colour syntax the kit emits compares, and a translucent background

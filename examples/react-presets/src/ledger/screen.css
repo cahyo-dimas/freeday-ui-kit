@@ -3,7 +3,8 @@
    surface. The same rules as the <style data-screen> block of presets/ledger/index.html. */
 #summary{--fdy-stat-value-size:var(--text-2xl);grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-1);margin:0;padding:var(--space-2);background:var(--color-surface);border:var(--bw) solid var(--color-border);border-radius:var(--radius-xl);box-shadow:var(--shadow-1);}
 @media (min-width:960px){#summary{grid-template-columns:repeat(4,minmax(0,1fr));}}
-#summary > .fdy-stat{gap:var(--space-3);padding:var(--space-3);border-radius:var(--radius-lg);}
+/* A row's items stretch to its height; the figure sits at the end, so a wrapped label beside a short one leaves the figures on one line. */
+#summary > .fdy-stat{justify-content:space-between;gap:var(--space-3);padding:var(--space-3);border-radius:var(--radius-lg);}
 #summary dt{display:flex;align-items:center;gap:var(--space-2);}
 #summary dd{margin:0;}
 #summary .ledger-op{font-size:var(--text-xl);font-weight:var(--weight-bold);line-height:1;letter-spacing:0;color:var(--color-primary-strong);}
