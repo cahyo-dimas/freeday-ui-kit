@@ -32,6 +32,8 @@ async function at(p, w, h, ready) {
 for (const stack of STACKS) {
   test(`${stack}: loads clean at 1280px and 390px with the ledger identity applied`, { skip: skipFor(stack) }, async () => {
     await withPage(targets.url(stack, ''), async (p) => {
+      /* The shadow asserted is the light one; the identity follows the OS, and a desktop set to Dark would apply the dark one. */
+      await p.setColorScheme('light');
       for (const [w, h, density, control] of [[1280, 900, 'compact', '#new-journal'], [390, 844, 'touch', '#new-journal-mobile']]) {
         await at(p, w, h, TITLE);
         await p.waitFor(`!!document.querySelector(${JSON.stringify(control)})`, { timeout: 10000 });
@@ -791,6 +793,8 @@ for (const stack of ['vanilla', 'vanilla-file']) {
   test(`${stack}: identity off shows the kit's defaults at every width, and density stays comfortable`, { skip }, async () => {
     await withPage(targets.url(stack, '?identity=off'), async (p) => {
       const want = { primary: 'azure', neutral: 'slate', density: 'comfortable', radius: kitDefault('--radius-md'), shadow: kitDefault('--shadow-1'), identity: false };
+      /* kitDefault reads the first, light, value of a token; a desktop set to Dark would apply the dark one. */
+      await p.setColorScheme('light');
       await at(p, 1280, 900, READY);
       assert.deepEqual(await json(p, LOOK), want, 'at 1280px');
       await p.setViewport(390, 844);
