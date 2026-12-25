@@ -1,0 +1,10 @@
+/* ledger: the identity's one font, self-hosted. Plus Jakarta Sans by Tokotype, variable (weights 200 to 800),
+   Latin subset, SIL Open Font License 1.1 (fonts/OFL.txt travels with the file). Load it before identity.css.
+   To use another font, replace the file and the family here and the three --font-* tokens in identity.css. */
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('fonts/plus-jakarta-sans.woff2') format('woff2');
+}

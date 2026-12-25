@@ -94,6 +94,34 @@ for (const name of PRESETS) {
   });
 }
 
+/* ---- 1b. A font the identity names is self-hosted ------------------------------------------------ */
+
+/** The first family of each --font-* token in an identity file, unquoted; only quoted (named) families. */
+const namedFonts = (css) => [...new Set([...css.matchAll(/--font-[a-z]+\s*:\s*(['"])([^'"]+)\1/g)].map((m) => m[2]))];
+
+for (const name of PRESETS) {
+  test(`presets/${name}: every font its identity names first is self-hosted by fonts.css, with its licence`, () => {
+    const fonts = namedFonts(read(`presets/${name}/identity.css`));
+    if (fonts.length === 0) return;
+    assert.ok(existsSync(join(root, `presets/${name}/fonts.css`)), `identity.css names ${fonts.join(', ')} and presets/${name}/fonts.css is missing`);
+    const css = read(`presets/${name}/fonts.css`).replace(/\/\*[\s\S]*?\*\//g, '');
+    const faces = [...css.matchAll(/@font-face\s*\{([^}]*)\}/g)].map((m) => m[1]);
+    for (const font of fonts) {
+      const face = faces.find((f) => new RegExp(`font-family\\s*:\\s*['"]${font}['"]`).test(f));
+      assert.ok(face !== undefined, `no @font-face for "${font}" in fonts.css`);
+      assert.match(face, /font-display\s*:\s*swap/, `"${font}" does not swap`);
+      const urls = [...face.matchAll(/url\(\s*['"]?([^'")]+)['"]?\s*\)/g)].map((m) => m[1]);
+      assert.ok(urls.length > 0, `"${font}" has no url()`);
+      for (const u of urls) {
+        assert.ok(!/^([a-z]+:|\/)/i.test(u), `"${font}" loads ${u}, which is not relative to the preset`);
+        assert.ok(existsSync(join(root, `presets/${name}`, u)), `"${font}" loads ${u}, which is not in presets/${name}`);
+      }
+    }
+    assert.deepEqual(css.replace(/@font-face\s*\{[^}]*\}/g, '').trim(), '', 'fonts.css holds only @font-face rules');
+    assert.ok(existsSync(join(root, `presets/${name}/fonts/OFL.txt`)), 'the font ships without its licence (fonts/OFL.txt)');
+  });
+}
+
 /* ---- 5. The brief is filled -------------------------------------------------------------------- */
 
 /** The text after a brief line's label: everything after its first colon, trimmed. */
@@ -151,6 +179,16 @@ test('no preset page or host page requests anything from another origin', () => 
   assert.deepEqual(offenders, []);
 });
 
+test('no preset stylesheet, or an app\'s copy of one, loads anything from another origin', () => {
+  const sheets = [
+    ...filesUnder('presets'),
+    ...PRESETS.flatMap((n) => Object.values(presetDirs(n)).filter((d) => existsSync(join(root, d))).flatMap((d) => filesUnder(d))),
+  ].filter((f) => f.endsWith('.css'));
+  assert.ok(sheets.length > 0, 'no stylesheet scanned');
+  const offenders = sheets.flatMap((f) => [...read(f).matchAll(/(?:url\(\s*['"]?|@import\s+['"])((?:[a-z]+:)?\/\/[^'")\s]*)/gi)].map((m) => `${f}: ${m[1]}`));
+  assert.deepEqual(offenders, []);
+});
+
 /* ---- 2. Copies match ---------------------------------------------------------------------------- */
 
 const APPS = { vue: 'examples/vue-presets', react: 'examples/react-presets', blazor: 'examples/blazor-presets' };
@@ -159,12 +197,34 @@ const pascal = (name) => name.replace(/(^|-)([a-z])/g, (_m, _d, c) => c.toUpperC
 /** Where each example app keeps a preset's own files. */
 const presetDirs = (name) => ({ vue: `${APPS.vue}/src/${name}`, react: `${APPS.react}/src/${name}`, blazorPage: `${APPS.blazor}/Pages/${pascal(name)}`, blazorAssets: `${APPS.blazor}/wwwroot/${name}` });
 
+/** The files of a preset that every app copies as they are: the identity, the font face and the font folder. */
+const identityFiles = (name) => filesUnder(`presets/${name}`).map((f) => f.slice(`presets/${name}/`.length))
+  .filter((f) => f === 'identity.css' || f === 'fonts.css' || f.startsWith('fonts/'));
+
 for (const name of PRESETS) {
-  test(`${name}: every example app's identity.css is the preset's, byte for byte`, () => {
+  test(`${name}: every example app's identity, font face and font files are the preset's, byte for byte`, () => {
     const d = presetDirs(name);
-    const want = read(`presets/${name}/identity.css`);
-    for (const copy of [`${d.vue}/identity.css`, `${d.react}/identity.css`, `${d.blazorAssets}/identity.css`]) {
-      assert.equal(read(copy), want, `${copy} drifted from presets/${name}/identity.css`);
+    const files = identityFiles(name);
+    assert.ok(files.includes('identity.css'), `found ${files.join(', ')}`);
+    for (const f of files) {
+      const want = readFileSync(join(root, `presets/${name}/${f}`));
+      for (const dir of [d.vue, d.react, d.blazorAssets]) {
+        const copy = `${dir}/${f}`;
+        assert.ok(existsSync(join(root, copy)), `${copy} is missing`);
+        assert.ok(readFileSync(join(root, copy)).equals(want), `${copy} drifted from presets/${name}/${f}`);
+      }
+    }
+  });
+
+  test(`${name}: the screen's own rules are the same in every stack (the page's <style data-screen>, each app's screen.css)`, () => {
+    const d = presetDirs(name);
+    const page = read(`presets/${name}/index.html`);
+    const m = /<style data-screen>([\s\S]*?)<\/style>/.exec(page);
+    if (m === null) return;
+    const rules = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '').trim();
+    for (const dir of [d.vue, d.react, d.blazorAssets]) {
+      assert.ok(existsSync(join(root, dir, 'screen.css')), `${dir}/screen.css is missing`);
+      assert.equal(rules(read(`${dir}/screen.css`)), rules(m[1]), `${dir}/screen.css differs from the page's <style data-screen>`);
     }
   });
 
@@ -192,7 +252,8 @@ test('every media query literal in a preset page or a Blazor interop file is a k
   const values = Object.values(breakpoints);
   const files = [
     ...PRESETS.map((n) => `presets/${n}/index.html`),
-    ...(existsSync(join(root, APPS.blazor, 'wwwroot')) ? filesUnder(`${APPS.blazor}/wwwroot`).filter((f) => (f.endsWith('.js') || f.endsWith('.html')) && !f.includes('/freeday/')) : []),
+    ...(existsSync(join(root, APPS.blazor, 'wwwroot')) ? filesUnder(`${APPS.blazor}/wwwroot`).filter((f) => /\.(js|html|css)$/.test(f) && !f.includes('/freeday/')) : []),
+    ...PRESETS.flatMap((n) => [presetDirs(n).vue, presetDirs(n).react]).filter((d) => existsSync(join(root, d))).flatMap((d) => filesUnder(d)).filter((f) => f.endsWith('.css')),
   ].filter((f) => existsSync(join(root, f)));
   const found = files.flatMap((f) => [...read(f).matchAll(/\((max|min)-width:\s*([\d.]+)px\)/g)].map((m) => ({ f, kind: m[1], px: Number(m[2]) })));
   assert.ok(found.length > 0, 'no media query literal found, the regex or the files changed');

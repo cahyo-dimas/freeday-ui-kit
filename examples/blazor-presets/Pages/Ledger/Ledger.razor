@@ -14,7 +14,7 @@
             @foreach (NavItem n in NavItems)
             {
                 NavItem item = n;
-                <a class="fdy-nav__item" href="@HrefOf(item.Hash)" aria-current="@(Active == item.Hash ? "page" : null)" @onclick="() => ShowView(item.Hash)"><span class="fdy-nav__label">@item.Label</span></a>
+                <a class="fdy-nav__item" href="@HrefOf(item.Hash)" aria-current="@(Active == item.Hash ? "page" : null)" @onclick="() => ShowView(item.Hash)"><span class="fdy-nav__icon">@LedgerIcons.Svg(item.Icon)</span><span class="fdy-nav__label">@item.Label</span></a>
             }
         </nav>
     </NavContent>
@@ -23,7 +23,7 @@
             @foreach (NavItem n in NavItems)
             {
                 NavItem item = n;
-                <a class="fdy-bottomnav__item" href="@HrefOf(item.Hash)" aria-current="@(Active == item.Hash ? "page" : null)" @onclick="() => ShowView(item.Hash)"><span class="fdy-bottomnav__label">@item.Label</span></a>
+                <a class="fdy-bottomnav__item" href="@HrefOf(item.Hash)" aria-current="@(Active == item.Hash ? "page" : null)" @onclick="() => ShowView(item.Hash)"><span class="fdy-bottomnav__icon">@LedgerIcons.Svg(item.Icon)</span><span class="fdy-bottomnav__label">@item.Label</span></a>
             }
         </nav>
     </BottomNavContent>
@@ -44,7 +44,7 @@
                 </div>
                 @if (!_phone)
                 {
-                    <div class="fdy-page__actions"><button class="fdy-btn" type="button" id="new-journal" @onclick="OpenNewForm">Jurnal baru</button></div>
+                    <div class="fdy-page__actions"><button class="fdy-btn" type="button" id="new-journal" @onclick="OpenNewForm"><span class="fdy-btn__icon">@LedgerIcons.Svg(LedgerIcon.Plus)</span>Jurnal baru</button></div>
                 }
             </header>
 
@@ -84,12 +84,13 @@
                 </div>
             </div>
 
-            @* Opening and closing cover the whole period; the middle two cover the visible posted rows. *@
-            <dl class="fdy-dl fdy-dl--grid" id="summary">
-                <div><dt>Saldo awal</dt><dd class="fdy-mono" data-total="opening">@Figure(t => t.Opening)</dd></div>
-                <div><dt id="summary-debit-label">@(Narrowed ? "Total debit (terlihat)" : "Total debit")</dt><dd class="fdy-mono" data-total="debit">@Figure(t => t.Debit)</dd></div>
-                <div><dt id="summary-credit-label">@(Narrowed ? "Total kredit (terlihat)" : "Total kredit")</dt><dd class="fdy-mono" data-total="credit">@Figure(t => t.Credit)</dd></div>
-                <div><dt>Saldo akhir</dt><dd class="fdy-mono" data-total="closing">@Figure(t => t.Closing)</dd></div>
+            @* The ledger equation. Opening and closing cover the whole period; the middle two cover the visible posted rows.
+               The operators are aria-hidden: a screen reader hears each label and its figure. *@
+            <dl class="fdy-stats" id="summary">
+                <div class="fdy-stat"><dt class="fdy-stat__label"><span class="fdy-icon-chip fdy-icon-chip--lg fdy-icon-chip--tone-1" aria-hidden="true">@LedgerIcons.Svg(LedgerIcon.Wallet)</span><span>Saldo awal</span></dt><dd class="fdy-stat__value fdy-mono" data-total="opening">@Figure(t => t.Opening)</dd></div>
+                <div class="fdy-stat"><dt class="fdy-stat__label"><span class="ledger-op" aria-hidden="true">+</span><span class="fdy-icon-chip fdy-icon-chip--lg fdy-icon-chip--tone-3" aria-hidden="true">@LedgerIcons.Svg(LedgerIcon.ArrowDownLeft)</span><span id="summary-debit-label">@(Narrowed ? "Total debit (terlihat)" : "Total debit")</span></dt><dd class="fdy-stat__value fdy-mono" data-total="debit">@Figure(t => t.Debit)</dd></div>
+                <div class="fdy-stat"><dt class="fdy-stat__label"><span class="ledger-op" aria-hidden="true">−</span><span class="fdy-icon-chip fdy-icon-chip--lg fdy-icon-chip--tone-5" aria-hidden="true">@LedgerIcons.Svg(LedgerIcon.ArrowUpRight)</span><span id="summary-credit-label">@(Narrowed ? "Total kredit (terlihat)" : "Total kredit")</span></dt><dd class="fdy-stat__value fdy-mono" data-total="credit">@Figure(t => t.Credit)</dd></div>
+                <div class="fdy-stat"><dt class="fdy-stat__label"><span class="ledger-op" aria-hidden="true">=</span><span class="fdy-icon-chip fdy-icon-chip--lg fdy-icon-chip--tone-7" aria-hidden="true">@LedgerIcons.Svg(LedgerIcon.Scale)</span><span>Saldo akhir</span></dt><dd class="fdy-stat__value fdy-mono" data-total="closing">@Figure(t => t.Closing)</dd></div>
             </dl>
             <p class="fdy-text-muted" id="filter-note" hidden="@(!Narrowed)">Saldo berjalan disembunyikan selama filter aktif</p>
 
@@ -99,6 +100,7 @@
                         @if (Box is StateBox box)
                         {
                             <div class="@box.ClassName">
+                                <span class="fdy-state__icon" aria-hidden="true">@LedgerIcons.Svg(box.Icon)</span>
                                 <h3 class="fdy-state__title">@box.Title</h3>
                                 @if (box.Text != string.Empty)
                                 {
@@ -159,7 +161,7 @@
             @if (_phone)
             {
                 <div class="fdy-actionbar" id="actionbar">
-                    <button class="fdy-btn" type="button" id="new-journal-mobile" @onclick="OpenNewForm">Jurnal baru</button>
+                    <button class="fdy-btn" type="button" id="new-journal-mobile" @onclick="OpenNewForm"><span class="fdy-btn__icon">@LedgerIcons.Svg(LedgerIcon.Plus)</span>Jurnal baru</button>
                 </div>
             }
         </div>

@@ -45,6 +45,9 @@ stacks the kit supports (vanilla, Vue, React, Blazor).
 | File | Content |
 |---|---|
 | `identity.css` | Owned tokens only (§3). Copied into an app as `app.identity.css`. |
+| `fonts.css` | The one `@font-face` of the identity's font (§3.3), `font-display: swap`, a relative `url()`. Loaded before `identity.css`. |
+| `fonts/plus-jakarta-sans.woff2` | Plus Jakarta Sans, variable, weights 200 to 800, Latin subset, from `@fontsource-variable/plus-jakarta-sans` 5.3.1. |
+| `fonts/OFL.txt` | The font's licence, the SIL Open Font License 1.1, as the package ships it. |
 | `index.html` | One responsive vanilla screen (§4 to §7) plus the demo bar (§8). |
 | `data.js` | The vanilla data module (§4): sample data, `loadRegister`, `findJournal` and the write functions, a classic script so the page works over `file://`. The one file an adopter replaces. |
 | `DESIGN.md` | The §0 brief template, every line filled, plus the reason for each decision (§3.4). |
@@ -52,12 +55,13 @@ stacks the kit supports (vanilla, Vue, React, Blazor).
 
 There is **no new `exports` entry**. A preset is copied, so nothing imports it.
 
-`index.html` links `../../dist/freeday.bundle.css`, then `identity.css` (marked `data-identity`),
-then `../demo-bar.js`. At the end of `<body>` it loads `data.js`, the inline rules script
+`index.html` links `../../dist/freeday.bundle.css`, then `fonts.css`, then `identity.css` (marked
+`data-identity`), then its own `<style data-screen>` rules (§6), then `../demo-bar.js`. At the end of `<body>` it loads `data.js`, the inline rules script
 (`LedgerRules`), `../../dist/freeday.js` and the page script. The relative paths work in the repo, on GitHub Pages
 (`/freeday-ui-kit/presets/ledger/`) and in `node_modules/@cahyo-dimas/freeday/presets/ledger/`.
-It carries the same inline SVG favicon as the other docs pages, and the same comment about fonts
-not being shipped. The preset loads no fonts and makes no external request.
+It carries the same inline SVG favicon as the other docs pages. The kit ships no fonts; the preset loads
+its identity's one font from `fonts.css` beside the page, and makes no request to another origin and none
+to a font service.
 
 ### 2.2 `examples/` (repo only, built in CI like the faktur examples)
 
@@ -142,6 +146,10 @@ sticky tables paint a current or selected row.
    button's name, and `dist/freeday.d.ts` declares it as `closeLabel?: string`, so a typed app can
    pass "Tutup" without widening the type. The examples' typecheck is its test, and COMPONENTS.md
    already lists the option.
+8. **Categorical tones on `.fdy-icon-chip`.** The avatar, chip and badge take `--tone-1` to `--tone-8`;
+   the icon chip took only the level modifiers. `.fdy-icon-chip--tone-1` to `--tone-8` read the same
+   `--tone-N-bg` and `--tone-N-ink` tokens, so the existing contrast gate covers them. The summary's four
+   icons use them (§6).
 
 Each change carries its own tests (browser for the paint, the layout and the Vue/React wrappers,
 bUnit and the bridge's browser test for Blazor) and its COMPONENTS.md entries.
@@ -150,15 +158,17 @@ bUnit and the bridge's browser test for Blazor) and its COMPONENTS.md entries.
 
 ### 3.1 Axes on `<html>`
 
-`data-primary="indigo" data-neutral="grey" data-density="compact"`. No `data-theme`: the page
-follows the OS and the demo bar can flip it. `data-style` stays at its default `soft`.
+`data-primary="violet" data-neutral="slate" data-density="compact"`. No `data-theme`: the page
+follows the OS and the demo bar can flip it. `data-style` stays at its default `soft`. `slate` is the
+kit's default neutral, written out because `$neutrals` in `tokens.json` names it and the host page is
+where an adopter reads the axes.
 
-- **Indigo, not emerald.** Emerald `#059669` and `--color-success` green `#16a34a` are both green.
-  On an accounting screen green already means posted or positive, so a green primary button and a
-  green "Posted" badge would read alike. Indigo is used by no status colour (success green, danger
-  red, warning amber, info sky).
-- Indigo and grey are already covered by `test/contrast.test.mjs` in both themes. No new contrast
-  test.
+- **Violet.** On an accounting screen green already means posted or positive, so a green primary
+  would read like a "Diposting" badge. Violet is used by no status colour (success green, danger red,
+  warning amber, info sky), and it is far from the kit's azure default, which is the point of the
+  preset: the components take an app's own colour.
+- Violet and slate are already covered by `test/contrast.test.mjs` in both themes. The summary's own
+  surfaces are measured in the browser (§10.2).
 
 ### 3.2 Density: compact on desktop, touch on a phone
 
@@ -177,58 +187,59 @@ the shell's nav breakpoint the screen sets `data-density="touch"` (44px) on `<ht
 - The vanilla density switch carries the page's only demo hook: one line, marked `// demo: delete
   when copying`, that skips the switch when the demo bar has turned the identity off (§8).
 
-### 3.3 `identity.css`
+### 3.3 `identity.css` and `fonts.css`
 
 Literal values, owned tokens only, shadows in the four blocks of USAGE.md §0 in that order.
-`--radius-full`, `--bw` and the focus ring are not touched. Body and mono fonts stay the kit's
-(IBM Plex Sans and JetBrains Mono, both with `tnum`).
+`--radius-full`, `--bw` and the focus ring are not touched, so chips and badges stay pills. The file
+holds no at-rule: the font's `@font-face` lives in `fonts.css`, which every host page loads before
+`identity.css`.
 
 | Token | Value |
 |---|---|
-| `--font-display` | `'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system, sans-serif` |
-| `--radius-xs` / `-sm` / `-md` / `-lg` / `-xl` | `2px` / `2px` / `3px` / `4px` / `6px` |
-| `--dur-fast` / `-base` / `-slow` | `80ms` / `120ms` / `180ms` |
+| `--font-display`, `--font-body`, `--font-mono` | `'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif` |
+| `--radius-xs` / `-sm` / `-md` / `-lg` / `-xl` | `6px` / `8px` / `10px` / `14px` / `16px` |
+| `--dur-fast` / `-base` / `-slow` | `120ms` / `180ms` / `240ms` |
+| `--ease-standard` | `cubic-bezier(.25,1,.5,1)` |
 
 Shadows, light (`:root` and `[data-theme="light"]`):
 
 | Token | Value |
 |---|---|
-| `--shadow-1` | `0 1px 0 rgba(16,14,30,.06)` |
-| `--shadow-2` | `0 1px 2px rgba(16,14,30,.06)` |
-| `--shadow-3` | `0 4px 12px -2px rgba(16,14,30,.12),0 1px 2px rgba(16,14,30,.08)` |
-| `--shadow-4` | `0 16px 32px -8px rgba(16,14,30,.20),0 2px 6px rgba(16,14,30,.08)` |
-| `--shadow-lift`, `--shadow-lift-hover` | same as `--shadow-1` |
+| `--shadow-1`, `--shadow-lift` | `0 1px 2px rgba(15,23,42,.06)` |
+| `--shadow-2` | `0 1px 3px rgba(15,23,42,.08),0 1px 2px rgba(15,23,42,.04)` |
+| `--shadow-3`, `--shadow-lift-hover` | `0 4px 8px -2px rgba(15,23,42,.10),0 2px 4px -2px rgba(15,23,42,.06)` |
+| `--shadow-4` | `0 16px 32px -8px rgba(15,23,42,.22),0 4px 8px -4px rgba(15,23,42,.08)` |
 
-Shadows, dark (the `prefers-color-scheme` block and `[data-theme="dark"]`):
+Shadows, dark (the `prefers-color-scheme` block and `[data-theme="dark"]`): the same geometry in
+`rgba(0,0,0,…)`, at .5 for `--shadow-1`, .5 and .4 for `--shadow-2`, .6 and .4 for `--shadow-3`, .7 and
+.5 for `--shadow-4`; the lift tokens follow `--shadow-1` and `--shadow-3`. No element pairs a border with
+a blur over 8px.
 
-| Token | Value |
-|---|---|
-| `--shadow-1` | `0 1px 0 rgba(0,0,0,.5)` |
-| `--shadow-2` | `0 1px 2px rgba(0,0,0,.5)` |
-| `--shadow-3` | `0 6px 16px -2px rgba(0,0,0,.6),0 1px 2px rgba(0,0,0,.5)` |
-| `--shadow-4` | `0 20px 40px -8px rgba(0,0,0,.7),0 2px 6px rgba(0,0,0,.5)` |
-| `--shadow-lift`, `--shadow-lift-hover` | same as `--shadow-1` |
-
-Why `--shadow-1` is a hairline and not `none`: the `.fdy-switch` thumb reads it
-(`src/components/selection.css`), and without it the thumb loses its edge against the track.
-Tables read it too, and a hairline suits them. Depth comes from borders; only overlays (popover,
-drawer, modal) keep a visible shadow, so they still sit above the screen.
+**One font.** Plus Jakarta Sans (Tokotype, OFL 1.1), one variable woff2, Latin subset, weights 200 to
+800, about 27 kB, taken from the `@fontsource-variable/plus-jakarta-sans` package and served from the
+preset's own `fonts/` folder with `font-display: swap`. It has tabular figures: under `.fdy-mono`
+(`tabular-nums`) the ten digits measure the same advance in an amount cell, so columns of amounts line
+up although `--font-mono` is no longer a monospace face. Bigger type on the screen comes from the kit's
+own scale (`--text-2xl` and up); the `--text-*` scale is not changed, because it sets control heights.
+Headings keep the kit's tracking tokens.
 
 ### 3.4 `DESIGN.md` brief (content to fill)
 
 - **Who and the one task:** an accountant at a small or mid-size company reviews and posts the
   month's journals for one account.
 - **Density:** compact on a desk, touch on a phone, because a phone is used to review and approve.
-- **Mood:** exact, quiet, paper-like.
-- **Axes:** `data-primary=indigo data-neutral=grey data-style=soft`, theme follows the OS.
-- **Type:** IBM Plex Sans for display and body, JetBrains Mono for amounts, both with tabular
-  figures.
-- **Shape and depth:** radius 2 to 6px; borders carry depth, shadows only on overlays.
+- **Mood:** vivid, exact, assured.
+- **Axes:** `data-primary=violet data-neutral=slate data-style=soft`, theme follows the OS.
+- **Type:** Plus Jakarta Sans for display, body and figures, self-hosted from one variable file;
+  amounts keep tabular figures.
+- **Shape and depth:** radius 6 to 16px; soft, short shadows, at most 8px of blur where there is also
+  a border.
 - **Screens:** the account register with a journal detail, archetype 2 master-detail (USAGE.md §7b).
-- **One distinctive thing:** negative amounts in parentheses, right-aligned in mono, with a running
-  balance on every posted row.
+- **One distinctive thing:** the summary reads as the ledger equation, Saldo awal + Total debit −
+  Total kredit = Saldo akhir, the result on a violet surface.
 
-Each line also says why, including the rejected emerald (§3.1).
+Each line also says why: violet over the status colours, slate beside violet, one font for headings
+and figures, the radius, and the equation.
 
 ## 4. Data
 
@@ -343,9 +354,26 @@ All copy is Indonesian with `lang="id"`, like the faktur examples.
   `docs/reference-screen.html`, and so is `[data-close]` in the modals, through one delegated
   handler that closes the nearest `dialog.fdy-modal`. The drawer's `[data-close]` is
   `freeday-drawer.js`'s own.
-- **Summary strip** (`id="summary"`, a `.fdy-dl` above the register at every width): opening
-  balance, Σ debit, Σ credit, closing balance. It replaces a table footer: the kit styles no
-  `tfoot`, and `FdyTable` has no footer slot.
+- **Summary, the ledger equation** (`id="summary"`, above the register at every width): `Saldo awal +
+  Total debit − Total kredit = Saldo akhir`. It replaces a table footer: the kit styles no `tfoot`, and
+  `FdyTable` has no footer slot. Markup, the same in every stack: a `<dl class="fdy-stats">` of four
+  `.fdy-stat`; each `<dt class="fdy-stat__label">` holds the operator (`+`, `−` U+2212, `=`) in an
+  `aria-hidden` span, the item's icon in a `.fdy-icon-chip--lg` with its own `--tone-N` (wallet tone 1,
+  arrow-down-left tone 3, arrow-up-right tone 5, scale tone 7), and the label text, whose span carries
+  `#summary-debit-label` and `#summary-credit-label`; each `<dd class="fdy-stat__value fdy-mono">`
+  carries `data-total`. Values in `--text-2xl`. The screen's own rules (the page's `<style
+  data-screen>`, each app's `screen.css`) put it on one surface, four across from `md` and two by two
+  below it (never three and one), and "Saldo akhir" on `--color-primary-soft` with
+  `--color-primary-strong` text. The tones name a kind of figure, never a level; the semantic colours
+  stay with the statuses.
+- **Icons:** Lucide (ISC, four of them from Feather, MIT; the notices sit in one comment per icon
+  module), stroke `currentColor`, `aria-hidden`, each beside text that says the same thing. Twelve:
+  book-open, list-tree, chart-column and calendar in the sidebar (`.fdy-nav__icon`) and the bottom nav
+  (`.fdy-bottomnav__icon`); plus in "Jurnal baru" (`.fdy-btn__icon`); wallet, arrow-down-left,
+  arrow-up-right and scale in the summary; inbox, search-x and cloud-off in the empty, no-match and
+  error states (`.fdy-state__icon`). Vanilla draws them from an `<svg hidden>` sprite with `<use>`,
+  Vue and React from `icons.ts` (one file, the same in both apps) through `LedgerIcon`, Blazor from
+  `LedgerIcons.cs`.
 - **List row:** date and number, description, amount, balance, status.
 - **Navigation:** Buku besar, Akun, Laporan, Periode. Only Buku besar is part of the example; the
   other three open a `.fdy-state` saying the page is not part of this example, so no link is dead.
@@ -581,19 +609,24 @@ folder exists.
    (`--font-*`, `--weight-*`, `--tracking-*`, `--radius-xs` to `--radius-xl`, `--shadow-1` to
    `--shadow-4`, `--shadow-lift`, `--shadow-lift-hover`, `--dur-*`, `--ease-*`); its selectors are
    only the four scopes of USAGE.md §0, with the shadow blocks in that order; `--radius-full`,
-   `--bw` and `--focus-*` are rejected. Written so that sub-project C's `check_identity` can reuse
-   it.
-2. **Copies match.** Each preset's `identity.css` in the three example apps is byte-identical to the
-   preset's; every framework-free module and stylesheet in its Vue and React folders (a `.css`, or a
-   `.ts` that imports neither `vue` nor `react`) is byte-identical between the two apps.
-3. **Breakpoint literals.** Every media query literal in a preset page or a Blazor interop file sits
+   `--bw` and `--focus-*` are rejected, and so is any at-rule. Written so that sub-project C's
+   `check_identity` can reuse it. A font the identity names first (a quoted family in a `--font-*`
+   token) must be self-hosted: `fonts.css` holds only `@font-face` rules, the family has one with
+   `font-display: swap` and a relative `url()` to a file in the preset, and `fonts/OFL.txt` is there.
+2. **Copies match.** Each preset's `identity.css`, `fonts.css` and every file under `fonts/` in the
+   three example apps is byte-identical to the preset's; each app's `screen.css` holds the same rules
+   as the page's `<style data-screen>`; every framework-free module and stylesheet in its Vue and React
+   folders (a `.css`, or a `.ts` that imports neither `vue` nor `react`, `icons.ts` among them) is
+   byte-identical between the two apps.
+3. **Breakpoint literals.** Every media query literal in a preset page, a Blazor interop file or
+   stylesheet, or a Vue or React preset stylesheet sits
    on `tokens/breakpoints.mjs`: a `min-width` equals a breakpoint, a `max-width` a breakpoint −
    0.02px (`nav` and `lg` for ledger).
 4. **Classes exist.** Every preset page joins the files that the existing `classesInHtml` check in
    `test/docs.test.mjs` covers.
 5. **Brief filled.** Every line of the §0 template in each preset's `DESIGN.md` has content.
 6. **Shipped.** Every file under `presets/` (`presets/README.md`, `presets/demo-bar.js` and each
-   preset's five files) is listed in `package.json` `files`, one by one, and every `presets/` entry
+   preset's files, eight for ledger with its font) is listed in `package.json` `files`, one by one, and every `presets/` entry
    there is a file on disk.
 7. **Complete.** `presets/README.md` and `presets/demo-bar.js` exist, and each preset has its five
    files; in Vue and React a host page `<name>.html` and `src/<name>/` with `identity.css`, `data.ts`
@@ -602,8 +635,8 @@ folder exists.
    `browser/preset-<name>.mjs` listed in `test:browser`; and a row in the `presets/README.md` table.
    A `browser/preset-*.mjs` with no preset (other than `preset-targets.mjs`) fails it too. A step
    forgotten when adding a preset turns this test red.
-8. **No external request.** No `href` or `src` in a preset page or a host page starts with `http:`,
-   `https:` or `//`.
+8. **No external request.** No `href` or `src` in a preset page or a host page, and no `url()` or
+   `@import` in a preset stylesheet or an app's copy of one, starts with `http:`, `https:` or `//`.
 9. **Demo stays in the demo.** Outside `presets/demo-bar.js`, `data-demo` markup and the marked hook
    line, no preset page or example file mentions `demo`, except the data module's `?demo=`
    handling.
@@ -634,8 +667,14 @@ Assertions, per target:
 
 - zero errors (`p.errors`: exceptions, `console.error`, failed resources) at 1280px and 390px, on
   every target including `file://`;
-- identity applied: radius and shadow read as `identity.css` sets them; controls 32px at 1280px,
-  44px at 390px;
+- identity applied: violet and slate on `<html>`, radius and shadow read as `identity.css` sets them;
+  controls 32px at 1280px, 44px at 390px; the title's font is Plus Jakarta Sans, its face loaded;
+  every sidebar item (1280px) and bottom-nav item (390px) holds an icon; the summary shows `+ − =` in
+  order;
+- the summary is four across at 1280, 1000 and 960px and two by two at 959, 800 and 390px;
+- the summary's labels, operators, figures and icons measure at least 4.5:1 against what is behind them
+  in light and in dark, each icon chip has its own tone, and "Saldo akhir" sits on
+  `--color-primary-soft` with `--color-primary-strong` figures;
 - layout tier at 1280, 1000, 800 and 390px matches §6;
 - row click opens the detail; on a phone Escape closes the drawer and focus returns to the row;
 - journal form: unbalanced lines block saving with the difference message; balanced lines save a
@@ -753,7 +792,7 @@ Written into `presets/README.md` as the contract for every later preset.
 3. Demo chrome only in vanilla pages, marked `data-demo`, plus at most one marked hook line; typed
    examples carry none.
 4. One data module per stack is the only replace point, honouring `?demo=error|slow|empty`.
-5. No external request, no fonts loaded, zero errors over HTTP and `file://`.
+5. No external request (a font is a file in the preset, never a font service), zero errors over HTTP and `file://`.
 6. Every action changes state; no dead or demo-only action.
 7. Copy in Indonesian with `lang="id"`, until a preset needs otherwise and says why.
 8. A kit gap found while building a preset goes to NEXT-UP.md, never into the preset.

@@ -5,18 +5,21 @@ it. An accountant at a small or mid-size company uses it to review the month's j
 post them. It is archetype 2, master-detail (USAGE.md §7b). The format every preset follows is in
 [`../README.md`](../README.md).
 
-The identity is quiet on purpose: indigo on grey, small radii, borders where a default app has shadows, IBM
-Plex Sans for headings and body, and JetBrains Mono with tabular figures for amounts. Indigo was chosen over
-emerald because green already means posted on this screen. Negative amounts read in parentheses,
-right-aligned, and every posted row carries a running balance. The density is compact on a desk and
-switches to touch (44px targets) on a phone, where journals get reviewed and approved. `DESIGN.md` gives the
-reason for each choice.
+The identity shows how far an app can take the kit's look: violet on slate, one self-hosted font (Plus
+Jakarta Sans) for headings, text and amounts, a softer radius, short shadows, and Lucide icons in the
+navigation, the primary action, the summary and the states. The summary is the one loud element: it reads as
+the ledger equation, Saldo awal + Total debit − Total kredit = Saldo akhir, each item with its icon in its own
+tone and the result on a violet surface. Violet was chosen because no status on this screen uses it: green
+already means posted. Negative amounts read in parentheses, right-aligned, and every posted row carries a
+running balance. The density is compact on a desk and switches to touch (44px targets) on a phone, where
+journals get reviewed and approved. `DESIGN.md` gives the reason for each choice.
 
 ## What the screen does
 
 - The register: the rows of one account and one period, with date and number frozen while the table
-  scrolls sideways. Above it, the summary: opening balance, total debit, total credit, closing balance. Only
-  posted journals move a balance.
+  scrolls sideways (at 1280px, beside the detail pane, it does). Above it, the summary as an equation: opening
+  balance plus total debit minus total credit equals closing balance, four across from 960px and two by two
+  below. Only posted journals move a balance.
 - Filters: period (a month picker), account (a choose-from-list), search, and status chips. While a
   search or a chip narrows the rows, the running balance column is hidden and the two middle totals count
   the visible posted rows.
@@ -60,6 +63,29 @@ The vanilla page shows a bar above the screen, from `../demo-bar.js`. It has thr
 The parameters combine, and the pressed chip in each group shows what is active. The Vue, React and Blazor
 examples have no demo bar.
 
+## The font, the icons and the screen's own rules
+
+The preset carries three things beyond the kit and `identity.css`, and each stack keeps its own copy:
+
+| What | Vanilla | Vue, React | Blazor |
+|---|---|---|---|
+| The font | `fonts.css`, `fonts/plus-jakarta-sans.woff2`, `fonts/OFL.txt` | the same three in `src/ledger/` | the same three in `wwwroot/ledger/` |
+| The icons | the `<svg hidden>` sprite at the end of `<body>`, used as `<svg><use href="#icon-…"></svg>` | `icons.ts` (the same file in both apps) and `LedgerIcon` | `Pages/Ledger/LedgerIcons.cs`, `LedgerIcons.Svg(LedgerIcon.…)` |
+| The screen's rules | the `<style data-screen>` block in `<head>` | `src/ledger/screen.css` | `wwwroot/ledger/screen.css` |
+
+Load `fonts.css` before `identity.css`, and the screen's rules after it. `test/presets.test.mjs` keeps the copies
+identical to the preset's.
+
+**To use another font,** put its file and licence in `fonts/`, point the `@font-face` in `fonts.css` at it with
+its family name, and write that family first in the three `--font-*` tokens of `identity.css`. Pick a font with
+tabular figures (`tnum`), or amounts stop lining up in their columns. Serve it from your own app; the preset
+makes no request to another origin, and neither should the copy.
+
+**To use other icons,** replace the path data and keep the names: the sprite's `<symbol>`s in vanilla, the
+entries of `ICONS` in `icons.ts`, the `Paths` of `LedgerIcons.cs`. Keep each icon set's licence notice in the
+one comment at the top of its module. An icon always sits beside text that says the same thing, so every one is
+`aria-hidden`.
+
 ## Adopting it
 
 Follow the steps for your stack in [`../README.md`](../README.md#adopting-one). For this preset, the file
@@ -85,7 +111,7 @@ The vanilla page's one demo line, marked `// demo: delete when copying`, sits in
 | Shell, sidebar, bottom nav | `.fdy-app`, `.fdy-bottomnav` | `FdyAppShell`, the bar passed through its bottom nav region |
 | Register | `.fdy-datatable` without `data-fdy-table`, rendered by the page | `FdyTable` with `rowActivatable`, `currentKey`, the pager off, and `nowrap` and `freeze` on Tanggal and No. |
 | Filters | `.fdy-filterbar`, a month datepicker, `data-fdy-cfl`, `data-fdy-chips` | `FdyMonthpicker`, `FdyCfl`, chip markup |
-| Summary | `.fdy-dl` | `.fdy-dl` |
+| Summary | `.fdy-stats` as a `<dl>`, `.fdy-icon-chip--lg` with `--tone-N`, the screen's own rules | the same markup, the same rules |
 | Row menu | `.fdy-menu` | `FdyMenu` |
 | Detail drawer | `.fdy-drawer` | `FdyDrawer` |
 | Journal and reversal forms | `.fdy-modal` | `FdyModal` |

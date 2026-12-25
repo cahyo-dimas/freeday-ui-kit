@@ -4239,11 +4239,7 @@ and icons. One identity, no switch. Runs after Task 12's fixes; Task 12's gate i
   read (so the existing contrast gate covers them), document them in COMPONENTS.md, rebuild `dist/`.
   This is a kit addition, listed for the owner in CHANGELOG `[Unreleased]`. Semantic colours stay
   reserved (Diposting keeps success, a negative balance keeps its parentheses).
-- **Layout at 1280:** all seven register columns and the row menu fit without sideways scroll and
-  "Keterangan" wraps to at most two lines on the sample data. Get there with kit means (the aside's
-  width, column `nowrap` choices, the pane's placement); if it needs a kit change, stop and report.
-  If no width at or above `md` scrolls sideways any more, move the frozen-column assertion to a
-  viewport where the register does scroll, and keep it.
+- **Layout at 1280 (owner decision, 2026-12-25):** the pane stays beside the register from `lg`, and the register scrolls sideways there with Tanggal and No. frozen (measured: the register needs about 830px for two-line Keterangan and gets 630px).
 
 **Files:** `presets/ledger/{identity.css, fonts.css, fonts/plus-jakarta-sans.woff2, fonts/OFL.txt,
 DESIGN.md, README.md, index.html}`; the three apps' ledger folders, host pages and copied
@@ -4257,7 +4253,7 @@ the spec (§2.1 file list, §3 identity, §3.4 brief, §6 summary and icons, §1
   the page title starts with `"Plus Jakarta Sans"` and `document.fonts.check('16px "Plus Jakarta
   Sans"')` is true after `document.fonts.ready`; `--radius-lg` reads `14px`; `<html data-primary>` is
   `violet`; the sidebar and bottom-nav items each hold an `svg`; the summary shows the three operators
-  in order; at 1280 the register's `scrollWidth <= clientWidth`. Extend `test/presets.test.mjs` for the
+  in order (the 1280 fit assertion was dropped with the layout decision above). Extend `test/presets.test.mjs` for the
   new shipped files. Run them; they fail.
 - [ ] **Step 2: Identity and font.** `fonts.css`, the font files, `identity.css`, the axes on every host
   page, `package.json` `files`. `npm pack --dry-run` now lists ten preset files.

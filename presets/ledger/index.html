@@ -1,13 +1,26 @@
 <!doctype html>
-<html lang="id" data-primary="indigo" data-neutral="grey" data-density="compact">
+<html lang="id" data-primary="violet" data-neutral="slate" data-density="compact">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Buku besar · ledger</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect width=%2716%27 height=%2716%27 rx=%274%27 fill=%27%232050d8%27/%3E%3C/svg%3E">
-  <!-- The kit's fonts are not shipped and this page loads none: the stacks fall back to system fonts. -->
+  <!-- The kit ships no fonts. This page loads the identity's one font from fonts.css, a file beside it: no font CDN, no other origin. -->
   <link rel="stylesheet" href="../../dist/freeday.bundle.css">
+  <link rel="stylesheet" href="fonts.css">
   <link rel="stylesheet" href="identity.css" data-identity>
+  <!-- The screen's own rules, on tokens only: the summary as the ledger equation, four across from md and two by
+       two below it (never three and one), its last item on the primary soft surface. -->
+  <style data-screen>
+#summary{--fdy-stat-value-size:var(--text-2xl);grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-1);margin:0;padding:var(--space-2);background:var(--color-surface);border:var(--bw) solid var(--color-border);border-radius:var(--radius-xl);box-shadow:var(--shadow-1);}
+@media (min-width:960px){#summary{grid-template-columns:repeat(4,minmax(0,1fr));}}
+#summary > .fdy-stat{gap:var(--space-3);padding:var(--space-3);border-radius:var(--radius-lg);}
+#summary dt{display:flex;align-items:center;gap:var(--space-2);}
+#summary dd{margin:0;}
+#summary .ledger-op{font-size:var(--text-xl);font-weight:var(--weight-bold);line-height:1;letter-spacing:0;color:var(--color-primary-strong);}
+#summary > .fdy-stat:last-child{background:var(--color-primary-soft);}
+#summary > .fdy-stat:last-child :is(dt,dd){color:var(--color-primary-strong);}
+  </style>
   <script src="../demo-bar.js"></script>
   <script>
     /* Density follows the viewport: compact on a desk, touch (44px) on a phone, switched at the width where
@@ -30,10 +43,10 @@
     <aside class="fdy-app__sidebar">
       <span class="fdy-app__brand"><span class="fdy-app__brand-text"><span class="fdy-app__brand-title">Pembukuan</span></span></span>
       <nav class="fdy-nav" aria-label="Menu">
-        <a class="fdy-nav__item" href="#buku-besar" aria-current="page"><span class="fdy-nav__label">Buku besar</span></a>
-        <a class="fdy-nav__item" href="#akun"><span class="fdy-nav__label">Akun</span></a>
-        <a class="fdy-nav__item" href="#laporan"><span class="fdy-nav__label">Laporan</span></a>
-        <a class="fdy-nav__item" href="#periode"><span class="fdy-nav__label">Periode</span></a>
+        <a class="fdy-nav__item" href="#buku-besar" aria-current="page"><span class="fdy-nav__icon"><svg aria-hidden="true"><use href="#icon-book-open"/></svg></span><span class="fdy-nav__label">Buku besar</span></a>
+        <a class="fdy-nav__item" href="#akun"><span class="fdy-nav__icon"><svg aria-hidden="true"><use href="#icon-list-tree"/></svg></span><span class="fdy-nav__label">Akun</span></a>
+        <a class="fdy-nav__item" href="#laporan"><span class="fdy-nav__icon"><svg aria-hidden="true"><use href="#icon-chart-column"/></svg></span><span class="fdy-nav__label">Laporan</span></a>
+        <a class="fdy-nav__item" href="#periode"><span class="fdy-nav__icon"><svg aria-hidden="true"><use href="#icon-calendar"/></svg></span><span class="fdy-nav__label">Periode</span></a>
       </nav>
     </aside>
 
@@ -58,7 +71,7 @@
               <p class="fdy-page__desc" id="register-period">Desember 2026</p>
               <div><span class="fdy-chip">PT Contoh Sejahtera</span></div>
             </div>
-            <div class="fdy-page__actions"><button class="fdy-btn" type="button" id="new-journal">Jurnal baru</button></div>
+            <div class="fdy-page__actions"><button class="fdy-btn" type="button" id="new-journal"><span class="fdy-btn__icon"><svg aria-hidden="true"><use href="#icon-plus"/></svg></span>Jurnal baru</button></div>
           </header>
 
           <div class="fdy-filterbar">
@@ -90,12 +103,14 @@
             </div>
           </div>
 
-          <!-- Opening and closing cover the whole period; the middle two cover the visible posted rows. -->
-          <dl class="fdy-dl fdy-dl--grid" id="summary">
-            <div><dt>Saldo awal</dt><dd class="fdy-mono" data-total="opening">8.500.000</dd></div>
-            <div><dt id="summary-debit-label">Total debit</dt><dd class="fdy-mono" data-total="debit">21.300.000</dd></div>
-            <div><dt id="summary-credit-label">Total kredit</dt><dd class="fdy-mono" data-total="credit">18.950.000</dd></div>
-            <div><dt>Saldo akhir</dt><dd class="fdy-mono" data-total="closing">10.850.000</dd></div>
+          <!-- The ledger equation: Saldo awal + Total debit − Total kredit = Saldo akhir. Opening and closing cover the
+               whole period; the middle two cover the visible posted rows. The operators are aria-hidden: a screen
+               reader hears each label and its figure, and the operators would only be read as "plus" and "minus". -->
+          <dl class="fdy-stats" id="summary">
+            <div class="fdy-stat"><dt class="fdy-stat__label"><span class="fdy-icon-chip fdy-icon-chip--lg fdy-icon-chip--tone-1" aria-hidden="true"><svg aria-hidden="true"><use href="#icon-wallet"/></svg></span><span>Saldo awal</span></dt><dd class="fdy-stat__value fdy-mono" data-total="opening">8.500.000</dd></div>
+            <div class="fdy-stat"><dt class="fdy-stat__label"><span class="ledger-op" aria-hidden="true">+</span><span class="fdy-icon-chip fdy-icon-chip--lg fdy-icon-chip--tone-3" aria-hidden="true"><svg aria-hidden="true"><use href="#icon-arrow-down-left"/></svg></span><span id="summary-debit-label">Total debit</span></dt><dd class="fdy-stat__value fdy-mono" data-total="debit">21.300.000</dd></div>
+            <div class="fdy-stat"><dt class="fdy-stat__label"><span class="ledger-op" aria-hidden="true">−</span><span class="fdy-icon-chip fdy-icon-chip--lg fdy-icon-chip--tone-5" aria-hidden="true"><svg aria-hidden="true"><use href="#icon-arrow-up-right"/></svg></span><span id="summary-credit-label">Total kredit</span></dt><dd class="fdy-stat__value fdy-mono" data-total="credit">18.950.000</dd></div>
+            <div class="fdy-stat"><dt class="fdy-stat__label"><span class="ledger-op" aria-hidden="true">=</span><span class="fdy-icon-chip fdy-icon-chip--lg fdy-icon-chip--tone-7" aria-hidden="true"><svg aria-hidden="true"><use href="#icon-scale"/></svg></span><span>Saldo akhir</span></dt><dd class="fdy-stat__value fdy-mono" data-total="closing">10.850.000</dd></div>
           </dl>
           <p class="fdy-text-muted" id="filter-note" hidden>Saldo berjalan disembunyikan selama filter aktif</p>
 
@@ -299,7 +314,7 @@
           </div>
 
           <div class="fdy-actionbar" id="actionbar" hidden>
-            <button class="fdy-btn" type="button" id="new-journal-mobile">Jurnal baru</button>
+            <button class="fdy-btn" type="button" id="new-journal-mobile"><span class="fdy-btn__icon"><svg aria-hidden="true"><use href="#icon-plus"/></svg></span>Jurnal baru</button>
           </div>
         </div>
       </main>
@@ -308,10 +323,10 @@
     <div class="fdy-app__backdrop"></div>
 
     <nav class="fdy-bottomnav" aria-label="Menu">
-      <a class="fdy-bottomnav__item" href="#buku-besar" aria-current="page"><span class="fdy-bottomnav__label">Buku besar</span></a>
-      <a class="fdy-bottomnav__item" href="#akun"><span class="fdy-bottomnav__label">Akun</span></a>
-      <a class="fdy-bottomnav__item" href="#laporan"><span class="fdy-bottomnav__label">Laporan</span></a>
-      <a class="fdy-bottomnav__item" href="#periode"><span class="fdy-bottomnav__label">Periode</span></a>
+      <a class="fdy-bottomnav__item" href="#buku-besar" aria-current="page"><span class="fdy-bottomnav__icon"><svg aria-hidden="true"><use href="#icon-book-open"/></svg></span><span class="fdy-bottomnav__label">Buku besar</span></a>
+      <a class="fdy-bottomnav__item" href="#akun"><span class="fdy-bottomnav__icon"><svg aria-hidden="true"><use href="#icon-list-tree"/></svg></span><span class="fdy-bottomnav__label">Akun</span></a>
+      <a class="fdy-bottomnav__item" href="#laporan"><span class="fdy-bottomnav__icon"><svg aria-hidden="true"><use href="#icon-chart-column"/></svg></span><span class="fdy-bottomnav__label">Laporan</span></a>
+      <a class="fdy-bottomnav__item" href="#periode"><span class="fdy-bottomnav__icon"><svg aria-hidden="true"><use href="#icon-calendar"/></svg></span><span class="fdy-bottomnav__label">Periode</span></a>
     </nav>
   </div>
 
@@ -515,6 +530,64 @@
       </button>
     </li>
   </template>
+
+  <!-- Icons from Lucide (lucide-static 1.96.0), path data only: twelve icons, drawn with stroke currentColor. Every <svg><use href="#icon-…"> on this page
+       draws one of these symbols.
+
+       ISC License
+
+       Copyright (c) 2026 Lucide Icons and Contributors
+
+       Permission to use, copy, modify, and/or distribute this software for any
+       purpose with or without fee is hereby granted, provided that the above
+       copyright notice and this permission notice appear in all copies.
+
+       THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+       WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+       MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+       ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+       WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+       ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+       OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+       calendar, plus, arrow-down-left and arrow-up-right are derived from the Feather project:
+
+       The MIT License (MIT)
+
+       Copyright (c) 2013-present Cole Bemis
+
+       Permission is hereby granted, free of charge, to any person obtaining a copy
+       of this software and associated documentation files (the "Software"), to deal
+       in the Software without restriction, including without limitation the rights
+       to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+       copies of the Software, and to permit persons to whom the Software is
+       furnished to do so, subject to the following conditions:
+
+       The above copyright notice and this permission notice shall be included in all
+       copies or substantial portions of the Software.
+
+       THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+       IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+       FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+       AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+       LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+       OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+       SOFTWARE.
+  -->
+  <svg hidden aria-hidden="true">
+    <symbol id="icon-book-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v16"/><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></symbol>
+    <symbol id="icon-list-tree" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5h13"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="M3 10a2 2 0 0 0 2 2h3"/><path d="M3 5v12a2 2 0 0 0 2 2h3"/></symbol>
+    <symbol id="icon-chart-column" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></symbol>
+    <symbol id="icon-calendar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/></symbol>
+    <symbol id="icon-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+    <symbol id="icon-wallet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></symbol>
+    <symbol id="icon-arrow-down-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 7 7 17"/><path d="M17 17H7V7"/></symbol>
+    <symbol id="icon-arrow-up-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></symbol>
+    <symbol id="icon-scale" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="m19 8 3 8a5 5 0 0 1-6 0zV7"/><path d="M3 7h1a17 17 0 0 0 8-2 17 17 0 0 0 8 2h1"/><path d="m5 8 3 8a5 5 0 0 1-6 0zV7"/><path d="M7 21h10"/></symbol>
+    <symbol id="icon-inbox" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11"/></symbol>
+    <symbol id="icon-search-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m13.5 8.5-5 5"/><path d="m8.5 8.5 5 5"/><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="icon-cloud-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.94 5.274A7 7 0 0 1 15.71 10h1.79a4.5 4.5 0 0 1 4.222 6.057"/><path d="M18.796 18.81A4.5 4.5 0 0 1 17.5 19H9A7 7 0 0 1 5.79 5.78"/><path d="m2 2 20 20"/></symbol>
+  </svg>
 
   <script src="data.js"></script>
   <script>
@@ -758,17 +831,17 @@
           return;
         }
         if (state.load === 'error') {
-          showState(stateBox('fdy-state fdy-state--danger', 'Transaksi gagal dimuat', 'Periksa koneksi, lalu coba lagi.', 'retry', 'Coba lagi'));
+          showState(stateBox('fdy-state fdy-state--danger', 'cloud-off', 'Transaksi gagal dimuat', 'Periksa koneksi, lalu coba lagi.', 'retry', 'Coba lagi'));
           return;
         }
         var rows = allRows();
         if (rows.length === 0) {
-          showState(stateBox('fdy-state', 'Belum ada transaksi di ' + periodOf(state.period).label, '', 'new', 'Jurnal baru'));
+          showState(stateBox('fdy-state', 'inbox', 'Belum ada transaksi di ' + periodOf(state.period).label, '', 'new', 'Jurnal baru'));
           return;
         }
         var shown = shownRows(rows);
         if (shown.length === 0) {
-          showState(stateBox('fdy-state', 'Tidak ada transaksi yang cocok', '', 'clear-filters', 'Hapus filter'));
+          showState(stateBox('fdy-state', 'search-x', 'Tidak ada transaksi yang cocok', '', 'clear-filters', 'Hapus filter'));
           return;
         }
         showState(null);
@@ -787,9 +860,23 @@
         byId('register-list').hidden = box !== null;
       }
 
-      /** A .fdy-state (docs/screen-states.md) with one action button. `text` '' leaves the text line out. */
-      function stateBox(className, title, text, action, actionLabel) {
+      /** One icon of the page's sprite (#icon-<name>), aria-hidden: the text beside it says the same. */
+      function icon(name) {
+        var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('aria-hidden', 'true');
+        var use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+        use.setAttribute('href', '#icon-' + name);
+        svg.appendChild(use);
+        return svg;
+      }
+
+      /** A .fdy-state (docs/screen-states.md) with its icon and one action button. `text` '' leaves the text line out. */
+      function stateBox(className, iconName, title, text, action, actionLabel) {
         var box = el('div', className, '');
+        var mark = el('span', 'fdy-state__icon', '');
+        mark.setAttribute('aria-hidden', 'true');
+        mark.appendChild(icon(iconName));
+        box.appendChild(mark);
         box.appendChild(el('h3', 'fdy-state__title', title));
         if (text !== '') box.appendChild(el('p', 'fdy-state__text', text));
         var actions = el('div', 'fdy-state__actions', '');

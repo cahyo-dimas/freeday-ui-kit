@@ -20,16 +20,17 @@ public partial class Ledger : ComponentBase, IAsyncDisposable
     private enum LoadStatus { Loading, Error, Ready }
     private enum LedgerView { Ledger, Elsewhere }
     private enum StateAction { Retry, New, ClearFilters }
-    private sealed record NavItem(string Hash, string Label);
+    private sealed record NavItem(string Hash, string Label, LedgerIcon Icon);
     /// <summary>What #register-state holds instead of the register.</summary>
-    private sealed record StateBox(string ClassName, string Title, string Text, StateAction Action, string Label);
+    private sealed record StateBox(string ClassName, LedgerIcon Icon, string Title, string Text, StateAction Action, string Label);
     /// <summary>One opening of the journal form. Seq keys the form, so every opening gets a fresh one.</summary>
     private sealed record FormAsk(int Seq, bool Open, JournalFormMode Mode, Journal? Source);
     private sealed record ReverseAsk(int Seq, bool Open, Journal? Source);
 
     private static readonly IReadOnlyList<NavItem> NavItems = new NavItem[]
     {
-        new("#buku-besar", "Buku besar"), new("#akun", "Akun"), new("#laporan", "Laporan"), new("#periode", "Periode"),
+        new("#buku-besar", "Buku besar", LedgerIcon.BookOpen), new("#akun", "Akun", LedgerIcon.ListTree),
+        new("#laporan", "Laporan", LedgerIcon.ChartColumn), new("#periode", "Periode", LedgerIcon.Calendar),
     };
     /// <summary>The destinations outside this example; any other hash (the skip link's #main too) is the ledger.</summary>
     private static readonly IReadOnlyList<string> Outside = new[] { "#akun", "#laporan", "#periode" };
@@ -82,12 +83,12 @@ public partial class Ledger : ComponentBase, IAsyncDisposable
         get
         {
             if (_load == LoadStatus.Error)
-                return new StateBox("fdy-state fdy-state--danger", "Transaksi gagal dimuat", "Periksa koneksi, lalu coba lagi.", StateAction.Retry, "Coba lagi");
+                return new StateBox("fdy-state fdy-state--danger", LedgerIcon.CloudOff, "Transaksi gagal dimuat", "Periksa koneksi, lalu coba lagi.", StateAction.Retry, "Coba lagi");
             if (Ready is null) return null;
             if (AllRows.Count == 0)
-                return new StateBox("fdy-state", $"Belum ada transaksi di {LedgerData.PeriodOf(_period).Label}", string.Empty, StateAction.New, "Jurnal baru");
+                return new StateBox("fdy-state", LedgerIcon.Inbox, $"Belum ada transaksi di {LedgerData.PeriodOf(_period).Label}", string.Empty, StateAction.New, "Jurnal baru");
             if (ShownRows.Count == 0)
-                return new StateBox("fdy-state", "Tidak ada transaksi yang cocok", string.Empty, StateAction.ClearFilters, "Hapus filter");
+                return new StateBox("fdy-state", LedgerIcon.SearchX, "Tidak ada transaksi yang cocok", string.Empty, StateAction.ClearFilters, "Hapus filter");
             return null;
         }
     }

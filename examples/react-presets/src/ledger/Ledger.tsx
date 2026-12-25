@@ -22,11 +22,15 @@ import { JournalForm } from './JournalForm';
 import type { JournalFormMode } from './JournalForm';
 import { ReverseForm } from './ReverseForm';
 import { MONTHPICKER_TEXT } from './calendar';
+import { LedgerIcon } from './LedgerIcon';
+import type { IconName } from './icons';
 
 type View = 'ledger' | 'elsewhere';
 type TotalKey = keyof Totals;
-interface NavItem { href: string; label: string }
-interface StateBox { className: string; title: string; text: string; action: 'retry' | 'new' | 'clear-filters'; label: string }
+interface NavItem { href: string; label: string; icon: IconName }
+interface StateBox { className: string; icon: IconName; title: string; text: string; action: 'retry' | 'new' | 'clear-filters'; label: string }
+/** One item of the summary: its figure, its label's id, its icon and tone, and the operator before it. */
+interface TotalItem { key: TotalKey; id: string | undefined; icon: IconName; tone: number; op: string }
 /** One opening of the journal form. `seq` keys the form, so every opening mounts a fresh one. */
 interface FormAsk { seq: number; open: boolean; mode: JournalFormMode; source: Journal | null }
 interface ReverseAsk { seq: number; open: boolean; source: Journal | null }
@@ -34,15 +38,18 @@ interface ReverseAsk { seq: number; open: boolean; source: Journal | null }
 interface Settling { number: string | null }
 
 const NAV: readonly NavItem[] = [
-  { href: '#buku-besar', label: 'Buku besar' }, { href: '#akun', label: 'Akun' },
-  { href: '#laporan', label: 'Laporan' }, { href: '#periode', label: 'Periode' },
+  { href: '#buku-besar', label: 'Buku besar', icon: 'bookOpen' }, { href: '#akun', label: 'Akun', icon: 'listTree' },
+  { href: '#laporan', label: 'Laporan', icon: 'chartColumn' }, { href: '#periode', label: 'Periode', icon: 'calendar' },
 ];
 /** The destinations outside this example; any other hash (the skip link's #main too) is the ledger. */
 const OUTSIDE: readonly string[] = ['#akun', '#laporan', '#periode'];
 const STATUSES: readonly JournalStatus[] = ['draft', 'posted', 'reversed'];
-const TOTALS: ReadonlyArray<{ key: TotalKey; id: string | undefined }> = [
-  { key: 'opening', id: undefined }, { key: 'debit', id: 'summary-debit-label' },
-  { key: 'credit', id: 'summary-credit-label' }, { key: 'closing', id: undefined },
+/** The summary as the ledger equation: Saldo awal + Total debit − Total kredit = Saldo akhir. */
+const TOTALS: readonly TotalItem[] = [
+  { key: 'opening', id: undefined, icon: 'wallet', tone: 1, op: '' },
+  { key: 'debit', id: 'summary-debit-label', icon: 'arrowDownLeft', tone: 3, op: '+' },
+  { key: 'credit', id: 'summary-credit-label', icon: 'arrowUpRight', tone: 5, op: '−' },
+  { key: 'closing', id: undefined, icon: 'scale', tone: 7, op: '=' },
 ];
 const BASE_LABEL: Readonly<Record<TotalKey, string>> = { opening: 'Saldo awal', debit: 'Total debit', credit: 'Total kredit', closing: 'Saldo akhir' };
 
@@ -155,11 +162,11 @@ export function Ledger(): ReactElement {
    *  never the empty state, and it is shown, not logged. */
   const stateBox: StateBox | null = ((): StateBox | null => {
     if (state.status === 'error') {
-      return { className: 'fdy-state fdy-state--danger', title: 'Transaksi gagal dimuat', text: 'Periksa koneksi, lalu coba lagi.', action: 'retry', label: 'Coba lagi' };
+      return { className: 'fdy-state fdy-state--danger', icon: 'cloudOff', title: 'Transaksi gagal dimuat', text: 'Periksa koneksi, lalu coba lagi.', action: 'retry', label: 'Coba lagi' };
     }
     if (register === null) return null;
-    if (allRows.length === 0) return { className: 'fdy-state', title: `Belum ada transaksi di ${periodOf(period).label}`, text: '', action: 'new', label: 'Jurnal baru' };
-    if (shownRows.length === 0) return { className: 'fdy-state', title: 'Tidak ada transaksi yang cocok', text: '', action: 'clear-filters', label: 'Hapus filter' };
+    if (allRows.length === 0) return { className: 'fdy-state', icon: 'inbox', title: `Belum ada transaksi di ${periodOf(period).label}`, text: '', action: 'new', label: 'Jurnal baru' };
+    if (shownRows.length === 0) return { className: 'fdy-state', icon: 'searchX', title: 'Tidak ada transaksi yang cocok', text: '', action: 'clear-filters', label: 'Hapus filter' };
     return null;
   })();
 
@@ -422,14 +429,14 @@ export function Ledger(): ReactElement {
       nav={(
         <nav className="fdy-nav" aria-label="Menu">
           {NAV.map((n: NavItem): ReactElement => (
-            <a key={n.href} className="fdy-nav__item" href={n.href} aria-current={active === n.href ? 'page' : undefined}><span className="fdy-nav__label">{n.label}</span></a>
+            <a key={n.href} className="fdy-nav__item" href={n.href} aria-current={active === n.href ? 'page' : undefined}><span className="fdy-nav__icon"><LedgerIcon name={n.icon} /></span><span className="fdy-nav__label">{n.label}</span></a>
           ))}
         </nav>
       )}
       bottomnav={(
         <nav className="fdy-bottomnav" aria-label="Menu">
           {NAV.map((n: NavItem): ReactElement => (
-            <a key={n.href} className="fdy-bottomnav__item" href={n.href} aria-current={active === n.href ? 'page' : undefined}><span className="fdy-bottomnav__label">{n.label}</span></a>
+            <a key={n.href} className="fdy-bottomnav__item" href={n.href} aria-current={active === n.href ? 'page' : undefined}><span className="fdy-bottomnav__icon"><LedgerIcon name={n.icon} /></span><span className="fdy-bottomnav__label">{n.label}</span></a>
           ))}
         </nav>
       )}
@@ -448,7 +455,7 @@ export function Ledger(): ReactElement {
             <p className="fdy-page__desc" id="register-period">{periodOf(period).label}</p>
             <div><span className="fdy-chip">{COMPANY}</span></div>
           </div>
-          {!phone ? <div className="fdy-page__actions"><button className="fdy-btn" type="button" id="new-journal" onClick={(): void => openForm('new', null)}>Jurnal baru</button></div> : null}
+          {!phone ? <div className="fdy-page__actions"><button className="fdy-btn" type="button" id="new-journal" onClick={(): void => openForm('new', null)}><span className="fdy-btn__icon"><LedgerIcon name="plus" /></span>Jurnal baru</button></div> : null}
         </header>
 
         <div className="fdy-filterbar">
@@ -484,10 +491,18 @@ export function Ledger(): ReactElement {
           </div>
         </div>
 
-        {/* Opening and closing cover the whole period; the middle two cover the visible posted rows. */}
-        <dl className="fdy-dl fdy-dl--grid" id="summary">
-          {TOTALS.map((t: { key: TotalKey; id: string | undefined }): ReactElement => (
-            <div key={t.key}><dt id={t.id}>{totalLabel(t.key)}</dt><dd className="fdy-mono" data-total={t.key}>{figures[t.key]}</dd></div>
+        {/* The ledger equation. Opening and closing cover the whole period; the middle two cover the visible posted rows.
+            The operators are aria-hidden: a screen reader hears each label and its figure. */}
+        <dl className="fdy-stats" id="summary">
+          {TOTALS.map((t: TotalItem): ReactElement => (
+            <div key={t.key} className="fdy-stat">
+              <dt className="fdy-stat__label">
+                {t.op !== '' ? <span className="ledger-op" aria-hidden="true">{t.op}</span> : null}
+                <span className={`fdy-icon-chip fdy-icon-chip--lg fdy-icon-chip--tone-${t.tone}`} aria-hidden="true"><LedgerIcon name={t.icon} /></span>
+                <span id={t.id}>{totalLabel(t.key)}</span>
+              </dt>
+              <dd className="fdy-stat__value fdy-mono" data-total={t.key}>{figures[t.key]}</dd>
+            </div>
           ))}
         </dl>
         <p className="fdy-text-muted" id="filter-note" hidden={!narrowed}>Saldo berjalan disembunyikan selama filter aktif</p>
@@ -497,6 +512,7 @@ export function Ledger(): ReactElement {
             <div id="register-state" hidden={stateBox === null}>
               {stateBox !== null ? (
                 <div className={stateBox.className}>
+                  <span className="fdy-state__icon" aria-hidden="true"><LedgerIcon name={stateBox.icon} /></span>
                   <h3 className="fdy-state__title">{stateBox.title}</h3>
                   {stateBox.text !== '' ? <p className="fdy-state__text">{stateBox.text}</p> : null}
                   <div className="fdy-state__actions">
@@ -537,7 +553,7 @@ export function Ledger(): ReactElement {
 
         {phone ? (
           <div className="fdy-actionbar" id="actionbar">
-            <button className="fdy-btn" type="button" id="new-journal-mobile" onClick={(): void => openForm('new', null)}>Jurnal baru</button>
+            <button className="fdy-btn" type="button" id="new-journal-mobile" onClick={(): void => openForm('new', null)}><span className="fdy-btn__icon"><LedgerIcon name="plus" /></span>Jurnal baru</button>
           </div>
         ) : null}
       </div>

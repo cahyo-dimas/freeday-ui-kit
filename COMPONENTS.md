@@ -3337,6 +3337,10 @@ those words once and use it as the suffix everywhere: `fdy-status--${level}`, `f
   stays 32px. `--fdy-icon-chip-size` sets the default size. Use a glyph that differs
   by shape per level (✕ ! ✓). Mark it `aria-hidden="true"` when text beside it names the level, as the
   visually hidden "Blocks: " does below; otherwise give it `role="img"` and an `aria-label`.
+- **`.fdy-icon-chip--tone-1` to `--tone-8`** colour a chip by kind, not by level: the items of a summary, the
+  categories of a list. They read the same `--tone-N-bg` and `--tone-N-ink` as the avatar, chip and badge
+  tones, so the contrast gate covers them in both themes. A tone says nothing about success, warning or
+  danger; for a level, use the level modifiers above.
 - **`.fdy-meter`** is a thin stacked bar of `.fdy-meter__part`, each sized inline with `--fdy-meter-part`
   (a percentage); parts should sum to at most 100%, the rest shows the track and anything past 100% is
   clipped. `--fdy-meter-h` sets the height (default `--space-1`). Give the meter `role="img"` and an

@@ -25,7 +25,7 @@ const REPO = dirname(HERE);
 const TYPES = {
   '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css',
   '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon',
-  '.wasm': 'application/wasm', '.dat': 'application/octet-stream', '.md': 'text/markdown',
+  '.wasm': 'application/wasm', '.woff2': 'font/woff2', '.dat': 'application/octet-stream', '.md': 'text/markdown',
 };
 
 export const STACKS = ['vanilla', 'vanilla-file', 'vue', 'react', 'blazor'];

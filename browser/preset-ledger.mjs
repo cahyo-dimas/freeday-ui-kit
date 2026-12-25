@@ -17,6 +17,16 @@ after(async () => { if (targets !== null) await targets.close(); });
 
 const json = async (p, expr) => JSON.parse(await p.evalJS(`JSON.stringify(${expr})`));
 const TITLE = `document.querySelector('.fdy-app__title')?.textContent.trim() === 'Buku besar'`;
+/* The identity's one font, as the page uses it: the title's family names it first, the face is loaded, and
+   document.fonts.check agrees. check() alone is true for a family no @font-face declares, hence `loaded`. */
+const FONT = `document.fonts.ready.then(() => ({
+  family: getComputedStyle(document.querySelector('.fdy-app__title')).fontFamily.startsWith('"Plus Jakarta Sans"'),
+  check: document.fonts.check('16px "Plus Jakarta Sans"'),
+  loaded: [...document.fonts].some((f) => f.family.replace(/["']/g, '') === 'Plus Jakarta Sans' && f.status === 'loaded') }))`;
+/* The summary as the ledger equation: the operators (aria-hidden, so read from the DOM), and each label as
+   its text with the white space taken out, so a stack that drops the space after an operator still reads. */
+const OPERATORS = `({ ops: [...document.querySelectorAll('#summary [aria-hidden="true"]')].map((e) => e.textContent.trim()).filter((t) => t !== ''),
+  labels: [...document.querySelectorAll('#summary dt')].map((d) => d.textContent.replace(/\\s+/g, '')) })`;
 
 /** Load `query` on `stack` at a viewport, reloaded at that size so the page starts there. The page that is
  * already open has finished starting first: Blazor reaches readyState complete while it still downloads its
@@ -39,9 +49,14 @@ for (const stack of STACKS) {
         await at(p, w, h, TITLE);
         await p.waitFor(`!!document.querySelector(${JSON.stringify(control)})`, { timeout: 10000 });
         const look = await json(p, `(() => { const s = getComputedStyle(document.documentElement); const d = document.documentElement.dataset;
-          return { primary: d.primary, neutral: d.neutral, density: d.density, radius: s.getPropertyValue('--radius-md').trim(),
+          return { primary: d.primary, neutral: d.neutral, density: d.density, radius: s.getPropertyValue('--radius-lg').trim(),
             shadow: s.getPropertyValue('--shadow-1').trim(), control: document.querySelector(${JSON.stringify(control)}).getBoundingClientRect().height }; })()`);
-        assert.deepEqual(look, { primary: 'indigo', neutral: 'grey', density, radius: '3px', shadow: '0 1px 0 rgba(16,14,30,.06)', control: density === 'compact' ? 32 : 44 }, `at ${w}px`);
+        assert.deepEqual(look, { primary: 'violet', neutral: 'slate', density, radius: '14px', shadow: '0 1px 2px rgba(15,23,42,.06)', control: density === 'compact' ? 32 : 44 }, `at ${w}px`);
+        assert.deepEqual(await p.evalJS(FONT), { family: true, check: true, loaded: true }, `the identity's font at ${w}px`);
+        /* The navigation of this width carries an icon in every item: the sidebar from 721px, the bottom nav below. */
+        const nav = w > 720 ? '.fdy-app__sidebar .fdy-nav__item' : '.fdy-bottomnav .fdy-bottomnav__item';
+        assert.deepEqual(await json(p, `[...document.querySelectorAll(${JSON.stringify(nav)})].map((a) => a.querySelector('svg') !== null)`), [true, true, true, true], `icons in ${nav}`);
+        assert.deepEqual(await json(p, OPERATORS), { ops: ['+', '−', '='], labels: ['Saldoawal', '+Totaldebit', '−Totalkredit', '=Saldoakhir'] }, `the summary reads as the ledger equation at ${w}px`);
         assert.deepEqual(p.errors, [], `errors at ${w}px`);
       }
     });
@@ -62,6 +77,29 @@ const TABLE = `(() => { const shown = (el) => !el.hidden && el.closest('[hidden]
   return { head: [...t.querySelectorAll('thead th')].filter(shown).map((c) => c.textContent.trim()),
     rows: [...t.querySelectorAll('tbody tr')].filter(shown).map((r) => [...r.children].filter(shown).map((c) => c.textContent.trim())) }; })()`;
 const SUMMARY = `Object.fromEntries([...document.querySelectorAll('#summary [data-total]')].map((d) => [d.dataset.total, d.textContent.trim()]))`;
+/* Contrast of the summary as painted. For each item: the label, the operator, the figure and the icon against
+   what is behind each (translucent layers composited bottom-up), its icon chip's tone, and for "Saldo akhir"
+   whether its surface and figure are the primary soft and strong tokens. */
+const SUMMARY_CONTRAST = `(() => {
+  const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  const rgba = (c) => { ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = '#000'; ctx.fillStyle = c; ctx.fillRect(0, 0, 1, 1); const d = ctx.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
+  const over = (top, under) => [0, 1, 2].map((i) => top[i] * top[3] + under[i] * (1 - top[3])).concat(1);
+  const behind = (el) => { const layers = []; for (let e = el; e !== null; e = e.parentElement) { const c = rgba(getComputedStyle(e).backgroundColor); if (c[3] > 0) layers.push(c); if (c[3] >= 1) break; }
+    return layers.reverse().reduce((acc, c) => over(c, acc), [255, 255, 255, 1]); };
+  const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+  const ratio = (el) => { const bg = behind(el); const fg = over(rgba(getComputedStyle(el).color), bg); const [a, b] = [lum(fg), lum(bg)].sort((x, y) => y - x); return (a + 0.05) / (b + 0.05); };
+  const token = (host, name) => { const probe = document.createElement('span'); probe.style.color = 'var(' + name + ')'; host.appendChild(probe); const c = getComputedStyle(probe).color; probe.remove(); return rgba(c).join(); };
+  const items = [...document.querySelectorAll('#summary > *')].map((stat) => {
+    const chip = stat.querySelector('.fdy-icon-chip');
+    const op = [...stat.querySelectorAll('[aria-hidden="true"]')].find((e) => e.textContent.trim() !== '');
+    const ratios = { label: ratio(stat.querySelector('dt')), value: ratio(stat.querySelector('dd')), icon: chip === null ? 0 : ratio(chip) };
+    if (op !== undefined) ratios.operator = ratio(op);
+    return { label: stat.querySelector('dt').textContent.trim(), tone: chip === null ? null : ([...chip.classList].find((c) => /^fdy-icon-chip--tone-/.test(c)) ?? '').replace('fdy-icon-chip--', ''), ratios };
+  });
+  const last = document.querySelector('#summary > :last-child');
+  return { items, closing: { background: rgba(getComputedStyle(last).backgroundColor).join() === token(last, '--color-primary-soft'),
+    value: rgba(getComputedStyle(last.querySelector('dd')).color).join() === token(last, '--color-primary-strong') } };
+})()`;
 const table = (p) => json(p, TABLE);
 const summary = (p) => json(p, SUMMARY);
 const firstSeven = (rows) => rows.map((r) => r.slice(0, 7));
@@ -155,6 +193,41 @@ for (const stack of FULL) {
       if (await vis(p, '.fdy-bottomnav')) {
         assert.deepEqual(await json(p, `[...document.querySelectorAll('.fdy-bottomnav .fdy-bottomnav__item')].map((a) => a.textContent.trim())`),
           ['Buku besar', 'Akun', 'Laporan', 'Periode']);
+      }
+      assert.deepEqual(p.errors, []);
+    });
+  });
+
+  /* The summary is four across from md and two by two below it, never three and one. */
+  test(`${stack}: the summary is four across from md and two by two below it`, { skip }, async () => {
+    await withPage(targets.url(stack, ''), async (p) => {
+      for (const [w, rows] of [[1280, [4]], [1000, [4]], [960, [4]], [959, [2, 2]], [800, [2, 2]], [390, [2, 2]]]) {
+        await at(p, w, 900, READY);
+        const got = await json(p, `(() => { const tops = [...document.querySelectorAll('#summary > *')].map((s) => Math.round(s.getBoundingClientRect().top));
+          return [...new Set(tops)].map((t) => tops.filter((x) => x === t).length); })()`);
+        assert.deepEqual(got, rows, `items per row at ${w}px`);
+      }
+      assert.deepEqual(p.errors, []);
+    });
+  });
+
+  /* Every label, operator, figure and icon of the summary reads at 4.5:1 on what is actually behind it, in
+     both themes; "Saldo akhir" sits on --color-primary-soft with --color-primary-strong figures. Colours are
+     read back through a canvas, so any colour syntax the kit emits compares, and a translucent background
+     is composited over the ancestors under it. */
+  test(`${stack}: the summary's text and icons read at 4.5:1 in light and dark`, { skip }, async () => {
+    await withPage(targets.url(stack, ''), async (p) => {
+      for (const scheme of ['light', 'dark']) {
+        await p.setColorScheme(scheme);
+        await at(p, 1280, 900, READY);
+        const r = await json(p, SUMMARY_CONTRAST);
+        assert.equal(r.items.length, 4, `four summary items in ${scheme}`);
+        const tones = r.items.map((i) => i.tone);
+        assert.ok(tones.every((t) => /^tone-[1-8]$/.test(t)) && new Set(tones).size === 4, `each icon chip has its own categorical tone in ${scheme}: ${tones}`);
+        assert.deepEqual(r.closing, { background: true, value: true }, `Saldo akhir on --color-primary-soft with --color-primary-strong figures in ${scheme}`);
+        for (const i of r.items) {
+          for (const [part, ratio] of Object.entries(i.ratios)) assert.ok(ratio >= 4.5, `${i.label} ${part} ${ratio.toFixed(2)}:1 in ${scheme}`);
+        }
       }
       assert.deepEqual(p.errors, []);
     });
@@ -769,6 +842,10 @@ for (const stack of FULL) {
       assert.equal(await detailTitle(p), 'JV-2026-0015-R', 'the reversal is selected');
       assert.equal(await p.evalJS(`document.querySelector('#detail').textContent.includes('Alasan: Salah akun beban')`), true);
       assert.equal(await vis(p, '#detail [data-action="reverse"]'), false, 'a reversal cannot be reversed');
+      /* At 1280 the toast sits over the foot of the pane, where the reversal's links are; a reader closes it
+         first, as here, with its own × ("Tutup"). */
+      await p.clickCenter('.fdy-toast .fdy-toast__close');
+      await p.waitFor(`!${TOAST('JV-2026-0015 dibalik dengan JV-2026-0015-R')}`);
       await p.clickCenter('#detail [data-action="open-original"]');
       await p.waitFor(`document.querySelector('#detail-title')?.textContent.trim() === 'JV-2026-0015'`);
       await p.waitFor(`document.querySelector('#detail').textContent.includes('Dibalik oleh JV-2026-0015-R')`);

@@ -23,6 +23,16 @@ menemukan beberapa celah kit, dan yang tidak bisa diakali tanpa hack CSS diperba
   `README.md`. `presets/demo-bar.js` adalah bar demo halaman vanilla dan tidak ikut disalin. Tidak ada entri
   `exports` baru. Layar yang sama untuk Vue, React dan Blazor ada di `examples/*-presets` (hanya di repo), dan
   `test/presets.test.mjs` serta `browser/preset-ledger.mjs` menjaga keempatnya.
+- **Identitas `ledger` yang berwarna.** Preset ini menunjukkan bahwa komponen Freeday mengikuti tampilan milik app:
+  violet di atas slate, satu font yang di-host sendiri (Plus Jakarta Sans variabel, subset Latin, lisensi OFL 1.1)
+  untuk judul, teks dan angka, radius 6px sampai 16px, bayangan pendek, dan ikon Lucide di navigasi, tombol
+  "Jurnal baru", ringkasan, dan state kosong, tidak cocok dan galat. Ringkasannya dibaca sebagai persamaan buku
+  besar: Saldo awal + Total debit − Total kredit = Saldo akhir, empat sejajar mulai `md` dan dua kali dua di
+  bawahnya. Font ikut dikirim di paket sebagai `presets/ledger/fonts.css`, `fonts/plus-jakarta-sans.woff2` dan
+  `fonts/OFL.txt`, dimuat sebelum `identity.css`. Tidak ada permintaan ke CDN font atau origin lain.
+- **`.fdy-icon-chip--tone-1` sampai `--tone-8`.** Ikon chip kini menerima warna kategori seperti avatar, chip dan
+  badge, dari token `--tone-N-bg` dan `--tone-N-ink` yang sama, jadi gerbang kontras yang sudah ada ikut
+  menjaganya. Tone menandai jenis, bukan tingkat: untuk sukses, peringatan dan bahaya tetap pakai modifier level.
 - **`.fdy-table__nowrap`** menjaga sel tetap satu baris, misalnya nomor `JV-2026-0009-R` yang di kolom sempit patah
   di tanda hubungnya. Tabel bertipe menerima opsi kolom `nowrap` (Blazor `Nowrap`) dan `freeze` (Blazor `Freeze`).
   `freeze` membekukan deretan kolom di depan dengan kelas kit sendiri, mengukur sel header yang beku, dan mengisi
