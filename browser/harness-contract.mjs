@@ -99,3 +99,27 @@ test('an animation that never starts fails the click by name', { skip }, async (
     );
   });
 });
+
+test('an animation that starts and never ends fails the click by name too', { skip }, async () => {
+  await withPage(fixture('vanilla-picker-states.html'), async (p) => {
+    await p.waitFor('document.readyState === "complete" && window.FreedayCascade');
+    await p.evalJS(`(document.querySelector('#csPlain button').animate([{ opacity: 1 }, { opacity: 0.9 }], { duration: 1000, iterations: Infinity }), true)`);
+    await assert.rejects(
+      () => p.clickCenter('#csPlain button'),
+      /clickCenter #csPlain button: an animation on it or an ancestor was still running after \d+ms/,
+      'the second wait names its target as the first one does',
+    );
+  });
+});
+
+test('a page that throws while the click waits is reported as that error, not as an animation', { skip }, async () => {
+  await withPage(fixture('vanilla-picker-states.html'), async (p) => {
+    await p.waitFor('document.readyState === "complete" && window.FreedayCascade');
+    /* Not a valid selector: querySelector throws inside the page, which no timeout explains. */
+    await assert.rejects(
+      () => p.clickCenter('#csPlain button['),
+      (err) => err instanceof Error && /page eval threw/.test(err.message) && !/first frame|still running/.test(err.message),
+      'only a wait that runs out is labelled as one',
+    );
+  });
+});

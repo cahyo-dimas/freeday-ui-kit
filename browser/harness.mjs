@@ -28,6 +28,9 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = dirname(HERE);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/** A `waitFor` that ran out. Its own type, so a caller can relabel a timeout without relabelling a page that threw. */
+class WaitTimeoutError extends Error {}
+
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
 
 /** Serve the repository over http://127.0.0.1 on a free port, for specs whose behaviour depends on a
@@ -237,7 +240,7 @@ export async function withPage(fileUrl, fn) {
       for (;;) {
         if (await evalJS(`Boolean(${expression})`)) return true;
         if (Date.now() > deadline) {
-          throw new Error(`waited ${timeout}ms and this never became true: ${expression}`);
+          throw new WaitTimeoutError(`waited ${timeout}ms and this never became true: ${expression}`);
         }
         await sleep(interval);
       }
@@ -298,8 +301,8 @@ export async function withPage(fileUrl, fn) {
        lands 4px off, usually still inside the option, occasionally in the padding between two of
        them, which is a test that fails once a fortnight on a loaded runner and never on a laptop.
        The wait walks the ANCESTORS too: the animation runs on the listbox, not on the option being
-       clicked. Short timeout, then click anyway, an element under a permanently animating parent
-       (a spinner, a shimmer) must not hang the suite. */
+       clicked. The wait is short and throws when it runs out, naming the target: an element under a
+       permanently animating parent (a spinner, a shimmer) fails the click instead of hanging the suite. */
     const ANIMATION_SETTLE_MS = 600; // longer than --dur-slow; kit animations are all shorter
     /* The 600ms window assumes an animation starts when it is created. Headful Chrome can hold a
        top-layer entry animation (a toast, a confirmation) pending, with no first frame, for half a
@@ -338,9 +341,15 @@ export async function withPage(fileUrl, fn) {
       try {
         await waitFor(`!${stillPending(selector)}`, { timeout: ANIMATION_START_MS });
       } catch (err) {
+        if (!(err instanceof WaitTimeoutError)) throw err;
         throw new Error(`${verb} ${selector}: an animation on it or an ancestor was still waiting for its first frame after ${ANIMATION_START_MS}ms`, { cause: err });
       }
-      await waitFor(`!${stillMoving(selector)}`, { timeout: ANIMATION_SETTLE_MS });
+      try {
+        await waitFor(`!${stillMoving(selector)}`, { timeout: ANIMATION_SETTLE_MS });
+      } catch (err) {
+        if (!(err instanceof WaitTimeoutError)) throw err;
+        throw new Error(`${verb} ${selector}: an animation on it or an ancestor was still running after ${ANIMATION_SETTLE_MS}ms`, { cause: err });
+      }
     };
 
     /* Does the point exist at all. A click is delivered to COORDINATES, so a target below the fold
