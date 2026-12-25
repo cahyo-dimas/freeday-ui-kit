@@ -672,7 +672,8 @@ for (const stack of FULL) {
         assert.equal(await closing(p), '10.850.000', 'a reversal dated in January leaves December where it was');
         assert.equal(await p.evalJS(`[...document.querySelectorAll('#register tbody tr')].some((r) => r.getAttribute('aria-current') === 'true')`), false, 'no row is current');
         if (w === 1280) assert.equal(await p.evalJS(`document.querySelector('#detail').textContent.includes('Pilih transaksi untuk melihat jurnalnya')`), true);
-        assert.equal(await p.evalJS(`document.activeElement?.id ?? null`), 'main', `focus goes to #main at ${w}px`);
+        /* At 1000 the drawer's close event moves focus to #main, and a dialog fires close a task after it shuts. */
+        await p.waitFor(`document.activeElement?.id === 'main'`);
         assert.deepEqual(p.errors, [], `errors at ${w}px`);
       }
       await pickPeriodNextJanuary(p);
@@ -716,7 +717,10 @@ for (const stack of FULL) {
         await p.waitFor(TOAST('JV-2026-0015 dibalik dengan JV-2026-0015-R'), { timeout: 8000 });
         assert.equal(await p.evalJS(`document.querySelector('.fdy-toast__close')?.getAttribute('aria-label') ?? null`), 'Tutup',
           `the toast's close button is named in Indonesian at ${w}px`);
-        /* At 1280 the toast sits over the pane's action buttons; a reader would close it first. */
+        /* At 1280 the toast sits over the pane's action buttons; a reader would close it first. In headful Chrome
+           its entry animation can wait half a second for its first frame, longer than clickCenter allows for
+           motion to settle, so the click waits for the toast to finish arriving. */
+        await p.waitFor(`[...document.querySelectorAll('.fdy-toast')].every((t) => t.getAnimations().every((a) => a.playState !== 'running'))`);
         await p.clickCenter('.fdy-toast__close');
         await p.waitFor(`${READY} && !document.querySelector('dialog[open]') && !document.querySelector('.fdy-toast')`, { timeout: 8000 });
         await clickRow(p, 'JV-2026-0015');
@@ -782,7 +786,9 @@ for (const stack of FULL) {
       assert.equal(await p.evalJS(DRAWER_OPEN), true, 'the drawer stays open on the posted journal');
       await p.pressKey('Escape');
       await p.waitFor(`!document.querySelector('dialog[open]')`);
-      assert.equal(await p.evalJS(`document.activeElement === ${ROW_TR('JV-2026-0013')}`), true,
+      /* The drawer's close event moves focus to the new row, and a dialog fires close a task after it shuts. */
+      const onRow = await p.waitFor(`document.activeElement === ${ROW_TR('JV-2026-0013')}`).then(() => true, () => false);
+      assert.equal(onRow, true,
         `focus is on the journal's row in the new DOM, not on ${await p.evalJS(`document.activeElement?.outerHTML.slice(0, 80) ?? 'nothing'`)}`);
       assert.deepEqual(p.errors, []);
     });
