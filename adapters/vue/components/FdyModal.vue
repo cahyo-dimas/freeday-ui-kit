@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, useId, watch, type ComputedRef, type Ref, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, useId, watch, type ComputedRef, type Ref, ref } from 'vue';
 
 // A controlled Vue wrapper over freeday's `.fdy-modal` native <dialog> (src/components/modal.css).
 // The kit styles the dialog but nothing drives it; every consumer re-derives the same imperative
@@ -52,6 +52,25 @@ onMounted((): void => sync(props.open));
 function onCancel(): void {
   if (dismissible.value) emit('close');
 }
+/* Escape is handled on keydown, not only through `cancel`. Chrome honours a prevented `cancel` once
+   per user activation, so an app that keeps `open` true (a form asking "discard the change?") lost
+   the dialog on the second Escape. A cancelled keydown never starts the close request, so the close
+   watcher does not run. `cancel` and `close` stay as the backstop for close requests that are not
+   a keydown.
+   An inner widget keeps an Escape it uses (WAI-ARIA APG). The listener sits on window, in the bubble
+   phase, so the popover enhancer's document handler has decided first; a key it or any other widget
+   consumed (defaultPrevented) is left alone. And the key must come from inside this dialog and not
+   from a nested one: a choose-from-list renders its <dialog> inline and leaves Escape to that
+   dialog's own cancel. */
+function onKeydown(e: KeyboardEvent): void {
+  const el: HTMLDialogElement | null = dialogEl.value;
+  if (e.key !== 'Escape' || e.defaultPrevented || el === null || !el.open) return;
+  if (!(e.target instanceof Element) || e.target.closest('dialog') !== el) return;
+  e.preventDefault();
+  if (dismissible.value) emit('close');
+}
+onMounted((): void => window.addEventListener('keydown', onKeydown));
+onBeforeUnmount((): void => window.removeEventListener('keydown', onKeydown));
 // The ::backdrop is not a separate element, a click whose target is the dialog box itself (not its
 // content) is a backdrop click.
 /* The dialog closed while the app still says open. Chrome's close watcher honours a prevented

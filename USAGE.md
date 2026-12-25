@@ -79,6 +79,10 @@ brief says why.
 - One thing this app has that a default Freeday app does not:
 ```
 
+Identity presets live in `presets/`, each a complete screen to copy, starting with `ledger`, a general
+ledger register. Its `DESIGN.md` is this brief filled in, and its `identity.css` is the file the brief
+leads to. `presets/README.md` lists the presets and how to adopt one in each stack.
+
 ## 1. Type roles: three title levels, not eleven
 
 Do **not** reuse `.fdy-card__title` for a page title. Collapsing page/section/card into one style is

@@ -37,16 +37,41 @@ export function FdyModal(props: FdyModalProps): JSX.Element {
     else if (!props.open && el.open) el.close();
   }, [props.open]);
 
+  /* Escape is handled on keydown, not only through `cancel`. Chrome honours a prevented `cancel`
+     once per user activation, so an app that keeps `open` true lost the dialog on the second Escape.
+     A cancelled keydown never starts the close request. `cancel` and `close` stay as the backstop.
+     An inner widget keeps an Escape it uses (WAI-ARIA APG). The listener sits on window, in the
+     bubble phase, so the popover enhancer's document handler has decided first; a key it or any
+     other widget consumed (defaultPrevented) is left alone. And the key must come from inside this
+     dialog and not from a nested one: a choose-from-list renders its <dialog> inline and leaves
+     Escape to that dialog's own cancel. */
+  const onClose: () => void = props.onClose;
+  useEffect((): (() => void) => {
+    const onKeydown = (e: KeyboardEvent): void => {
+      const el: HTMLDialogElement | null = dialogRef.current;
+      if (e.key !== 'Escape' || e.defaultPrevented || el === null || !el.open) return;
+      if (!(e.target instanceof Element) || e.target.closest('dialog') !== el) return;
+      e.preventDefault();
+      if (dismissible) onClose();
+    };
+    window.addEventListener('keydown', onKeydown);
+    return (): void => window.removeEventListener('keydown', onKeydown);
+  }, [dismissible, onClose]);
+
   return (
     <dialog
       ref={dialogRef}
       className={modalClass}
       aria-labelledby={titleId}
       onCancel={(e): void => {
+        /* React hands this handler the cancel and close of a nested <dialog> (a choose-from-list) as
+           if they bubbled. Only this dialog's own events are the modal's. */
+        if (e.target !== dialogRef.current) return;
         e.preventDefault(); // stop the native close; app state stays the single source of truth
         if (dismissible) props.onClose();
       }}
-      onClose={(): void => {
+      onClose={(e): void => {
+        if (e.target !== dialogRef.current) return; // a nested dialog's close, see onCancel
         /* The dialog closed while the app still says open. Chrome's close watcher honours a prevented
            `cancel` once per user activation, so a second Escape with no click between closes the
            dialog regardless. Left alone, the app held open=true over a closed dialog and could not

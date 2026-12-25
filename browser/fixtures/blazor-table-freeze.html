@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>fixture: the frozen-column Blazor bridge on markup another stack drew</title>
+<link rel="stylesheet" href="../../dist/freeday.bundle.css">
+<script src="../../dist/freeday.js" defer></script>
+<script src="../../adapters/blazor/freeday-blazor.js" defer></script>
+</head>
+<body>
+<div class="fdy-datatable" style="width:360px">
+  <div class="fdy-table-scroll">
+    <table class="fdy-table fdy-table--sticky" id="t">
+      <thead><tr>
+        <th scope="col" class="fdy-table__freeze">Date</th>
+        <th scope="col" class="fdy-table__freeze fdy-table__freeze--edge">No.</th>
+        <th scope="col">Description</th>
+      </tr></thead>
+      <tbody><tr>
+        <td class="fdy-table__freeze" id="date">01/12/2026</td>
+        <td class="fdy-table__freeze fdy-table__freeze--edge">JV-2026-0004</td>
+        <td>Cash sales, first week of the month</td>
+      </tr></tbody>
+    </table>
+  </div>
+</div>
+<script>
+  window.calls = [];
+  /* A fake DotNetObjectReference: every call is recorded. */
+  window.ref = {
+    invokeMethodAsync: function (method) {
+      window.calls.push({ method: method, args: Array.prototype.slice.call(arguments, 1) });
+      return Promise.resolve();
+    }
+  };
+  document.addEventListener('DOMContentLoaded', function () { window.ready = true; });
+</script>
+</body>
+</html>

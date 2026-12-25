@@ -1,0 +1,73 @@
+@namespace FreedayBlazorPresets.Pages.Ledger
+
+@* The open journal (spec §6): number and status, audit, lines with their totals, the reversal link and the
+   actions of spec §7.3. The same markup serves the pane beside the register and the drawer. *@
+<section id="detail">
+    @if (Journal is null)
+    {
+        <div class="fdy-state fdy-state--compact" id="detail-empty"><span class="fdy-state__text">Pilih transaksi untuk melihat jurnalnya</span></div>
+    }
+    else
+    {
+        <div class="fdy-page-section" id="detail-body">
+            <div>
+                <h3 class="fdy-title-card" id="detail-title" tabindex="-1">@Journal.Number</h3>
+                <span id="detail-status" class="@LedgerRules.Badge(Journal.Status)">@LedgerRules.StatusLabel(Journal.Status)</span>
+            </div>
+            <p id="detail-desc">@Journal.Description</p>
+            <dl class="fdy-dl fdy-dl--rows" id="detail-audit">
+                @foreach (Fact f in FactsOf(Journal))
+                {
+                    <dt>@f.Term</dt>
+                    <dd>@f.Value</dd>
+                }
+            </dl>
+            <ul class="fdy-list" id="detail-lines">
+                @foreach (Line l in Journal.Lines)
+                {
+                    <li>
+                        <div class="fdy-list__row">
+                            <span class="fdy-list__main">
+                                <span class="fdy-list__title">@AccountName(l.Account)</span>
+                                <span class="fdy-list__meta">
+                                    <span>@(l.Debit > 0 ? "Debit" : "Kredit")</span>
+                                    @if (l.Note != string.Empty)
+                                    {
+                                        <span>@l.Note</span>
+                                    }
+                                </span>
+                            </span>
+                            <span class="fdy-list__aside fdy-mono">@LedgerRules.FormatAmount(l.Debit > 0 ? l.Debit : l.Credit)</span>
+                        </div>
+                    </li>
+                }
+            </ul>
+            <dl class="fdy-dl fdy-dl--rows">
+                <dt>Total debit</dt><dd class="fdy-mono" id="detail-debit">@LedgerRules.FormatAmount(Journal.Lines.Sum(l => l.Debit))</dd>
+                <dt>Total kredit</dt><dd class="fdy-mono" id="detail-credit">@LedgerRules.FormatAmount(Journal.Lines.Sum(l => l.Credit))</dd>
+            </dl>
+            @if (LinkOf(Journal) is string link)
+            {
+                <p id="detail-link">@link</p>
+            }
+            @if (Journal.Reason is not null)
+            {
+                <p id="detail-reason">Alasan: @Journal.Reason</p>
+            }
+            <div class="fdy-page__actions" id="detail-actions">
+                @foreach (DetailAction a in LedgerActions.ActionsOf(Journal))
+                {
+                    DetailAction action = a;
+                    <button class="@ActionClass(action)" type="button" data-action="@LedgerActions.KeyOf(action)"
+                            disabled="@(Pending is not null || Waiting)" @onclick="() => OnAction.InvokeAsync(action)">
+                        @LedgerActions.LabelOf(action)
+                        @if (Pending == action)
+                        {
+                            <span class="fdy-spinner fdy-spinner--sm" role="status" aria-label="Memproses"></span>
+                        }
+                    </button>
+                }
+            </div>
+        </div>
+    }
+</section>

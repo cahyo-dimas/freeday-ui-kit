@@ -246,7 +246,7 @@ onBeforeUnmount((): void => {
 </script>
 
 <template>
-  <div ref="root" :class="shellClass" @click="onRootClick">
+  <div ref="root" :class="[shellClass, slotShows(slots.bottomnav) ? 'fdy-app--has-bottomnav' : '']" @click="onRootClick">
     <slot name="skip" />
 
     <aside :id="sidebarId" class="fdy-app__sidebar" @click="onSidebarClick">
@@ -288,5 +288,7 @@ onBeforeUnmount((): void => {
     </div>
 
     <div class="fdy-app__backdrop" @click="onBackdrop" />
+    <!-- Optional: a phone navigation the app may use or not. Last child, position:fixed in the kit's CSS. -->
+    <slot v-if="slotShows(slots.bottomnav)" name="bottomnav" />
   </div>
 </template>

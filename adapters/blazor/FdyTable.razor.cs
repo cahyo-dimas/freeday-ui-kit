@@ -1,10 +1,11 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.JSInterop;
 
 namespace Freeday.Blazor;
 
-public partial class FdyTable<TRow>
+public partial class FdyTable<TRow> : IAsyncDisposable
 {
     /// <summary>Column definitions (order = display order).</summary>
     [Parameter, EditorRequired] public IReadOnlyList<FdyTableColumn<TRow>> Columns { get; set; } = Array.Empty<FdyTableColumn<TRow>>();
@@ -79,6 +80,11 @@ public partial class FdyTable<TRow>
     /// <summary>Opt in to row activation: rows become focusable and raise <see cref="RowActivate"/>.</summary>
     [Parameter] public bool RowActivatable { get; set; }
     [Parameter] public EventCallback<TRow> RowActivate { get; set; }
+
+    /// <summary>The row whose detail is open beside the table (master-detail): the row whose
+    /// <see cref="RowKey"/> equals this renders <c>aria-current="true"</c>, and the kit paints it.
+    /// Null for none.</summary>
+    [Parameter] public object? CurrentKey { get; set; }
 
     /// <summary>Per-row class hook, e.g. to mark a selected row.</summary>
     [Parameter] public Func<TRow, string?>? RowClass { get; set; }
@@ -199,6 +205,8 @@ public partial class FdyTable<TRow>
 
     protected override void OnParametersSet()
     {
+        _frozenCount = TableModel.FrozenColumnCount(Columns);
+        _frozenKeys = string.Join('\u0000', Columns.Take(_frozenCount).Select(c => c.Key));
         if (_prevPageSize != PageSize)
         {
             _prevPageSize = PageSize;
@@ -220,6 +228,7 @@ public partial class FdyTable<TRow>
             if (Process.HasDelegate) await Process.InvokeAsync(new FdyTableProcess<TRow>(_displayRows, _totalCount));
         }
         await SyncSelectAllIndeterminateAsync();
+        await SyncFreezeAsync();
     }
 
     // Recompute the visible rows from the current effective sort/filter/page. Called on every
@@ -377,7 +386,98 @@ public partial class FdyTable<TRow>
         }
     }
 
-    private string? CellClass(FdyTableColumn<TRow> col) => col.Mono ? "fdy-mono" : null;
+    // Frozen leading columns (Freeze). The offsets depend on rendered widths, which CSS cannot sum, so
+    // the bridge measures the frozen header cells and reports their widths, again whenever one of them
+    // resizes; each later frozen column gets the summed widths before it as --fdy-freeze-left.
+    // TableModel.FrozenColumnCount throws when a frozen column follows a plain one.
+    private int _frozenCount;
+    private string _frozenKeys = string.Empty;
+    private string? _observedFrozenKeys;
+    private int _freezeToken;
+    private bool _disposed;
+    private List<double> _freezeLeft = new();
+    private ElementReference _tableRef;
+    private DotNetObjectReference<FdyTable<TRow>>? _self;
+
+    /// <summary>Observe the frozen header cells through the bridge whenever the frozen columns change; a
+    /// table without frozen columns makes no JS call at all.</summary>
+    private async Task SyncFreezeAsync()
+    {
+        if (_observedFrozenKeys == _frozenKeys) return;
+        _observedFrozenKeys = _frozenKeys;
+        await ReleaseFreezeAsync();
+        if (_frozenCount == 0) return;
+        _self ??= DotNetObjectReference.Create(this);
+        int token = await JS.InvokeAsync<int>("FreedayBlazor.freezeOn", _tableRef, _self, nameof(OnFreezeMeasured));
+        if (_disposed)
+        {
+            // Disposed while freezeOn was in flight: DisposeAsync saw no token, so stop the observer here.
+            await OffAsync(token);
+            return;
+        }
+        _freezeToken = token;
+    }
+
+    private async Task ReleaseFreezeAsync()
+    {
+        if (_freezeToken == 0) return;
+        int token = _freezeToken;
+        _freezeToken = 0;
+        await OffAsync(token);
+    }
+
+    private async Task OffAsync(int token)
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("FreedayBlazor.off", token);
+        }
+        catch (JSDisconnectedException)
+        {
+            // circuit/runtime already gone
+        }
+    }
+
+    /// <summary>Invoked by the bridge with the frozen header cells' widths, in order.</summary>
+    [JSInvokable]
+    public void OnFreezeMeasured(double[] widths)
+    {
+        List<double> next = TableModel.FreezeOffsets(widths);
+        if (next.SequenceEqual(_freezeLeft)) return;
+        _freezeLeft = next;
+        StateHasChanged();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        await ReleaseFreezeAsync();
+        _self?.Dispose();
+        GC.SuppressFinalize(this);
+    }
+
+    /// <summary>The classes a column puts on its header and on each of its cells.</summary>
+    private List<string> ColumnClasses(FdyTableColumn<TRow> col, int index)
+    {
+        List<string> outList = new();
+        if (col.Nowrap) outList.Add("fdy-table__nowrap");
+        if (index < _frozenCount) outList.Add("fdy-table__freeze");
+        if (index == _frozenCount - 1) outList.Add("fdy-table__freeze--edge");
+        return outList;
+    }
+
+    private string? HeadClass(FdyTableColumn<TRow> col, int index)
+    {
+        List<string> classes = ColumnClasses(col, index);
+        return classes.Count > 0 ? string.Join(" ", classes) : null;
+    }
+
+    private string? CellClass(FdyTableColumn<TRow> col, int index)
+    {
+        List<string> classes = ColumnClasses(col, index);
+        if (col.Mono) classes.Insert(0, "fdy-mono");
+        return classes.Count > 0 ? string.Join(" ", classes) : null;
+    }
 
     private static string? AlignStyle(FdyTableColumn<TRow> col) => col.Align switch
     {
@@ -386,6 +486,17 @@ public partial class FdyTable<TRow>
         FdyColumnAlign.Left => "text-align:left",
         _ => null,
     };
+
+    /// <summary>Alignment, and a frozen column's offset once measured; the first frozen column needs none.</summary>
+    private string? ColumnStyle(FdyTableColumn<TRow> col, int index)
+    {
+        string? align = AlignStyle(col);
+        string? offset = index > 0 && index < _frozenCount && index < _freezeLeft.Count
+            ? "--fdy-freeze-left:" + _freezeLeft[index].ToString(CultureInfo.InvariantCulture) + "px"
+            : null;
+        string style = string.Join(";", new[] { align, offset }.Where(s => s is not null));
+        return style.Length > 0 ? style : null;
+    }
 
     private string RowClasses(TRow row)
     {
@@ -487,6 +598,8 @@ public partial class FdyTable<TRow>
     }
 
     private string SelectedLabel() => SelectedText.Replace("{n}", SelectedCount.ToString());
+
+    private string? CurrentAttr(TRow row) => CurrentKey is not null && Equals(RowKey(row), CurrentKey) ? "true" : null;
 
     private string? SelectedAttr(TRow row) => Selectable ? (IsSelected(row) ? "true" : "false") : null;
 

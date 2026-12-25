@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Freeday: current table row</title>
+<link rel="stylesheet" href="../../dist/freeday.bundle.css">
+</head>
+<body>
+  <span id="soft" style="background:var(--color-primary-soft)"></span>
+  <span id="strong" style="color:var(--color-primary-strong)"></span>
+  <div class="fdy-datatable">
+    <table class="fdy-table">
+      <thead><tr><th>No.</th><th>Keterangan</th></tr></thead>
+      <tbody>
+        <tr id="first" class="fdy-table__row--activatable" tabindex="0"><td>JV-1</td><td>Plain</td></tr>
+        <tr id="current" class="fdy-table__row--activatable" tabindex="0" aria-current="true"><td>JV-2</td><td>Current</td></tr>
+        <tr id="off" class="fdy-table__row--activatable" tabindex="0" aria-current="false"><td>JV-3</td><td>False</td></tr>
+        <tr id="empty" class="fdy-table__row--activatable" tabindex="0" aria-current=""><td>JV-4</td><td>Empty</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div id="away" style="height:40px">away</div>
+</body>
+</html>

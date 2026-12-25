@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Freeday: one-line cells and frozen columns</title>
+<link rel="stylesheet" href="../../dist/freeday.bundle.css">
+<style>.narrow { width: 100px; margin-bottom: 16px; }</style>
+</head>
+<body>
+  <span id="soft" style="background:var(--color-primary-soft)"></span>
+  <span id="surface" style="background:var(--color-surface)"></span>
+  <!-- Three one-cell tables in boxes too narrow for the number: a one-line reference, the number left to
+       wrap at its hyphens, and the number kept on one line by .fdy-table__nowrap. -->
+  <div class="narrow" id="ref"><table class="fdy-table"><tbody><tr><td>JV</td></tr></tbody></table></div>
+  <div class="narrow" id="plain"><table class="fdy-table"><tbody><tr><td>JV-2026-0009-R</td></tr></tbody></table></div>
+  <div class="narrow" id="nowrap"><table class="fdy-table"><tbody><tr><td class="fdy-table__nowrap">JV-2026-0009-R</td></tr></tbody></table></div>
+  <!-- A frozen column under the current row and a selected row: the cell scrolls over its neighbours, so it
+       must keep the row's wash and stay opaque. -->
+  <div class="fdy-datatable" style="width:240px">
+    <div class="fdy-table-scroll">
+      <table class="fdy-table fdy-table--sticky" id="sticky">
+        <thead><tr><th class="fdy-table__freeze fdy-table__freeze--edge">No.</th><th>Description</th><th>Amount</th></tr></thead>
+        <tbody>
+          <tr id="plain-row"><td class="fdy-table__freeze fdy-table__freeze--edge">JV-1</td><td>Plain row with a long description</td><td>1.000.000</td></tr>
+          <tr id="current-row" aria-current="true"><td class="fdy-table__freeze fdy-table__freeze--edge">JV-2</td><td>Current row with a long description</td><td>2.000.000</td></tr>
+          <tr id="selected-row" aria-selected="true"><td class="fdy-table__freeze fdy-table__freeze--edge">JV-3</td><td>Selected row with a long description</td><td>3.000.000</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</body>
+</html>

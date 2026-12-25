@@ -7,7 +7,7 @@
 // never mutated (rows are sliced before sorting), so it is safe to call on each render.
 //
 // Types live in table-model.d.ts. FdyTableColumn<T> = { key, label, sortable?, filter?, align?,
-// mono?, sortType?, value? }. A column's cell value is `col.value(row)` when given, else row[key].
+// mono?, nowrap?, freeze?, sortType?, value? }. A column's cell value is `col.value(row)` when given, else row[key].
 
 /** @param {unknown} v @returns {number} numeric value, tolerant of formatted strings ("Rp 1.000"); non-numeric -> 0 */
 function toNumber(v) {
@@ -188,6 +188,41 @@ export function pageIndexForSize(pageIndex, oldSize, newSize) {
   if (!newSize || newSize <= 0) return 0;
   const firstRow = Math.max(0, pageIndex) * Math.max(0, oldSize);
   return Math.floor(firstRow / newSize);
+}
+
+/**
+ * How many leading columns are frozen. `freeze` is valid only on a leading run: a frozen column after a
+ * plain one would stick over the plain one's place, so it throws, naming the column.
+ *
+ * @param {ReadonlyArray<{ key: string, freeze?: boolean }>} columns
+ * @returns {number} the length of the leading run of frozen columns
+ */
+export function frozenColumnCount(columns) {
+  let count = 0;
+  while (count < columns.length && columns[count].freeze === true) count++;
+  const stray = columns.slice(count).find((c) => c.freeze === true);
+  if (stray !== undefined) {
+    throw new Error(`FdyTable: column "${stray.key}" has freeze, but column "${columns[count].key}" before it does not. `
+      + 'freeze is valid only on a leading run of columns.');
+  }
+  return count;
+}
+
+/**
+ * The `--fdy-freeze-left` of each frozen column, from the measured widths of the frozen header cells in
+ * order: 0 for the first, then the summed widths of the frozen columns to its left.
+ *
+ * @param {ReadonlyArray<number>} widths
+ * @returns {number[]}
+ */
+export function freezeOffsets(widths) {
+  const out = [];
+  let left = 0;
+  for (const w of widths) {
+    out.push(left);
+    left += w;
+  }
+  return out;
 }
 
 /**

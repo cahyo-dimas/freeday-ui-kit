@@ -1,0 +1,181 @@
+@page "/ledger.html"
+@namespace FreedayBlazorPresets.Pages.Ledger
+@implements IAsyncDisposable
+
+@* The ledger screen (spec §6, §7) from the kit's typed wrappers: the register of one account for one period,
+   its filters and summary, the open journal beside it (from 1280px) or in a drawer, and the actions that
+   change journals. The nav links carry the page's own address: with <base href="/"> a bare "#akun" would
+   leave this page. *@
+<FdyAppShell Title="Buku besar" ToggleLabel="Navigasi">
+    <SkipContent><a class="fdy-skip" href="@HrefOf("#main")" @onclick="SkipToMainAsync">Langsung ke isi</a></SkipContent>
+    <BrandContent><span class="fdy-app__brand"><span class="fdy-app__brand-text"><span class="fdy-app__brand-title">Pembukuan</span></span></span></BrandContent>
+    <NavContent>
+        <nav class="fdy-nav" aria-label="Menu">
+            @foreach (NavItem n in NavItems)
+            {
+                NavItem item = n;
+                <a class="fdy-nav__item" href="@HrefOf(item.Hash)" aria-current="@(Active == item.Hash ? "page" : null)" @onclick="() => ShowView(item.Hash)"><span class="fdy-nav__icon">@LedgerIcons.Svg(item.Icon)</span><span class="fdy-nav__label">@item.Label</span></a>
+            }
+        </nav>
+    </NavContent>
+    <BottomNavContent>
+        <nav class="fdy-bottomnav" aria-label="Menu">
+            @foreach (NavItem n in NavItems)
+            {
+                NavItem item = n;
+                <a class="fdy-bottomnav__item" href="@HrefOf(item.Hash)" aria-current="@(Active == item.Hash ? "page" : null)" @onclick="() => ShowView(item.Hash)"><span class="fdy-bottomnav__icon">@LedgerIcons.Svg(item.Icon)</span><span class="fdy-bottomnav__label">@item.Label</span></a>
+            }
+        </nav>
+    </BottomNavContent>
+    <ChildContent>
+        @* Akun, Laporan and Periode are outside this example: they land here, so no link is dead. *@
+        <div class="fdy-state" id="elsewhere" hidden="@(View != LedgerView.Elsewhere)">
+            <h2 class="fdy-state__title">Halaman ini bukan bagian dari contoh</h2>
+            <p class="fdy-state__text">Contoh ini hanya memuat Buku besar.</p>
+            <div class="fdy-state__actions"><button class="fdy-btn" type="button" id="back-to-ledger" @onclick="BackToLedger">Kembali ke Buku besar</button></div>
+        </div>
+
+        <div class="fdy-page" id="ledger-page" hidden="@(View != LedgerView.Ledger)">
+            <header class="fdy-page__header">
+                <div class="fdy-page__heading">
+                    <h2 class="fdy-title-page" id="register-title">@RegisterTitle</h2>
+                    <p class="fdy-page__desc" id="register-period">@LedgerData.PeriodOf(_period).Label</p>
+                    <div><span class="fdy-chip">@LedgerData.Company</span></div>
+                </div>
+                @if (!_phone)
+                {
+                    <div class="fdy-page__actions"><button class="fdy-btn" type="button" id="new-journal" @onclick="OpenNewForm"><span class="fdy-btn__icon">@LedgerIcons.Svg(LedgerIcon.Plus)</span>Jurnal baru</button></div>
+                }
+            </header>
+
+            <div class="fdy-filterbar">
+                @* #period sits on the field: the picker stays its direct child, which lifts the kit's standalone width cap, so the picker fills the field as in vanilla. *@
+                <div class="fdy-field" id="period">
+                    <span class="fdy-label" id="lbl-period">Periode</span>
+                    <FdyMonthpicker Value="@_period" ValueChanged="OnPeriodAsync" Min="2026-11" Max="2027-01" Label="Periode"
+                                    Placeholder="@LedgerCalendar.MonthPlaceholder" PrevYearLabel="@LedgerCalendar.PrevYear" NextYearLabel="@LedgerCalendar.NextYear" ChooseYearLabel="@LedgerCalendar.ChooseYear" PrevYearsLabel="@LedgerCalendar.PrevYears" NextYearsLabel="@LedgerCalendar.NextYears" BackToMonthsLabel="@LedgerCalendar.BackToMonths" />
+                </div>
+                <div class="fdy-field">
+                    <span class="fdy-label" id="lbl-account">Akun</span>
+                    <div id="account">
+                        <FdyCfl TRow="Account" Value="@LedgerData.AccountOf(_account)" ValueChanged="OnAccountAsync" LoadPage="LedgerAccounts.LoadPageAsync"
+                                Columns="LedgerAccounts.Columns" Display="LedgerAccounts.TextOf" RowKey="LedgerAccounts.KeyOf" Title="Pilih akun"
+                                SearchPlaceholder="Cari akun" LoadingText="Memuat akun…" EmptyText="Tidak ada akun yang cocok."
+                                HintText="Klik baris untuk memilihnya" CloseLabel="Tutup" OpenLabel="Cari akun" AriaLabelledby="lbl-account" />
+                    </div>
+                </div>
+                <div class="fdy-field fdy-field--w-grow">
+                    <label class="fdy-label" for="search">Cari</label>
+                    <input @ref="_searchRef" class="fdy-input" id="search" type="search" placeholder="Cari nomor atau keterangan" value="@_query" @oninput="OnSearch" />
+                </div>
+                <div class="fdy-field fdy-field--w-xl">
+                    <span class="fdy-label">Status</span>
+                    @* Plain buttons: the page owns which are pressed, so the chip enhancer is not used. *@
+                    <div class="fdy-chips" id="status-chips" role="group" aria-label="Status">
+                        @foreach (JournalStatus s in Statuses)
+                        {
+                            JournalStatus status = s;
+                            <button class="fdy-chip fdy-chip--filter" type="button" aria-pressed="@(_statuses.Contains(status) ? "true" : "false")"
+                                    data-value="@StatusKey(status)" @onclick="() => ToggleStatus(status)">
+                                <span class="fdy-chip__check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span>@LedgerRules.StatusLabel(status)
+                            </button>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            @* The ledger equation. Opening and closing cover the whole period; the middle two cover the visible posted rows.
+               The operators are aria-hidden: a screen reader hears each label and its figure. *@
+            <dl class="fdy-stats" id="summary">
+                <div class="fdy-stat"><dt class="fdy-stat__label"><span class="fdy-icon-chip fdy-icon-chip--lg fdy-icon-chip--tone-1" aria-hidden="true">@LedgerIcons.Svg(LedgerIcon.Wallet)</span><span>Saldo awal</span></dt><dd class="fdy-stat__value fdy-mono" data-total="opening">@Figure(t => t.Opening)</dd></div>
+                <div class="fdy-stat"><dt class="fdy-stat__label"><span class="ledger-op" aria-hidden="true">+</span><span class="fdy-icon-chip fdy-icon-chip--lg fdy-icon-chip--tone-3" aria-hidden="true">@LedgerIcons.Svg(LedgerIcon.ArrowDownLeft)</span><span id="summary-debit-label">@(Narrowed ? "Total debit (terlihat)" : "Total debit")</span></dt><dd class="fdy-stat__value fdy-mono" data-total="debit">@Figure(t => t.Debit)</dd></div>
+                <div class="fdy-stat"><dt class="fdy-stat__label"><span class="ledger-op" aria-hidden="true">−</span><span class="fdy-icon-chip fdy-icon-chip--lg fdy-icon-chip--tone-5" aria-hidden="true">@LedgerIcons.Svg(LedgerIcon.ArrowUpRight)</span><span id="summary-credit-label">@(Narrowed ? "Total kredit (terlihat)" : "Total kredit")</span></dt><dd class="fdy-stat__value fdy-mono" data-total="credit">@Figure(t => t.Credit)</dd></div>
+                <div class="fdy-stat"><dt class="fdy-stat__label"><span class="ledger-op" aria-hidden="true">=</span><span class="fdy-icon-chip fdy-icon-chip--lg fdy-icon-chip--tone-7" aria-hidden="true">@LedgerIcons.Svg(LedgerIcon.Scale)</span><span>Saldo akhir</span></dt><dd class="fdy-stat__value fdy-mono" data-total="closing">@Figure(t => t.Closing)</dd></div>
+            </dl>
+            <p class="fdy-text-muted" id="filter-note" hidden="@(!Narrowed)">Saldo berjalan disembunyikan selama filter aktif</p>
+
+            <div class="fdy-page__columns" id="ledger-columns">
+                <div class="fdy-page__main">
+                    <div id="register-state" hidden="@(Box is null)">
+                        @if (Box is StateBox box)
+                        {
+                            <div class="@box.ClassName">
+                                <span class="fdy-state__icon" aria-hidden="true">@LedgerIcons.Svg(box.Icon)</span>
+                                <h3 class="fdy-state__title">@box.Title</h3>
+                                @if (box.Text != string.Empty)
+                                {
+                                    <p class="fdy-state__text">@box.Text</p>
+                                }
+                                <div class="fdy-state__actions">
+                                    <button class="fdy-btn fdy-btn--ghost" type="button" data-action="@StateActionKey(box.Action)" @onclick="() => OnStateActionAsync(box.Action)">@box.Label</button>
+                                </div>
+                            </div>
+                        }
+                    </div>
+
+                    @* From md: the table. *@
+                    <div class="fdy-hide-below-md" id="register" hidden="@(Box is not null)">
+                        <FdyTable TRow="RegisterRow" Columns="@(Narrowed ? _columnsFiltered : _columnsFull)" Rows="ShownRows" RowKey="RowKeyOf"
+                                  CurrentKey="@_current" Pager="false" RowActivatable="true" RowActivate="OnRowActivateAsync"
+                                  Loading="@(_load == LoadStatus.Loading)" LoadingText="Memuat transaksi…" AriaLabel="@RegisterTitle" />
+                    </div>
+
+                    @* Below md: the same rows as a flat list. *@
+                    <ul class="fdy-list fdy-hide-above-md" id="register-list" hidden="@(Box is not null)">
+                        @if (_load == LoadStatus.Loading)
+                        {
+                            <li class="fdy-list__row" role="status">Memuat transaksi…</li>
+                        }
+                        else
+                        {
+                            @foreach (RegisterRow r in ShownRows)
+                            {
+                                RegisterRow row = r;
+                                string number = row.Journal.Number;
+                                <li @key="number">
+                                    <button class="fdy-list__row fdy-list__row--button" type="button" data-number="@number"
+                                            aria-current="@(_current == number ? "true" : null)" @onclick="() => SelectAsync(number, number)">
+                                        <span class="fdy-list__main">
+                                            <span class="fdy-list__title">@row.Journal.Description</span>
+                                            <span class="fdy-list__meta"><span>@number · @LedgerRules.FormatDate(row.Journal.Date)</span><span>@(row.Debit > 0 ? "Debit" : "Kredit")</span>@if (!Narrowed)
+                                            {
+                                                <span class="fdy-mono">Saldo @BalanceText(row)</span>
+                                            }
+                                            <span class="@LedgerRules.Badge(row.Journal.Status)">@LedgerRules.StatusLabel(row.Journal.Status)</span></span>
+                                        </span>
+                                        <span class="fdy-list__aside fdy-mono">@LedgerRules.FormatAmount(row.Debit > 0 ? row.Debit : row.Credit)</span>
+                                    </button>
+                                </li>
+                            }
+                        }
+                    </ul>
+                </div>
+
+                @* From 1280 the detail sits beside the register; below that it opens in the drawer. *@
+                @if (_wide)
+                {
+                    <aside class="fdy-page__aside fdy-hide-below-lg" id="detail-pane" aria-label="Detail jurnal">@Detail</aside>
+                }
+            </div>
+
+            @if (_phone)
+            {
+                <div class="fdy-actionbar" id="actionbar">
+                    <button class="fdy-btn" type="button" id="new-journal-mobile" @onclick="OpenNewForm"><span class="fdy-btn__icon">@LedgerIcons.Svg(LedgerIcon.Plus)</span>Jurnal baru</button>
+                </div>
+            }
+        </div>
+
+        @* FdyDrawer and FdyModal take no id: each id sits on a wrapper. *@
+        @if (!_wide)
+        {
+            <div id="detail-drawer">
+                <FdyDrawer Open="@_drawerOpen" OnClose="CloseDrawer" Side="right" Title="Detail jurnal" CloseLabel="Tutup">@Detail</FdyDrawer>
+            </div>
+        }
+        <JournalForm @key="@($"form-{_formAsk.Seq}")" Data="_data" Open="@_formAsk.Open" Mode="@_formAsk.Mode" Source="@_formAsk.Source"
+                     OnSaved="OnSavedAsync" OnKept="OnKeptAsync" OnClose="CloseForm" />
+        <ReverseForm @key="@($"reverse-{_reverseAsk.Seq}")" Data="_data" Open="@_reverseAsk.Open" Source="@_reverseAsk.Source"
+                     OnReversed="OnReversedAsync" OnClose="CloseReverse" />
+    </ChildContent>
+</FdyAppShell>

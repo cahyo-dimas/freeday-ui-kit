@@ -182,6 +182,7 @@ which is why React's list is longer while offering the same thing.
 | `toggleLabel?` | `string` | Accessible name for the nav toggle button. |
 | `showTopbar?` | `boolean` | Default `true`. `false` renders no topbar and adds `fdy-app--no-topbar`; put a button with `data-fdy-app-toggle` in the page instead (a chat header), and the shell handles it like the built-in toggle. Blazor `ShowTopbar`. |
 | `banner?` | `ReactNode` | React. A notice between the topbar and `<main>`, sticky under the topbar. Vue: the `banner` slot. Blazor `BannerContent`. |
+| `bottomnav?` | `ReactNode` | React. An optional phone navigation, your own `<nav class="fdy-bottomnav">`, rendered as the shell root's last child; the root then gains `fdy-app--has-bottomnav`, which keeps the last row of `<main>` clear of the bar. Leave it out for any other phone navigation: with nothing passed the shell renders exactly what it did before. Vue: the `bottomnav` slot. Blazor `BottomNavContent`. |
 | `mainFlush?` | `boolean` | `<main>` with no padding and no share of the page scroll, for a screen that scrolls inside itself. Blazor `MainFlush`. |
 | `resizable?` | `boolean` | A drag handle on the sidebar's edge (`role="separator"`). A drag, a click then a press where the edge goes, ArrowLeft and ArrowRight (16px), Home and End (the bounds), and a double-click back to the stylesheet's default. Hidden while the nav is collapsed or floating. Blazor `Resizable`. |
 | `sidebarMin?` · `sidebarMax?` | `number` | The handle's bounds in px. Default 192 and 480. Blazor `SidebarMin`, `SidebarMax`. |
@@ -194,10 +195,10 @@ which is why React's list is longer while offering the same thing.
 | `children?` | `ReactNode` | React. The page itself; Vue's default slot. |
 
 Blazor takes the regions as `RenderFragment`s (`BrandContent`, `NavContent`, `TopbarContent`,
-`SkipContent`, `TitleContent`, `BannerContent`, `ChildContent`), takes `ShowTopbar`, `MainFlush`,
+`SkipContent`, `TitleContent`, `BannerContent`, `BottomNavContent`, `ChildContent`), takes `ShowTopbar`, `MainFlush`,
 `Resizable`, `SidebarMin`, `SidebarMax`, `ResizeLabel`, `LiftedText`, `PlacedText` and `CancelledText` as parameters, and binds with
-`@bind-NavOpen` and `@bind-SidebarWidth`. Omit `BannerContent` (leave it null) when there is no
-banner: a fragment that renders nothing still gets an empty banner box.
+`@bind-NavOpen` and `@bind-SidebarWidth`. Omit `BannerContent` or `BottomNavContent` (leave it null) when there is
+none: a fragment that renders nothing still gets an empty banner box, or the bottom nav class.
 
 The Vue and React shells must not also carry `data-fdy-app`: the raw enhancer would then handle the
 toggles a second time.
@@ -584,6 +585,10 @@ happens next). The column widths follow which rails are **present**, so no scree
 | `__lead` + `__main` | 3 / 9 | 3 / 9 |
 | `__lead` + `__main` + `__aside` | rails stacked on the left, main on the right | 3 / 6 / 3 |
 
+- A rail hidden by one of the kit's display utilities (`.fdy-hide-below-lg`, `.fdy-hide-above-md`,
+  `.fdy-hidden` and the rest) is **not present** at the widths where it is hidden, so `__main` takes
+  its track. A master-detail screen can keep its detail pane in the page with `.fdy-hide-below-lg`
+  and get a full-width register between `md` and `lg`. A rail hidden any other way still counts.
 - Below `md` everything stacks, and **the summary rail comes first**. Last, it would sit under
   every section, and the button in it with it.
 - From `md` each rail is **sticky and scrolls on its own**: the total and the status stay in view
@@ -1999,6 +2004,15 @@ is not there: people click it, nothing happens, and the button they needed was e
 Striping keeps the eye on a line. A selected row keeps its selected colour either way. An inert row
 hovers back to its own resting colour, stripe included, and a frozen cell to its opaque surface.
 
+A row with `aria-current="true"` (any value but `false` and empty) is the **current** row: the one whose detail
+is open beside the table. It gets the current list row's paint, the primary-soft wash and a 2px bar, here on the
+row's first cell, and keeps it under the pointer.
+
+**`.fdy-table__nowrap`** keeps a cell on one line: a date, or a document number such as
+`JV-2026-0009-R`, which a narrow column otherwise breaks at its hyphens into three lines. The table
+grows instead and its scroller takes the overflow. Put it on the header and on every cell of the
+column. The typed tables do that for a column with `nowrap: true`.
+
 **`--hover-all`** (`hoverAll`, Blazor `HoverAll`) tints every body row again, frozen cells included,
 as every table did in 3.x. Use it when a tint helps reading rows that are not clickable, for example
 a wide table read across many columns. `--hover-actionable` is gone in 4.0.0; a table that still
@@ -2031,8 +2045,14 @@ than the cell and scrolls out from under whatever you froze. Then ask for the ax
   frozen columns to its left. Mark the last one `.fdy-table__freeze--edge` so the reader can see
   where the frozen block ends. One frozen column needs no variable at all.
 
-The offsets are the caller's job because they depend on rendered column widths, which CSS cannot
-sum, so measure them once after render (and on resize) and set the variable.
+On raw markup the offsets are the caller's job because they depend on rendered column widths, which
+CSS cannot sum, so measure them once after render (and on resize) and set the variable. The typed
+tables do it for you: give a leading run of columns `freeze: true` (Blazor `Freeze = true`) and the
+table adds the classes, measures the frozen header cells and sets each offset, again whenever one of
+them resizes.
+
+A frozen cell paints its own opaque surface, so on the current row (`aria-current`) and on a selected
+row it paints the row's wash over that surface itself.
 
 ```html
 <div class="fdy-table-scroll fdy-table-scroll--frozen" style="--fdy-table-frozen-h:26rem">
@@ -2058,10 +2078,10 @@ sum, so measure them once after render (and on resize) and set the variable.
 ### Columns — the typed `FdyTableColumn<T>`
 
 On Vue, React and Blazor, `columns` **is** the table: it is what those stacks write instead of the
-markup hooks further down. Ten fields, `key` and `label` required. The authored doc comments live on
-the type itself (`adapters/core/table-model.d.ts`, re-declared for Blazor in
-`adapters/blazor/TableTypes.cs`); the list below is the discoverable copy, and `npm test` fails if
-the two ever disagree.
+markup hooks further down. `key` and `label` are required, every other field is optional. The
+authored doc comments live on the type itself (`adapters/core/table-model.d.ts`, re-declared for
+Blazor in `adapters/blazor/TableTypes.cs`); the list below is the discoverable copy, and `npm test`
+fails if the two ever disagree.
 
 | Field | Type | What it does |
 |---|---|---|
@@ -2072,6 +2092,8 @@ the two ever disagree.
 | `filter` | `'text' \| 'enum' \| 'number' \| 'date'` | Offer a column filter of this type (the funnel popover). The panel is several times wider than the funnel, so it hangs from the funnel's RIGHT edge and the rightmost column keeps the page's gutter; near the left edge of a narrow screen it slides right instead of off it. |
 | `align` | `'left' \| 'right' \| 'center'` | Cell alignment. Default `left`. |
 | `mono` | `boolean` | Render cells in the monospace data font (`.fdy-mono`). |
+| `nowrap` | `boolean` | Keep the header and the cells on one line (`.fdy-table__nowrap`), for a date or a document number that a narrow column would break at its hyphens. The table grows and scrolls instead. |
+| `freeze` | `boolean` | Freeze the column at the left edge while the table scrolls sideways (`.fdy-table--sticky`, `.fdy-table__freeze`, `--edge` on the last). Valid only on a leading run of columns: a frozen column after a plain one throws, naming it. The table measures the frozen header cells and sets each `--fdy-freeze-left`, again whenever one resizes. The selection checkbox column (`selectable`) is not frozen, so with both options the checkbox scrolls away under the frozen columns. |
 | `sortType` | `'text' \| 'number' \| 'date'` | Override the comparator; defaults to one derived from `filter`, else `text`. |
 | `value` | `(row: T) => unknown` | Custom accessor; defaults to `row[key]`. Feeds sort, filter and the default cell text. |
 | `options` | `readonly string[]` | Explicit enum-filter options; they default to the distinct values in the rows on screen, so pass them in server-paged mode, where those are one page. |
@@ -2114,6 +2136,7 @@ provide the state prop for a concern and you own that concern instead. React nam
 | `emptyText?` · `empty?` | `string` · `ReactNode \| (ctx) => ReactNode` | The empty state as text, or as markup (React `empty`, Vue's `empty` slot). As a React function or through the Vue slot's props it receives `{ filtered, clearFilters }`: whether an active column filter is what emptied the table, and how to clear every filter (through `onFiltersChange` / `update:filters` when they are controlled). "No rows match" wants a Clear button, "nothing here yet" a Create one. |
 | `ariaLabel?` | `string` | Names the table for assistive tech. |
 | `rowActivatable?` · `onRowActivate?` | `boolean` · `(row) => void` | Rows become focusable and activate on click, Enter or Space. |
+| `currentKey?` | `string \| number` | The row whose detail is open beside the table, in a master-detail screen (USAGE.md §7b): the row whose `rowKey` equals it renders `aria-current="true"`, and no other row carries the attribute. The kit paints it the way it paints the current list row, a primary-soft wash and a bar on the first cell. Use `aria-current`, not selection: `aria-selected` is the checkbox column's. Blazor `CurrentKey` (`object?`). |
 | `rowClass?` | `(row: Row) => string \| undefined` | Per-row class hook, e.g. marking the selected row. |
 | `expandedKeys?` · `renderRowDetail?` | `ReadonlyArray<string \| number>` · `(row) => ReactNode` | Controlled expansion: these keys get a full-width detail row. Vue uses the `row-detail` slot. |
 | `striped?` | `boolean` | Zebra-stripe the body rows (`.fdy-table--striped`). |
@@ -2647,7 +2670,7 @@ links, and a second copy would be duplication.
 Not part of `.fdy-app`'s markup: it is `position:fixed`, so it works from anywhere inside the
 shell, and an application that does not want one pays nothing. Put **`.fdy-app--has-bottomnav`** on
 the shell to reserve room for it — without that, the last row of every list ends underneath the bar,
-and a row nobody can scroll to is a row nobody knows is there.
+and a row nobody can scroll to is a row nobody knows is there. The typed shells do this for you: pass the bar through `bottomnav` (Vue slot, React prop) or `BottomNavContent` (Blazor).
 
 - Items are `<a class="fdy-bottomnav__item">` with `__icon` / `__label`; the current one gets
   `aria-current="page"` — the same contract `.fdy-nav__item` uses, so "you are here" has one
@@ -3093,7 +3116,11 @@ Blazor binds `@bind-Open` and takes `TitleContent` / `ChildContent` / `FooterCon
 `OnClose`. `CloseLabel` used to be Blazor-only, which left the × in Vue and React fixed at `Close`;
 all three stacks carry it now.
 
-Native `<dialog>`: focus trap, Esc and backdrop come from the browser. Sizes `--sm` `--md` `--lg`
+A dismissible modal reports every Escape as a close request and stays open while the app keeps `open` true, so a form can ask "discard the change?" as often as the key is pressed.
+
+Native `<dialog>`: the browser gives the focus trap and the backdrop. Escape goes through the wrapper.
+When a choose-from-list or popover inside the modal uses the key, the wrapper leaves it to that widget,
+so the first press closes the widget and the next one reaches the modal. Sizes `--sm` `--md` `--lg`
 `--wide`; `--cfl` for the choose-from-list dialog.
 
 **Scrim.** The backdrop is `rgba(10,12,25,.5)` with a 2px blur. Two component tokens change it:
@@ -3310,6 +3337,10 @@ those words once and use it as the suffix everywhere: `fdy-status--${level}`, `f
   stays 32px. `--fdy-icon-chip-size` sets the default size. Use a glyph that differs
   by shape per level (✕ ! ✓). Mark it `aria-hidden="true"` when text beside it names the level, as the
   visually hidden "Blocks: " does below; otherwise give it `role="img"` and an `aria-label`.
+- **`.fdy-icon-chip--tone-1` to `--tone-8`** colour a chip by kind, not by level: the items of a summary, the
+  categories of a list. They read the same `--tone-N-bg` and `--tone-N-ink` as the avatar, chip and badge
+  tones, so the contrast gate covers them in both themes. A tone says nothing about success, warning or
+  danger; for a level, use the level modifiers above.
 - **`.fdy-meter`** is a thin stacked bar of `.fdy-meter__part`, each sized inline with `--fdy-meter-part`
   (a percentage); parts should sum to at most 100%, the rest shows the track and anything past 100% is
   clipped. `--fdy-meter-h` sets the height (default `--space-1`). Give the meter `role="img"` and an

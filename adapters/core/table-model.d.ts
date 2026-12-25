@@ -42,6 +42,15 @@ export interface FdyTableColumn<T> {
   align?: FdyColumnAlign;
   /** Render cells in the monospace data font (`.fdy-mono`). */
   mono?: boolean;
+  /** Keep the header and the cells on one line (`.fdy-table__nowrap`): a date or a document number that a
+   *  narrow column would break at its hyphens. The table grows and scrolls instead. */
+  nowrap?: boolean;
+  /**
+   * Freeze the column at the left edge while the table scrolls sideways (`.fdy-table--sticky`,
+   * `.fdy-table__freeze`). Valid only on a leading run of columns: a frozen column after a plain one throws.
+   * The table measures the frozen header cells and sets each offset, again whenever one resizes.
+   */
+  freeze?: boolean;
   /** Override the comparator type; defaults to one derived from `filter`, else 'text'. */
   sortType?: FdyColumnType;
   /** Custom value accessor; defaults to `row[key]`. Used for sort, filter, and default cell text. */
@@ -88,3 +97,7 @@ export function distinctValues<T>(rows: readonly T[], column: FdyTableColumn<T>)
 export function pageWindow(current: number, totalPages: number): Array<number | 'ellipsis'>;
 /** The 0-based page still holding the old first row after a page-size change. */
 export function pageIndexForSize(pageIndex: number, oldSize: number, newSize: number): number;
+/** The length of the leading run of `freeze` columns; throws, naming the column, when one follows a plain column. */
+export function frozenColumnCount<T>(columns: ReadonlyArray<FdyTableColumn<T>>): number;
+/** Each frozen column's `--fdy-freeze-left` from the frozen header widths in order: 0, then the running sum. */
+export function freezeOffsets(widths: ReadonlyArray<number>): number[];

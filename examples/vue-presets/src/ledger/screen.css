@@ -1,0 +1,14 @@
+/* ledger: the screen's own rules, on tokens only (identity.css holds the tokens). The summary as the ledger
+   equation, four across from md and two by two below it (never three and one), its last item on the primary soft
+   surface. The same rules as the <style data-screen> block of presets/ledger/index.html. */
+/* By hand, not .fdy-stats--boxed: that modifier's border-right dividers assume one row and land wrong in the two-by-two layout. */
+#summary{--fdy-stat-value-size:var(--text-2xl);grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-1);margin:0;padding:var(--space-2);background:var(--color-surface);border:var(--bw) solid var(--color-border);border-radius:var(--radius-xl);box-shadow:var(--shadow-1);}
+@media (min-width:960px){#summary{grid-template-columns:repeat(4,minmax(0,1fr));}}
+/* A row's items stretch to its height; the figure sits at the end, so a wrapped label beside a short one leaves the figures on one line. */
+#summary > .fdy-stat{justify-content:space-between;gap:var(--space-3);padding:var(--space-3);border-radius:var(--radius-lg);}
+#summary dt{display:flex;align-items:center;gap:var(--space-2);}
+#summary dd{margin:0;}
+/* The operators sit on the font's math axis, about half the x-height; trimming their box to the x-height lets the flex row centre the ink on the chip. A browser without text-box leaves them about 3px low. */
+#summary .ledger-op{font-size:var(--text-xl);font-weight:var(--weight-bold);line-height:1;text-box:trim-both ex alphabetic;letter-spacing:0;color:var(--color-primary-strong);}
+#summary > .fdy-stat:last-child{background:var(--color-primary-soft);}
+#summary > .fdy-stat:last-child :is(dt,dd){color:var(--color-primary-strong);}

@@ -65,6 +65,9 @@ wrapper, use the raw markup and hydrate it:
 - `node_modules/@cahyo-dimas/freeday/docs/screen-states.md` lists the screens and states an app
   needs beyond its ideal screens: 404/403/session expired, the three kinds of empty, loading, load
   error, action feedback, account flows. **Starting a new app, build these with the first screens.**
+- Before designing a screen's identity, check `node_modules/@cahyo-dimas/freeday/presets/README.md`
+  for a preset that fits. A preset is a complete screen with its brief and `identity.css` filled in,
+  in vanilla, Vue, React and Blazor, to copy rather than import. The first is `ledger`.
 - **Starting a new app, decide the look before the first screen.** Write the design brief from
   `USAGE.md` §0 into this project's `DESIGN.md`, then `app.identity.css` from the template beside
   it, then set `data-primary`, `data-neutral`, `data-style`, the app's default `data-density` and the default theme on
@@ -110,6 +113,7 @@ Blazor). Then verify the agent can actually read those files. An agent that can'
 | `docs/getting-started.md` | Install + import + theme, per stack (Static HTML · Vue · React · Blazor). |
 | `docs/integrations.md` | How to bridge third-party libraries (validation, charts, dates, i18n…). |
 | `docs/reference-screen.html` | A full screen assembled from the shell down. Open it in a browser. |
+| `presets/` | Identity presets: complete screens, each with its filled brief and `identity.css`, to copy. `presets/README.md` lists them and how to adopt one. |
 | `docs/agent-onboarding.md` | This file. |
 | `CHANGELOG.md` | **What changed between the version this project had and the one it has now.** Read it after every upgrade; each entry says what broke, what is new, and why. |
 | `dist/` | Built CSS + enhancers. **`freeday.bundle.css` = tokens + components** (what `@cahyo-dimas/freeday/css` resolves to); `freeday.css` is components **only**, `freeday.tokens.css` tokens only, so linking `freeday.css` alone leaves every `var(--…)` unresolved. Plus `freeday-*.js` and the `.d.ts` files. |

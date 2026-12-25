@@ -16,6 +16,7 @@ spasi, dan komponen. Blueprint: `docs/superpowers/specs/2026-07-21-freeday-ui-ki
 > 📘 **Class apa saja yang ada, dan markup-nya?** Seluruh permukaan publik dalam satu file:
 > **[`COMPONENTS.md`](COMPONENTS.md)**. **Kapan pakai yang mana:** **[`USAGE.md`](USAGE.md)**.
 > Satu layar utuh yang sudah dirakit: **[`docs/reference-screen.html`](docs/reference-screen.html)**.
+> Layar utuh dengan identitasnya sendiri, untuk disalin: **[`presets/`](presets/README.md)**, mulai dari `ledger`.
 >
 > 🤖 **Ngoding pakai AI agent (atau vibe code)?** Tak ada model yang tahu Freeday dari training, jadi
 > berikan **[`docs/agent-onboarding.md`](docs/agent-onboarding.md)** (blok instruksi siap-tempel +

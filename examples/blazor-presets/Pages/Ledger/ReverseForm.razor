@@ -1,0 +1,39 @@
+@namespace FreedayBlazorPresets.Pages.Ledger
+
+@* The reversal form (spec §7.7). Freeday.confirm has no input field, so this is a modal of its own: the
+   reversal date and a required reason. While the reversal saves, the form cannot be closed. FdyModal takes
+   no id, so #reverse-modal sits on a wrapper. One instance per opening, dated today with no reason. *@
+<div id="reverse-modal">
+    <FdyModal Open="@Open" OpenChanged="HoldOpen" OnClose="CloseAsync" Size="sm" Title="@FormTitle" CloseLabel="Tutup">
+        <ChildContent>
+            <form class="fdy-page-section" id="reverse-form" novalidate @onsubmit:preventDefault="true">
+                <div class="fdy-field fdy-field--full">
+                    <span class="fdy-label" id="rv-date-label">Tanggal pembalikan</span>
+                    <FdyDatepicker Value="@_date" ValueChanged="OnDate" Min="2026-12-01" Max="2027-01-31" Label="Tanggal pembalikan"
+                                   Placeholder="@LedgerCalendar.DatePlaceholder" PrevMonthLabel="@LedgerCalendar.PrevMonth" NextMonthLabel="@LedgerCalendar.NextMonth" ChooseMonthLabel="@LedgerCalendar.ChooseMonth"
+                                   PrevYearLabel="@LedgerCalendar.PrevYear" NextYearLabel="@LedgerCalendar.NextYear" ChooseYearLabel="@LedgerCalendar.ChooseYear" PrevYearsLabel="@LedgerCalendar.PrevYears" NextYearsLabel="@LedgerCalendar.NextYears" BackToMonthsLabel="@LedgerCalendar.BackToMonths" />
+                </div>
+                <div class="fdy-field fdy-field--full">
+                    <label class="fdy-label" for="rv-reason">Alasan</label>
+                    <textarea @ref="_reasonRef" class="fdy-textarea" id="rv-reason" rows="3" required autofocus value="@_reason"
+                              aria-invalid="@(Missing ? "true" : null)" aria-describedby="@(Missing ? "rv-reason-msg" : null)"
+                              @oninput="OnReason"></textarea>
+                    @if (Missing)
+                    {
+                        <p class="fdy-help fdy-help--error" id="rv-reason-msg">Alasan wajib diisi</p>
+                    }
+                </div>
+            </form>
+        </ChildContent>
+        <FooterContent>
+            <button class="fdy-btn fdy-btn--ghost" type="button" disabled="@_saving" @onclick="CloseAsync">Batal</button>
+            <button class="fdy-btn" type="button" id="rv-save" disabled="@_saving" @onclick="SaveAsync">
+                Balik jurnal
+                @if (_saving)
+                {
+                    <span class="fdy-spinner fdy-spinner--sm" role="status" aria-label="Memproses"></span>
+                }
+            </button>
+        </FooterContent>
+    </FdyModal>
+</div>

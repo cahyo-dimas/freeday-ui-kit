@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<meta charset="utf-8">
+<title>Freeday: document columns with a rail hidden by a display utility</title>
+<link rel="stylesheet" href="../../dist/freeday.bundle.css">
+<style>body { margin: 0; padding: 24px; } .fdy-page__columns { margin-bottom: 24px; }</style>
+<body>
+  <!-- An aside hidden below lg, the same aside with no utility, a lead hidden below lg, and both rails with
+       only the aside hidden below lg. -->
+  <div class="fdy-page__columns" id="hidden">
+    <div class="fdy-page__main" id="hidden-main"><div class="fdy-card"><div class="fdy-card__body">Register</div></div></div>
+    <aside class="fdy-page__aside fdy-hide-below-lg" id="hidden-aside" aria-label="Detail"><div class="fdy-card"><div class="fdy-card__body">Detail</div></div></aside>
+  </div>
+  <div class="fdy-page__columns" id="plain">
+    <div class="fdy-page__main" id="plain-main"><div class="fdy-card"><div class="fdy-card__body">Register</div></div></div>
+    <aside class="fdy-page__aside" id="plain-aside" aria-label="Detail"><div class="fdy-card"><div class="fdy-card__body">Detail</div></div></aside>
+  </div>
+  <div class="fdy-page__columns" id="lead">
+    <aside class="fdy-page__lead fdy-hide-below-lg" id="lead-lead" aria-label="Record"><div class="fdy-card"><div class="fdy-card__body">Record</div></div></aside>
+    <div class="fdy-page__main" id="lead-main"><div class="fdy-card"><div class="fdy-card__body">Sections</div></div></div>
+  </div>
+  <div class="fdy-page__columns" id="both">
+    <aside class="fdy-page__lead" id="both-lead" aria-label="Record"><div class="fdy-card"><div class="fdy-card__body">Record</div></div></aside>
+    <div class="fdy-page__main" id="both-main"><div class="fdy-card"><div class="fdy-card__body">Sections</div></div></div>
+    <aside class="fdy-page__aside fdy-hide-below-lg" id="both-aside" aria-label="Summary"><div class="fdy-card"><div class="fdy-card__body">Summary</div></div></aside>
+  </div>
+</body>
+</html>

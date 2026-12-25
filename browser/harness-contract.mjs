@@ -64,3 +64,62 @@ test('a click at an empty point fails by name rather than by symptom', { skip },
     );
   });
 });
+
+/* Headful Chrome can hold a top-layer entry animation (a toast, a confirmation) PENDING, with no first
+   frame, for half a second; it reports playState 'running' and currentTime 0 all that time. A settle
+   window that starts counting then runs out before the animation has moved at all. An animation made
+   without a timeline stays pending until it gets one, which reproduces that state on demand. */
+const PENDING_ON_TARGET = `(function () {
+  var b = document.querySelector('#csPlain button');
+  window.__late = new Animation(new KeyframeEffect(b, [{ transform: 'translateY(8px)' }, { transform: 'none' }], 200), null);
+  window.__late.play();
+  return window.__late.pending;
+})()`;
+
+test('a target whose animation has not started yet is clicked once it has moved and stopped', { skip }, async () => {
+  await withPage(fixture('vanilla-picker-states.html'), async (p) => {
+    await p.waitFor('document.readyState === "complete" && window.FreedayCascade');
+    assert.equal(await p.evalJS(PENDING_ON_TARGET), true, 'the animation must start out pending, or this test proves nothing');
+    /* Its first frame arrives 900ms from now: past the 600ms settle window on its own. */
+    await p.evalJS(`(setTimeout(function () { window.__late.timeline = document.timeline; }, 900), true)`);
+    await p.clickCenter('#csPlain button');
+    assert.equal(await p.evalJS('window.__late.playState'), 'finished', 'the click waited for the animation to start and to finish');
+    assert.equal(await p.evalJS('document.querySelector("#csPlain .fdy-cascade__panel").hidden'), false, 'and then reached the target');
+  });
+});
+
+test('an animation that never starts fails the click by name', { skip }, async () => {
+  await withPage(fixture('vanilla-picker-states.html'), async (p) => {
+    await p.waitFor('document.readyState === "complete" && window.FreedayCascade');
+    assert.equal(await p.evalJS(PENDING_ON_TARGET), true, 'the animation must start out pending, or this test proves nothing');
+    await assert.rejects(
+      () => p.clickCenter('#csPlain button'),
+      /clickCenter #csPlain button: an animation on it or an ancestor was still waiting for its first frame after \d+ms/,
+      'a wait that gives up has to say what it was waiting for',
+    );
+  });
+});
+
+test('an animation that starts and never ends fails the click by name too', { skip }, async () => {
+  await withPage(fixture('vanilla-picker-states.html'), async (p) => {
+    await p.waitFor('document.readyState === "complete" && window.FreedayCascade');
+    await p.evalJS(`(document.querySelector('#csPlain button').animate([{ opacity: 1 }, { opacity: 0.9 }], { duration: 1000, iterations: Infinity }), true)`);
+    await assert.rejects(
+      () => p.clickCenter('#csPlain button'),
+      /clickCenter #csPlain button: an animation on it or an ancestor was still running after \d+ms/,
+      'the second wait names its target as the first one does',
+    );
+  });
+});
+
+test('a page that throws while the click waits is reported as that error, not as an animation', { skip }, async () => {
+  await withPage(fixture('vanilla-picker-states.html'), async (p) => {
+    await p.waitFor('document.readyState === "complete" && window.FreedayCascade');
+    /* Not a valid selector: querySelector throws inside the page, which no timeout explains. */
+    await assert.rejects(
+      () => p.clickCenter('#csPlain button['),
+      (err) => err instanceof Error && /page eval threw/.test(err.message) && !/first frame|still running/.test(err.message),
+      'only a wait that runs out is labelled as one',
+    );
+  });
+});

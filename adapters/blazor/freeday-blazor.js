@@ -299,10 +299,33 @@
     return token;
   }
 
-  // Remove a subscription created by on() / onOutside(); removes with the same capture flag it
-  // was added with (a bubble-phase listener can't be removed with capture:true and vice versa).
+  // Measure a typed table's frozen header cells (thead th.fdy-table__freeze, in order) now and whenever
+  // one of them resizes, and hand their widths to a .NET [JSInvokable] method taking double[]. FdyTable
+  // turns them into each frozen column's --fdy-freeze-left. Returns a token for off(), which disconnects.
+  function freezeOn(table, dotNetRef, methodName) {
+    if (!table) throw new TypeError('FreedayBlazor.freezeOn: no table element');
+    if (typeof methodName !== 'string' || methodName === '') {
+      throw new TypeError('FreedayBlazor.freezeOn: methodName must name a [JSInvokable] method');
+    }
+    var heads = Array.prototype.slice.call(table.querySelectorAll('thead th.fdy-table__freeze'));
+    var observer = new ResizeObserver(function () {
+      dotNetRef.invokeMethodAsync(methodName, heads.map(function (th) { return th.getBoundingClientRect().width; }));
+    });
+    heads.forEach(function (th) { observer.observe(th); });
+    var token = ++seq;
+    subs[token] = { observer: observer };
+    return token;
+  }
+
+  // Remove a subscription created by on() / onOutside() / freezeOn(); removes with the same capture flag
+  // it was added with (a bubble-phase listener can't be removed with capture:true and vice versa).
   function off(token) {
     var s = subs[token];
+    if (s && s.observer) {
+      s.observer.disconnect();
+      delete subs[token];
+      return;
+    }
     if (s) {
       s.el.removeEventListener(s.type, s.fn, s.capture === true);
       if (s.key) s.el.removeEventListener('keydown', s.key, true);
@@ -327,9 +350,9 @@
 
   // Passthrough to the Freeday toast API.
   function toast(options) {
-    /* The enhancer's own default is Indonesian, deliberate for the raw path, wrong for a Blazor
-     * app, which COMPONENTS.md promises is English throughout. Defaulted here so the promise is
-     * kept without changing what a hand-written page gets. */
+    /* COMPONENTS.md promises a Blazor app English throughout. The enhancer's own default
+     * (`TEXT.close` in freeday-toast.js) is English too; naming it here keeps the promise in the
+     * bridge itself, whatever the raw path's default becomes. */
     options = options || {};
     if (options.closeLabel == null || options.closeLabel === '') options.closeLabel = 'Close';
     if (window.Freeday && typeof window.Freeday.toast === 'function') window.Freeday.toast(options);
@@ -367,6 +390,20 @@
       e.preventDefault(); // stop the native close; app state is the single source of truth
       if (dismissible) dotNetRef.invokeMethodAsync(dismissMethod);
     };
+    /* Escape on keydown, not only through `cancel`: Chrome honours a prevented `cancel` once per user
+       activation, so an app that keeps Open true lost the dialog on the second Escape. A cancelled
+       keydown never starts the close request. cancel and close below stay as the backstop for close
+       requests that are not a keydown.
+       An inner widget keeps an Escape it uses (WAI-ARIA APG). The listener sits on window, in the
+       bubble phase, so the popover enhancer's document handler has decided first; a key it or any
+       other widget consumed is left alone. And the key must come from inside this dialog and not from
+       a nested one, which has its own listener here. */
+    var onKeydown = function (e) {
+      if (e.key !== 'Escape' || e.defaultPrevented || !dialog.open) return;
+      if (!(e.target instanceof Element) || e.target.closest('dialog') !== dialog) return;
+      e.preventDefault();
+      if (dismissible) dotNetRef.invokeMethodAsync(dismissMethod);
+    };
     var onClick = function (e) {
       // The ::backdrop is not a separate element, a click whose target is the dialog box
       // itself (not its content) is a backdrop click.
@@ -381,11 +418,12 @@
       if (dismissible) dotNetRef.invokeMethodAsync(dismissMethod);
       else if (typeof dialog.showModal === 'function') dialog.showModal();
     };
+    window.addEventListener('keydown', onKeydown);
     dialog.addEventListener('cancel', onCancel);
     dialog.addEventListener('click', onClick);
     dialog.addEventListener('close', onClose);
     var token = ++dialogSeq;
-    dialogSubs[token] = { el: dialog, cancel: onCancel, click: onClick, close: onClose };
+    dialogSubs[token] = { el: dialog, keydown: onKeydown, cancel: onCancel, click: onClick, close: onClose };
     return token;
   }
 
@@ -403,6 +441,7 @@
   function dialogDispose(token) {
     var s = dialogSubs[token];
     if (s) {
+      window.removeEventListener('keydown', s.keydown);
       s.el.removeEventListener('cancel', s.cancel);
       s.el.removeEventListener('click', s.click);
       s.el.removeEventListener('close', s.close);
@@ -435,7 +474,7 @@
     initAll: initAll, on: on, off: off, onOutside: onOutside, toast: toast, toggleTheme: toggleTheme,
     setTheme: setTheme, getTheme: getTheme, getResolvedTheme: getResolvedTheme,
     comboSetValue: comboSetValue, dateRangeOn: dateRangeOn, sortOn: sortOn, boardOn: boardOn, calendarOn: calendarOn, timelineOn: timelineOn, today: today, popoverOn: popoverOn, popoverOff: popoverOff, menuOn: menuOn, menuOff: menuOff, chartUpdate: chartUpdate,
-    setIndeterminate: setIndeterminate,
+    setIndeterminate: setIndeterminate, freezeOn: freezeOn,
     dialogInit: dialogInit, dialogShow: dialogShow, dialogClose: dialogClose, dialogDispose: dialogDispose,
   };
 })();
