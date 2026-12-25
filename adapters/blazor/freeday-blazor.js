@@ -350,9 +350,9 @@
 
   // Passthrough to the Freeday toast API.
   function toast(options) {
-    /* The enhancer's own default is Indonesian, deliberate for the raw path, wrong for a Blazor
-     * app, which COMPONENTS.md promises is English throughout. Defaulted here so the promise is
-     * kept without changing what a hand-written page gets. */
+    /* COMPONENTS.md promises a Blazor app English throughout. The enhancer's own default
+     * (`TEXT.close` in freeday-toast.js) is English too; naming it here keeps the promise in the
+     * bridge itself, whatever the raw path's default becomes. */
     options = options || {};
     if (options.closeLabel == null || options.closeLabel === '') options.closeLabel = 'Close';
     if (window.Freeday && typeof window.Freeday.toast === 'function') window.Freeday.toast(options);
