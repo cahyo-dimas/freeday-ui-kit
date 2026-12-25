@@ -17,8 +17,8 @@ rewrite it for your own app; the reasons below are the part worth keeping.
 
 **Violet.** On an accounting screen green already means posted, amber means reversed and red means a
 loss or a deletion. Violet belongs to no status, so the primary action, the current row and the closing
-balance carry one colour that never reads as a status. It is also far from the kit's azure default, which is
-what this preset sets out to show: the kit's components take an app's own colour.
+balance carry one colour that never reads as a status. It is also far from the kit's azure default, and this
+preset exists to show that the kit's components take an app's own colour.
 
 **Slate.** The kit's default neutral. Its blue cast sits well beside violet, where a warm neutral would fight
 it and a hueless grey would make the page look unfinished next to a saturated primary.

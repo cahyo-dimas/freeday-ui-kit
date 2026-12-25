@@ -16,10 +16,10 @@ journals get reviewed and approved. `DESIGN.md` gives the reason for each choice
 
 ## What the screen does
 
-- The register: the rows of one account and one period, with date and number frozen while the table
-  scrolls sideways (at 1280px, beside the detail pane, it does). Above it, the summary as an equation: opening
+- The register: the rows of one account and one period, with date and number frozen when the table
+  scrolls sideways, as it does at 1280px beside the detail pane. Above it, the summary as an equation: opening
   balance plus total debit minus total credit equals closing balance, four across from 960px and two by two
-  below. Only posted journals move a balance.
+  below, with the figures of each row on one line however the labels wrap. Only posted journals move a balance.
 - Filters: period (a month picker), account (a choose-from-list), search, and status chips. While a
   search or a chip narrows the rows, the running balance column is hidden and the two middle totals count
   the visible posted rows.

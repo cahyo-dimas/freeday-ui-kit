@@ -47,7 +47,8 @@ means a section of that spec.
 - **Names.** Fictional only: "PT Contoh Sejahtera", "Rina", "Budi". No client, project or company name, and no
   email address, in any file.
 - **No external request.** No `href`/`src` starting with `http:`, `https:` or `//` in a preset page or host page.
-  No font is loaded anywhere.
+  No font is loaded anywhere. Task 13 overrides this: ledger loads one self-hosted font from its own
+  `fonts.css` and `fonts/`. The no-external-request rule still holds, for the font too.
 - **Never** commit anything under `improvement-notes/`; never bypass or edit the pre-commit hook.
 - **Commits.** Write the message to a file in the scratchpad and commit with `-F`. End it with
   `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Check with `/usr/bin/git log -1 --format=%B`.

@@ -632,8 +632,10 @@ folder exists.
 6. **Shipped.** Every file under `presets/` (`presets/README.md`, `presets/demo-bar.js` and each
    preset's files, eight for ledger with its font) is listed in `package.json` `files`, one by one, and every `presets/` entry
    there is a file on disk.
-7. **Complete.** `presets/README.md` and `presets/demo-bar.js` exist, and each preset has its five
-   files; in Vue and React a host page `<name>.html` and `src/<name>/` with `identity.css`, `data.ts`
+7. **Complete.** `presets/README.md` and `presets/demo-bar.js` exist, and each preset has the five
+   files every preset needs (`index.html`, `identity.css`, `DESIGN.md`, `README.md`, `data.js`), plus
+   its font files when it has a font, which item 6 counts (eight files for ledger); in Vue and React a
+   host page `<name>.html` and `src/<name>/` with `identity.css`, `data.ts`
    and the rules module `<name>.ts`; in Blazor `wwwroot/<name>.html`, `wwwroot/<name>/identity.css`,
    `Pages/<Name>/<Name>.razor` and the data module `Pages/<Name>/<Name>Data.cs`; a scenario file
    `browser/preset-<name>.mjs` listed in `test:browser`; and a row in the `presets/README.md` table.
