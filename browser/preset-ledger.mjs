@@ -619,6 +619,43 @@ for (const stack of FULL) {
     });
   });
 
+  /* The form's own question: focus is back on Simpan & posting, inside the form, the moment the question leaves
+     the page. An Escape sent right behind the accept must find the save already running, not a changed form to
+     ask about. */
+  test(`${stack}: an Escape right after Simpan & posting is accepted neither asks nor closes the form early`, { skip }, async () => {
+    await withPage(targets.url(stack, ''), async (p) => {
+      await at(p, 1280, 900, READY);
+      await clickRow(p, 'JV-2026-0015');
+      await p.waitFor(`document.querySelector('#detail-title')?.textContent.trim() === 'JV-2026-0015'`);
+      await p.clickCenter('#detail [data-action="copy"]');
+      await p.waitFor(VISIBLE('#journal-form'));
+      await typeOver(p, `document.querySelector('#jf-desc')`, 'Air minum kantor Januari', 'description');
+      await p.clickCenter('#jf-save-post');
+      await p.waitFor(OPEN_DIALOG_TEXT('Posting jurnal baru?'));
+      assert.equal(await p.evalJS(`(() => { window.__asked = 0; window.__shutEarly = false; new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes)
+        if (n.nodeType === 1 && n.matches('dialog[data-fdy-confirm]')) window.__asked += 1; }).observe(document.body, { childList: true });
+        const f = document.querySelector('#journal-form'); const shut = () => { if (!f.isConnected || !f.checkVisibility()) { if (!document.querySelector('.fdy-toast')) window.__shutEarly = true; return true; } return false; };
+        const tick = () => { if (!shut()) requestAnimationFrame(tick); }; requestAnimationFrame(tick); return true; })()`), true);
+      await p.hoverCenter('dialog[data-fdy-confirm][open] [data-fdy-confirm-accept]');
+      const accept = JSON.parse(await p.evalJS(`(() => { const r = document.querySelector('dialog[data-fdy-confirm][open] [data-fdy-confirm-accept]').getBoundingClientRect();
+        return JSON.stringify({ x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) }); })()`));
+      const esc = { key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27, modifiers: 0 };
+      await Promise.all([
+        p.cmd('Input.dispatchMouseEvent', { type: 'mouseMoved', x: accept.x, y: accept.y }),
+        p.cmd('Input.dispatchMouseEvent', { type: 'mousePressed', x: accept.x, y: accept.y, button: 'left', buttons: 1, clickCount: 1 }),
+        p.cmd('Input.dispatchMouseEvent', { type: 'mouseReleased', x: accept.x, y: accept.y, button: 'left', buttons: 0, clickCount: 1 }),
+        p.cmd('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...esc }), p.cmd('Input.dispatchKeyEvent', { type: 'keyUp', ...esc }),
+      ]);
+      await p.waitFor(TOAST('JV-2026-0016 diposting'), { timeout: 8000 });
+      /* The post closes the form; the modal's exit animation decides when it stops being visible. */
+      await p.waitFor(`${READY} && !${VISIBLE('#journal-form')}`);
+      assert.equal(await p.evalJS('window.__asked'), 0, 'the Escape asked nothing');
+      assert.equal(await p.evalJS('window.__shutEarly'), false, 'the form stayed open until the post was done');
+      assert.equal(await p.evalJS(`!!document.querySelector('dialog[open]')`), false, 'no dialog is left open');
+      assert.deepEqual(p.errors, []);
+    });
+  });
+
   test(`${stack}: a row's menu deletes a draft after the same question`, { skip }, async () => {
     await withPage(targets.url(stack, ''), async (p) => {
       await at(p, 1280, 900, READY);
