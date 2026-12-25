@@ -171,6 +171,20 @@ for (const stack of FULL) {
     });
   });
 
+  /* On a phone the filter bar stacks its fields, and the period picker fills its row like the account field
+     under it. A picker standing on its own keeps the kit's narrower cap, which only lifts for a picker that is
+     a direct child of its .fdy-field. */
+  test(`${stack}: on a phone the period picker fills the filter bar's width (390)`, { skip }, async () => {
+    await withPage(targets.url(stack, ''), async (p) => {
+      await at(p, 390, 844, READY);
+      const w = await json(p, `(() => { const picker = document.querySelector('#period.fdy-datepicker, #period .fdy-datepicker');
+        const bar = picker.closest('.fdy-filterbar'); const cs = getComputedStyle(bar);
+        return { picker: picker.getBoundingClientRect().width, column: bar.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) }; })()`);
+      assert.ok(w.picker / w.column > 0.99, `the period picker is ${w.picker}px of the ${w.column}px column`);
+      assert.deepEqual(p.errors, []);
+    });
+  });
+
   /* At 1280 with the pane beside it the register is narrower than its eight columns. The date and the number
      stay on one line (JV-2026-0009-R used to break at its hyphens) and frozen, so a row keeps its identity
      while the table scrolls sideways under a real wheel. */

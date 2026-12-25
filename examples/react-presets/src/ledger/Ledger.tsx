@@ -452,9 +452,10 @@ export function Ledger(): ReactElement {
         </header>
 
         <div className="fdy-filterbar">
-          <div className="fdy-field">
+          {/* #period sits on the field: the picker stays its direct child, which lifts the kit's standalone width cap, so the picker fills the field as in vanilla. */}
+          <div className="fdy-field" id="period">
             <span className="fdy-label" id="lbl-period">Periode</span>
-            <div id="period"><FdyMonthpicker value={period} onChange={pickPeriod} min="2026-11" max="2027-01" ariaLabelledby="lbl-period" {...MONTHPICKER_TEXT} /></div>
+            <FdyMonthpicker value={period} onChange={pickPeriod} min="2026-11" max="2027-01" ariaLabelledby="lbl-period" {...MONTHPICKER_TEXT} />
           </div>
           <div className="fdy-field">
             <span className="fdy-label" id="lbl-account">Akun</span>
