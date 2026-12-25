@@ -68,8 +68,13 @@ async function summaryRows(p, where) {
     assert.ok(spread <= 1, `figures of ${row.map((i) => i.label).join(' / ')} line up at ${where} (off by ${spread.toFixed(1)}px)`);
   }
   assert.deepEqual(r.filter((i) => i.cut).map((i) => i.label), [], `no summary label is cut at ${where}`);
+  /* The screen's `#summary .ledger-op` rule centres the operator with `text-box: trim-both ex alphabetic`, which
+     trims its box to the x-height. A browser without text-box leaves it about 3px low, so there the bound is
+     4px, which still catches an operator that has left its chip. */
+  const trimmed = await p.evalJS(`CSS.supports('text-box', 'trim-both ex alphabetic')`);
+  const bound = trimmed ? 1 : 4;
   for (const i of r.filter((x) => x.opOff !== null)) {
-    assert.ok(Math.abs(i.opOff) <= 1, `the operator of ${i.label} is centred on its chip at ${where} (off by ${i.opOff.toFixed(2)}px)`);
+    assert.ok(Math.abs(i.opOff) <= bound, `the operator of ${i.label} is centred on its chip within ${bound}px at ${where} (off by ${i.opOff.toFixed(2)}px)`);
   }
 }
 
