@@ -104,6 +104,10 @@ script, in `src/ledger/ledger.ts`, and in `Pages/Ledger/LedgerRules.cs`.
 The vanilla page's one demo line, marked `// demo: delete when copying`, sits in the density switch in
 `<head>`.
 
+On Blazor, choose a failure policy when you replace `LedgerData.cs`. The example shows a danger toast and
+then rethrows, which suits WebAssembly. On Blazor Server an unhandled exception in an event handler ends the
+circuit.
+
 ### Which wrapper draws which region
 
 | Region | Vanilla | Vue, React, Blazor |

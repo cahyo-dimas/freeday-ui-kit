@@ -59,7 +59,7 @@ There is **no new `exports` entry**. A preset is copied, so nothing imports it.
 `data-identity`), then its own `<style data-screen>` rules (§6), then `../demo-bar.js`. At the end of `<body>` it loads `data.js`, the inline rules script
 (`LedgerRules`), `../../dist/freeday.js` and the page script. The relative paths work in the repo, on GitHub Pages
 (`/freeday-ui-kit/presets/ledger/`) and in `node_modules/@cahyo-dimas/freeday/presets/ledger/`.
-It carries the same inline SVG favicon as the other docs pages. The kit ships no fonts; the preset loads
+It carries an inline SVG favicon in the identity's violet. The kit ships no fonts; the preset loads
 its identity's one font from `fonts.css` beside the page, and makes no request to another origin and none
 to a font service.
 

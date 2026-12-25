@@ -25,7 +25,9 @@ In this folder, shipped in the npm package:
   decision.
 - `presets/<name>/index.html`: the vanilla screen at every width, with the demo bar. It links
   `../../dist/freeday.bundle.css`, then `fonts.css` when there is one, then `identity.css` (marked
-  `data-identity`), then `../demo-bar.js`, and at the end of `<body>` `data.js` and `../../dist/freeday.js`.
+  `data-identity`), then the screen's own `<style data-screen>` block, then `../demo-bar.js`. At the end of
+  `<body>` it loads `data.js`, the inline rules script (the ledger's `LedgerRules`), `../../dist/freeday.js`
+  and the page script.
   Those relative paths work in the repo, on GitHub Pages and in `node_modules/@cahyo-dimas/freeday/presets/<name>/`.
   It requests nothing from another origin (a font comes from the preset's own folder), so it also works
   opened straight from disk.
