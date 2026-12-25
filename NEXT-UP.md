@@ -79,6 +79,12 @@ Jangan dikerjakan sebelum pemicunya datang. Nomor `#` merujuk ke §10.
 | Enhancer tabel mentah membaca barisnya sekali saat init, dan CFL mentah hanya membaca baris statis | ditemukan saat merencanakan preset `ledger`; app vanilla pertama yang butuh |
 | Komentar di `docs/reference-screen.html` masih menyebut string footer `freeday-table.js` berbahasa Indonesia tanpa pengganti | ditemukan saat merencanakan preset `ledger`; halaman itu disentuh lagi |
 | `env.d.ts` contoh faktur mendeklarasikan `@cahyo-dimas/freeday` tanpa tipe, jadi tipe `window.Freeday` tersembunyi; contoh faktur mendeklarasikan TypeScript `^5.6` sementara root `^7` | ditemukan saat merencanakan preset `ledger`; contoh faktur disentuh lagi |
+| `FdyTable` tidak punya prop `ariaLabelledby`, jadi ketiga stack bertipe menamai tabel register dengan `aria-label`, sedangkan vanilla memakai `aria-labelledby` ke judul yang terlihat | ditemukan preset `ledger`; app pertama yang diuji dengan pembaca layar |
+| `FdyDatepicker` tidak punya prop id untuk akarnya, jadi di ketiga stack bertipe `#period` menandai field di sekitarnya, bukan picker-nya (vanilla menandai akar picker) | ditemukan preset `ledger`; app pertama yang butuh id di akar picker |
+| Harness: `CHROME_HEADFUL=1` tanpa `CHROME_BIN` diam-diam tetap memakai `chrome-headless-shell`. Peluncuran headful juga tidak membawa `--disable-backgrounding-occluded-windows`, `--disable-renderer-backgrounding` dan `--disable-background-timer-throttling`, jadi di Mac jendela yang tertutup jendela lain membuat animasi tertahan `pending` dan klik habis waktu | ditemukan preset `ledger`; uji headful berikutnya yang gagal di Mac |
+| `docs/index.html` melebar di 390px (`scrollWidth` sekitar 443). Sudah ada sebelum preset `ledger` | ditemukan preset `ledger`; halaman itu disentuh lagi |
+| Daftar pengecualian `.fdy-page__columns` tidak melihat rail yang disembunyikan dengan `[hidden]`. Sudah didokumentasikan di `COMPONENTS.md`; perbaikannya murah | ditemukan preset `ledger`; app pertama yang menyembunyikan rail-nya |
+| Blazor `Ledger.razor.cs` `DisposeAsync` tidak menangkap `JSDisconnectedException`, dan dispose yang terjadi saat `watch` masih berjalan meninggalkan listener | ditemukan preset `ledger`; app Blazor Server pertama yang menyalin layar ini |
 
 ## 3. Menunggu ukuran di perangkat
 
