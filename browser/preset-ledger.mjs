@@ -587,6 +587,38 @@ for (const stack of FULL) {
     });
   });
 
+  /* An answer reaches the screen's code after the question has left the page (in Blazor, after the hop to .NET).
+     A second press of the action in that window must not ask again while the first one runs. The accept and the
+     second press go out back to back, as a quick double press does. */
+  test(`${stack}: Posting pressed again right after the question is accepted does not ask twice`, { skip }, async () => {
+    await withPage(targets.url(stack, ''), async (p) => {
+      await at(p, 1280, 900, READY);
+      await clickRow(p, 'JV-2026-0013');
+      await p.waitFor(`document.querySelector('#detail-title')?.textContent.trim() === 'JV-2026-0013'`);
+      const post = JSON.parse(await p.evalJS(`(() => { const r = document.querySelector('#detail [data-action="post"]').getBoundingClientRect();
+        return JSON.stringify({ x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) }); })()`));
+      await p.clickCenter('#detail [data-action="post"]');
+      await p.waitFor(OPEN_DIALOG_TEXT('Posting JV-2026-0013?'));
+      assert.equal(await p.evalJS(`(() => { window.__asked = 0; new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes)
+        if (n.nodeType === 1 && n.matches('dialog[data-fdy-confirm]')) window.__asked += 1; }).observe(document.body, { childList: true }); return true; })()`), true);
+      /* hoverCenter settles the confirmation's entry animation, so the accept button's centre is where it stays. */
+      await p.hoverCenter('dialog[data-fdy-confirm][open] [data-fdy-confirm-accept]');
+      const accept = JSON.parse(await p.evalJS(`(() => { const r = document.querySelector('dialog[data-fdy-confirm][open] [data-fdy-confirm-accept]').getBoundingClientRect();
+        return JSON.stringify({ x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) }); })()`));
+      const press = (at) => [
+        p.cmd('Input.dispatchMouseEvent', { type: 'mouseMoved', x: at.x, y: at.y }),
+        p.cmd('Input.dispatchMouseEvent', { type: 'mousePressed', x: at.x, y: at.y, button: 'left', buttons: 1, clickCount: 1 }),
+        p.cmd('Input.dispatchMouseEvent', { type: 'mouseReleased', x: at.x, y: at.y, button: 'left', buttons: 0, clickCount: 1 }),
+      ];
+      await Promise.all([...press(accept), ...press(post)]);
+      await p.waitFor(`${TOAST('JV-2026-0013 diposting')} && document.querySelector('#detail-status').textContent.trim() === 'Diposting'`, { timeout: 8000 });
+      await p.waitFor(READY);
+      assert.equal(await p.evalJS('window.__asked'), 0, 'no second question was asked');
+      assert.equal(await p.evalJS(`!!document.querySelector('dialog[open]')`), false, 'no dialog is left open');
+      assert.deepEqual(p.errors, []);
+    });
+  });
+
   test(`${stack}: a row's menu deletes a draft after the same question`, { skip }, async () => {
     await withPage(targets.url(stack, ''), async (p) => {
       await at(p, 1280, 900, READY);
