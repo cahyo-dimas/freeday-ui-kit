@@ -1373,10 +1373,13 @@
         window.Freeday.confirm(postQuestion(j.number, j.lines)).then(function (yes) {
           if (!yes) return null;
           var release = busy(button, siblingsOf(button));
-          return D.postJournal(j.number).finally(release).then(function () {
+          /* On success the actions come back in the same task as the reload, whose loading state disables them
+             again: no input can reach them in between. */
+          return D.postJournal(j.number).then(function () {
+            release();
             succeed(j.number + ' diposting');
             return afterChange(j.number);
-          });
+          }, function (err) { release(); throw err; });
         }).catch(fail);
       }
       function deleteCurrent() {
@@ -1386,10 +1389,13 @@
           acceptText: 'Hapus ' + j.number, rejectText: 'Batal' }).then(function (yes) {
           if (!yes) return null;
           var release = busy(button, siblingsOf(button));
-          return D.deleteJournal(j.number).finally(release).then(function () {
+          /* On success the actions come back in the same task as the reload, whose loading state disables them
+             again: no input can reach them in between. */
+          return D.deleteJournal(j.number).then(function () {
+            release();
             succeed(j.number + ' dihapus');
             return afterChange(null);
-          });
+          }, function (err) { release(); throw err; });
         }).catch(fail);
       }
       function openReverseForm() {

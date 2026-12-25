@@ -440,16 +440,16 @@ public partial class Ledger : ComponentBase, IAsyncDisposable
         }
         catch (Exception err)
         {
-            await LedgerFeedback.ShowFailureAsync(JS, err);
-            throw;
-        }
-        finally
-        {
             _pending = null;
             /* An event handler that throws is not rendered again, so the reset renders here. */
             StateHasChanged();
+            await LedgerFeedback.ShowFailureAsync(JS, err);
+            throw;
         }
         await LedgerFeedback.SucceedAsync(JS, $"{j.Number} diposting");
+        /* The actions stay disabled through the toast: the journal shown is already changed. The reload starts
+           in the same render that clears _pending, and its loading state keeps them disabled. */
+        _pending = null;
         await AfterChangeAsync(j.Number);
     }
 
@@ -466,16 +466,16 @@ public partial class Ledger : ComponentBase, IAsyncDisposable
         }
         catch (Exception err)
         {
-            await LedgerFeedback.ShowFailureAsync(JS, err);
-            throw;
-        }
-        finally
-        {
             _pending = null;
             /* An event handler that throws is not rendered again, so the reset renders here. */
             StateHasChanged();
+            await LedgerFeedback.ShowFailureAsync(JS, err);
+            throw;
         }
         await LedgerFeedback.SucceedAsync(JS, $"{j.Number} dihapus");
+        /* The actions stay disabled through the toast: the journal shown is already changed. The reload starts
+           in the same render that clears _pending, and its loading state keeps them disabled. */
+        _pending = null;
         await AfterChangeAsync(null);
     }
 

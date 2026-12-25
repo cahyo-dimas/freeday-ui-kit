@@ -857,6 +857,37 @@ for (const stack of FULL) {
     });
   });
 
+  /* From the accept until the register reloads, the journal's actions stay disabled: in between, the journal
+     shown is already posted or gone, so a second Posting or Hapus would act on a journal that no longer allows
+     it. A MutationObserver sees every state the DOM passes through, including one no render frame shows. */
+  for (const [action, number, accept, done] of [['post', 'JV-2026-0013', 'Posting JV-2026-0013', 'JV-2026-0013 diposting'],
+    ['delete', 'JV-2026-0014', 'Hapus JV-2026-0014', 'JV-2026-0014 dihapus']]) {
+    test(`${stack}: after ${accept} is accepted, Posting and Hapus stay disabled until the register reloads`, { skip }, async () => {
+      await withPage(targets.url(stack, ''), async (p) => {
+        await at(p, 1280, 900, READY);
+        await clickRow(p, number);
+        await p.waitFor(`document.querySelector('#detail-title')?.textContent.trim() === ${JSON.stringify(number)}`);
+        await p.clickCenter(`#detail [data-action="${action}"]`);
+        await p.waitFor(`!!document.querySelector('dialog[data-fdy-confirm][open]')`);
+        assert.equal(await p.evalJS(`(() => { window.__busySeen = false; window.__reenabled = [];
+          const look = () => { for (const name of ['post', 'delete']) {
+            const b = document.querySelector('#detail [data-action="' + name + '"]');
+            /* A hidden detail (nothing selected) keeps its old buttons, out of reach. */
+            if (b === null || b.getClientRects().length === 0) continue;
+            if (b.disabled) window.__busySeen = true;
+            else if (window.__busySeen && !document.body.innerText.includes('Memuat transaksi')) window.__reenabled.push(name);
+          } };
+          new MutationObserver(look).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] }); return true; })()`), true);
+        await clickText(p, CONFIRM_BUTTONS, accept);
+        await p.waitFor(TOAST(done), { timeout: 8000 });
+        await p.waitFor(READY);
+        assert.equal(await p.evalJS('window.__busySeen'), true, 'the accept disabled the actions, or this test proves nothing');
+        assert.deepEqual(await json(p, 'window.__reenabled'), [], 'no action came back before the reload');
+        assert.deepEqual(p.errors, []);
+      });
+    });
+  }
+
   test(`${stack}: deleting a draft asks with tone danger, then the row and the detail go`, { skip }, async () => {
     await withPage(targets.url(stack, ''), async (p) => {
       await at(p, 1280, 900, READY);
