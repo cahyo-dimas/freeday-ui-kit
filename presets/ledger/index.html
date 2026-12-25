@@ -1259,10 +1259,12 @@
       /** Batal, × and Escape: an unchanged form closes; a changed one asks first. The confirmation leaves the page,
        *  and focus is back in the form, before its answer arrives: the kit settles an Escape on the dialog's close
        *  event, a task later. A request in that gap waits for the answer instead of being dropped: a discard has
-       *  closed the form, keep editing lets the request ask again. */
+       *  closed the form, keep editing lets the request ask again. Every request in one gap is one intention (a
+       *  held Escape repeats): the first to see the answer asks once more, and the rest stop there, so keeping
+       *  the edit on that question ends them all. */
       function closeForm() {
         if (saving) return;
-        if (discard !== null) { discard.then(function (yes) { if (!yes) closeForm(); }); return; }
+        if (discard !== null) { discard.then(function (yes) { if (!yes && discard === null) closeForm(); }); return; }
         if (JSON.stringify(readForm()) === form.snapshot) { shutForm(); return; }
         discard = window.Freeday.confirm({ title: 'Buang perubahan?', acceptText: 'Buang', rejectText: 'Lanjut mengedit' }).then(function (yes) {
           discard = null;

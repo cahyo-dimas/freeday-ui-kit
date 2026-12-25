@@ -183,14 +183,15 @@ export function JournalForm(props: JournalFormProps): ReactElement {
   /** The confirmation leaves the page, and focus is back in the form, before its answer arrives: the kit
    *  settles an Escape on the dialog's close event, a task later. A close request in that gap waits for the
    *  answer instead of being dropped: a discard has closed the form, keep editing lets the request ask again.
-   *  It looks again after every answer, because an earlier request may have asked in the meantime: however many
-   *  requests land in one gap, one question is open at a time.
+   *  Every request in one gap is one intention (a held Escape repeats): the first to see the answer asks once
+   *  more, and the rest wait for that question's answer and stop, so keeping the edit on it ends them all.
    *  While the confirmation is open no request gets here, because it is modal and FdyModal takes an Escape
    *  only from inside its own dialog. */
   async function closeForm(): Promise<void> {
     if (saving !== null) return;
-    while (discard.current !== null) {
+    if (discard.current !== null) {
       if (await discard.current) return;
+      if (discard.current !== null) { await discard.current; return; }
     }
     if (textOf(latest.current) === snapshot.current) { props.onClose(); return; }
     const asked: Promise<boolean> = ask({ title: 'Buang perubahan?', acceptText: 'Buang', rejectText: 'Lanjut mengedit' });

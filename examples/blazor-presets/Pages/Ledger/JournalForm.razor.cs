@@ -221,16 +221,21 @@ public partial class JournalForm : ComponentBase
     /// <summary>The confirmation leaves the page, and focus is back in the form, before its answer reaches .NET:
     /// the kit settles an Escape on the dialog's close event, a task later, and the answer then crosses to .NET.
     /// A close request in that gap waits for the answer instead of being dropped: a discard has closed the form,
-    /// keep editing lets the request ask again. It looks again after every answer, because an earlier request may
-    /// have asked in the meantime: however many requests land in one gap, one question is open at a time. While
-    /// the confirmation is open no request gets here, because it is modal and the bridge takes an Escape as the
-    /// form's only when it comes from inside the form's dialog.</summary>
+    /// keep editing lets the request ask again. Every request in one gap is one intention (a held Escape repeats):
+    /// the first to see the answer asks once more, and the rest wait for that question's answer and stop, so
+    /// keeping the edit on it ends them all. While the confirmation is open no request gets here, because it is
+    /// modal and the bridge takes an Escape as the form's only when it comes from inside the form's dialog.</summary>
     private async Task CloseFormAsync()
     {
         if (_saving is not null) return;
-        while (_discard is Task<bool> pending)
+        if (_discard is Task<bool> pending)
         {
             if (await pending) return;
+            if (_discard is Task<bool> merged)
+            {
+                await merged;
+                return;
+            }
         }
         if (TextOf(_form) == _snapshot)
         {
