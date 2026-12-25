@@ -47,7 +47,7 @@ public sealed class LedgerData
 
     private readonly string? _demo;
     private bool _failedOnce;
-    // ponytail: instance state stands in for the server; every change replaces the list, never edits a journal.
+    // Instance state stands in for the server; every change replaces the list, never edits a journal.
     private IReadOnlyList<Journal> _journals = Seed();
 
     /// <summary>Reads the demo parameter from the page address once.</summary>

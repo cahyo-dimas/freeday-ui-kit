@@ -37,7 +37,7 @@
       reversalOf: null, reversedBy: null, reason: null };
   }
 
-  /* ponytail: module state stands in for the server; every change replaces the array, never edits a journal. */
+  /* Module state stands in for the server; every change replaces the array, never edits a journal. */
   var journals = [
     journal('JV-2026-0001', '2026-11-05', 'Penjualan tunai November', 'posted', [line('1-1100', 4500000, 0), line('4-1000', 0, 4500000)]),
     journal('JV-2026-0002', '2026-11-15', 'Sewa kantor November', 'posted', [line('6-2000', 6000000, 0), line('1-1100', 0, 6000000)]),

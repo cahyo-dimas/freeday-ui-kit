@@ -9,7 +9,7 @@
  * The repository server also answers `?as-copied` on a preset page with the page as an app holds it after
  * copying: the demo bar's script tag and the one marked hook line removed (Task 7).
  *
- * ponytail: every spec process builds its own copy. With several preset-*.mjs running at once, share one
+ * Every spec process builds its own copy. With several preset-*.mjs running at once, share one
  * build behind a lock when the suite gets slow. */
 import { spawnSync } from 'node:child_process';
 import { createServer } from 'node:http';
