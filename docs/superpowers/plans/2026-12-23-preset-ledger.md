@@ -4187,3 +4187,88 @@ pages it opens.
 Report to the owner: the branch, the test totals, the package diff, the gaps recorded in NEXT-UP. Release
 4.8.0 (CHANGELOG, version bump across every public reference including Pages, tag, push with
 `--follow-tags`) waits for the owner's go-ahead and is not part of this plan.
+
+### Task 13: The modern identity (owner decision 2026-12-25)
+
+The owner reviewed the gate screenshots and replaced the "Kertas kerja" character: the ledger becomes
+modern and colourful, so a reader sees that Freeday components take an app's own type, shape, colour
+and icons. One identity, no switch. Runs after Task 12's fixes; Task 12's gate is re-run at the end.
+
+**Decisions (owner-approved, verbatim values):**
+- **Axes:** `data-primary="violet"`, neutral slate (the default; write `data-neutral="slate"` only if
+  the axis accepts it, else drop the attribute), `data-style` stays `soft`, density unchanged
+  (compact, touch at `breakpoints.nav`). Violet and slate are already gated by `test/contrast.test.mjs`.
+- **Font:** one self-hosted file, Plus Jakarta Sans variable (OFL 1.1, Tokotype), Latin subset, weights
+  200 to 800. Files: `presets/ledger/fonts/plus-jakarta-sans.woff2`, `presets/ledger/fonts/OFL.txt`,
+  and `presets/ledger/fonts.css` with the one `@font-face` (`font-display: swap`, relative `url()`).
+  `identity.css` stays tokens only (the identity contract rejects at-rules); every host page loads
+  `fonts.css` before `identity.css`. Source: the `@fontsource-variable/plus-jakarta-sans` package,
+  fetched with `npm pack` into its own empty scratchpad directory; copy the Latin `wght-normal`
+  woff2 and the package's licence text. No request to a font CDN, anywhere.
+- **Type tokens:** `--font-display`, `--font-body` and `--font-mono` all
+  `'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif`. Amounts keep `.fdy-mono` for
+  `tabular-nums`, so columns still line up. Bigger type is written in the screen with the kit's own
+  scale (`var(--text-2xl)` and up); the `--text-*` scale itself is not changed (it sets control
+  heights). Headings keep the kit's tracking tokens.
+- **Shape:** `--radius-xs` 6px, `-sm` 8px, `-md` 10px, `-lg` 14px, `-xl` 16px. `--radius-full`
+  untouched (chips stay pills).
+- **Depth** (light; ink `rgba(15,23,42,…)`): `--shadow-1` `0 1px 2px rgba(15,23,42,.06)`;
+  `--shadow-2` `0 1px 3px rgba(15,23,42,.08),0 1px 2px rgba(15,23,42,.04)`; `--shadow-3`
+  `0 4px 8px -2px rgba(15,23,42,.10),0 2px 4px -2px rgba(15,23,42,.06)`; `--shadow-4`
+  `0 16px 32px -8px rgba(15,23,42,.22),0 4px 8px -4px rgba(15,23,42,.08)`; `--shadow-lift` =
+  `--shadow-1`; `--shadow-lift-hover` = `--shadow-3`. Dark: the same geometry with `rgba(0,0,0,…)` at
+  .5/.5,.4/.6,.4/.7,.5. Never a 1px border plus a blur over 8px on the same element.
+- **Motion:** `--dur-fast` 120ms, `--dur-base` 180ms, `--dur-slow` 240ms, `--ease-standard`
+  `cubic-bezier(.25,1,.5,1)`. Reduced motion stays the kit's.
+- **Icons:** inline SVG from Lucide (ISC licence; keep its notice in one comment per icon file),
+  stroke `currentColor`, `aria-hidden="true"`, about ten icons, one icon module per stack (vanilla
+  `<template>`s or inline markup, `icons.ts` byte-identical in Vue and React, `LedgerIcons.cs` or a
+  component in Blazor). Places: sidebar and bottom nav through the kit's `.fdy-nav__icon` /
+  `.fdy-bottomnav__icon` (book-open, list-tree, chart-column, calendar), "Jurnal baru" through
+  `.fdy-btn__icon` (plus), the four summary items, and the empty, no-match and error states.
+- **Signature, the summary as the ledger equation:** `Saldo awal + Total debit − Total kredit = Saldo
+  akhir`. Built from `.fdy-stats` (boxed or plain, whichever reads better at 1280 and 390), each item
+  with its icon in an icon chip, the operator (`+`, `−` U+2212, `=`) shown before the label and
+  `aria-hidden`, values in `var(--text-2xl)` with `.fdy-mono`. "Saldo akhir" sits on
+  `--color-primary-soft` with `--color-primary-strong` value text. Four across from `md`, two by two
+  below it; never three plus one. The DOM ids and `data-total` hooks stay, so the scenario's figures
+  still read.
+- **Icon colours:** each summary icon chip gets a categorical tone. The kit has `--tone-N` modifiers on
+  avatar, chip and badge but not on `.fdy-icon-chip`: add `.fdy-icon-chip--tone-1` … `--tone-8` to
+  `src/components/icon-chip.css`, reading the same `--tone-N-bg` / `--tone-N-ink` tokens the others
+  read (so the existing contrast gate covers them), document them in COMPONENTS.md, rebuild `dist/`.
+  This is a kit addition, listed for the owner in CHANGELOG `[Unreleased]`. Semantic colours stay
+  reserved (Diposting keeps success, a negative balance keeps its parentheses).
+- **Layout at 1280:** all seven register columns and the row menu fit without sideways scroll and
+  "Keterangan" wraps to at most two lines on the sample data. Get there with kit means (the aside's
+  width, column `nowrap` choices, the pane's placement); if it needs a kit change, stop and report.
+  If no width at or above `md` scrolls sideways any more, move the frozen-column assertion to a
+  viewport where the register does scroll, and keep it.
+
+**Files:** `presets/ledger/{identity.css, fonts.css, fonts/plus-jakarta-sans.woff2, fonts/OFL.txt,
+DESIGN.md, README.md, index.html}`; the three apps' ledger folders, host pages and copied
+`identity.css`/`fonts.css`/font files; `src/components/icon-chip.css` + `dist/`; COMPONENTS.md;
+`package.json` `files` (the three new preset files, one by one); `test/presets.test.mjs` (shipped and
+copies-match cover `fonts.css` and the woff2; identity contract unchanged); `browser/preset-ledger.mjs`;
+the spec (§2.1 file list, §3 identity, §3.4 brief, §6 summary and icons, §10.1); CHANGELOG
+`[Unreleased]`; NEXT-UP only if a gap appears.
+
+- [ ] **Step 1: Red first.** Add scenario assertions on every target: the computed `font-family` of
+  the page title starts with `"Plus Jakarta Sans"` and `document.fonts.check('16px "Plus Jakarta
+  Sans"')` is true after `document.fonts.ready`; `--radius-lg` reads `14px`; `<html data-primary>` is
+  `violet`; the sidebar and bottom-nav items each hold an `svg`; the summary shows the three operators
+  in order; at 1280 the register's `scrollWidth <= clientWidth`. Extend `test/presets.test.mjs` for the
+  new shipped files. Run them; they fail.
+- [ ] **Step 2: Identity and font.** `fonts.css`, the font files, `identity.css`, the axes on every host
+  page, `package.json` `files`. `npm pack --dry-run` now lists ten preset files.
+- [ ] **Step 3: Kit addition.** `.fdy-icon-chip--tone-N`, `node tokens/build.mjs`, COMPONENTS.md.
+- [ ] **Step 4: The screen, vanilla first, then Vue, React, Blazor.** Icons, the equation summary, the
+  1280 layout. Same markup contract in all four.
+- [ ] **Step 5: Docs.** `DESIGN.md` rewritten for the new brief (mood in three words, not "clean",
+  "modern" or "intuitive"; the reasons for violet, slate, one font, the radius, the equation), the
+  spec sections above, `presets/ledger/README.md` (how to swap the font and icons), CHANGELOG. All
+  prose through `/humanizer:humanizer`.
+- [ ] **Step 6: Gate.** Everything in Task 12 Steps 1 to 4 again (with `CHROME_BIN` set to real Chrome
+  for the headful run), plus screenshots at 1280 and 390, light and dark, for each target, looked at.
+- [ ] **Step 7: Commit** `feat(presets): the ledger gets a modern identity` (split into more commits
+  if clearer), trailer `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
